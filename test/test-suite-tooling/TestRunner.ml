@@ -1049,7 +1049,7 @@ let runTestsWithProgressReporter completedTestReporter args =
         errors
     in
 
-    let runE2EFile suiteName progressLabel (testsArray, plan) =
+    let runE2EFile suiteName progressLabel testsArray plan =
       let numTests = Array.length testsArray in
       if numTests > 0 then begin
         let codegenProfile =
@@ -1473,18 +1473,17 @@ let runTestsWithProgressReporter completedTestReporter args =
       recordNonPassTiming "Suite Native Library" (elapsed start);
       let stdlib = { stdlib with X.nativeLibraries } in
       let importedStdlib = { importedStdlib with X.nativeLibraries } in
-      (* Discover the selected files' demands before lowering any preamble.
-         A failed plan stays with its own tests. Consume plans in file order
-         so compiled contexts never accumulate across the suite. *)
+      (* Discover every preamble in a file before lowering it. Consume the
+         plan here so no other file keeps its checked environments alive. *)
       R.sourceFileGroups testsArray
-      |> List.map (fun tests ->
+      |> List.iter (fun tests ->
           let library, tests =
             if Array.exists isImportedTest tests then
               (importedStdlib, R.orderImportedFile ~batchSize:e2eBatchSize tests)
             else (stdlib, tests)
           in
-          (tests, R.planFile library tests (Some recordPassTiming)))
-      |> List.iter (runE2EFile suiteName progressLabel)
+          let plan = R.planFile library tests (Some recordPassTiming) in
+          runE2EFile suiteName progressLabel tests plan)
     in
 
     let runPassTestFile load run path = Result.map run (load path) in

@@ -177,45 +177,56 @@ let unitRow unit =
      ]
     @ mode)
 
-let write t path =
+let productRow ((stage, id, name, fingerprint), c) =
   let optional = function None -> `Null | Some name -> `String name in
-  let rows =
-    Hashtbl.to_seq t.products |> List.of_seq |> List.sort compare
-    |> List.map (fun ((stage, id, name, fingerprint), c) ->
-        let translations =
-          if stage = "arm64" then
-            [
-              ( "translations",
-                `Assoc
-                  (StringOrder.Map.bindings c.translations
-                  |> List.map (fun (why, count) -> (why, `Int count))) );
-            ]
-          else []
-        in
-        let links =
-          if stage <> "ssa" then
-            [
-              ("links", `Int c.linked);
-              ("firstConsumer", optional c.firstConsumer);
-            ]
-          else []
-        in
-        `Assoc
-          ([
-             ("stage", `String stage);
-             ("id", `String (AST.functionIdString id));
-             ("function", `String name);
-             ("fingerprint", `String fingerprint);
-             ("produced", `Int (List.length c.producers));
-             ("producerIds", `List (List.rev_map (fun i -> `Int i) c.producers));
-             ("firstProducer", optional c.firstProducer);
-           ]
-          @ links @ translations))
+  let translations =
+    if stage = "arm64" then
+      [
+        ( "translations",
+          `Assoc
+            (StringOrder.Map.bindings c.translations
+            |> List.map (fun (why, count) -> (why, `Int count))) );
+      ]
+    else []
   in
-  Yojson.Safe.to_file path
-    (`Assoc
-       [
-         ("target", `String (Platform.targetName t.target));
-         ("units", `List (List.of_seq (Seq.map unitRow (Queue.to_seq t.units))));
-         ("products", `List rows);
-       ])
+  let links =
+    if stage <> "ssa" then
+      [ ("links", `Int c.linked); ("firstConsumer", optional c.firstConsumer) ]
+    else []
+  in
+  `Assoc
+    ([
+       ("stage", `String stage);
+       ("id", `String (AST.functionIdString id));
+       ("function", `String name);
+       ("fingerprint", `String fingerprint);
+       ("produced", `Int (List.length c.producers));
+       ("producerIds", `List (List.rev_map (fun i -> `Int i) c.producers));
+       ("firstProducer", optional c.firstProducer);
+     ]
+    @ links @ translations)
+
+(* A full report contains hundreds of thousands of products. Serialize one
+   row at a time instead of retaining a second copy of the entire report. *)
+let write t path =
+  Out_channel.with_open_bin path (fun channel ->
+      let emit = output_string channel in
+      let value json = emit (Yojson.Safe.to_string json) in
+      let array row items =
+        emit "[";
+        Seq.iteri
+          (fun i item ->
+            if i > 0 then emit ",";
+            value (row item))
+          items;
+        emit "]"
+      in
+      emit {|{"target":|};
+      value (`String (Platform.targetName t.target));
+      emit {|,"units":|};
+      array unitRow (Queue.to_seq t.units);
+      emit {|,"products":|};
+      array productRow
+        (Hashtbl.to_seq t.products |> List.of_seq |> List.sort compare
+       |> List.to_seq);
+      emit "}")
