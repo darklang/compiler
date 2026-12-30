@@ -63,12 +63,7 @@ let getOrDivide (items: Dict<Int64, Int64>) (key: Int64) (denominator: Int64) : 
 
 getOrDivide(Stdlib.Dict.set(Stdlib.Dict.empty, 2s64, 0s64), 2s64, 0s64) = 0s64
 
-let getFloatKeyOrSeven (items: Dict<Float, Int64>) (key: Float) : Int64 =
-  match Stdlib.Dict.get(items, key) with
-  | Some(value) -> value
-  | None -> 7s64
-
-getFloatKeyOrSeven(Dict { 1.0: 42s64 }, Stdlib.Float64.sqrt(-1.0)) = error="Cannot use NaN as a dict key. NaN is not equal to itself, so a key holding it could never be found."
+let nan = Stdlib.Float64.sqrt(-1.0) in (match Stdlib.Dict.get((Dict { 1.0: 42s64 }), nan) with | Some(value) -> value | None -> 7s64) = error="Cannot use NaN as a dict key. NaN is not equal to itself, so a key holding it could never be found."
 
 // A folded counter increment wraps the same way as the original two updates.
 let paritySteps (value: Int64) (count: Int64) : Int64 =

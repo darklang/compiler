@@ -296,7 +296,7 @@ let collectTypeApps symbols expr =
                     || (directValue second && hasDefault first)) -> (
               match C.semanticTypeArgs types with
               | [ key; ((AST.TInt64 | AST.TBool | AST.TFloat64) as payload) ]
-                when (not (S.containsTypeVar key))
+                when S.supportsDefaultedDictKey key
                      && Option.is_some
                           (C.tryFindFunctionId
                              "Darklang.Stdlib.Dict.__getOrDefault" symbols) ->

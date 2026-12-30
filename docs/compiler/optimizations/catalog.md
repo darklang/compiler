@@ -77,8 +77,9 @@ plain-text cases in `test/fixtures/ssa-optimization/ssa.opt`. These cover:
 - capture-free local closure devirtualization.
 
 Direct matches that return a dictionary lookup's value or a scalar literal
-use a checked defaulted lookup. The helper shares its bitmap membership and
-packed-index calculation and carries the remaining hash through each edge.
+use a checked defaulted lookup for keys that need no structural validation
+or diagnostic renderer. The helper shares its bitmap membership and packed
+index calculation and carries the remaining hash through each edge.
 
 `SSAListCursors` replaces non-escaping tails in bounded recursive cons
 walks with an index and an element count. A worker retains access to the

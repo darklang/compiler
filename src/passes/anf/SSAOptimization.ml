@@ -215,6 +215,15 @@ let rewriteDictOptionMatches (context : C.optimizeContext)
         S.Branch (A.Var branch, yes, no) )
       when result = tested && tag = tagValue && condition = branch
            && (testedTag = 0L || testedTag = 1L) -> (
+        let* () =
+          match dict with
+          | A.Var source -> (
+              match M.find_opt source func.S.freshValueTypes with
+              | Some (AST.TDict (key, _))
+                when SpecializationIdentity.supportsDefaultedDictKey key -> Some ()
+              | _ -> None)
+          | _ -> None
+        in
         let* target = helper lookup in
         let used id count = M.find_opt id (Lazy.force uses) = Some count in
         let branch label =

@@ -34,6 +34,8 @@ val typeToMangledName : AST.semanticType -> string
 val containsTypeVar : AST.semanticType -> bool
 val specName : string -> AST.semanticType list -> string
 val isGenericKeyIntrinsicName : string -> bool
+
+val supportsDefaultedDictKey : AST.semanticType -> bool
 val exprArgsToList : CheckedAST.expr NonEmptyList.t -> CheckedAST.expr list
 val exprArgsFromList : CheckedAST.expr list -> CheckedAST.expr NonEmptyList.t
 
