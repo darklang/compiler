@@ -112,13 +112,11 @@ function returns. At a direct helper call, one clone specializes every eligible
 known functional argument together. Captured fields become ordinary parameters;
 static function references call their target directly without allocating a
 closure. The original helper remains available for dynamic call sites.
-
-Pre-reference-count external templates converted to SSA provide the same proof boundary
-across compilation units: any required helper and closure-target clones are
-emitted into the current unit while the prebuilt originals remain unchanged.
-Helpers larger than 256 nodes, targets larger than 32 nodes, unsupported uses
-of a functional parameter, and calls beyond the shared sixteen-pair budget are
-left on the generic closure path.
+A known callback can also pass through a chain of direct helpers, including
+recursive cycles and arguments forwarded into several positions. Specialization
+checks the entire forwarding graph for invocation-only uses and charges the
+shared pair budget for all clones needed by an entry. The existing helper and
+target size limits apply to every eligible body.
 
 ## Escape analysis and scalar replacement
 
@@ -132,6 +130,12 @@ projection-only join, SSA passes its fields as separate block arguments.
 A self-tail-recursive function can similarly pass a projection-only scalar
 tuple as separate worker parameters. The original entry projects the incoming
 tuple and preserves the function signature.
+
+A known List fold with a tuple of two to four immediate fields can instead keep
+one private set of scalar slots shared with its tree and vector workers. The
+SSA proof follows the current state across branches and calls. Every read,
+forwarded argument and returned value must still refer to that state. The outer
+entry owns the slots, copies in the initial fields and constructs the result.
 
 After scalar replacement, a remaining uniquely owned record may transfer its
 fixed block to a sole compatible clone. Eligible layouts contain immediate
@@ -151,6 +155,14 @@ candidates that cross branches or joins, raw operations, and unknown uses
 preserve the ordinary allocation.
 Focused tests cover projection, alias, clone-chain, ownership ordering, and
 branch shapes plus the conservative call and observable-field boundaries.
+
+## Indexed list loops
+
+SSA can version an indexed list loop at entry, with a checked worker and a
+worker for in-bounds indices. The range proof covers inward-moving endpoints
+and reads or writes at either endpoint. Successful list updates preserve
+length, including across SSA joins whose incoming lists all preserve it. For
+example, a prefix swap can use the entry check for both reads and both writes.
 
 ## MIR optimization
 
@@ -212,6 +224,7 @@ backends own:
 - floating constant-load motion;
 - dead multiply/subtract and floating arithmetic-copy fusion;
 - ARM64 bit-clear fusion;
+- ARM64 lowering of explicit fused operations in the trigonometric kernels;
 - floating-point phi coalescing;
 - authoritative entry-parameter placement; and
 - CFG block placement that exposes native fallthroughs.
