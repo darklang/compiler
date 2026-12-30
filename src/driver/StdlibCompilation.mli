@@ -28,9 +28,7 @@ val forLocalTests :
 val buildStdlibSpecializations :
   sourceFile:string ->
   CompilationContexts.stdlibResult ->
-  SpecializationIdentity.SpecSet.t ->
-  TypeRegistries.typeRegistry ->
-  LoweringPrimitives.variantLookup ->
-  CheckedAST.symbols ->
+  CheckedAST.program ->
+  Monomorphization.dependencyPlan ->
   CompilerOptions.passTimingRecorder option ->
   (CompilationContexts.stdlibResult, string) result

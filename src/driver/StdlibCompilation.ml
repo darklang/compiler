@@ -274,9 +274,11 @@ let forLocalTests (library : X.stdlibResult) =
       in
       Ok { library with X.context }
 
-(* Build stdlib specializations for a spec set and merge them into the stdlib result. *)
-let buildStdlibSpecializations ~sourceFile (stdlib : X.stdlibResult) specs
-    externalTypes externalVariants externalSymbols recorder =
+(* Only construct external layouts for preambles that need a new concrete
+   library body. Planning itself needs just the checked declarations. *)
+let buildStdlibSpecializations ~sourceFile (stdlib : X.stdlibResult) program
+    dependencies recorder =
+  let specs = dependencies.Monomorphization.inherited in
   let available = stdlib.X.context.X.specRegistry in
   let work =
     if Specs.is_empty specs then None
@@ -284,7 +286,8 @@ let buildStdlibSpecializations ~sourceFile (stdlib : X.stdlibResult) specs
       Option.map
         (fun report ->
           let producer =
-            CompilationWork.start report (CompilationWork.Specialization sourceFile)
+            CompilationWork.start report
+              (CompilationWork.Specialization sourceFile)
           in
           CompilationWork.requests producer available specs;
           producer)
@@ -297,6 +300,26 @@ let buildStdlibSpecializations ~sourceFile (stdlib : X.stdlibResult) specs
   in
   if Specs.is_empty specs then Ok stdlib
   else
+    let externalTypes, externalVariants =
+      match AST_to_SSA.splitDeclarations program with
+      | Error _ ->
+          (* Preserve the declaration-only diagnostic in preamble lowering. *)
+          (M.empty, M.empty)
+      | Ok (declarations, functions) ->
+          let aliases = AST_to_SSA.buildAliasRegistry declarations in
+          let functions =
+            AST_to_SSA.resolveAliasesInFunctions aliases functions
+          in
+          let layouts =
+            AST_to_SSA.buildRegistries
+              (CheckedAST.programSymbols program)
+              M.empty declarations aliases functions
+          in
+          (layouts.AST_to_SSA.typeReg, layouts.AST_to_SSA.variantLookup)
+    in
+    let externalSymbols =
+      dependencies.Monomorphization.local.SpecializationIdentity.symbols
+    in
     let base = stdlib.X.context in
     let env = base.X.typeCheckEnv in
     let variants = M.fold M.add externalVariants env.Types.variantLookup in

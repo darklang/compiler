@@ -7,6 +7,20 @@ val collectTypeAppsFromFunc :
   CheckedAST.functionDef ->
   SpecializationIdentity.SpecSet.t
 
+val collectProgramSpecs : CheckedAST.program -> SpecializationIdentity.SpecSet.t
+
+type dependencyPlan = private {
+  local : SpecializationIdentity.specializationResult;
+  inherited : SpecializationIdentity.SpecSet.t;
+}
+
+val planDependencies :
+  available:SpecializationIdentity.specRegistry ->
+  local:SpecializationIdentity.genericFuncDefs ->
+  inherited:SpecializationIdentity.genericFuncDefs ->
+  CheckedAST.program ->
+  (dependencyPlan, string) result
+
 val collectCalledFunctions :
   CheckedAST.expr -> SpecializationIdentity.FunctionSet.t
 

@@ -22,7 +22,8 @@ let launchSpec (test : e2eTest) stdout stderr : Yojson.Safe.t =
     ]
 
 let writeCase stdlib (test : e2eTest) stdout stderr output =
-  let* suite = E2ETestRunner.buildSuiteContexts stdlib [| test |] None in
+  let* plan = E2ETestRunner.planFile stdlib [| test |] None in
+  let* suite = E2ETestRunner.compileFile plan None in
   let key = E2ETestRunner.preambleContextKeyForTest test in
   let* stdlib, preamble =
     match

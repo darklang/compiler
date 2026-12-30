@@ -67,17 +67,7 @@ let mergeSpecRegistries base overlay =
     base
 
 let collectLocalSpecs genericDefs program =
-  let symbols, topLevels = C.viewProgram program in
-  List.map
-    (function
-      | C.FunctionDef f when f.C.typeParams = [] ->
-          Monomorphization.collectTypeAppsFromFunc symbols f
-      | C.ValueDef value ->
-          Monomorphization.collectTypeApps symbols (C.valueDefBody value)
-      | C.Expression e -> Monomorphization.collectTypeApps symbols e
-      | _ -> K.empty)
-    topLevels
-  |> List.fold_left K.union K.empty
+  Monomorphization.collectProgramSpecs program
   |> K.filter (fun (name, _) -> M.mem name genericDefs)
 
 type monomorphizationMode =
@@ -1067,7 +1057,20 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
 let convertTypedDeclarations baseContext mode env program =
   convertTypedDeclarationsWithTrace None baseContext mode env program
 
-let convertTypedProgramToUserOnlyWithMode ?work (baseContext : X.pipelineContext) mode
+type dependencies =
+  | WholeProgram of SpecializationIdentity.genericFuncDefs option
+  | WithLibrary of Monomorphization.dependencyPlan
+
+type userPlan = {
+  baseContext : X.pipelineContext;
+  typeCheckEnv : Types.typeCheckEnv;
+  program : C.program;
+  dependencies : dependencies;
+}
+
+(* Discover after JSON planning, rendering and inherited value import. Those
+   steps can all introduce uses absent from a file's preamble. *)
+let planUserProgram (baseContext : X.pipelineContext) mode
     (typeCheckEnv : Types.typeCheckEnv) recorder typedProgram =
   let sourceSymbols = C.programSymbols typedProgram in
   let symbols, topLevels =
@@ -1093,143 +1096,141 @@ let convertTypedProgramToUserOnlyWithMode ?work (baseContext : X.pipelineContext
   let typedProgram =
     importInheritedValues recorder baseContext.X.checkedValues typedProgram
   in
-  let typedProgram =
-    let local = SpecializationIdentity.extractGenericFuncDefs typedProgram in
-    let definitions = M.fold M.add local baseContext.X.genericFuncDefs in
-    StaticCallReduction.reduce definitions typedProgram
-  in
-  (* Late AOT plans (notably Json) may introduce concrete calls to generic
-    stdlib functions after the suite preamble registry was built. Materialize
-    just those missing specializations into the user compilation unit. *)
-  let* typedProgram, mode, nonInlineableFunctionNames =
-    measure recorder "AST -> SSA Dependency Planning" (fun () ->
-        let addMissing baseRegistry =
-          (* Keep the concrete local bodies that exposed library requests.
-             They and their callers must use the same specialization names. *)
-          let generic =
-            SpecializationIdentity.extractGenericFuncDefs typedProgram
-          in
-          let* typedProgram, baseRegistry =
-            if M.is_empty generic then Ok (typedProgram, baseRegistry)
-            else
-              let* local =
-                Monomorphization.specializeFromSpecs ~available:baseRegistry
-                  (C.programSymbols typedProgram)
-                  generic
-                  (collectLocalSpecs generic typedProgram)
-              in
-              let symbols, functions =
-                SpecializationIdentity.importSpecializedFunctions
-                  local.SpecializationIdentity.symbols
-                  local.SpecializationIdentity.specializedFuncs
-              in
-              let tops =
-                List.map (fun func -> C.FunctionDef func) functions
-                @ C.programTopLevels typedProgram
-              in
-              Ok
-                ( C.programFromCheckedParts (symbols, tops),
-                  local.SpecializationIdentity.specRegistry )
-          in
-          let requested =
-            collectLocalSpecs baseContext.X.genericFuncDefs typedProgram
-          in
-          Option.iter
-            (fun producer -> CompilationWork.requests producer baseRegistry requested)
-            work;
-          let initialSymbols, items = C.viewProgram typedProgram in
-          let localNames =
-            List.filter_map
-              (function C.FunctionDef fn -> Some fn.C.name | _ -> None)
-              items
-            |> S.of_list
-          in
-          let isKnown localNames name =
-            S.mem name localNames || S.mem name baseContext.X.baseFuncNames
-          in
-          let rec materialize symbols registry localNames pending accFunctions =
-            let missing =
-              K.filter
-                (fun key ->
-                  not (SpecializationIdentity.SpecMap.mem key registry))
-                pending
-            in
-            if K.is_empty missing then Ok (registry, accFunctions, symbols)
-            else
-              let* specialization =
-                Monomorphization.specializeFromSpecs ~available:registry symbols
-                  baseContext.X.genericFuncDefs missing
-              in
-              let combined =
-                specialization.SpecializationIdentity.specRegistry
-              in
-              let symbols, specializedFunctions =
-                SpecializationIdentity.importSpecializedFunctions
-                  specialization.SpecializationIdentity.symbols
-                  specialization.SpecializationIdentity.specializedFuncs
-              in
-              let specializedTopLevels =
-                List.filter
-                  (fun (fn : C.functionDef) ->
-                    not (isKnown localNames fn.C.name))
-                  specializedFunctions
-                |> List.map (fun fn -> C.FunctionDef fn)
-              in
-              (* Rendering a duplicate key can itself instantiate collection
-                 operations. Discover those dependencies in the same closure
-                 as the insertion specialization that requested the renderer. *)
-              let symbols, specializedTopLevels =
-                C.programFromCheckedParts (symbols, specializedTopLevels)
-                |> ValueRendering.rewriteDiagnosticRenderers
-                     typeCheckEnv.Types.indexedTypeReg
-                     typeCheckEnv.Types.indexedSumTypeReg
-                |> C.viewProgram
-              in
-              let symbols, materializedTopLevels =
-                CheckedMaterializeHelpers
-                .materializeEqHelpersInTopLevelsWithIndexedSums symbols
-                  typeCheckEnv.Types.aliasReg typeCheckEnv.Types.indexedTypeReg
-                  typeCheckEnv.Types.variantLookup
-                  typeCheckEnv.Types.indexedSumTypeReg specializedTopLevels
-              in
-              let newFunctions =
-                List.filter_map
-                  (function
-                    | C.FunctionDef fn when not (isKnown localNames fn.C.name)
-                      ->
-                        Some fn
-                    | _ -> None)
-                  materializedTopLevels
-              in
-              let nextNames =
-                List.fold_left
-                  (fun names (fn : C.functionDef) -> S.add fn.C.name names)
-                  localNames newFunctions
-              in
-              let nextSpecs =
-                C.programFromCheckedParts (symbols, materializedTopLevels)
-                |> collectLocalSpecs baseContext.X.genericFuncDefs
-              in
-              materialize symbols combined nextNames nextSpecs
-                (accFunctions @ newFunctions)
-          in
-          let* combined, newFunctions, symbols =
-            materialize initialSymbols baseRegistry localNames requested []
-          in
-          let program =
-            C.programFromCheckedParts
-              ( symbols,
-                List.map (fun fn -> C.FunctionDef fn) newFunctions @ items )
-          in
-          let names =
-            List.map (fun (fn : C.functionDef) -> fn.C.id) newFunctions
-            |> F.of_list
-          in
-          Ok (program, ReplaceTypeApps combined, names)
-        in
+  measure recorder "AST -> SSA Dependency Planning" (fun () ->
+      let local = SpecializationIdentity.extractGenericFuncDefs typedProgram in
+      let definitions = M.fold M.add local baseContext.X.genericFuncDefs in
+      let program = StaticCallReduction.reduce definitions typedProgram in
+      let* dependencies =
         match mode with
-        | ReplaceTypeApps registry -> addMissing registry
-        | Monomorphize _ -> Ok (typedProgram, mode, F.empty))
+        | Monomorphize defs -> Ok (WholeProgram defs)
+        | ReplaceTypeApps available ->
+            (* Reduction can change a generic body, but cannot add declarations. *)
+            let local =
+              if M.is_empty local then local
+              else SpecializationIdentity.extractGenericFuncDefs program
+            in
+            let* plan =
+              Monomorphization.planDependencies ~available ~local
+                ~inherited:baseContext.X.genericFuncDefs program
+            in
+            Ok (WithLibrary plan)
+      in
+      Ok { baseContext; typeCheckEnv; program; dependencies })
+
+let missingSpecs registry pending =
+  K.filter
+    (fun key -> not (SpecializationIdentity.SpecMap.mem key registry))
+    pending
+
+let materializeDependencies plan
+    (local : SpecializationIdentity.specializationResult) missing =
+  let { baseContext; typeCheckEnv; _ } = plan in
+  let initialSymbols, functions =
+    SpecializationIdentity.importSpecializedFunctions
+      local.SpecializationIdentity.symbols
+      local.SpecializationIdentity.specializedFuncs
+  in
+  let items =
+    List.map (fun fn -> C.FunctionDef fn) functions
+    @ C.programTopLevels plan.program
+  in
+  let localNames =
+    List.filter_map
+      (function C.FunctionDef fn -> Some fn.C.name | _ -> None)
+      items
+    |> S.of_list
+  in
+  let isKnown localNames name =
+    S.mem name localNames || S.mem name baseContext.X.baseFuncNames
+  in
+  let rec materialize symbols registry localNames missing accFunctions =
+    if K.is_empty missing then Ok (registry, accFunctions, symbols)
+    else
+      let* specialization =
+        Monomorphization.specializeFromSpecs ~available:registry symbols
+          baseContext.X.genericFuncDefs missing
+      in
+      let combined = specialization.SpecializationIdentity.specRegistry in
+      let symbols, specializedFunctions =
+        SpecializationIdentity.importSpecializedFunctions
+          specialization.SpecializationIdentity.symbols
+          specialization.SpecializationIdentity.specializedFuncs
+      in
+      let specializedTopLevels =
+        List.filter
+          (fun (fn : C.functionDef) -> not (isKnown localNames fn.C.name))
+          specializedFunctions
+        |> List.map (fun fn -> C.FunctionDef fn)
+      in
+      (* Rendering a duplicate key can itself instantiate collection
+         operations. Discover those dependencies in the same closure
+         as the insertion specialization that requested the renderer. *)
+      let symbols, specializedTopLevels =
+        C.programFromCheckedParts (symbols, specializedTopLevels)
+        |> ValueRendering.rewriteDiagnosticRenderers
+             typeCheckEnv.Types.indexedTypeReg
+             typeCheckEnv.Types.indexedSumTypeReg
+        |> C.viewProgram
+      in
+      let symbols, materializedTopLevels =
+        CheckedMaterializeHelpers.materializeEqHelpersInTopLevelsWithIndexedSums
+          symbols typeCheckEnv.Types.aliasReg typeCheckEnv.Types.indexedTypeReg
+          typeCheckEnv.Types.variantLookup typeCheckEnv.Types.indexedSumTypeReg
+          specializedTopLevels
+      in
+      let newFunctions =
+        List.filter_map
+          (function
+            | C.FunctionDef fn when not (isKnown localNames fn.C.name) ->
+                Some fn
+            | _ -> None)
+          materializedTopLevels
+      in
+      let nextNames =
+        List.fold_left
+          (fun names (fn : C.functionDef) -> S.add fn.C.name names)
+          localNames newFunctions
+      in
+      let nextSpecs =
+        C.programFromCheckedParts (symbols, materializedTopLevels)
+        |> collectLocalSpecs baseContext.X.genericFuncDefs
+        |> missingSpecs combined
+      in
+      materialize symbols combined nextNames nextSpecs
+        (accFunctions @ newFunctions)
+  in
+  let* combined, newFunctions, symbols =
+    materialize initialSymbols local.SpecializationIdentity.specRegistry
+      localNames missing []
+  in
+  let program =
+    C.programFromCheckedParts
+      (symbols, List.map (fun fn -> C.FunctionDef fn) newFunctions @ items)
+  in
+  let names =
+    List.map (fun (fn : C.functionDef) -> fn.C.id) newFunctions |> F.of_list
+  in
+  Ok (program, ReplaceTypeApps combined, names)
+
+let lowerUserProgram ?work recorder plan =
+  let { baseContext; typeCheckEnv; program; dependencies } = plan in
+  let* typedProgram, mode, nonInlineableFunctionNames =
+    match dependencies with
+    | WholeProgram defs -> Ok (program, Monomorphize defs, F.empty)
+    | WithLibrary deps ->
+        let local = deps.Monomorphization.local in
+        let registry = local.SpecializationIdentity.specRegistry in
+        let requests = deps.Monomorphization.inherited in
+        Option.iter
+          (fun producer -> CompilationWork.requests producer registry requests)
+          work;
+        measure recorder "AST -> SSA Dependency Materialization" (fun () ->
+            let missing = missingSpecs registry requests in
+            if
+              local.SpecializationIdentity.specializedFuncs = []
+              && K.is_empty missing
+            then Ok (program, ReplaceTypeApps registry, F.empty)
+            else materializeDependencies plan local missing)
   in
   let typedProgram =
     ValueRendering.rewriteDiagnosticRenderers typeCheckEnv.Types.indexedTypeReg
@@ -1362,15 +1363,15 @@ let convertTypedProgramToUserOnlyWithMode ?work (baseContext : X.pipelineContext
       recursiveMembers = registries.AST_to_SSA.recursiveMembers;
     }
 
-let convertTypedProgramToUserOnly context program =
-  convertTypedProgramToUserOnlyWithMode context
-    (Monomorphize (Some context.X.genericFuncDefs)) context.X.typeCheckEnv None
-    program
-
 let convertTypedProgramToUserOnlyWithTrace context recorder program =
-  convertTypedProgramToUserOnlyWithMode context
-    (Monomorphize (Some context.X.genericFuncDefs)) context.X.typeCheckEnv
-    recorder program
+  let* plan =
+    planUserProgram context (Monomorphize (Some context.X.genericFuncDefs))
+      context.X.typeCheckEnv recorder program
+  in
+  lowerUserProgram recorder plan
+
+let convertTypedProgramToUserOnly context program =
+  convertTypedProgramToUserOnlyWithTrace context None program
 
 (* Try to delete a file, ignoring any errors. *)
 let tryDeleteFile path = try Sys.remove path with _ -> ()

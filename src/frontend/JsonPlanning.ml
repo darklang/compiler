@@ -2447,23 +2447,9 @@ let specializeJsonGenerics baseGenerics program =
     |> M.filter (fun name _ -> not (S.mem name jsonNames))
   in
   let initial =
-    List.fold_left
-      (fun specs topLevel ->
-        let found =
-          match topLevel with
-          | FunctionDef fn when fn.typeParams = [] ->
-              Monomorphization.collectTypeApps symbols fn.body
-          | ValueDef value ->
-              Monomorphization.collectTypeApps symbols (valueDefBody value)
-          | Expression expr -> Monomorphization.collectTypeApps symbols expr
-          | FunctionDef _ | TypeDef _ -> SI.SpecSet.empty
-        in
-        SI.SpecSet.union specs
-          (SI.SpecSet.filter
-             (fun (name, types) ->
-               M.mem name generic && not (List.exists SI.containsTypeVar types))
-             found))
-      SI.SpecSet.empty topLevels
+    Monomorphization.collectProgramSpecs program
+    |> SI.SpecSet.filter (fun (name, types) ->
+        M.mem name generic && not (List.exists SI.containsTypeVar types))
   in
   let callees name =
     match M.find_opt name generic with

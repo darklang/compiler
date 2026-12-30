@@ -77,9 +77,16 @@ type suiteContext = {
     PreambleContextMap.t;
 }
 
-val buildSuiteContexts :
+type filePlan
+
+val planFile :
   CompilationContexts.stdlibResult ->
   e2eTest array ->
+  CompilerOptions.passTimingRecorder option ->
+  (filePlan, string) result
+
+val compileFile :
+  filePlan ->
   CompilerOptions.passTimingRecorder option ->
   (suiteContext, string) result
 

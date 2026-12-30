@@ -1049,7 +1049,7 @@ let runTestsWithProgressReporter completedTestReporter args =
         errors
     in
 
-    let runE2EFile baseStdlib suiteName progressLabel testsArray =
+    let runE2EFile suiteName progressLabel (testsArray, plan) =
       let numTests = Array.length testsArray in
       if numTests > 0 then begin
         let codegenProfile =
@@ -1057,7 +1057,8 @@ let runTestsWithProgressReporter completedTestReporter args =
         in
         let before = passTimingTotal () and start = now () in
         let contexts =
-          R.buildSuiteContexts baseStdlib testsArray (Some recordPassTiming)
+          Result.bind plan (fun ready ->
+              R.compileFile ready (Some recordPassTiming))
         in
         recordPhaseOverhead
           (suiteName ^ " Suite Context Overhead")
@@ -1472,14 +1473,18 @@ let runTestsWithProgressReporter completedTestReporter args =
       recordNonPassTiming "Suite Native Library" (elapsed start);
       let stdlib = { stdlib with X.nativeLibraries } in
       let importedStdlib = { importedStdlib with X.nativeLibraries } in
-      (* Each file has its own preambles. Only upstream files can name the
-         upstream helpers in the shared library. *)
+      (* Discover the selected files' demands before lowering any preamble.
+         A failed plan stays with its own tests. Consume plans in file order
+         so compiled contexts never accumulate across the suite. *)
       R.sourceFileGroups testsArray
-      |> List.iter (fun tests ->
-          if Array.exists isImportedTest tests then
-            runE2EFile importedStdlib suiteName progressLabel
-              (R.orderImportedFile ~batchSize:e2eBatchSize tests)
-          else runE2EFile stdlib suiteName progressLabel tests)
+      |> List.map (fun tests ->
+          let library, tests =
+            if Array.exists isImportedTest tests then
+              (importedStdlib, R.orderImportedFile ~batchSize:e2eBatchSize tests)
+            else (stdlib, tests)
+          in
+          (tests, R.planFile library tests (Some recordPassTiming)))
+      |> List.iter (runE2EFile suiteName progressLabel)
     in
 
     let runPassTestFile load run path = Result.map run (load path) in

@@ -226,10 +226,13 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           plan.P.stdlib.X.work
       in
       let converted =
-        Result.bind materialized
-          (SourcePreparation.convertTypedProgramToUserOnlyWithMode ?work
-             plan.P.baseContext plan.P.monomorphization env
-             plan.P.passTimingRecorder)
+        let* program = materialized in
+        let* dependencies =
+          SourcePreparation.planUserProgram plan.P.baseContext
+            plan.P.monomorphization env plan.P.passTimingRecorder program
+        in
+        SourcePreparation.lowerUserProgram ?work plan.P.passTimingRecorder
+          dependencies
       in
       let anfTime = elapsed () -. parseTime -. typeTime in
       record "AST -> SSA" anfTime;

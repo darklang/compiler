@@ -1126,16 +1126,46 @@ let replaceTypeAppsInProgramWithRegistry registry program =
   in
   loop tops []
 
-let collectInitialMonomorphizationSpecs program =
-  let symbols = C.programSymbols program in
-  C.programTopLevels program
-  |> List.map (function
-    | C.FunctionDef func when func.C.typeParams = [] ->
-        collectTypeAppsFromFunc symbols func
-    | C.ValueDef value -> collectTypeApps symbols value.C.body
-    | C.Expression expr -> collectTypeApps symbols expr
-    | _ -> SS.empty)
-  |> List.fold_left SS.union SS.empty
+(* Only concrete bodies have demands at this point. Calls inside a generic
+   become concrete as specializeFromSpecs walks the local dependency graph. *)
+let collectProgramSpecs program =
+  let symbols, tops = C.viewProgram program in
+  List.fold_left
+    (fun specs top ->
+      match top with
+      | C.FunctionDef func when func.C.typeParams = [] ->
+          SS.union specs (collectTypeAppsFromFunc symbols func)
+      | C.ValueDef value ->
+          SS.union specs (collectTypeApps symbols value.C.body)
+      | C.Expression expr -> SS.union specs (collectTypeApps symbols expr)
+      | C.FunctionDef _ | C.TypeDef _ -> specs)
+    SS.empty tops
+
+type dependencyPlan = { local : S.specializationResult; inherited : SS.t }
+
+(* Keep the local bodies that exposed inherited requests. Their type apps
+   have already been visited by specializeFromSpecs, including indirect calls
+   through other local generics. Do not rescan the combined program. *)
+let planDependencies ~available ~local ~inherited program =
+  let roots = collectProgramSpecs program in
+  let ownedBy definitions specs =
+    SS.filter (fun (name, _) -> M.mem name definitions) specs
+  in
+  let* local =
+    if M.is_empty local then
+      Ok
+        {
+          S.specializedFuncs = [];
+          specRegistry = available;
+          externalSpecs = SS.empty;
+          symbols = C.programSymbols program;
+        }
+    else
+      specializeFromSpecs ~available (C.programSymbols program) local
+        (ownedBy local roots)
+  in
+  let inherited = ownedBy inherited (SS.union roots local.S.externalSpecs) in
+  Ok { local; inherited }
 
 (* External names can resolve calls but do not claim a compiled body. *)
 let registryWithExternalSpecs registry externalSpecs =
@@ -1146,7 +1176,7 @@ let registryWithExternalSpecs registry externalSpecs =
 
 let monomorphizeWithGenericFuncDefs ?prepare ~available definitions program =
   let program = StaticCallReduction.reduce definitions program in
-  let specs = collectInitialMonomorphizationSpecs program in
+  let specs = collectProgramSpecs program in
   let* specialization =
     specializeFromSpecs ~available (C.programSymbols program) definitions specs
   in
@@ -1166,7 +1196,7 @@ let monomorphizeWithGenericFuncDefs ?prepare ~available definitions program =
     let missing =
       SS.filter
         (fun spec -> not (SM.mem spec registry || SS.mem spec externalSpecs))
-        (collectInitialMonomorphizationSpecs program)
+        (collectProgramSpecs program)
     in
     if Option.is_none prepare || SS.is_empty missing then
       let replacements = registryWithExternalSpecs registry externalSpecs in

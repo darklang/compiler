@@ -357,40 +357,16 @@ type preambleBuildSpec = {
   allowInternal : bool;
 }
 
-type preamblePlan = {
-  analysis : CC.preambleAnalysis option;
-  specialization : SI.specializationResult;
-  stdlibSpecs : SI.SpecSet.t;
-  externalTypeReg : TypeRegistries.typeRegistry;
-  externalVariantLookup : LoweringPrimitives.variantLookup;
+type preamblePlan =
+  | Empty
+  | Checked of CC.preambleAnalysis * Monomorphization.dependencyPlan
+
+(* Keep the checker view with the plan. Upstream and local tests have
+   different visibility even though they use the same compiled library. *)
+type filePlan = {
+  stdlib : CC.stdlibResult;
+  preambles : (preambleContextKey * preamblePlan) list;
 }
-
-let buildPreambleBuildSpec sourceFile tests =
-  let preambles =
-    List.map (fun (t : e2eTest) -> t.preamble) tests
-    |> List.sort_uniq StringOrder.compare
-  in
-  match preambles with
-  | [ preamble ] ->
-      Ok { sourceFile; preamble; allowInternal = isInternalTestFile sourceFile }
-  | _ -> Error ("Multiple preambles found for " ^ sourceFile)
-
-let collectTypeAppsFromProgram program =
-  let symbols, tops = CheckedAST.viewProgram program in
-  List.fold_left
-    (fun acc top ->
-      SI.SpecSet.union acc
-        (match top with
-        | CheckedAST.FunctionDef f when f.CheckedAST.typeParams = [] ->
-            Monomorphization.collectTypeAppsFromFunc symbols f
-        | CheckedAST.ValueDef v ->
-            Monomorphization.collectTypeApps symbols v.CheckedAST.body
-        | CheckedAST.Expression e -> Monomorphization.collectTypeApps symbols e
-        | _ -> SI.SpecSet.empty))
-    SI.SpecSet.empty tops
-
-let filterSpecsByDefs defs specs =
-  SI.SpecSet.filter (fun (name, _) -> SM.mem name defs) specs
 
 let isUpstreamDarkTestFile file =
   let file = replace "\\" "/" file in
@@ -676,76 +652,64 @@ let analyzePreambleForPlan stdlib (spec : preambleBuildSpec) tests =
     | Error primary ->
         Error ("Preamble parse error in " ^ spec.sourceFile ^ ": " ^ primary)
 
-let buildPreamblePlan (stdlib : CC.stdlibResult) (spec : preambleBuildSpec)
-    tests =
-  Result.bind (analyzePreambleForPlan stdlib spec tests)
-    (fun (analysis : CC.preambleAnalysis option) ->
-      let preambleSpecs =
-        match analysis with
-        | None -> SI.SpecSet.empty
-        | Some a -> collectTypeAppsFromProgram a.CC.typedAST
-      in
-      let externalTypeReg, externalVariantLookup =
-        match analysis with
-        | None -> (SM.empty, SM.empty)
-        | Some a -> (
-            match AST_to_SSA.splitDeclarations a.CC.typedAST with
-            | Error _ -> (SM.empty, SM.empty)
-            | Ok (types, funcs) ->
-                let aliases = AST_to_SSA.buildAliasRegistry types in
-                let funcs =
-                  AST_to_SSA.resolveAliasesInFunctions aliases funcs
-                in
-                let regs =
-                  AST_to_SSA.buildRegistries
-                    (CheckedAST.programSymbols a.CC.typedAST)
-                    SM.empty types aliases funcs
-                in
-                (regs.AST_to_SSA.typeReg, regs.AST_to_SSA.variantLookup))
-      in
-      let generic =
-        match analysis with None -> SM.empty | Some a -> a.CC.genericFuncDefs
-      in
-      let ownSpecs = filterSpecsByDefs generic preambleSpecs in
-      let stdlibGeneric = stdlib.CC.context.CC.genericFuncDefs in
-      let stdlibSpecsFromPreamble =
-        filterSpecsByDefs stdlibGeneric preambleSpecs
-      in
-      let symbols =
-        match analysis with
-        | Some a -> CheckedAST.programSymbols a.CC.typedAST
-        | None -> stdlib.CC.context.CC.symbols
-      in
-      let* specialization =
-        if SM.is_empty generic then
-          Ok
-            {
-              SI.specializedFuncs = [];
-              specRegistry = SI.SpecMap.empty;
-              externalSpecs = SI.SpecSet.empty;
-              symbols;
-            }
-        else Monomorphization.specializeFromSpecs symbols generic ownSpecs
-      in
-      let stdlibSpecs =
-        SI.SpecSet.union stdlibSpecsFromPreamble
-          (filterSpecsByDefs stdlibGeneric specialization.SI.externalSpecs)
-      in
-      Ok
-        {
-          analysis;
-          specialization;
-          stdlibSpecs;
-          externalTypeReg;
-          externalVariantLookup;
-        })
-
-let buildSuiteContexts stdlib tests passTimingRecorder =
-  let recordTiming name elapsed =
-    Option.iter
-      (fun record -> record { CompilerOptions.pass = name; elapsed })
-      passTimingRecorder
+let planPreamble (stdlib : CC.stdlibResult) (sourceFile, preamble) tests =
+  let spec =
+    { sourceFile; preamble; allowInternal = isInternalTestFile sourceFile }
   in
+  let* analysis = analyzePreambleForPlan stdlib spec tests in
+  match analysis with
+  | None -> Ok Empty
+  | Some analysis ->
+      let* dependencies =
+        Monomorphization.planDependencies ~available:SI.SpecMap.empty
+          ~local:analysis.CC.genericFuncDefs
+          ~inherited:stdlib.CC.context.CC.genericFuncDefs analysis.CC.typedAST
+      in
+      Ok (Checked (analysis, dependencies))
+
+(* Group by the exact preamble, retaining first encounter order and the
+   original case order for reduced upstream preamble analysis. *)
+let groupPreambles tests =
+  let keys, groups =
+    Array.fold_left
+      (fun (keys, groups) test ->
+        let key = preambleContextKeyForTest test in
+        let keys, previous =
+          match PreambleContextMap.find_opt key groups with
+          | None -> (key :: keys, [])
+          | Some previous -> (keys, previous)
+        in
+        (keys, PreambleContextMap.add key (test :: previous) groups))
+      ([], PreambleContextMap.empty)
+      tests
+  in
+  List.rev_map
+    (fun key ->
+      match PreambleContextMap.find_opt key groups with
+      | Some tests -> (key, List.rev tests)
+      | None -> Crash.crash "Missing group for a discovered preamble")
+    keys
+
+let recordTiming recorder name elapsed =
+  Option.iter
+    (fun record -> record { CompilerOptions.pass = name; elapsed })
+    recorder
+
+let planFile stdlib tests recorder =
+  let start = nowTicks () in
+  let plans =
+    groupPreambles tests
+    |> List.fold_left
+         (fun result (key, tests) ->
+           let* plans = result in
+           let* plan = planPreamble stdlib key tests in
+           Ok ((key, plan) :: plans))
+         (Ok [])
+  in
+  recordTiming recorder "Suite Context Planning" (Int64.sub (nowTicks ()) start);
+  Result.map (fun preambles -> { stdlib; preambles }) plans
+
+let compileFile { stdlib; preambles } passTimingRecorder =
   let measure name operation =
     let nested = ref 0L in
     let recorder =
@@ -759,49 +723,24 @@ let buildSuiteContexts stdlib tests passTimingRecorder =
     let start = nowTicks () in
     let result = operation recorder in
     let overhead = Int64.sub (Int64.sub (nowTicks ()) start) !nested in
-    if overhead > 0L then recordTiming name overhead;
+    if overhead > 0L then recordTiming passTimingRecorder name overhead;
     result
   in
-  let start = nowTicks () in
-  let groups =
-    Array.fold_left
-      (fun groups test ->
-        let key = preambleContextKeyForTest test in
-        let rec add = function
-          | [] -> [ (key, [ test ]) ]
-          | (existing, group) :: rest ->
-              if comparePreambleContextKey key existing = 0 then
-                (existing, group @ [ test ]) :: rest
-              else (existing, group) :: add rest
-        in
-        add groups)
-      [] tests
-  in
-  let plansResult =
-    List.fold_left
-      (fun result (key, group) ->
-        let* plans = result in
-        let file, _ = key in
-        let* spec = buildPreambleBuildSpec file group in
-        Result.map
-          (fun plan -> (key, plan) :: plans)
-          (buildPreamblePlan stdlib spec group))
-      (Ok []) groups
-  in
-  recordTiming "Suite Context Planning" (Int64.sub (nowTicks ()) start);
-  let* plans = plansResult in
   let* specializedPlans =
     measure "Suite Context Stdlib Specialization Overhead" (fun recorder ->
         List.fold_left
           (fun result (key, plan) ->
             let* acc = result in
-            Result.map
-              (fun specialized -> (key, plan, specialized) :: acc)
-              (StdlibCompilation.buildStdlibSpecializations ~sourceFile:(fst key) stdlib
-                 plan.stdlibSpecs plan.externalTypeReg
-                 plan.externalVariantLookup plan.specialization.SI.symbols
-                 recorder))
-          (Ok []) plans)
+            let* specialized =
+              match plan with
+              | Empty -> Ok stdlib
+              | Checked (analysis, dependencies) ->
+                  StdlibCompilation.buildStdlibSpecializations
+                    ~sourceFile:(fst key) stdlib analysis.CC.typedAST
+                    dependencies recorder
+            in
+            Ok ((key, plan, specialized) :: acc))
+          (Ok []) preambles)
   in
   measure "Suite Context Preamble Build Overhead" (fun recorder ->
       let result =
@@ -809,8 +748,8 @@ let buildSuiteContexts stdlib tests passTimingRecorder =
           (fun result (key, plan, (specialized : CC.stdlibResult)) ->
             let* contexts = result in
             let contextResult =
-              match plan.analysis with
-              | None ->
+              match plan with
+              | Empty ->
                   Ok
                     {
                       CC.context = specialized.CC.context;
@@ -820,7 +759,8 @@ let buildSuiteContexts stdlib tests passTimingRecorder =
                       callGraphSummaries = FunctionIdMap.empty;
                       symbolicCallGraph = FunctionIdMap.empty;
                     }
-              | Some analysis ->
+              | Checked (analysis, dependencies) ->
+                  let specialization = dependencies.Monomorphization.local in
                   (* Specialization adds generated function names to the shared
                      base. Carry those identities into the checked preamble
                      while keeping its own declarations and trait lookup. *)
@@ -831,10 +771,11 @@ let buildSuiteContexts stdlib tests passTimingRecorder =
                     |> List.fold_left
                          (fun symbols (id, name) ->
                            CheckedAST.registerGeneratedFunction name id symbols)
-                         plan.specialization.SI.symbols
+                         specialization.SI.symbols
                   in
-                  PreambleCompilation.buildPreambleContextFromAnalysis ~sourceFile:(fst key)
-                    specialized analysis { plan.specialization with SI.symbols }
+                  PreambleCompilation.buildPreambleContextFromAnalysis
+                    ~sourceFile:(fst key) specialized analysis
+                    { specialization with SI.symbols }
                     recorder
                   |> Result.map snd
                   |> Result.map_error (fun e ->
