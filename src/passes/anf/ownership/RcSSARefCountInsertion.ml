@@ -895,6 +895,21 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
       in
       Set.inter available transferable
   in
+  (* Keep a self backedge when the existing loop already owns every
+     changing list. Switching entries here would retain unchanged inputs
+     and run another prologue. A borrowed replacement (for example a field
+     of a dying result) can still benefit from the consuming entry. *)
+  let localLoop args =
+    List.for_all2
+      (fun (param : A.typedParam) arg ->
+        not (Calls.listType param.A.typ)
+        || arg = A.Var param.A.id
+        || Set.mem param.A.id definitions.ownedParams
+           && match arg with
+              | A.Var src -> Option.is_some (ownerOf definitions src)
+              | _ -> false)
+      func.S.typedParams args
+  in
   let liveness = L.analyze ~owned:definitions.owned func in
   let returned = Ret.analyze func in
   let direct =
@@ -1042,6 +1057,11 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
                  outside the verified transfer domain. *)
               let directTransfer =
                 match operation with
+                | A.Call (target, args)
+                  when target = func.S.id
+                       && exists (fun (returned, _, _) -> returned = id) tailCall
+                       && localLoop args ->
+                    None
                 | A.Call (target, args)
                   when Set.mem id transferable
                        || not
