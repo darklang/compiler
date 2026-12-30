@@ -12,11 +12,9 @@ let getAt (v: List<Float>) (i: Int64) : Float =
     | None -> Builtin.crash("Spectral vector index is out of range")
 
 let setAt (list: List<Float>) (index: Int64) (value: Float) : List<Float> =
-    match list with
-    | [] -> []
-    | head :: tail ->
-        if index == 0s64 then Stdlib.List.prepend(tail, value)
-        else Stdlib.List.prepend((setAt(tail, (index - 1s64), value)), head)
+    match Stdlib.List.setAt(list, index, value) with
+    | Ok(updated) -> updated
+    | Error(_) -> list
 
 let repeat (value: Float) (count: Int64) : List<Float> =
     Stdlib.List.repeat(count, value)

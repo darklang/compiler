@@ -249,8 +249,9 @@ sources after moving positional argument indexes to `Int64`
 (`dark_int64_argv_sha256`), migrating calls to parenthesized argument
 lists (`dark_parenthesized_calls_sha256`), and spelling integer widths explicitly
 (`dark_explicit_integer_widths_sha256`), parenthesizing constructor patterns
-(`dark_constructor_patterns_sha256`), and using integer Dict keys
-(`dark_integer_dict_keys_sha256`). These reviewed versions share
+(`dark_constructor_patterns_sha256`), using integer Dict keys
+(`dark_integer_dict_keys_sha256`), and using the public indexed list update
+(`dark_public_list_set_at_sha256`). These reviewed versions share
 the same workload contract. `profiles.json` is the single
 authority for ordered suite membership, positional argv workloads, and expected
 stdout for the `full`, `quick`, and `quick-fast` profiles. Every implementation

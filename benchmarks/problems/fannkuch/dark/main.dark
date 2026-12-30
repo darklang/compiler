@@ -47,11 +47,9 @@ let rotateLeft (list: List<Int64>) (i: Int64) : List<Int64> =
 
 // Set element at index
 let setAt (list: List<Int64>) (index: Int64) (value: Int64) : List<Int64> =
-    match list with
-    | [] -> []
-    | head :: tail ->
-        if index == 0s64 then Stdlib.List.prepend(tail, value)
-        else Stdlib.List.prepend((setAt(tail, (index - 1s64), value)), head)
+    match Stdlib.List.setAt(list, index, value) with
+    | Ok(updated) -> updated
+    | Error(_) -> list
 
 // Generate next permutation, returns (newPerm, newCount, done)
 let nextPerm (perm: List<Int64>) (count: List<Int64>) (i: Int64) (n: Int64) : (List<Int64> * List<Int64> * Bool) =
