@@ -732,38 +732,17 @@ let compileFile { stdlib; preambles } passTimingRecorder =
         List.fold_left
           (fun result (key, plan) ->
             let* shared, acc = result in
-            let* shared, specialized =
+            let* libraries =
               match plan with
-              | Empty -> Ok (shared, shared)
+              | Empty -> Ok { StdlibCompilation.shared; current = shared }
               | Checked (analysis, deps) ->
-                  let specs = deps.Monomorphization.inherited in
-                  let localTypes =
-                    List.exists
-                      (function CheckedAST.TypeDef _ -> true | _ -> false)
-                      (CheckedAST.programTopLevels analysis.CC.typedAST)
-                  in
-                  let build scope =
-                    StdlibCompilation.buildStdlibSpecializations
-                      ~sourceFile:(fst key) shared scope specs recorder
-                  in
-                  if
-                    localTypes
-                    || SI.SpecSet.exists
-                         (fun (_, args) -> List.exists SI.containsTypeVar args)
-                         specs
-                  then
-                    let* privateLibrary =
-                      build
-                        (StdlibCompilation.Preamble
-                           ( analysis.CC.typedAST,
-                             deps.Monomorphization.local.SI.symbols ))
-                    in
-                    Ok (shared, privateLibrary)
-                  else
-                    let* extended = build StdlibCompilation.Library in
-                    Ok (extended, extended)
+                  StdlibCompilation.buildStdlibSpecializations
+                    ~sourceFile:(fst key) shared analysis.CC.typedAST deps
+                    recorder
             in
-            Ok (shared, (key, plan, specialized) :: acc))
+            Ok
+              ( libraries.StdlibCompilation.shared,
+                (key, plan, libraries.StdlibCompilation.current) :: acc ))
           (Ok (stdlib, []))
           preambles)
   in

@@ -25,14 +25,16 @@ val forLocalTests :
   CompilationContexts.stdlibResult ->
   (CompilationContexts.stdlibResult, string) result
 
-type specializationScope =
-  | Library
-  | Preamble of CheckedAST.program * CheckedAST.symbols
+(* The current preamble may also need private, file-specific layouts. *)
+type preambleLibraries = {
+  shared : CompilationContexts.stdlibResult;
+  current : CompilationContexts.stdlibResult;
+}
 
 val buildStdlibSpecializations :
   sourceFile:string ->
   CompilationContexts.stdlibResult ->
-  specializationScope ->
-  SpecializationIdentity.SpecSet.t ->
+  CheckedAST.program ->
+  Monomorphization.dependencyPlan ->
   CompilerOptions.passTimingRecorder option ->
-  (CompilationContexts.stdlibResult, string) result
+  (preambleLibraries, string) result

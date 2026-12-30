@@ -275,7 +275,7 @@ type specializationScope =
   | Library
   | Preamble of CheckedAST.program * CheckedAST.symbols
 
-let buildStdlibSpecializations ~sourceFile (stdlib : X.stdlibResult) scope specs
+let specialize ~sourceFile (stdlib : X.stdlibResult) scope specs
     recorder =
   let available = stdlib.X.context.X.specRegistry in
   let work =
@@ -542,3 +542,33 @@ let buildStdlibSpecializations ~sourceFile (stdlib : X.stdlibResult) scope specs
             FunctionIdMap.merge stdlib.X.stdlibSsaCallGraph ssaGraph;
           stdlibTypeMap = typeMap;
         }
+
+(* Only the library checker and its layouts can contribute to subsequent
+   files. A checked unit may define e.g. its own Item with a different
+   representation from another file's Item. Keep that extension private. *)
+type preambleLibraries = { shared : X.stdlibResult; current : X.stdlibResult }
+
+let buildStdlibSpecializations ~sourceFile library program plan recorder =
+  let specs = plan.Monomorphization.inherited in
+  if Specs.is_empty specs then Ok { shared = library; current = library }
+  else
+    let hasLocalTypes =
+      List.exists
+        (function CheckedAST.TypeDef _ -> true | _ -> false)
+        (CheckedAST.programTopLevels program)
+    in
+    let open SpecializationIdentity in
+    let scope =
+      if
+        hasLocalTypes
+        || Specs.exists
+             (fun (_, args) -> List.exists containsTypeVar args)
+             specs
+      then Preamble (program, plan.Monomorphization.local.symbols)
+      else Library
+    in
+    let* current = specialize ~sourceFile library scope specs recorder in
+    let shared =
+      match scope with Library -> current | Preamble _ -> library
+    in
+    Ok { shared; current }
