@@ -1,0 +1,57 @@
+// A chain of private updates may overwrite storage only while every node is exclusive.
+let writeOrKeep (xs: List<Int64>) (index: Int64) (value: Int64) : List<Int64> =
+  match Stdlib.List.setAt(xs, index, value) with
+  | Ok(ys) -> ys
+  | Error(_) -> xs
+
+let paint (n: Int64) (xs: List<Int64>) : List<Int64> =
+  if n < 0s64 then xs
+  else paint((n - 1s64), (writeOrKeep(xs, n, (100s64 + n))))
+
+let painted (size: Int64) : List<Int64> =
+  let xs = Stdlib.List.range(1s64, size) in
+  paint(size, xs)
+
+painted(0s64) = [] disable_opt_inline=true
+painted(1s64) = [100s64]
+painted(7s64) = [100s64, 101s64, 102s64, 103s64, 104s64, 105s64, 106s64] disable_opt_inline=true
+painted(32s64) = Stdlib.List.range(100s64, 131s64)
+painted(33s64) = Stdlib.List.range(100s64, 132s64) disable_opt_inline=true
+painted(1025s64) = Stdlib.List.range(100s64, 1124s64)
+paint(34s64, (Stdlib.List.repeat(35s64, 0s64))) = Stdlib.List.range(100s64, 134s64) disable_opt_inline=true
+
+let sumPaint (xs: List<Int64>) : Int64 =
+  Stdlib.List.fold(xs, 0s64, (fun acc x -> acc + x))
+
+// The first update with a saved input may leave untouched leaves shared with it.
+let keepVersion (size: Int64) : (Int64 * Int64) =
+  let xs = Stdlib.List.range(1s64, size) in
+  let ys = writeOrKeep(xs, 32s64, -1s64) in
+  let zs = writeOrKeep(ys, 0s64, -1s64) in
+  (sumPaint(xs), sumPaint(zs))
+
+keepVersion(64s64) = (2080s64, 2044s64) disable_opt_inline=true
+keepVersion(64s64) = (2080s64, 2044s64)
+let xs = Stdlib.List.range(1s64, 64s64) in let read = fun () -> sumPaint(xs) in let changed = paint(63s64, xs) in (read(), sumPaint(changed)) = (2080s64, 8416s64) disable_opt_inline=true
+let xs = Stdlib.List.range(1s64, 64s64) in let ys = Stdlib.List.drop(xs, 1s64) in let changed = paint(62s64, ys) in (sumPaint(xs), sumPaint(changed)) = (2080s64, 8253s64)
+
+// Saving the result of a private write ends the proof at the next call.
+let saveMiddle (size: Int64) : (Int64 * Int64) =
+  let xs = Stdlib.List.range(1s64, size) in
+  let ys = writeOrKeep(xs, 0s64, -1s64) in
+  let zs = writeOrKeep(ys, 32s64, -1s64) in
+  (sumPaint(ys), sumPaint(zs))
+
+saveMiddle(64s64) = (2078s64, 2044s64) disable_opt_inline=true
+saveMiddle(64s64) = (2078s64, 2044s64)
+
+// One branch retains storage from a saved version.
+let chooseInput (fresh: Bool) (size: Int64) : (Int64 * Int64) =
+  let xs = Stdlib.List.range(1s64, size) in
+  let ys = if fresh then Stdlib.List.repeat(size, 0s64) else xs in
+  let zs = paint(1s64, ys) in
+  (sumPaint(xs), sumPaint(zs))
+
+chooseInput(true, 64s64) = (2080s64, 201s64) disable_opt_inline=true
+chooseInput(false, 64s64) = (2080s64, 2278s64) disable_opt_inline=true
+let xs = Stdlib.List.repeat(40s64, 2s64) in let ys = writeOrKeep(xs, 39s64, 4s64) in (sumPaint(xs), sumPaint(ys)) = (80s64, 82s64)

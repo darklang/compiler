@@ -703,6 +703,46 @@ let __vectorSetAt<'a>(root: List<a>, index: Int64, replacement: a): List<a> =
     let tree = Stdlib.List.__vectorTreeSet<a>(__raw_get<List<a>>(r, 16), shift, start + index, replacement) in
     Stdlib.List.__vectorRoot<a>(start, __raw_get<Int64>(r, 8), tree, shift)
 
+// Compiler-only, after setAt has checked the index. The caller owns the
+// entire path and keeps the root live. No child is replaced. Int64 has
+// no outgoing edge to release. Leak-check builds audit every node visited.
+let __overwriteExclusive(digits: List<Int64>, index: Int64, value: Int64, audit: Bool): Unit =
+    let digit = __list_to_rawptr(digits) in
+    if audit && __raw_get<Int64>(digit, 32) != 1 then Builtin.crash("Exclusive update reached a shared list root")
+    else if __list_get_tag(digits) == 4 then
+        let slot = __raw_get<Int64>(digit, 0) + index in
+        let tree = __list_to_rawptr(__raw_get<List<Int64>>(digit, 16)) in
+        let shift = __raw_get<Int64>(digit, 24) in
+        let leaf =
+            if audit then Stdlib.List.__exclusiveLeafAt(tree, shift, slot)
+            else Stdlib.List.__vectorLeafAt(tree, shift, slot) in
+        __raw_write_word(leaf, 8 + Stdlib.Int64.__bitwiseAnd(slot, 31) * 8, value)
+    else
+        let weight = __raw_get<Int64>(digit, 0) in
+        if index < weight then
+            Stdlib.List.__overwriteExclusiveTree(__raw_get<List<Int64>>(digit, 16), weight, index, value, audit)
+        else
+            Stdlib.List.__overwriteExclusive(__raw_get<List<Int64>>(digit, 24), index - weight, value, audit)
+
+let __exclusiveLeafAt(node: RawPtr, shift: Int64, slot: Int64): RawPtr =
+    if __raw_get<Int64>(node, 264) != 1 then Builtin.crash("Exclusive update reached a shared vector node")
+    else if shift == 0 then node
+    else
+        let offset = 8 + Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(slot, shift), 31) * 8 in
+        let child = __raw_get<List<Int64>>(node, offset) in
+        Stdlib.List.__exclusiveLeafAt(__list_to_rawptr(child), shift - 5, slot)
+
+let __overwriteExclusiveTree(tree: List<Int64>, weight: Int64, index: Int64, value: Int64, audit: Bool): Unit =
+    let node = __list_to_rawptr(tree) in
+    if audit && __raw_get<Int64>(node, if weight == 1 then 8 else 24) != 1 then Builtin.crash("Exclusive update reached a shared skew node")
+    else if index == 0 then __raw_write_word(node, 0, value)
+    else
+        let half = Stdlib.Int64.__shiftRight(weight, 1) in
+        if index <= half then
+            Stdlib.List.__overwriteExclusiveTree(__raw_get<List<Int64>>(node, 8), half, index - 1, value, audit)
+        else
+            Stdlib.List.__overwriteExclusiveTree(__raw_get<List<Int64>>(node, 16), half, index - half - 1, value, audit)
+
 // __vectorSetAt in place along the path while each node has count 1.
 let __vectorSetAtUnique<'a>(root: List<a>, index: Int64, replacement: a): List<a> =
     let r = __list_to_rawptr<a>(root) in
