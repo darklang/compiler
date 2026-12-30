@@ -244,7 +244,7 @@ let isGenericKeyIntrinsicName name =
 
 (* A separately compiled defaulted lookup can use keys whose validation
    does not need a value renderer or a structural walk. *)
-let supportsDefaultedDictKey = function
+let[@warning "-4"] supportsDefaultedDictKey = function
   | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64 | AST.TInt128 | AST.TInt
   | AST.TUInt8 | AST.TUInt16 | AST.TUInt32 | AST.TUInt64 | AST.TUInt128
   | AST.TBool | AST.TString | AST.TChar | AST.TUnit | AST.TDateTime | AST.TBlob ->
