@@ -15,7 +15,13 @@ val summariesWithKnown :
 val summaries : LIR.functionDef list -> writes FunctionIdMap.t
 val callWritesForSaves : writes FunctionIdMap.t -> LIR.basicBlock -> writes list
 
+type prepared
+
+val prepare : writes FunctionIdMap.t -> LIR.functionDef list -> prepared list
+val body : prepared -> LIR.functionDef
+
 val refineWithKnown :
+  ?prepared:(AST.functionId -> prepared option) ->
   writes FunctionIdMap.t option ->
   LIR.functionDef list ->
   LIR.functionDef list
