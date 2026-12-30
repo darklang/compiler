@@ -47,3 +47,17 @@ Completion means ordinary programs automatically benefit from safe storage
 reuse across calls and recursion, with correct fallbacks for sharing and
 unsupported cases, bounded compilation costs, and demonstrated performance
 improvements.
+
+## After Perceus
+
+Keep the [current mix of skew lists and vectors](../compiler/runtime/lists.md)
+throughout the Perceus work.
+
+- [ ] **Compare list representations.** With the same ownership optimizations
+  enabled, compare the current implementation with radix vectors for all
+  lists, Roc-style contiguous copy-on-write arrays, and other candidates.
+  Benchmark prepend, head/tail traversal, slicing, indexed updates and
+  concatenation on both exclusive and shared inputs. Include repeated prepends
+  to the same retained version. Measure allocations, bytes copied, peak live
+  memory and runtime, and check worst-case operation bounds before deciding
+  whether to change the representation.
