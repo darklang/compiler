@@ -139,7 +139,12 @@ let isEmptyListCall reg = function
 (* Pattern heads borrow a slot of the matched list. Track that dependency
    like a record projection so returns, captures and joins retain the value
    only when it leaves the source's lifetime. *)
-let listHeadSource = SSAListPatterns.borrowedHead
+let listHeadSource reg = function
+  | A.BorrowedCall (target, [ A.Var source; _ ])
+    when named reg target
+           (String.equal "Darklang.Stdlib.List.__digitsGetAt_i64") ->
+      Some source
+  | call -> SSAListPatterns.borrowedHead reg call
 
 let indexOperations (func : S.functionDef) =
   S.LabelMap.fold

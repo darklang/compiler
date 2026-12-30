@@ -1,0 +1,79 @@
+// Recursive scans preserve the original list, including shared vector slices and managed values.
+let cursorTotal (items: List<String>) (total: Int64) : Int64 =
+  match items with
+  | [] -> total
+  | value :: rest ->
+    if value == "stop" then total else cursorTotal(rest, total + 1s64)
+
+let tail = Stdlib.List.drop(Stdlib.List.repeat(65s64, "x"), 30s64) in
+let values = Stdlib.List.prepend(tail, "start") in
+(cursorTotal(values, 0s64), Stdlib.List.head(values), Stdlib.List.length(tail)) = (36s64, Some("start"), 35s64)
+
+(cursorTotal([], 7s64), cursorTotal(["x", "stop", "x"], 0s64)) = (7s64, 1s64)
+cursorTotal(Stdlib.List.repeat(1025s64, "x"), 0s64) = 1025s64
+
+let cursorEscape (items: List<String>) : List<String> =
+  match items with
+  | [] -> []
+  | "keep" :: rest -> rest
+  | _ :: rest -> cursorEscape(rest)
+
+cursorEscape(["skip", "keep", "tail"]) = ["tail"]
+
+// The two reverse traversals start independently, including when one side is empty.
+let zipFromFront (left: List<Int64>) (right: List<Int64>) (result: List<Int64>) : List<Int64> =
+  match (left, right) with
+  | (a :: restA, b :: restB) -> zipFromFront(restA, restB, Stdlib.List.prepend(result, a * 10s64 + b))
+  | _ -> result
+
+let zipFromBack (left: List<Int64>) (right: List<Int64>) : List<Int64> =
+  zipFromFront(Stdlib.List.reverse(left), Stdlib.List.reverse(right), [])
+
+(zipFromBack([1s64, 2s64, 3s64], [4s64, 5s64]), zipFromBack([], [4s64])) = ([24s64, 35s64], [])
+
+let zs = Stdlib.List.drop(Stdlib.List.range(1s64, 65s64), 30s64) in
+(zipFromBack(zs, [4s64, 5s64]), Stdlib.List.head(zs)) = ([644s64, 655s64], Some(31s64))
+zipFromBack(Stdlib.List.range(1s64, 1025s64), [4s64, 5s64]) = [10244s64, 10255s64]
+
+// Small concatenation can share a long suffix and must preserve element order.
+let suffix = Stdlib.List.repeat(65s64, "right") in
+let joined = Stdlib.List.concat(["first", "second"], suffix) in
+(Stdlib.List.head(joined), Stdlib.List.getAt(joined, 1s64), Stdlib.List.getAt(joined, 2s64), Stdlib.List.length(joined), Stdlib.List.head(suffix)) = (Some("first"), Some("second"), Some("right"), 67s64, Some("right"))
+
+let small = Stdlib.List.drop(Stdlib.List.range(1s64, 65s64), 33s64) in
+let joined = Stdlib.List.concat(small, [100s64]) in
+(Stdlib.List.getAt(joined, 0s64), Stdlib.List.getAt(joined, 31s64), Stdlib.List.getAt(joined, 32s64)) = (Some(34s64), Some(65s64), Some(100s64))
+
+// Found values and defaults must remain distinct, including for a stored zero.
+let getOrSeven (items: Dict<Int64, Int64>) (key: Int64) : Int64 =
+  match Stdlib.Dict.get(items, key) with
+  | Some(value) -> value
+  | None -> 7s64
+
+let items = Stdlib.Dict.set(Stdlib.Dict.set(Stdlib.Dict.empty, 2s64, 0s64), 4s64, -1s64) in
+(getOrSeven(items, 2s64), getOrSeven(items, 3s64), getOrSeven(items, 4s64), getOrSeven(Stdlib.Dict.empty, -2s64)) = (0s64, 7s64, -1s64, 7s64)
+
+let items = Stdlib.Dict.set(Stdlib.Dict.set(Stdlib.Dict.set(Stdlib.Dict.empty, 63s64, 1s64), -1s64, 2s64), 262143s64, 3s64) in
+(getOrSeven(items, 63s64), getOrSeven(items, -1s64), getOrSeven(items, 262143s64), getOrSeven(items, 4095s64)) = (1s64, 2s64, 3s64, 7s64)
+
+let getOrDivide (items: Dict<Int64, Int64>) (key: Int64) (denominator: Int64) : Int64 =
+  match Stdlib.Dict.get(items, key) with
+  | Some(value) -> value
+  | None -> 100s64 / denominator
+
+getOrDivide(Stdlib.Dict.set(Stdlib.Dict.empty, 2s64, 0s64), 2s64, 0s64) = 0s64
+
+let getFloatKeyOrSeven (items: Dict<Float, Int64>) (key: Float) : Int64 =
+  match Stdlib.Dict.get(items, key) with
+  | Some(value) -> value
+  | None -> 7s64
+
+getFloatKeyOrSeven(Dict { 1.0: 42s64 }, Stdlib.Float64.sqrt(-1.0)) = error="Cannot use NaN as a dict key. NaN is not equal to itself, so a key holding it could never be found."
+
+// A folded counter increment wraps the same way as the original two updates.
+let paritySteps (value: Int64) (count: Int64) : Int64 =
+  if value == 1s64 then count
+  else if value % 2s64 == 0s64 then paritySteps(value / 2s64, count + 1s64)
+  else paritySteps(value * 3s64 + 1s64, count + 1s64)
+
+(paritySteps(3s64, 0s64), paritySteps(3s64, 9223372036854775807s64)) = (7s64, -9223372036854775802s64)

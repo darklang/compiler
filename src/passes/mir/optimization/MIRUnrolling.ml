@@ -452,6 +452,43 @@ let rec bitGuardTarget cfg loopBlocks remaining facts instructions terminator =
               block.terminator)
   | Branch _ -> None
 
+(* A threaded iteration can increment a loop-carried counter again. Combine
+   the wrapping constants across the original and copied scalar blocks. *)
+let combineThreadedIncrements original cloned =
+  let increment = function
+    | BinOp (dest, Add, Register source, Int64Const amount, AST.TInt64)
+    | BinOp (dest, Add, Int64Const amount, Register source, AST.TInt64) ->
+        Some (dest, source, amount)
+    | _ -> None
+  in
+  let track known instr =
+    match increment instr with
+    | Some (dest, source, amount) -> VRegMap.add dest (source, amount) known
+    | None -> known
+  in
+  let known = List.fold_left track VRegMap.empty original in
+  let _, cloned =
+    List.fold_left_map
+      (fun known instr ->
+        let instr =
+          match increment instr with
+          | Some (dest, source, amount) -> (
+              match VRegMap.find_opt source known with
+              | Some (base, prior) ->
+                  BinOp
+                    ( dest,
+                      Add,
+                      Register base,
+                      Int64Const (Int64.add prior amount),
+                      AST.TInt64 )
+              | None -> instr)
+          | None -> instr
+        in
+        (track known instr, instr))
+      known cloned
+  in
+  cloned
+
 let knownBitBackedge cfg loopBlocks header phis guard predecessors backedge =
   let ( let* ) = Option.bind in
   let* backedgeBlock = LabelMap.find_opt backedge cfg.blocks in
@@ -544,6 +581,7 @@ let knownBitBackedge cfg loopBlocks header phis guard predecessors backedge =
                   BinOp (dest, Shr, src, Int64Const 1L, AST.TInt64)
               | instr -> instr)
             cloned
+          |> combineThreadedIncrements backedgeBlock.instrs
         in
         Some
           {

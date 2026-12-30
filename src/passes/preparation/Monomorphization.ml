@@ -268,14 +268,51 @@ let collectTypeApps symbols expr =
           (fun specs (_, value) -> visit specs value)
           (visit specs record) fields
     | C.Match (value, cases) ->
+        let cases = NonEmptyList.toList cases in
+        let directValue (case : C.matchCase) =
+          match
+            (NonEmptyList.toList case.C.patterns, case.C.guard, case.C.body)
+          with
+          | ( [ C.PConstructor (_, [ C.PVariable bound ]) ],
+              None,
+              C.Local returned ) ->
+              AST.compareBindingId bound returned = 0
+          | _ -> false
+        and hasDefault (case : C.matchCase) =
+          match
+            (NonEmptyList.toList case.C.patterns, case.C.guard, case.C.body)
+          with
+          | ( [ C.PConstructor (_, []) ],
+              None,
+              (C.Int64Literal _ | C.BoolLiteral _ | C.FloatLiteral _) ) ->
+              true
+          | _ -> false
+        in
+        let specs =
+          match (value, cases) with
+          | C.TypeApp (id, types, _), [ first; second ]
+            when resolve id = "Darklang.Stdlib.Dict.get"
+                 && ((directValue first && hasDefault second)
+                    || (directValue second && hasDefault first)) -> (
+              match C.semanticTypeArgs types with
+              | [ key; ((AST.TInt64 | AST.TBool | AST.TFloat64) as payload) ]
+                when (not (S.containsTypeVar key))
+                     && Option.is_some
+                          (C.tryFindFunctionId
+                             "Darklang.Stdlib.Dict.__getOrDefault" symbols) ->
+                  SS.add
+                    ("Darklang.Stdlib.Dict.__getOrDefault", [ key; payload ])
+                    specs
+              | _ -> specs)
+          | _ -> specs
+        in
         List.fold_left
           (fun specs (case : C.matchCase) ->
             let specs =
               Option.fold ~none:specs ~some:(visit specs) case.C.guard
             in
             visit specs case.C.body)
-          (visit specs value)
-          (NonEmptyList.toList cases)
+          (visit specs value) cases
     | C.Apply (target, args) | C.IndirectApply (target, args) ->
         many (visit specs target) (NonEmptyList.toList args)
     | C.InterpolatedString parts ->
