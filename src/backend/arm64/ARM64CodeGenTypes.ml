@@ -31,8 +31,7 @@ type lirOpExpansionRecorder = string -> string -> string -> int -> int64 -> unit
 type codeGenContext = {
   target : ARM64.targetConfig;
   options : codeGenOptions;
-  sumShapeRegistry : MemoryModel.rcSumShapeRegistry;
-  recordRegistry : LIR.recordRegistry;
+  releaseTypes : MemoryPlanning.releaseTypes;
   rawSlotInitRetainTargets :
     LIR.arm64SlotInitRootRetainTarget option LIR.SemanticTypeMap.t option;
   closureCaptureTypes : AST.semanticType list StringOrder.Map.t;
@@ -248,19 +247,18 @@ type arm64ProgramMetadata = {
   rcHelperRequirements : rcHelperRequirements;
 }
 
-let slotInitRootRetainTarget recordRegistry sumShapeRegistry valueType =
-  let shapeOfKnownType typ =
-    match typ with
-    | AST.TRecord (name, _) when not (StringOrder.Map.mem name recordRegistry)
-      ->
-        None
-    | _ ->
-        Some
-          (MemoryPlanning.rcShapeOfTypeWithSums recordRegistry
-             (MemoryPlanning.inferredRecordTypeParamsRegistry recordRegistry)
-             sumShapeRegistry typ)
-  in
-  Option.bind (shapeOfKnownType valueType) (function
+let tryReleaseShape types typ =
+  match typ with
+  | AST.TRecord (name, _)
+    when not (StringOrder.Map.mem name types.MemoryPlanning.recordFields) ->
+      None
+  | _ -> Some (MemoryPlanning.releaseShape types typ)
+
+let tryRcReleasePlanOfType types typ =
+  Option.map MemoryPlanning.rcShapeReleasePlan (tryReleaseShape types typ)
+
+let slotInitRootRetainTarget types valueType =
+  Option.bind (tryReleaseShape types valueType) (function
     | MemoryModel.TaggedListShape _ -> Some LIR.SlotInitListRootRetain
     | MemoryModel.DictRoot _ -> Some LIR.SlotInitDictRootRetain
     | MemoryModel.DynamicString | MemoryModel.DynamicBlob
@@ -273,8 +271,8 @@ let slotInitRootRetainTarget recordRegistry sumShapeRegistry valueType =
             Some (LIR.SlotInitGenericRootRetain payloadSize)
         (* Option<record> and the like are their payload's pointer, or 0. *)
         | AST.TSum _
-          when MemoryPlanning.isNullablePointerSumType sumShapeRegistry
-                 valueType ->
+          when MemoryPlanning.isNullablePointerSumType
+                 types.MemoryPlanning.sumShapes valueType ->
             Some (LIR.SlotInitGenericRootRetain payloadSize)
         | _ -> None)
     | MemoryModel.StreamRoot -> Some (LIR.SlotInitGenericRootRetain 24)

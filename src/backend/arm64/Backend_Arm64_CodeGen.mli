@@ -5,8 +5,7 @@ type library
 val prepareLibrary :
   ARM64.targetConfig ->
   ARM64CodeGenTypes.codeGenOptions ->
-  MemoryModel.rcSumShapeRegistry ->
-  LIR.recordRegistry ->
+  MemoryPlanning.releaseTypes ->
   SpecializationIdentity.FunctionSet.t FunctionIdMap.t ->
   ARM64CalleeClobbers.writes FunctionIdMap.t ->
   LIR.functionDef list ->
@@ -22,7 +21,7 @@ val generateWithPlan :
   ?work:CompilationWork.producer ->
   ARM64.targetConfig ->
   ARM64CodeGenTypes.codeGenOptions ->
-  MemoryModel.rcSumShapeRegistry option ->
+  MemoryPlanning.releaseTypes option ->
   ARM64CalleeClobbers.writes FunctionIdMap.t option ->
   CodegenProfile.t option ->
   (string -> float -> unit) option ->

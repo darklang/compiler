@@ -4,7 +4,6 @@
 [@@@warning "-4"]
 
 open ARM64CodeGenTypes
-open ARM64ClosureReferenceCounts
 
 let releasePlanIsRootKind (kind : MemoryModel.rcKind)
     (releasePlan : MemoryModel.rcReleasePlan) : bool =
@@ -185,9 +184,7 @@ let listDecHelperForReleasePlan (releasePlan : MemoryModel.rcReleasePlan) :
 
 let listDecHelperForType (ctx : codeGenContext) (sourceType : AST.semanticType)
     : string =
-  match
-    tryRcReleasePlanOfType ctx.recordRegistry ctx.sumShapeRegistry sourceType
-  with
+  match tryRcReleasePlanOfType ctx.releaseTypes sourceType with
   | Some releasePlan -> listDecHelperForReleasePlan releasePlan
   | None ->
       Crash.crash

@@ -86,8 +86,7 @@ let context name stackSize usedCalleeSaved : ARM64CodeGenTypes.codeGenContext =
   {
     ARM64CodeGenTypes.target;
     options = ARM64CodeGenTypes.defaultOptions;
-    sumShapeRegistry = M.empty;
-    recordRegistry = M.empty;
+    releaseTypes = MemoryPlanning.emptyReleaseTypes;
     rawSlotInitRetainTargets = None;
     closureCaptureTypes = M.empty;
     functionNames = FunctionIdMap.empty;
@@ -403,7 +402,7 @@ let testSharedBodyVersions () =
         DeadCodeElimination.buildCallGraph (M.singleton name id) [ first ]
       in
       let library =
-        G.prepareLibrary target options M.empty M.empty graph
+        G.prepareLibrary target options MemoryPlanning.emptyReleaseTypes graph
           FunctionIdMap.empty [ first ] None
       in
       let binary libraries bodies =

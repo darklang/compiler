@@ -14,8 +14,7 @@ val planFunctionArm64RcRequirements :
   ARM64CodeGenTypes.rcHelperRequirements
 
 val planRawSlotInitRetainTargets :
-  LIR.recordRegistry ->
-  MemoryModel.rcSumShapeRegistry ->
+  MemoryPlanning.releaseTypes ->
   LIR.functionCodegenFacts ->
   LIR.functionCodegenFacts
 

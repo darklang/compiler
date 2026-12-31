@@ -12,7 +12,7 @@ val generateBinary :
   bool ->
   bool ->
   CodegenProfile.t option ->
-  MemoryModel.rcSumShapeRegistry ->
+  MemoryPlanning.releaseTypes ->
   ARM64CalleeClobbers.writes FunctionIdMap.t ->
   LIR.program ->
   (bytes, string) result

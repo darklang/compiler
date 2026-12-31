@@ -11,8 +11,7 @@ let context : ARM64CodeGenTypes.codeGenContext =
   {
     ARM64CodeGenTypes.target = ARM64.targetConfigFor Platform.LinuxARM64;
     options = ARM64CodeGenTypes.defaultOptions;
-    sumShapeRegistry = StringOrder.Map.empty;
-    recordRegistry = StringOrder.Map.empty;
+    releaseTypes = MemoryPlanning.emptyReleaseTypes;
     rawSlotInitRetainTargets = None;
     closureCaptureTypes = StringOrder.Map.empty;
     functionNames = FunctionIdMap.empty;

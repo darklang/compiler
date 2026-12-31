@@ -942,8 +942,10 @@ let closureReferenceChecks () =
   let recursiveCtx =
     {
       baseCtx with
-      ARM64CodeGenTypes.recordRegistry =
-        StringOrder.Map.singleton "Node" [ ("next", recursiveType) ];
+      ARM64CodeGenTypes.releaseTypes =
+        MemoryPlanning.prepareReleaseTypes
+          (StringOrder.Map.singleton "Node" [ ("next", recursiveType) ])
+          StringOrder.Map.empty;
     }
   in
   let helper =

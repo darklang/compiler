@@ -770,7 +770,8 @@ let compileUserWithPlan ~share ?writtenSources (plan : P.userCompilePlan) =
           env.Types.indexedSumTypeReg
       in
       let allocatedProgram =
-        LIR.Program (all, variants, registry.R.recordFieldsReg)
+        LIR.Program
+          (all, variants, registry.R.releaseTypes.MemoryPlanning.recordFields)
       in
       let writes =
         match plan.P.baseContext.X.target with
@@ -798,7 +799,7 @@ let compileUserWithPlan ~share ?writtenSources (plan : P.userCompilePlan) =
           ?work plan.P.baseContext.X.target plan.P.verbosity plan.P.options
           elapsed plan.P.passTimingRecorder "  [backend.codegen] Code Generation..."
           "  [backend.emit] ARM64 Emit ({format})..." false false
-          plan.P.codegenProfile registry.R.rcSumShapeReg writes allocatedProgram
+          plan.P.codegenProfile registry.R.releaseTypes writes allocatedProgram
       in
       Ok (plan.P.stdlib, binary)
     with

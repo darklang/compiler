@@ -151,8 +151,8 @@ let callsBlockRoutine = function
       || label = bufferRecycleLabel
   | _ -> false
 
-let functionContext target options sumShapeRegistry recordRegistry
-    closureCaptureTypes lirOpExpansionRecorder functions =
+let functionContext target options releaseTypes closureCaptureTypes
+    lirOpExpansionRecorder functions =
   let helperIds =
     List.fold_left
       (fun ids (func : LIR.functionDef) ->
@@ -185,8 +185,7 @@ let functionContext target options sumShapeRegistry recordRegistry
   {
     target;
     options;
-    sumShapeRegistry;
-    recordRegistry;
+    releaseTypes;
     rawSlotInitRetainTargets = None;
     closureCaptureTypes;
     functionNames;
@@ -201,12 +200,12 @@ let functionContext target options sumShapeRegistry recordRegistry
 
 (* Finalize save/restore before translating bodies with known retain targets. Closure
    and recursive release helpers are generated for each executable below. *)
-let prepareLibrary target options sums records graph writes functions work =
+let prepareLibrary target options releaseTypes graph writes functions work =
   let work =
     Option.map (fun t -> CompilationWork.start t CompilationWork.NativeLibrary) work
   in
   let ctx =
-    functionContext target options sums records StringOrder.Map.empty None
+    functionContext target options releaseTypes StringOrder.Map.empty None
       functions
   in
   let trap = preparedHeapOverflowTrapBody target in
@@ -251,9 +250,8 @@ let prepareLibrary target options sums records graph writes functions work =
     objects = List.fold_left add FunctionIdMap.empty prepared;
   }
 
-let generatePrepared shared work target options preparedSumShapeRegistry
-    profile phaseRecorder
-    (LIR.Program (functions, variantRegistry, recordRegistry)) =
+let generatePrepared shared work target options preparedReleaseTypes profile
+    phaseRecorder (LIR.Program (functions, variantRegistry, recordRegistry)) =
   let lirOpExpansionRecorder = Option.map CodegenProfile.recordOp profile in
   let startPhase () =
     Option.map
@@ -270,10 +268,12 @@ let generatePrepared shared work target options preparedSumShapeRegistry
   let metadataTimer = startPhase () in
   let registrySetupTimer = startPhase () in
   let heapOverflowTrapBody = preparedHeapOverflowTrapBody target in
-  let sumShapeRegistry =
-    match preparedSumShapeRegistry with
-    | Some registry -> registry
-    | None -> rcSumShapeRegistryFromVariantRegistry variantRegistry
+  let releaseTypes =
+    match preparedReleaseTypes with
+    | Some types -> types
+    | None ->
+        MemoryPlanning.prepareReleaseTypes recordRegistry
+          (rcSumShapeRegistryFromVariantRegistry variantRegistry)
   in
   recordPhase "ARM64 Metadata Registry Setup" registrySetupTimer;
   let functionInventoryTimer = startPhase () in
@@ -397,8 +397,7 @@ let generatePrepared shared work target options preparedSumShapeRegistry
           MemoryPlanning.SemanticTypeSet.fold
             (fun valueType current ->
               collectRawSlotInitRequirement current
-                (slotInitRootRetainTarget recordRegistry sumShapeRegistry
-                   valueType))
+                (slotInitRootRetainTarget releaseTypes valueType))
             facts.LIR.rawSlotInitTypes requirements
     in
     {
@@ -442,7 +441,7 @@ let generatePrepared shared work target options preparedSumShapeRegistry
       }
     in
     let addTypeRequirements requirements typ =
-      match tryRcReleasePlanOfType recordRegistry sumShapeRegistry typ with
+      match tryRcReleasePlanOfType releaseTypes typ with
       | None -> requirements
       | Some releasePlan -> addPlanRequirements requirements releasePlan
     in
@@ -489,8 +488,7 @@ let generatePrepared shared work target options preparedSumShapeRegistry
         MemoryPlanning.SemanticTypeSet.fold
           (fun typ found ->
             referencedRecursiveTypes found
-              (MemoryPlanning.rcReleasePlanOfTypeWithSums recordRegistry
-                 sumShapeRegistry typ))
+              (MemoryPlanning.releasePlan releaseTypes typ))
           types types
       in
       if MemoryPlanning.SemanticTypeSet.equal closed types then types
@@ -510,10 +508,7 @@ let generatePrepared shared work target options preparedSumShapeRegistry
     let rcHelperRequirements =
       MemoryPlanning.SemanticTypeSet.fold
         (fun typ requirements ->
-          match
-            MemoryPlanning.rcReleasePlanOfTypeWithSums recordRegistry
-              sumShapeRegistry typ
-          with
+          match MemoryPlanning.releasePlan releaseTypes typ with
           | MemoryModel.RootRelease
               (_, _, MemoryModel.BoxedSumPayloadRelease (_, fields, variants))
             ->
@@ -572,7 +567,7 @@ let generatePrepared shared work target options preparedSumShapeRegistry
   in
   let plannedDictDecHelpers = rcHelperRequirements.LIR.plannedDictDecHelpers in
   let ctx =
-    functionContext target options sumShapeRegistry recordRegistry
+    functionContext target options releaseTypes
       programMetadata.facts.closureCaptureTypes lirOpExpansionRecorder functions
   in
   let functionNames = ctx.functionNames in
@@ -580,8 +575,7 @@ let generatePrepared shared work target options preparedSumShapeRegistry
     MemoryPlanning.SemanticTypeSet.elements
       programMetadata.facts.recursiveReleaseTypes
     |> List.map (fun sourceType ->
-        MemoryPlanning.rcReleasePlanOfTypeWithSums recordRegistry
-          sumShapeRegistry sourceType
+        MemoryPlanning.releasePlan releaseTypes sourceType
         |> summarizePrecomputedReleasePlan true)
   in
   let plannedListDecHelpers =
@@ -963,8 +957,7 @@ let generatePrepared shared work target options preparedSumShapeRegistry
               (fun _ captureTypes ->
                 List.exists
                   (fun captureType ->
-                    tryRcReleasePlanOfType ctx.recordRegistry
-                      ctx.sumShapeRegistry captureType
+                    tryRcReleasePlanOfType releaseTypes captureType
                     |> Option.fold ~none:false
                          ~some:
                            (MemoryModel.releasePlanContains
@@ -1162,8 +1155,8 @@ let generatePrepared shared work target options preparedSumShapeRegistry
       recordPhase "ARM64 Codegen Assembly" assemblyTimer;
       generated)
 
-let generateWithPlan ?(libraries = []) ?work target options
-    preparedSumShapeRegistry knownCalleeWrites profile phaseRecorder
+let generateWithPlan ?(libraries = []) ?work target options preparedReleaseTypes
+    knownCalleeWrites profile phaseRecorder
     (LIR.Program (functions, variants, records)) =
   let shared =
     if Option.is_some profile || Option.is_some options.profileDirectory then
@@ -1201,8 +1194,8 @@ let generateWithPlan ?(libraries = []) ?work target options
   match missingFacts with
   | Some error -> Error error
   | None ->
-      generatePrepared shared work target options preparedSumShapeRegistry
-        profile phaseRecorder refinedProgram
+      generatePrepared shared work target options preparedReleaseTypes profile
+        phaseRecorder refinedProgram
 
 let generateARM64WithOptions target options program =
   generateWithPlan target options None None None None program
