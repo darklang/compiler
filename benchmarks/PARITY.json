@@ -360,8 +360,8 @@
     "static_site": {
       "status": "incomparable",
       "reason": "New application awaiting independent review of the Dark and Rust implementations.",
-      "dark_sha256": "5ead90e9c7f9003f48cb0896b7446dcef33704731b7c0f90d5877cb76ad39c17",
-      "rust_sha256": "b60dcd9de0acd4805f31bf4eed452fcbf0f1858a1cf9c85fe6f605af0f7619f1",
+      "dark_sha256": "7b07e192aa2bc4767b29374e773127831297e8c8c6a5ff080bd9a4862e8722ac",
+      "rust_sha256": "def13aafe0653c3311ae8ac41ca72de33f4f9cef2ac12619a72c15a844e6c33d",
       "quick": {
         "status": "incomparable",
         "reason": "New application awaiting independent review of the Dark and Rust implementations."

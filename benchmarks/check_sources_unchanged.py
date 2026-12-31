@@ -36,7 +36,7 @@ REVIEWED_FANNKUCH_PREFIX_RESTORE_DIFF = "d5cdf52db97770e467d402272f3fb6b7cf6a958
 # The exact relocation of the 29 unchanged Dark sources into suite directories.
 REVIEWED_SUITE_DIRECTORIES_DIFF = "83b5026f4dba0f820326d8c7113bcad89c3cbad4b030531a63c0221b923949cd"
 # Only the initial addition of the diagnostic static site generator.
-STATIC_SITE_ADDITION_DIFF = "ff895799b1b4622782c3c85add5ff827f44a30db5b53b1250a3e60f393d0cc0a"
+STATIC_SITE_ADDITION_DIFF = "97044a74f2f3524fbbd34f280349604390463c7b9ffb7c714da06c49f38c738d"
 DARK_WORKLOAD_PATHSPEC = ":(glob)benchmarks/problems/**/dark/**"
 
 

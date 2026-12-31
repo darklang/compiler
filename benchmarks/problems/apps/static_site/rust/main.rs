@@ -7,24 +7,26 @@ struct Post<'a> {
     lines: Vec<&'a str>,
 }
 
-fn parse(source: &str) -> Post<'_> {
+fn parse(source: &str) -> io::Result<Post<'_>> {
     let mut lines = source.split('\n');
-    let date = lines.next().expect("Expected a date");
+    let date = lines.next().unwrap_or_default();
     let title = lines
         .next()
         .and_then(|line| line.strip_prefix("# "))
-        .expect("Expected a post title");
-    Post {
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "Expected a post title"))?;
+    Ok(Post {
         date,
         title,
         lines: lines.collect(),
-    }
+    })
 }
 
 fn escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
+        .replace('\'', "&#x27;")
+        .replace('"', "&quot;")
 }
 
 fn block(line: &str) -> String {
@@ -64,8 +66,11 @@ fn publish(dir: &Path, index: usize, post: &Post) -> io::Result<(String, i64)> {
 }
 
 fn build(sources: &[String], dir: &Path) -> io::Result<i64> {
-    let mut posts: Vec<_> = sources.iter().map(|s| parse(s)).collect();
-    posts.sort_by_key(|post| format!("{} {}", post.date, post.title));
+    let mut posts: Vec<_> = sources
+        .iter()
+        .map(|s| parse(s))
+        .collect::<io::Result<_>>()?;
+    posts.sort_by_key(|post| (post.date, post.title));
     posts.reverse();
     let entries = posts
         .iter()
@@ -106,9 +111,10 @@ fn main() -> io::Result<()> {
             .collect::<io::Result<Vec<_>>>()?;
         build(&sources, Path::new(&output))?
     } else {
-        let sources: Vec<_> = (1..=input.parse().expect("Expected post count"))
-            .map(sample)
-            .collect();
+        let n: i64 = input
+            .parse()
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "Expected post count"))?;
+        let sources: Vec<_> = (1..=n).map(sample).collect();
         let dir = env::temp_dir().join(format!("static-site-{}", std::process::id()));
         fs::create_dir(&dir)?;
         let result = build(&sources, &dir);

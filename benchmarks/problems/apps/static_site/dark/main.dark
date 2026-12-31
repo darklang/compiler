@@ -1,57 +1,63 @@
 // Build a journal from dated Markdown posts, with a newest-first index.
 type Post = { date: String, title: String, lines: List<String> }
 
-let escape (text: String) : String =
-    let escaped = Stdlib.String.replaceAll(text, "&", "&amp;") in
-    Stdlib.String.replaceAll(Stdlib.String.replaceAll(escaped, "<", "&lt;"), ">", "&gt;")
-
-let parse (source: String) : Post =
+let parse (source: String) : Stdlib.Result.Result<Post, String> =
     match Stdlib.String.split(source, "\n") with
     | date :: heading :: lines ->
         if Stdlib.String.startsWith(heading, "# ") then
-            Post { date = date, title = Stdlib.String.dropFirst(heading, 2s64), lines = lines }
-        else Builtin.crash("Expected a post title")
-    | _ -> Builtin.crash("Expected a date and title")
+            Ok(Post { date = date, title = Stdlib.String.dropFirst(heading, 2s64), lines = lines })
+        else Error("Expected a post title")
+    | _ -> Error("Expected a date and title")
 
-let block (line: String) : String =
-    if line == "" then ""
+let block (line: String) : Stdlib.Option.Option<Stdlib.Html.Node> =
+    if line == "" then None
     else if Stdlib.String.startsWith(line, "## ") then
-        "<h2>" + escape(Stdlib.String.dropFirst(line, 3s64)) + "</h2>\n"
+        Some(Stdlib.Html.h2([], [Stdlib.Html.text(Stdlib.String.dropFirst(line, 3s64))]))
     else if Stdlib.String.startsWith(line, "> ") then
-        "<blockquote>" + escape(Stdlib.String.dropFirst(line, 2s64)) + "</blockquote>\n"
-    else "<p>" + escape(line) + "</p>\n"
+        Some(Stdlib.Html.htmlTagNode("blockquote", [], [Stdlib.Html.text(Stdlib.String.dropFirst(line, 2s64))]))
+    else Some(Stdlib.Html.p([], [Stdlib.Html.text(line)]))
 
-let page (title: String) (body: String) : String =
-    "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>" +
-    title + "</title></head>\n<body><h1>" + title + "</h1>\n" + body + "</body></html>\n"
+let link (path: String) (label: String) : Stdlib.Html.Node =
+    Stdlib.Html.a([("href", Some(path))], [Stdlib.Html.text(label)])
 
-let checksum (html: String) (index: Int64) (total: Int64) : Int64 =
-    match Stdlib.String.getByteAt(html, index) with
-    | None -> total
-    | Some(byte) -> checksum(html, index + 1s64, (total * 31s64 + Stdlib.UInt8.toInt64(byte)) % 1000000007s64)
+let lines (nodes: List<Stdlib.Html.Node>) : List<Stdlib.Html.Node> =
+    Stdlib.List.map(nodes, fun node -> [node, Stdlib.Html.text("\n")]) |> Stdlib.List.flatten
 
-let writePage (dir: String) (name: String) (html: String) : Int64 =
-    match Stdlib.Cli.File.writeText(dir + "/" + name, html) with
-    | Ok () -> checksum(html, 0s64, 0s64)
-    | Error(e) -> Builtin.crash(Stdlib.display(e))
+let page (title: String) (content: List<Stdlib.Html.Node>) : String =
+    let heading = Stdlib.Html.text(title) in
+    let head = Stdlib.Html.head([], [
+        Stdlib.Html.meta([("charset", Some("utf-8"))]),
+        Stdlib.Html.title([], [heading])
+    ]) in
+    let body = Stdlib.Html.body([], lines([Stdlib.Html.h1([], [heading])] @ content)) in
+    let document = Stdlib.Html.html([("lang", Some("en"))], [head, Stdlib.Html.text("\n"), body]) in
+    "<!doctype html>\n" + Stdlib.Html.nodeToString(document) + "\n"
 
-let publish (dir: String) (index: Int64) (post: Post) : (String * Int64) =
-    let name = "post-" + Stdlib.display(index + 1s64) + ".html" in
-    let title = escape(post.title) in
-    let date = "<time>" + escape(post.date) + "</time>" in
-    let content = Stdlib.String.join(Stdlib.List.map(post.lines, block), "") in
-    let html = page(title, date + "\n" + content + "<a href=\"index.html\">Journal</a>\n") in
-    let link = "<li>" + date + " <a href=\"" + name + "\">" + title + "</a></li>\n" in
-    (link, writePage(dir, name, html))
+let writePage (dir: String) (name: String) (html: String) : Stdlib.Result.Result<Int64, String> =
+    let bytes = Stdlib.Utf8.encode(html) in
+    let path = Stdlib.Cli.Path.join([dir, name]) in
+    Stdlib.Cli.File.writeBytes(path, bytes)
+    |> Stdlib.Result.mapError(fun error -> path + ": " + Stdlib.display(error))
+    |> Stdlib.Result.map(fun _ ->
+        Stdlib.List.fold(Stdlib.Bytes.toList(bytes), 0s64, fun sum byte ->
+            (sum * 31s64 + Stdlib.UInt8.toInt64(byte)) % 1000000007s64))
 
-let build (sources: List<String>) (dir: String) : Int64 =
-    let posts = Stdlib.List.map(sources, parse) in
-    let ordered = Stdlib.List.reverse(Stdlib.List.sortBy(posts, fun post -> post.date + " " + post.title)) in
-    let entries = Stdlib.List.indexedMap(ordered, fun i post -> publish(dir, i, post)) in
-    let links = Stdlib.List.map(entries, fun entry -> let (link, _) = entry in link) in
-    let index = page("Journal", "<ol>\n" + Stdlib.String.join(links, "") + "</ol>\n") in
-    let indexHash = writePage(dir, "index.html", index) in
-    Stdlib.List.fold(entries, indexHash, fun total entry -> let (_, hash) = entry in total + hash)
+let publish (dir: String) (index: Int64) (post: Post) : Stdlib.Result.Result<(Stdlib.Html.Node * Int64), String> =
+    let name = $"post-{Stdlib.display(index + 1s64)}.html" in
+    let date = Stdlib.Html.htmlTagNode("time", [], [Stdlib.Html.text(post.date)]) in
+    let content = Stdlib.List.filterMap(post.lines, block) in
+    let html = page(post.title, [date] @ content @ [link("index.html", "Journal")]) in
+    let entry = Stdlib.Html.li([], [date, Stdlib.Html.text(" "), link(name, post.title)]) in
+    Stdlib.Result.map(writePage(dir, name, html), fun hash -> (entry, hash))
+
+let build (sources: List<String>) (dir: String) : Stdlib.Result.Result<Int64, String> =
+    let posts = (Stdlib.Result.combine(Stdlib.List.map(sources, parse)))? in
+    let ordered = Stdlib.List.sortBy(posts, fun post -> (post.date, post.title)) |> Stdlib.List.reverse in
+    let entries = (Stdlib.Result.combine(Stdlib.List.indexedMap(ordered, fun i post -> publish(dir, i, post))))? in
+    let links = Stdlib.List.map(entries, fun entry -> let (node, _) = entry in node) in
+    let list = Stdlib.Html.ol([], [Stdlib.Html.text("\n")] @ lines(links)) in
+    let indexHash = (writePage(dir, "index.html", page("Journal", [list])))? in
+    Ok(Stdlib.List.fold(entries, indexHash, fun total entry -> let (_, hash) = entry in total + hash))
 
 let sample (i: Int64) : String =
     let day = (i * 17s64) % 28s64 + 1s64 in
@@ -61,14 +67,23 @@ let sample (i: Int64) : String =
     "## At the crossing\nThe tide was < 1 m and the path was clear.\n" +
     "> Leave the gate as you found it.\n"
 
-match Stdlib.Cli.__Args.get(0s64), Stdlib.Cli.__Args.get(1s64) with
-| Ok(input), Ok(output) ->
-    let files = Stdlib.List.sort(Builtin.unwrap(Stdlib.Cli.File.glob(input, "*.md"))) in
-    let sources = Stdlib.List.map(files, fun path -> Builtin.unwrap(Stdlib.Cli.File.readText(path))) in
-    Stdlib.printLine(Stdlib.display(build(sources, output)))
-| Ok(count), Error(_) ->
-    let n = Builtin.unwrap(Stdlib.Int64.parse(count)) in
-    let sources = Stdlib.List.map(Stdlib.List.range(1s64, n), sample) in
-    let hash = Builtin.unwrap(Stdlib.Cli.Dir.withTemp(fun dir -> build(sources, dir))) in
-    Stdlib.printLine(Stdlib.display(hash))
-| _, _ -> Stdlib.printLine("usage: static_site COUNT or static_site INPUT_DIR OUTPUT_DIR")
+let readPosts (dir: String) : Stdlib.Result.Result<List<String>, String> =
+    let files = (Stdlib.Cli.File.glob(dir, "*.md") |> Stdlib.Result.mapError(Stdlib.display))? in
+    Stdlib.List.map(Stdlib.List.sort(files), fun path ->
+        Stdlib.Cli.File.readText(path) |> Stdlib.Result.mapError(fun error -> path + ": " + Stdlib.display(error)))
+    |> Stdlib.Result.combine
+
+let run () : Stdlib.Result.Result<Int64, String> =
+    match Stdlib.Cli.__Args.get(0s64), Stdlib.Cli.__Args.get(1s64) with
+    | Ok(input), Ok(output) -> build((readPosts(input))?, output)
+    | Ok(count), Error(_) ->
+        let n = (Stdlib.Int64.parse(count) |> Stdlib.Result.mapError(fun _ -> "Expected a post count"))? in
+        let sources = Stdlib.List.map(Stdlib.List.range(1s64, n), sample) in
+        (Stdlib.Cli.Dir.withTemp(fun dir -> build(sources, dir)) |> Stdlib.Result.mapError(Stdlib.display))?
+    | _, _ -> Error("usage: static_site COUNT or static_site INPUT_DIR OUTPUT_DIR")
+
+match run () with
+| Ok(hash) -> Stdlib.printLine(Stdlib.display(hash))
+| Error(message) ->
+    let _ = Stdlib.printLine(message) in
+    Stdlib.Cli.__exit(1s64)
