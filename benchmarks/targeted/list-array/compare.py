@@ -24,6 +24,8 @@ CASES = {
     "update-borrowed": "529850\n", "update-descendant": "1573652\n", "update-slice": "32767\n",
     "update-early-drop": "526848\n",
     "update-join": "524799\n", "update-swap": "524801\n", "update-mutual": "524799\n",
+    "update-exclusive": "480250\n", "update-exclusive-skew": "1898\n",
+    "update-exclusive-shared": "1005050\n",
     "update-fallback": "524799\n", "update-fallback-alias": "524799\n",
     "update-fallback-invalid": "524800\n", "update-fallback-rows": "2047\n",
     "update-rows": "2047\n", "update-strings": "2047\n",
@@ -68,6 +70,12 @@ def allocation_samples(repository, command, source, expected, output):
         if source.stem == "update-borrowed":
             # The original sum plus the replacement read from each result.
             answer = 524800 + iterations * (iterations + 1) // 2
+        elif source.stem in ("update-exclusive", "update-exclusive-shared"):
+            # Slot 10*(i-1) changes from 10*i-9 to i.
+            original = 524800 * (2 if source.stem == "update-exclusive-shared" else 1)
+            answer = original - 9 * iterations * (iterations - 1) // 2
+        elif source.stem == "update-exclusive-skew":
+            answer = 2048 - 2 * iterations + sum(i if i % 2 == 0 else -i for i in range(1, iterations + 1))
         elif source.stem == "update-fallback-invalid":
             answer = int(expected)
         elif source.stem == "update-swap":
@@ -132,6 +140,7 @@ def measure(repository, source, expected, target, output, native_runs, prepared,
         "update-join", "update-swap", "update-mutual",
         "update-rows", "update-strings",
         "update-projection", "update-select",
+        "update-exclusive", "update-exclusive-skew", "update-exclusive-shared",
         "update-fallback", "update-fallback-alias", "update-fallback-invalid", "update-fallback-rows",
     ):
         samples = allocation_samples(repository, command, source, expected, output)

@@ -310,6 +310,20 @@ representation changes are outside the current scope.
 - **Borrowed calling convention**: Callers retain ownership, no inc on call
 - **Scope-based release**: Dec when value goes out of scope
 
+After insertion, `RcSSAExclusiveLists` can specialize a consuming worker
+with one `List<Int64>` input and a list result. A fresh range or repeat
+with a single use starts the proof. The worker must pass the same owner
+through each branch and return it, possibly after updating it. Recursive
+calls qualify only when every participating worker preserves this property.
+Separately compiled callees must publish a matching specialized entry.
+
+For example, a loop over a fresh range can overwrite the selected word
+without rebuilding the path or testing reference counts. The bounds check
+still returns the input unchanged on failure. In leak-check builds each
+visited node must have a count of one. If the caller saves the original
+list, a later update can share leaves even when the new root is unique.
+That chain keeps the ordinary per-node checks and copy-on-write behavior.
+
 ---
 
 ## Pass 2.8: Tail Call Optimization (`src/passes/anf/SSATailCallDetection.ml`)

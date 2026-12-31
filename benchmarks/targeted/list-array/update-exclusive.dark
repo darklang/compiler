@@ -1,0 +1,20 @@
+// Alternate helpers and argument positions while updating different leaves.
+let updateSlot (xs: List<Int64>) (n: Int64) : List<Int64> =
+  match Stdlib.List.setAt(xs, ((n - 1s64) * 10s64), n) with
+  | Ok(ys) -> ys
+  | Error(_) -> xs
+
+let updateEven (n: Int64) (xs: List<Int64>) : List<Int64> =
+  if n <= 0s64 then xs
+  else updateOdd((updateSlot(xs, n)), (n - 1s64))
+
+let updateOdd (xs: List<Int64>) (n: Int64) : List<Int64> =
+  if n <= 0s64 then xs
+  else updateEven((n - 1s64), (updateSlot(xs, n)))
+
+let checkUpdates (size: Int64) (n: Int64) : Int64 =
+  let xs = Stdlib.List.range(1s64, size) in
+  let ys = updateEven(n, xs) in
+  Stdlib.List.fold(ys, 0s64, (fun acc x -> acc + x))
+
+checkUpdates(1024s64, 100s64)

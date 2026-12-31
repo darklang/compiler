@@ -1,0 +1,19 @@
+// A subsequent update in another leaf must preserve the original snapshot.
+let updateSlot (xs: List<Int64>) (i: Int64) (v: Int64) : List<Int64> =
+  match Stdlib.List.setAt(xs, i, v) with
+  | Ok(ys) -> ys
+  | Error(_) -> xs
+
+let updateLoop (xs: List<Int64>) (n: Int64) : List<Int64> =
+  if n <= 0s64 then xs
+  else updateLoop((updateSlot(xs, ((n - 1s64) * 10s64), n)), (n - 1s64))
+
+let sum (xs: List<Int64>) : Int64 =
+  Stdlib.List.fold(xs, 0s64, (fun acc x -> acc + x))
+
+let checkUpdates (size: Int64) (n: Int64) : Int64 =
+  let xs = Stdlib.List.range(1s64, size) in
+  let ys = updateLoop(xs, n) in
+  sum(ys) + sum(xs)
+
+checkUpdates(1024s64, 100s64)

@@ -137,7 +137,14 @@ and refers to the input through an alias. Both must produce 524,799.
 524,800. `update-fallback-rows` keeps a borrowed replacement row live across
 all updates and checks the total row length of 2,047.
 
-On ARM64 Linux, use `--profile-updates` to compile the fifteen update cases
+`update-exclusive` updates 100 slots across 31 leaves of a fresh range.
+The two mutually recursive helpers pass the list in different argument
+positions and the final sum is 480,250. `update-exclusive-shared` keeps
+the input alive and must also include its original sum of 524,800.
+`update-exclusive-skew` starts with 1,024 copies of 2 and chooses between
+two updates on each iteration. Its final sum is 1,898.
+
+On ARM64 Linux, use `--profile-updates` to compile the eighteen update cases
 separately with allocation accounting at 0, 1, and 100 iterations. Subtracting
 the zero-iteration run isolates the first update. The difference between the
 other two runs covers the next 99 updates (149 for `update-join`). These

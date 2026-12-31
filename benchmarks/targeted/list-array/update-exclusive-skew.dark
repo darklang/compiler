@@ -1,0 +1,18 @@
+// Update a fresh skew forest and carry it through a join on each iteration.
+let updateSlot (xs: List<Int64>) (i: Int64) (value: Int64) : List<Int64> =
+  match Stdlib.List.setAt(xs, i, value) with
+  | Error(_) -> xs
+  | Ok(ys) -> ys
+
+let updateLoop (xs: List<Int64>) (n: Int64) : List<Int64> =
+  if n <= 0s64 then xs
+  else
+    let ys = if n % 2s64 == 0s64 then updateSlot(xs, n, n) else updateSlot(xs, n, (0s64 - n)) in
+    updateLoop(ys, (n - 1s64))
+
+let checkUpdates (size: Int64) (n: Int64) : Int64 =
+  let xs = Stdlib.List.repeat(size, 2s64) in
+  let ys = updateLoop(xs, n) in
+  Stdlib.List.fold(ys, 0s64, (fun acc x -> acc + x))
+
+checkUpdates(1024s64, 100s64)

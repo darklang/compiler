@@ -435,6 +435,16 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
       RcSSABorrowedCalls.specialize ctx contracts ssaAfterEscape ssaAfterRC
     else ssaAfterRC
   in
+  let ssaAfterRC, exclusive, contracts =
+    if options.disableSSAOpt then (ssaAfterRC, [], contracts)
+    else
+      RcSSAExclusiveLists.specialize ~audit:options.enableLeakCheck
+        ~publish:(not specializeInternalSignatures) funcReg contracts ssaAfterRC
+  in
+  let ctx =
+    { ctx with RcTypeFacts.funcReg = SSAANF.extendRegistry exclusive funcReg }
+  in
+  let ssaAfterRC = ssaAfterRC @ exclusive in
   let* () = RcSSAContractVerification.verify ctx contracts ssaAfterRC in
   let* () =
     RcSSAContractVerification.verifyAllTransfers
@@ -453,5 +463,5 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   elapsedDetail true rcElapsed;
   (* Separately compiled callers need both the list-returning entry and
      any consuming version selected by ownership inference. *)
-  let published = fallbackWorkers @ workers in
+  let published = fallbackWorkers @ workers @ exclusive in
   Ok (initialSSA, ssaAfterRC, typeMap, initialSummary, (published, contracts))
