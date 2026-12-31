@@ -79,6 +79,11 @@ Equality checks compatible operand types before native lowering. For example,
 reports `List<Int64>` and `List<String>` at compile time. The same rules apply
 to `Stdlib.equals` and `Stdlib.notEquals`.
 
+Call diagnostics recover the source names of declared parameter types when
+those types share a compiler representation. If a function or callback has
+an incompatible conditional result, the diagnostic identifies the conflicting
+branch and includes its value when the checker has a literal.
+
 ## Type Registries
 
 The type checker maintains several registries:

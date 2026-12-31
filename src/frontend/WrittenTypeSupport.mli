@@ -13,6 +13,8 @@ type functionSignature = {
   parameters : AST.semanticType list;
   (* [] where the declaration names none, as for builtins *)
   parameterNames : string list;
+  parameterAnnotations :
+    (string list * WrittenTypes.typeReference option list) option;
   return : AST.semanticType;
 }
 
@@ -136,6 +138,7 @@ val collectWrittenTypeParams :
   string list -> WrittenTypes.typeReference -> string list
 
 val resolveWrittenType :
+  ?preserveSourceNames:bool ->
   internalAccess ->
   typeInventory ->
   string list ->
@@ -194,7 +197,28 @@ val constrainEqualityIntegers :
 
 val diagnosticLiteral : WrittenCheckingState.t -> CheckedAST.expr -> string option
 
-val quoteDiagnosticLiteral : ?limit:int -> char -> string -> string
+val quoteDiagnosticLiteral : ?preview:int * int -> char -> string -> string
+
+val argumentMismatch :
+  globals ->
+  string ->
+  functionSignature ->
+  int ->
+  AST.semanticType ->
+  AST.semanticType ->
+  string ->
+  string
+
+val conditionalReturnMismatch :
+  (WrittenCheckingState.t ->
+  AST.semanticType option ->
+  WrittenTypes.expr ->
+  (checkedExpression, string) result) ->
+  WrittenCheckingState.t ->
+  AST.semanticType ->
+  WrittenTypes.expr ->
+  (AST.semanticType -> AST.semanticType -> string -> string) ->
+  string option
 
 val explainMismatch :
   ?renderValue:(WrittenCheckingState.t -> CheckedAST.expr -> string) ->

@@ -8,6 +8,11 @@ val markEarlyReturn : AST.bindingId -> t -> t
 val returnScope :
   AST.bindingId -> AST.semanticType -> CheckedAST.expr -> t -> CheckedAST.expr
 
+val functionValue : CheckedAST.expr -> t -> (AST.functionId * bool) option
+
+val bindFunctionValue :
+  AST.bindingId -> explicitTypeArgs:bool -> CheckedAST.expr -> t -> t
+
 val symbols : t -> CheckedAST.symbols
 val withInferredTypes : from:t -> t -> t
 val resolve : t -> AST.semanticType -> AST.semanticType

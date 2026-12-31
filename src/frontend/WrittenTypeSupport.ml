@@ -20,6 +20,7 @@ type functionSignature = {
   parameters : AST.semanticType list;
   (* [] where the declaration names none, as for builtins *)
   parameterNames : string list;
+  parameterAnnotations : (string list * WT.typeReference option list) option;
   return : AST.semanticType;
 }
 
@@ -256,9 +257,9 @@ let requireType expected actual =
       Error (mismatchText typ actual)
   | _ -> Ok ()
 
-let quoteDiagnosticLiteral ?limit quote value =
+let quoteDiagnosticLiteral ?preview quote value =
   let rendered = Buffer.create (String.length value + 2) in
-  let rec append offset width =
+  let rec append offset width prefixEnd =
     if offset < String.length value then
       let length = Uchar.utf_decode_length (String.get_utf_8_uchar value offset) in
       let piece =
@@ -271,14 +272,23 @@ let quoteDiagnosticLiteral ?limit quote value =
         | _ -> String.sub value offset length
       in
       let next = width + if length > 1 then 1 else String.length piece in
-      if Option.fold ~none:false ~some:(fun limit -> next > limit) limit then
-        Buffer.add_string rendered "..."
-      else (
-        Buffer.add_string rendered piece;
-        append (offset + length) next)
+      let prefixEnd =
+        match preview with
+        | Some (prefixWidth, _) when width <= prefixWidth && next > prefixWidth
+          ->
+            Some (Buffer.length rendered)
+        | _ -> prefixEnd
+      in
+      match (preview, prefixEnd) with
+      | Some (_, maxWidth), Some cutoff when next > maxWidth ->
+          Buffer.truncate rendered cutoff;
+          Buffer.add_string rendered "..."
+      | _ ->
+          Buffer.add_string rendered piece;
+          append (offset + length) next prefixEnd
   in
   Buffer.add_char rendered quote;
-  append 0 0;
+  append 0 0 None;
   Buffer.add_char rendered quote;
   Buffer.contents rendered
 
@@ -297,55 +307,122 @@ let constrainEqualityIntegers left right symbols =
 
 (* Values used in diagnostics come from checked literals. Expressions that
    need evaluation may supply a value only on an existing runtime error path. *)
-let[@warning "-4"] rec diagnosticLiteral symbols =
+let[@warning "-4"] diagnosticLiteral state expression =
   let module C = CheckedAST in
-  let collection left right values =
-    let rec gather reversed = function
-      | [] -> Some (left ^ String.concat ", " (List.rev reversed) ^ right)
-      | value :: rest ->
-          Option.bind (diagnosticLiteral symbols value) (fun text ->
-              gather (text :: reversed) rest)
-    in
-    gather [] values
+  let symbols = WrittenCheckingState.symbols state in
+  let nominal typ name args =
+    typeText
+      (typ
+         ( name,
+           List.map
+             (fun arg ->
+               WrittenCheckingState.resolve state (C.semanticType arg))
+             args ))
   in
-  function
-  | C.UnitLiteral -> Some "()"
-  | C.PendingIntegerLiteral (value, _) | C.Int64Literal value ->
-      Some (Int64.to_string value)
-  | C.Int32Literal value -> Some (Int32.to_string value ^ "s32")
-  | C.BigIntLiteral value -> Some (Z.to_string value)
-  | C.BoolLiteral value -> Some (string_of_bool value)
-  | C.StringLiteral value -> Some (quoteDiagnosticLiteral '"' value)
-  | C.CharLiteral value -> Some (quoteDiagnosticLiteral '\'' value)
-  | C.FloatLiteral value ->
-      Some
-        (if Float.is_finite value then FloatFormat.structural value
-         else FloatFormat.roundTrip value)
-  | C.ListLiteral values -> collection "[" "]" values
-  | C.TupleLiteral values -> collection "(" ")" (C.tupleElementsToList values)
-  | C.Lambda _ -> Some "(lambda)"
-  | C.Constructor (reference, values) ->
-      let symbols = WrittenCheckingState.symbols symbols in
-      let find owner names =
-        List.find_opt
-          (fun name ->
-            C.tryFindConstructorId owner name symbols
-            = Some reference.C.constructorId)
-          names
-      in
-      let name =
-        match C.typeName reference.C.typeId symbols with
-        | Some ("Darklang.Stdlib.Option.Option" as owner) ->
-            find owner [ "Some"; "None" ]
-        | Some ("Darklang.Stdlib.Result.Result" as owner) ->
-            find owner [ "Ok"; "Error" ]
-        | _ -> None
-      in
-      Option.bind name (fun name ->
-          match values with
-          | [] -> Some name
-          | _ -> collection (name ^ "(") ")" values)
-  | _ -> None
+  let join left right values =
+    Some (left ^ String.concat ", " values ^ right)
+  in
+  let gather render values =
+    let rec loop reversed = function
+      | [] -> Some (List.rev reversed)
+      | value :: rest ->
+          Option.bind (render value) (fun text -> loop (text :: reversed) rest)
+    in
+    loop [] values
+  in
+  let rec render showEmptyListType = function
+    | C.UnitLiteral -> Some "()"
+    | C.PendingIntegerLiteral (value, _) | C.Int64Literal value ->
+        Some (Int64.to_string value)
+    | C.Int32Literal value -> Some (Int32.to_string value ^ "s32")
+    | C.BigIntLiteral value -> Some (Z.to_string value)
+    | C.BoolLiteral value -> Some (string_of_bool value)
+    | C.StringLiteral value -> Some (quoteDiagnosticLiteral '"' value)
+    | C.CharLiteral value -> Some (quoteDiagnosticLiteral '\'' value)
+    | C.FloatLiteral value ->
+        Some
+          (if Float.is_finite value then FloatFormat.structural value
+           else FloatFormat.roundTrip value)
+    | C.ListLiteral [] when showEmptyListType -> Some "List<_> []"
+    | C.ListLiteral values -> collection showEmptyListType "[" "]" values
+    | C.TupleLiteral values ->
+        collection showEmptyListType "(" ")" (C.tupleElementsToList values)
+    | C.Lambda _ -> Some "(lambda)"
+    | C.Constructor (reference, values) ->
+        let case = AST.constructorIdValue reference.C.constructorId in
+        Option.bind (C.typeName reference.C.typeId symbols) (fun owner ->
+            let builtin =
+              owner = "Darklang.Stdlib.Option.Option"
+              || owner = "Darklang.Stdlib.Result.Result"
+            in
+            let name =
+              if builtin then case
+              else
+                nominal
+                  (fun (name, args) -> AST.TSum (name, args))
+                  owner reference.C.typeArgs
+                ^ "." ^ case
+            in
+            match values with
+            | [] -> Some name
+            | _ ->
+                collection
+                  (showEmptyListType || not builtin)
+                  (name ^ "(") ")" values)
+    | C.RecordLiteral (reference, fields) ->
+        let field (id, value) =
+          Option.bind (C.fieldInfo id symbols) (fun (_, name) ->
+              Option.map (fun value -> (name, value)) (render true value))
+        in
+        Option.bind (C.typeName reference.C.typeId symbols) (fun owner ->
+            let fields =
+              C.recordFieldsInSourceOrder fields
+              |> List.sort (fun (left, _) (right, _) ->
+                  Int.compare
+                    (AST.fieldRuntimeIndex left)
+                    (AST.fieldRuntimeIndex right))
+            in
+            Option.bind (gather field fields) (fun fields ->
+                let name =
+                  nominal
+                    (fun (name, args) -> AST.TRecord (name, args))
+                    owner reference.C.typeArgs
+                in
+                join (name ^ " { ") " }"
+                  (List.map (fun (key, value) -> key ^ ": " ^ value) fields)))
+    | C.DictLiteral (_, _, []) -> Some "{}"
+    | C.DictLiteral (_, _, entries) ->
+        let entry (key, value) =
+          let key =
+            match key with
+            | C.TypeApp (id, _, args)
+              when C.functionName id symbols = Some "__dict_check_key" ->
+                NonEmptyList.head args
+            | _ -> key
+          in
+          match key with
+          | C.StringLiteral key ->
+              Option.map
+                (fun value -> (key, value))
+                (render showEmptyListType value)
+          | _ -> None
+        in
+        Option.bind (gather entry entries) (fun entries ->
+            let entries =
+              List.fold_left
+                (fun map (key, value) -> M.add key value map)
+                M.empty entries
+            in
+            join "{ " " }"
+              (List.map
+                 (fun (key, value) ->
+                   quoteDiagnosticLiteral '"' key ^ ": " ^ value)
+                 (M.bindings entries)))
+    | _ -> None
+  and collection showEmptyListType left right values =
+    Option.bind (gather (render showEmptyListType) values) (join left right)
+  in
+  render false expression
 
 let diagnosticValue symbols value =
   Option.fold ~none:""
@@ -354,22 +431,63 @@ let diagnosticValue symbols value =
 
 (* Only replace a contextual error when the same expression checks on its own
    and its inferred type really is incompatible with the expected type. *)
+let incompatibleExpression check symbols wanted expression =
+  match check symbols None expression with
+  | Ok (actual, value, symbols) ->
+      let symbols =
+        WrittenCheckingState.defaultRelatedIntegers [ wanted; actual ] symbols
+      in
+      let actual = WrittenCheckingState.resolve symbols actual in
+      let wanted = WrittenCheckingState.resolve symbols wanted in
+      if Option.is_none (Unification.reconcileTypes None wanted actual) then
+        Some (wanted, actual, value, symbols)
+      else None
+  | Error _ -> None
+
 let explainMismatch ?(renderValue = diagnosticValue) check symbols expected expression result describe =
   match (result, expected) with
   | (Error _ as original), Some wanted -> (
-      match check symbols None expression with
-      | Ok (actual, value, symbols) ->
-          let symbols =
-            WrittenCheckingState.defaultRelatedIntegers [ wanted; actual ]
-              symbols
-          in
-          let actual = WrittenCheckingState.resolve symbols actual in
-          let wanted = WrittenCheckingState.resolve symbols wanted in
-          if Option.is_none (Unification.reconcileTypes None wanted actual) then
-            Error (describe wanted actual (renderValue symbols value))
-          else original
-      | Error _ -> original)
+      match incompatibleExpression check symbols wanted expression with
+      | Some (wanted, actual, value, symbols) ->
+          Error (describe wanted actual (renderValue symbols value))
+      | None -> original)
   | Ok _, _ | Error _, None -> result
+
+(* A whole conditional may have no type if its result branches disagree. On
+   a failed return check, identify the conflicting branch in source order.
+   This replay only supplies a diagnostic. The original check stays in force. *)
+let[@warning "-4"] conditionalReturnMismatch check symbols wanted expression
+    describe =
+  let rec search symbols wanted expression =
+    match expression with
+    | WT.EIf (_, condition, yes, Some no, _, _, _) -> (
+        match check symbols (Some AST.TBool) condition with
+        | Ok (AST.TBool, _, symbols) -> (
+            match check symbols (Some wanted) yes with
+            | Error _ -> search symbols wanted yes
+            | Ok (yesType, _, symbols) ->
+                let branchType =
+                  if yesType = AST.TNever then wanted else yesType
+                in
+                let symbols =
+                  WrittenCheckingState.defaultRelatedIntegers [ branchType ]
+                    symbols
+                in
+                let wanted = WrittenCheckingState.resolve symbols branchType in
+                search symbols wanted no)
+        | Ok _ | Error _ -> None)
+    | _ -> (
+        match check symbols (Some wanted) expression with
+        | Ok _ -> None
+        | Error _ ->
+            Option.map
+              (fun (wanted, actual, value, symbols) ->
+                describe wanted actual (diagnosticValue symbols value))
+              (incompatibleExpression check symbols wanted expression))
+  in
+  match expression with
+  | WT.EIf _ -> search symbols wanted expression
+  | _ -> None
 
 (* Evaluate the prefix of an eager expression in source order. The suffix
    cannot execute once an operand has failed. *)
@@ -494,8 +612,8 @@ let rec collectWrittenTypeParams found reference =
   | WT.TDateTime _ | WT.TUuid _ | WT.TBlob _ ->
       found
 
-let[@warning "-4"] resolveWrittenType internalAccess types modulePath typeParams
-    reference =
+let[@warning "-4"] resolveWrittenType ?(preserveSourceNames = false)
+    internalAccess types modulePath typeParams reference =
   let rec convert seen path parameters syntax =
     typeReference (resolveCustom seen path) parameters syntax
   and resolveCustom seen path modules name args =
@@ -534,9 +652,20 @@ let[@warning "-4"] resolveWrittenType internalAccess types modulePath typeParams
                 if S.mem canonical seen then
                   Error ("Cyclic type alias '" ^ canonical ^ "'")
                 else
+                  let substitute =
+                    Types.applyTypeArguments
+                      (M.of_list (List.combine entry.params args))
+                  in
+                  let preserve typ =
+                    if preserveSourceNames && Option.is_some entry.sameAs then
+                      match typ with
+                      | AST.TRecord (_, args) -> AST.TRecord (canonical, args)
+                      | AST.TSum (_, args) -> AST.TSum (canonical, args)
+                      | _ -> typ
+                    else typ
+                  in
                   map
-                    (Types.applyTypeArguments
-                       (M.of_list (List.combine entry.params args)))
+                    (fun typ -> preserve (substitute typ))
                     (convert (S.add canonical seen) entry.path
                        (S.of_list entry.params) target)
             | AliasKind, _ ->
@@ -875,6 +1004,43 @@ let ordinal n =
   ^
   if lastTwo >= 11 && lastTwo <= 13 then "th"
   else match lastTwo mod 10 with 1 -> "st" | 2 -> "nd" | 3 -> "rd" | _ -> "th"
+
+(* Deduplicated nominal types share a representation. Use their source names
+   in call diagnostics by resolving the declared annotation only on failure. *)
+let argumentMismatch globals name signature index wanted actual value =
+  let sourceType =
+    let ( let* ) = Option.bind in
+    let* path, annotations = signature.parameterAnnotations in
+    let* annotation = Option.join (List.nth_opt annotations index) in
+    let typeParams = S.of_list (collectWrittenTypeParams [] annotation) in
+    let resolve ?preserveSourceNames annotation =
+      resolveWrittenType ?preserveSourceNames globals.internalAccess
+        globals.types path typeParams annotation
+    in
+    let* semantic = Result.to_option (resolve annotation) in
+    let* display =
+      Result.to_option (resolve ~preserveSourceNames:true annotation)
+    in
+    let* arguments =
+      Result.to_option (Unification.matchTypes semantic wanted)
+    in
+    Some (Types.applyTypeArguments (M.of_list arguments) display)
+  in
+  let parameter =
+    Option.fold ~none:""
+      ~some:(fun name -> " `" ^ name ^ "`")
+      (List.nth_opt signature.parameterNames index)
+  in
+  let hint =
+    if wanted = AST.TString && actual <> AST.TString then
+      ". Try wrapping it with `Stdlib.display`."
+    else ""
+  in
+  name ^ "'s "
+  ^ ordinal (index + 1)
+  ^ " parameter" ^ parameter ^ " expects "
+  ^ typeText (Option.value ~default:wanted sourceType)
+  ^ ", but got " ^ typeText actual ^ value ^ hint
 
 let unboundVariable name =
   "There is no variable named `" ^ name ^ "`"

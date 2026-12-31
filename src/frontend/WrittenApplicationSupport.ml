@@ -133,17 +133,41 @@ let drop count list = List.filteri (fun index _ -> index >= count) list
 let indirect checkExpression literal (globals : WrittenTypeSupport.globals)
     locals symbols expected range target typeArgs args =
   let check = checkExpression globals locals in
-  let checkArgs symbols args types =
+  let declaredTarget target symbols =
+    let ( let* ) = Option.bind in
+    let* id, _ = WrittenCheckingState.functionValue target symbols in
+    let* name = C.functionName id (WrittenCheckingState.symbols symbols) in
+    Option.map
+      (fun signature -> (name, signature))
+      (StringOrder.Map.find_opt name globals.WrittenTypeSupport.functions)
+  in
+  let checkArgs ?target symbols args types =
     List.fold_left
       (fun result (arg, typ) ->
-        bind result (fun (reversed, symbols) ->
+        bind result (fun (index, reversed, symbols) ->
+            let checked = check symbols typ arg in
+            let checked =
+              match checked with
+              | Ok _ -> checked
+              | Error _ -> (
+                  match
+                    Option.bind target (fun target ->
+                        declaredTarget target symbols)
+                  with
+                  | Some (name, signature) ->
+                      WrittenTypeSupport.explainMismatch check symbols typ arg
+                        checked
+                        (WrittenTypeSupport.argumentMismatch globals name
+                           signature index)
+                  | None -> checked)
+            in
             map
               (fun (actual, value, symbols) ->
-                ((actual, value) :: reversed, symbols))
-              (check symbols typ arg)))
-      (Ok ([], symbols))
+                (index + 1, (actual, value) :: reversed, symbols))
+              checked))
+      (Ok (0, [], symbols))
       (List.combine args types)
-    |> map (fun (reversed, symbols) -> (List.rev reversed, symbols))
+    |> map (fun (_, reversed, symbols) -> (List.rev reversed, symbols))
   in
   match (target, typeArgs) with
   | WT.ELambda (_, patterns, _, _, _), []
@@ -198,11 +222,17 @@ let indirect checkExpression literal (globals : WrittenTypeSupport.globals)
               | _ -> Error "An indirect call requires at least one argument"))
   | WT.EApply (_, _, _ :: _, _), _ :: _ ->
       Error "Cannot apply type arguments more than once"
-  | _ when typeArgs <> [] -> Error "Type arguments require a named function"
+  | _ when typeArgs <> [] -> (
+      match check symbols None target with
+      | Ok (_, target, symbols)
+        when Option.fold ~none:false ~some:snd
+               (WrittenCheckingState.functionValue target symbols) ->
+          Error "Cannot apply type arguments more than once"
+      | _ -> Error "Type arguments require a named function")
   | _ ->
       let apply symbols target parameters returnType =
         bind
-          (checkArgs symbols args (List.map Option.some parameters))
+          (checkArgs ~target symbols args (List.map Option.some parameters))
           (fun (arguments, symbols) ->
             match NonEmptyList.tryFromList (List.map snd arguments) with
             | Some arguments ->
@@ -216,7 +246,7 @@ let indirect checkExpression literal (globals : WrittenTypeSupport.globals)
           | AST.TFunction (parameters, returnType)
             when args <> [] && List.length args < List.length parameters ->
               bind
-                (checkArgs symbols args
+                (checkArgs ~target symbols args
                    (List.map Option.some (take (List.length args) parameters)))
                 (fun (arguments, symbols) ->
                   let wanted = List.length parameters
