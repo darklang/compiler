@@ -140,6 +140,20 @@ sum allocations whose fields are immediate scalar values, including Float64,
 and whose complete SSA use set consists only of projections, local aliases,
 and representation-only constructor sources. Escaping constructors retain
 their own allocation even when an eligible source allocation is removed.
+
+A direct call can also expose a fresh box to scalar replacement. If each
+return constructs a sum with a scalar payload and the caller only inspects
+the result locally, the inliner can use the projected aggregate size and
+call-site limits. For example, matching the first positive root returned
+as `Option<Float>` can pass the tag and distance directly to the match.
+The existing continuation budget bounds code copied across returns.
+
+Prepared libraries also export small branching producers when the only
+allocations are scalar result boxes and calls target simple leaf templates.
+This lets a caller unwrap `Int64.fromFloat64` without allocating a result
+box. The error branch can carry an enum encoded as an integer literal.
+A returned or stored result still needs its ordinary representation.
+
 When every incoming edge supplies a known scalar tuple or record to a
 projection-only join, SSA passes its fields as separate block arguments.
 A self-tail-recursive function can similarly pass a projection-only scalar

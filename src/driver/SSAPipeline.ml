@@ -19,8 +19,8 @@ let stdlibInliningConfig =
     maxExternalInlineSites = 0;
     maxBoundedLoopIterations = 0;
     maxBoundedLoopExpansion = 0;
-    maxProjectedTupleInlineSize = 0;
-    maxProjectedTupleInlineSites = 0;
+    maxProjectedInlineSize = 0;
+    maxProjectedInlineSites = 0;
   }
 
 let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity

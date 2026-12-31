@@ -1,0 +1,19 @@
+// Matching a freshly constructed scalar option needs only its tag and payload.
+// The two raw cells are adjacent when neither branch materializes the box.
+let firstRoot (a: Float) (b: Float) (c: Float) : Stdlib.Option.Option<Float> = if a == 0.0 then None else if b * b > 10000.0 then None else if c * c > 10000.0 then None else let d = b * b - 4.0 * a * c in if d < 0.0 then None else let r = Stdlib.Float64.sqrt(d) in let near = (-b - r) / (2.0 * a) in let far = (-b + r) / (2.0 * a) in if near > 0.0 && near <= 10.0 then Some(near) else if far > 0.0 && far <= 10.0 then Some(far) else None
+let measureRoot (b: Float) (c: Float) : Int64 = let before = __raw_alloc(8s64) in let value = match firstRoot(1.0, b, c) with | Some(x) -> if x == 2.0 then 1s64 else 2s64 | None -> 0s64 in let after = __raw_alloc(8s64) in let bytes = __rawptr_to_word(after) - __rawptr_to_word(before) in let _ = __raw_free(after) in let _ = __raw_free(before) in bytes + value
+measureRoot(-5.0, 6.0) = stdout="9\n" stderr="" isolated=true
+measureRoot(0.0, -4.0) = stdout="9\n" stderr="" isolated=true
+measureRoot(0.0, 1.0) = stdout="8\n" stderr="" isolated=true
+
+// A prepared library result may also have an immediate error code.
+let conversionSize (x: Float) : Int64 = let before = __raw_alloc(8s64) in let n = match Stdlib.Int64.fromFloat64(x) with | Ok(v) -> v | Error(_) -> -1s64 in let after = __raw_alloc(8s64) in let bytes = __rawptr_to_word(after) - __rawptr_to_word(before) in let _ = __raw_free(after) in let _ = __raw_free(before) in bytes + n
+conversionSize(3.75) = stdout="11\n" stderr="" isolated=true
+conversionSize(1.0e40) = stdout="7\n" stderr="" isolated=true
+conversionSize(0.0 / 0.0) = stdout="7\n" stderr="" isolated=true
+
+// A conversion can also escape intact. Its error tag and payload must survive
+// a later call to the same producer.
+let conversions (a: Float) (b: Float) : (Stdlib.Result.Result<Int64, Stdlib.Math.NonFinite> * Stdlib.Result.Result<Int64, Stdlib.Math.NonFinite>) = (Stdlib.Int64.fromFloat64(a), Stdlib.Int64.fromFloat64(b))
+let (a, b) = conversions(0.0 / 0.0, 7.5) in (a, b) = (Error(Stdlib.Math.NonFinite.NotANumber), Ok(7s64)) // leak_check
+let (a, b) = conversions(1.0e40, -8.5) in (a, b) = (Error(Stdlib.Math.NonFinite.Overflow), Ok(-8s64)) // leak_check

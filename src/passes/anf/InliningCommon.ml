@@ -21,8 +21,8 @@ end)
    Maximum external stdlib wrapper calls to inline in one caller body
    Maximum statically proven recursive-loop iterations to expand
    Maximum primitive bindings introduced by one bounded-loop expansion
-   Maximum body size for a tuple-return call whose every element is projected immediately
-   Maximum projected-tuple calls expanded in one caller
+   Maximum body size for a projected tuple or scalar boxed sum
+   Maximum call sites per projected producer in one caller
 *)
 type inliningConfig = {
   maxFunctionSize : int;
@@ -30,8 +30,8 @@ type inliningConfig = {
   maxExternalInlineSites : int;
   maxBoundedLoopIterations : int;
   maxBoundedLoopExpansion : int;
-  maxProjectedTupleInlineSize : int;
-  maxProjectedTupleInlineSites : int;
+  maxProjectedInlineSize : int;
+  maxProjectedInlineSites : int;
 }
 
 (*
@@ -44,8 +44,8 @@ let defaultConfig =
     maxExternalInlineSites = 8;
     maxBoundedLoopIterations = 8;
     maxBoundedLoopExpansion = 48;
-    maxProjectedTupleInlineSize = 64;
-    maxProjectedTupleInlineSites = 12;
+    maxProjectedInlineSize = 64;
+    maxProjectedInlineSites = 12;
   }
 
 (*
