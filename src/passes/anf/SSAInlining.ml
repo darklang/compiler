@@ -364,6 +364,44 @@ let scalarType = function
 let tryLast values =
   match List.rev values with head :: _ -> Some head | [] -> None
 
+(* The error payload of a numeric conversion can be an enum encoded as
+   an integer. Only accept that representation when the literal is present. *)
+let scalarBox typ desc fields =
+  desc.A.valueType = typ
+  &&
+  match (desc.A.fields, fields) with
+  | [ (_, AST.TInt64); (_, payload) ], [ A.IntLiteral _; value ] -> (
+      EscapeAnalysisFacts.isScalarType payload
+      ||
+      match (payload, value) with
+      | AST.TSum _, A.IntLiteral _ -> true
+      | _ -> false)
+  | _ -> false
+
+let returnsScalarBoxes (func : S.functionDef) =
+  match func.S.returnType with
+  | AST.TSum _ ->
+      S.LabelMap.for_all
+        (fun _ block ->
+          match block.S.terminator with
+          | S.Return (A.Var returned) -> (
+              match tryLast block.S.operations with
+              | Some (id, A.RecordAlloc (desc, fields)) ->
+                  id = returned && scalarBox func.S.returnType desc fields
+              | _ -> false)
+          | S.Return _ -> false
+          | _ -> true)
+        func.S.blocks
+  | _ -> false
+
+(* The bounded continuation copy puts each match beside its constructor,
+   allowing scalar replacement to eliminate the box and its ownership work. *)
+let projectedSum config candidate func result siteCount =
+  candidate.size <= config.I.maxProjectedInlineSize
+  && siteCount <= config.I.maxProjectedInlineSites
+  && returnsScalarBoxes candidate.body
+  && SSAEscapeAnalysis.hasOnlyLocalAggregateUses func result
+
 let eligibleProjectedResult candidate (config : I.inliningConfig) =
   let returned =
     S.LabelMap.bindings candidate.body.S.blocks
@@ -402,7 +440,7 @@ let eligibleProjectedResult candidate (config : I.inliningConfig) =
                | _ -> false)
              ids
       in
-      candidate.size <= config.I.maxProjectedTupleInlineSize
+      candidate.size <= config.I.maxProjectedInlineSize
       && (not candidate.isRecursive) && (not candidate.hasClosures)
       && (not candidate.hasTailCalls)
       && (List.for_all scalarType elements || freshRecords)
@@ -412,7 +450,7 @@ let tryProjectedPlan (config : I.inliningConfig) (func : S.functionDef)
     (block : S.block) index result siteCount candidate =
   if
     candidate.isExternal
-    || siteCount > config.I.maxProjectedTupleInlineSites
+    || siteCount > config.I.maxProjectedInlineSites
     || not (eligibleProjectedResult candidate config)
   then None
   else
@@ -941,12 +979,21 @@ let isExternalIdentity candidate =
       param.A.id = id
   | _ -> false
 
-let shouldInline candidate (config : I.inliningConfig) depth =
-  candidate.size <= config.I.maxFunctionSize
-  && not (String.starts_with ~prefix:"Darklang.Stdlib.Json.__" candidate.body.S.name)
-  && not (candidate.isRecursive || candidate.hasClosures || candidate.hasTailCalls)
+let shouldInline candidate (config : I.inliningConfig) depth func result
+    siteCount =
+  let ordinary =
+    candidate.size <= config.I.maxFunctionSize
+    && ((not candidate.isExternal)
+       || S.LabelMap.cardinal candidate.body.S.blocks = 1)
+  in
+  (not
+     (String.starts_with ~prefix:"Darklang.Stdlib.Json.__" candidate.body.S.name))
+  && (not
+        (candidate.isRecursive || candidate.hasClosures
+       || candidate.hasTailCalls))
   && (depth < config.I.maxInlineDepth
      || (config.I.maxInlineDepth > 0 && isExternalIdentity candidate))
+  && (ordinary || projectedSum config candidate func result siteCount)
 
 let inlineFunction (config : I.inliningConfig) candidates externals
     (func : S.functionDef) =
@@ -1021,7 +1068,8 @@ let inlineFunction (config : I.inliningConfig) candidates externals
                     visitNext
                       (cloneAt state block index id args candidate depth
                          (Some projection)))
-            | None when shouldInline candidate config depth -> (
+            | None
+              when shouldInline candidate config depth state.func id count -> (
                 match
                   cloneLinearAt state block index id args candidate depth None
                 with
@@ -1090,7 +1138,7 @@ let candidate ~isExternal ~isRecursive source (body : S.functionDef) =
 (* Keep this target-dependent operation visible to instruction selection. *)
 let trigFma = AST.namedFunctionId "Darklang.Stdlib.Math.__trigFma"
 
-let externalCandidates config functions =
+let simpleExternals config functions =
   List.fold_left
     (fun templates (func : S.functionDef) ->
       if func.S.id = trigFma || S.LabelMap.cardinal func.S.blocks <> 1 then templates
@@ -1110,6 +1158,32 @@ let externalCandidates config functions =
             else templates
         | _ -> templates)
     FunctionIdMap.empty functions
+
+(* Keep multi-block exports closed over existing leaf templates. *)
+let externalCandidates config functions =
+  let leaves = simpleExternals config functions in
+  let eligible (func : S.functionDef) =
+    config.I.maxInlineDepth > 0
+    && S.LabelMap.cardinal func.S.blocks > 1
+    && returnsScalarBoxes func
+    && (candidate ~isExternal:true ~isRecursive:false func func).size
+       <= config.I.maxFunctionSize
+    && S.LabelMap.for_all
+         (fun _ block ->
+           List.for_all
+             (fun (_, op) ->
+               match op with
+               | A.RecordAlloc (desc, fields) ->
+                   scalarBox func.S.returnType desc fields
+               | A.Call (target, _) -> FunctionIdMap.containsKey target leaves
+               | _ -> I.isSimpleExternalCExpr op)
+             block.S.operations)
+         func.S.blocks
+  in
+  List.fold_left
+    (fun map (func : S.functionDef) ->
+      if eligible func then FunctionIdMap.add func.S.id func map else map)
+    leaves functions
 
 (* A reader instantiated for the program's types can live in the separately
    compiled dependency group. Destructuring also emits reads of wildcard

@@ -5,8 +5,8 @@ type inliningConfig = {
   maxExternalInlineSites : int;
   maxBoundedLoopIterations : int;
   maxBoundedLoopExpansion : int;
-  maxProjectedTupleInlineSize : int;
-  maxProjectedTupleInlineSites : int;
+  maxProjectedInlineSize : int;
+  maxProjectedInlineSites : int;
 }
 
 val defaultConfig : inliningConfig

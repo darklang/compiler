@@ -1,4 +1,7 @@
 (* SSAEscapeAnalysis.mli - Scalar replacement and unique fixed-block reuse on SSA ANF. *)
+(* Include aliases and reject escapes through block arguments and returns. *)
+val hasOnlyLocalAggregateUses : SSAANF.functionDef -> ANF.tempId -> bool
+
 val scalarizeTupleLoops :
   AST.functionId StringOrder.Map.t ->
   SSAANF.functionDef list ->

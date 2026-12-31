@@ -137,6 +137,9 @@ let aggregateHasOnlyLocalUses index source =
     tracked
   && not (Set.exists (fun id -> Set.mem id index.inTerminators) tracked)
 
+let hasOnlyLocalAggregateUses func result =
+  aggregateHasOnlyLocalUses (indexUses func (allOperations func)) result
+
 let tryField index aggregate =
   match if index < 0 then None else List.nth_opt aggregate.fields index with
   | Some field -> field
