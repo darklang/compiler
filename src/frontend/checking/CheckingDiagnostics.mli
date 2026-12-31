@@ -25,6 +25,8 @@ val toLambdaParams :
 val evalTypeArgText : AST.semanticType -> string
 val diagnosticTypeText : AST.semanticType -> string
 val cannotSortFunction : string
+val returnMismatch : string -> AST.semanticType -> AST.semanticType -> string -> string
+
 val missingTraitMessage : string -> AST.semanticType list -> string
 val typeToString : AST.semanticType -> string
 val typeToHelperIdentityString : AST.semanticType -> string

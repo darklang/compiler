@@ -1,8 +1,8 @@
 Stdlib.Add.add(5s64, 3s64) = 8s64
 
 // Float has no Modulo implementation in the current upstream operator contract.
-7.5 % 2.0 = compileerror="No implementation of trait 'Darklang.Stdlib.Modulo' for Float64. Run `dark impls Modulo` to see which types implement it."
--1.5 % 2.0 = compileerror="No implementation of trait 'Darklang.Stdlib.Modulo' for Float64. Run `dark impls Modulo` to see which types implement it."
+7.5 % 2.0 = compileerror="Float64 has no implementation of Darklang.Stdlib.Modulo. Write `impl Modulo for Float64 = ...`, or run `dark impls Modulo` to see which types do"
+-1.5 % 2.0 = compileerror="Float64 has no implementation of Darklang.Stdlib.Modulo. Write `impl Modulo for Float64 = ...`, or run `dark impls Modulo` to see which types do"
 
 // Mixed numeric types are a type error (no implicit coercion)
 #compileerror="Cannot perform numeric operation on Int64 and Bool"
@@ -46,11 +46,11 @@ Stdlib.Add.add(5s64, 3s64) = 8s64
 ~(Stdlib.Add.add(2s64, 3s64)) = -6s64
 
 // bitwise operators reject Float
-#compileerror="No implementation of trait 'Darklang.Stdlib.BitwiseAnd' for Float64. Run `dark impls BitwiseAnd` to see which types implement it."
+#compileerror="Float64 has no implementation of Darklang.Stdlib.BitwiseAnd. Write `impl BitwiseAnd for Float64 = ...`, or run `dark impls BitwiseAnd` to see which types do"
 1.0 & 2.0 = error="Cannot perform numeric operation on Float and Float"
-#compileerror="No implementation of trait 'Darklang.Stdlib.ShiftLeft' for Float64. Run `dark impls ShiftLeft` to see which types implement it."
+#compileerror="Float64 has no implementation of Darklang.Stdlib.ShiftLeft. Write `impl ShiftLeft for Float64 = ...`, or run `dark impls ShiftLeft` to see which types do"
 1.0 << 2.0 = error="Cannot perform numeric operation on Float and Float"
-#compileerror="No implementation of trait 'Darklang.Stdlib.BitwiseNot' for Float64. Run `dark impls BitwiseNot` to see which types implement it."
+#compileerror="Float64 has no implementation of Darklang.Stdlib.BitwiseNot. Write `impl BitwiseNot for Float64 = ...`, or run `dark impls BitwiseNot` to see which types do"
 ~1.0 = error="Cannot perform numeric operation on Float and Float"
 
 // mixed widths are a type error, exactly as for the arithmetic operators

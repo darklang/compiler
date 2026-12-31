@@ -17,7 +17,7 @@ trait SamePair<'a> =
 impl<'a> SamePair for ('a * 'a) =
   let samePair (value: ('a * 'a)) : String = "same"
 SamePair.samePair((42s64, "different"))
-) = compileerror="No implementation of trait 'SamePair'"
+) = compileerror="has no implementation of SamePair"
 
 (
 trait CircularShow<'a> =

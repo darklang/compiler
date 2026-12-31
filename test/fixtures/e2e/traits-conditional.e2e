@@ -14,7 +14,7 @@ trait MissingNestedShow<'a> =
 impl<'a: MissingNestedShow> MissingNestedShow for List<'a> =
   let missingShow (values: List<'a>) : String = "list"
 MissingNestedShow.missingShow(["missing"])
-) = compileerror="No implementation of trait 'MissingNestedShow'"
+) = compileerror="has no implementation of MissingNestedShow"
 
 let wrapListConditional<'a: NestedShow> (value: 'a) : String = NestedShow.show([value])
 wrapListConditional(42s64) = "integer"

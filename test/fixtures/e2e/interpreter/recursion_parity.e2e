@@ -54,7 +54,7 @@ let collidingSumDown (x: Int64) : Int64 = x + 100s64
 
 ((let collidingSumDown (n: Int64) : Int64 =
    if n <= 0s64 then 0s64 else n + (collidingSumDown (n - 1s64)) in
- collidingSumDown(3s64))) = compileerror="Nested function name 'collidingSumDown' is ambiguous"
+ collidingSumDown(3s64))) = compileerror="Nested function name `collidingSumDown` (a function or value with this name already exists in scope) is not a valid name"
 
 // A completed top-level group may be referenced from a later independent group.
 let completedDouble (x: Int64) : Int64 = x * 2s64

@@ -78,7 +78,7 @@ module Shapes =
     (Shapes.Point { x = 1z, y = 2z }).x |> Stdlib.Test.equal(1z)
 
   // A direct call reports the missing implementation at the method call.
-  #compileerror="No implementation of trait"
+  #compileerror="has no implementation of"
   test noImplForDirectCallRaises =
     Shapes.Show.show(3.5)
     => raises
@@ -88,7 +88,7 @@ module Shapes =
   test boundedCallWithImpl =
     Shapes.neverCalls(5z) |> Stdlib.Test.equal("never")
 
-  #compileerror="No implementation of trait"
+  #compileerror="has no implementation of"
   test noImplForBoundedCallRaises =
     Shapes.neverCalls(3.5)
     => raises
@@ -121,7 +121,7 @@ module Multi =
         |> Stdlib.Test.equal (Multi.Vec { dx = 6z, dy = 6z })
         Multi.sum("a", "b", "c") |> Stdlib.Test.equal("abc") ])
 
-  #compileerror="No implementation of trait"
+  #compileerror="has no implementation of"
   test boolHasNoAddRaises =
     Multi.sum(true, false, true)
     => raises
@@ -164,7 +164,7 @@ module Ambiguity =
         Ambiguity.Label.describe(1z) |> Stdlib.Test.equal("labelled") ])
 
   // A receiver call cannot pick between two traits with the same method name
-  #compileerror="Ambiguous receiver method"
+  #compileerror="has more than one"
   test ambiguousReceiverRaises =
     (1z).describe
     => raises
@@ -196,7 +196,7 @@ module MethodBounds =
         MethodBounds.Pair.pair((MethodBounds.Box { n = 1s64 }), "a", "b")
         |> Stdlib.Test.equal(true) ])
 
-  #compileerror="No implementation of trait"
+  #compileerror="has no implementation of"
   test methodBoundOnBoolRaises =
     MethodBounds.Pair.pair((MethodBounds.Box { n = 1s64 }), true, true)
     => raises
@@ -369,7 +369,7 @@ module Rendering =
   test clamp =
     Stdlib.clamp(15z, 20z, 10z) |> Stdlib.Test.equal(15z)
 
-  #compileerror="No implementation of trait"
+  #compileerror="has no implementation of"
   test minOnBoolRaises =
     Stdlib.min(true, false)
     => raises
@@ -383,7 +383,7 @@ module Rendering =
         Stdlib.abs(0z) |> Stdlib.Test.equal(0z) ])
 
   // an unsigned type has no Negate implementation, so it has no abs either
-  #compileerror="No implementation of trait"
+  #compileerror="has no implementation of"
   test absOfUnsignedRaises =
     Stdlib.abs(5u8)
     => raises

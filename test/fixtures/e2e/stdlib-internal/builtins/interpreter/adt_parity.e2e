@@ -35,10 +35,10 @@ ParityOrder.ParityOrder (Builtin.crash("first"), (Builtin.crash("second"))) = er
 
 // Exact field arity is checked before construction.
 type ParityArityFew = | ParityArityFew of Int64 * String
-ParityArityFew.ParityArityFew(1s64) = compileerror="Constructor 'ParityArityFew.ParityArityFew' expects 2 fields"
+ParityArityFew.ParityArityFew(1s64) = compileerror="ParityArityFew.ParityArityFew expects 2 fields"
 
 type ParityArityMany = | ParityArityMany of Int64 * String
-ParityArityMany.ParityArityMany(1s64, "one", true) = compileerror="Constructor 'ParityArityMany.ParityArityMany' expects 2 fields"
+ParityArityMany.ParityArityMany(1s64, "one", true) = compileerror="ParityArityMany.ParityArityMany expects 2 fields"
 
 // Constructor patterns preserve field arity instead of treating all fields as one tuple payload.
 type ParityPatternArity = | ParityPatternArity of Int64 * String

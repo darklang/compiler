@@ -134,7 +134,7 @@ type ComparisonRecordA = { value: Int64 }
 type ComparisonRecordB = { value: Int64 }
 // Record comparison follows field shape across distinct declaration names.
 (ComparisonRecordA { value = 1s64 } == ComparisonRecordB { value = 1s64 }) = true
-true < false = compileerror="No implementation of trait 'Darklang.Stdlib.Compare' for Bool"
+true < false = compileerror="Bool has no implementation of Darklang.Stdlib.Compare"
 "a" >= "b" = false
 1s64 < 1.0 = compileerror="Cannot perform numeric operation on Int64 and Float64"
 Stdlib.Bytes.fromList ([]) == Stdlib.Bytes.fromList ([]) = true
@@ -146,6 +146,6 @@ Stdlib.notEquals((Stdlib.Bytes.fromList ([])), (Stdlib.Bytes.fromList ([]))) = f
 // Public wrapper calls retain the compiler's intentional AOT mismatch timing
 // for incompatible operand types.
 Stdlib.equals('a', "a") = compileerror="Cannot compare Char and String"
-Stdlib.notEquals(1s64, 1.0) = compileerror="has conflicting inferences: Int64 vs Float"
-Stdlib.equals(ComparisonOnlyA, ComparisonOnlyB) = compileerror="has conflicting inferences: ComparisonNominalA vs ComparisonNominalB"
+Stdlib.notEquals(1s64, 1.0) = compileerror="Cannot perform equality check on Int64 and Float64"
+Stdlib.equals(ComparisonOnlyA, ComparisonOnlyB) = compileerror="Cannot perform equality check on ComparisonNominalA and ComparisonNominalB"
 Stdlib.notEquals((ComparisonRecordA { value = 1s64 }), (ComparisonRecordB { value = 1s64 })) = false

@@ -189,7 +189,15 @@ val raiseAsFunction : string -> AST.semanticType -> CheckedAST.expr
 val mismatchText : AST.semanticType -> AST.semanticType -> string
 val diagnosticValue : WrittenCheckingState.t -> CheckedAST.expr -> string
 
+val constrainEqualityIntegers :
+  AST.semanticType -> AST.semanticType -> WrittenCheckingState.t -> WrittenCheckingState.t
+
+val diagnosticLiteral : WrittenCheckingState.t -> CheckedAST.expr -> string option
+
+val quoteDiagnosticLiteral : ?limit:int -> char -> string -> string
+
 val explainMismatch :
+  ?renderValue:(WrittenCheckingState.t -> CheckedAST.expr -> string) ->
   (WrittenCheckingState.t ->
   AST.semanticType option ->
   'expr ->

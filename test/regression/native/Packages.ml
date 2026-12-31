@@ -234,7 +234,7 @@ let traits compiler rows saved =
       require (contains (out ^ err) "Ambiguous implementation") (out ^ err));
   serve (inventory absent) (fun server ->
       let out, err = compile ~code:1 server expression in
-      require (contains (out ^ err) "No implementation of trait") (out ^ err));
+      require (contains (out ^ err) "has no implementation of") (out ^ err));
   (* All three packages have distinct names and hashes. Compile each into
      its own binary, then repeat in a fresh process with the server gone. *)
   let cases =

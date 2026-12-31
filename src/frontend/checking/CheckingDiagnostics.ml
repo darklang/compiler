@@ -116,6 +116,15 @@ let rec renderTypeArg ~floatName typ =
 let evalTypeArgText = renderTypeArg ~floatName:"Float"
 let diagnosticTypeText = renderTypeArg ~floatName:"Float64"
 
+let returnMismatch name expected actual value =
+  let hint =
+    if expected = AST.TString && actual <> AST.TString then
+      ". Try wrapping it with `Stdlib.display`."
+    else ""
+  in
+  name ^ "'s return value expects " ^ diagnosticTypeText expected ^ ", but got "
+  ^ diagnosticTypeText actual ^ value ^ hint
+
 let cannotSortFunction =
   "Cannot sort (lambda). Bytes, functions and streams have no order; use \
    List.sortBy with a key that has one."
@@ -127,8 +136,9 @@ let missingTraitMessage trait args =
     | [] -> trait
   in
   let types = String.concat ", " (List.map diagnosticTypeText args) in
-  "No implementation of trait '" ^ trait ^ "' for " ^ types
-  ^ ". Run `dark impls " ^ shortName ^ "` to see which types implement it."
+  types ^ " has no implementation of " ^ trait ^ ". Write `impl "
+  ^ shortName ^ " for " ^ types ^ " = ...`, or run `dark impls " ^ shortName
+  ^ "` to see which types do"
 
 (*
    Generated helpers and diagnostics both identify the complete semantic type.

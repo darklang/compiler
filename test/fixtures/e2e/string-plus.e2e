@@ -11,11 +11,11 @@ let append (left: String) (right: String) : String = left + right in append("", 
 let add<'a> (left: a) (right: a) : a = left + right; add("e", "́") = "é"
 "a" + 1s64 = compileerror="Cannot perform numeric operation on String and Int64"
 1s64 + "a" = compileerror="Cannot perform numeric operation on Int64 and String"
-true + false = compileerror="No implementation of trait 'Darklang.Stdlib.Add' for Bool"
+true + false = compileerror="Bool has no implementation of Darklang.Stdlib.Add"
 let add<'a> (left: a) (right: a) : a = left + right; add(2s64, 3s64) = 5s64
 let add<'a> (left: a) (right: a) : a = left + right; add(true, false) = compileerror="Arithmetic operator requires numeric operands"
 let combine = (fun left right -> left + right) in combine("e", "́") = "é"
-('a' + 'b') = compileerror="No implementation of trait 'Darklang.Stdlib.Add' for Char"
+('a' + 'b') = compileerror="Char has no implementation of Darklang.Stdlib.Add"
 "a" + 'b' = compileerror="Cannot perform numeric operation on String and Char"
 Stdlib.display('a') + "b" = "ab"
 

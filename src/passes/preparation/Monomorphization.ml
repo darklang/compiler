@@ -134,7 +134,9 @@ let sortPrecedes symbols types arguments =
               (dispatch.TraitCatalog.traitName, [ typ ])
           with
           | Error error
-            when String.starts_with ~prefix:"No implementation" error ->
+            when error
+                 = CheckingDiagnostics.missingTraitMessage
+                     dispatch.TraitCatalog.traitName [ typ ] ->
               fallback ()
           | Error error -> Error error
           | Ok () -> (
@@ -494,7 +496,18 @@ let specializeFromSpecs ?(available = SM.empty) symbols definitions initial =
                    in
                    let id, symbols = C.internFunction specializedName symbols in
                    let func = T.specializeFunction id artifact.S.func types in
-                   let* () = T.validateFunctionReturn func in
+                   let* () =
+                     T.validateFunctionReturn func
+                     |> Result.map_error (fun _ ->
+                            let state =
+                              WrittenCheckingState.create
+                                (WrittenCheckingState.Function id) symbols
+                            in
+                            CheckingDiagnostics.returnMismatch name
+                              (C.functionReturnType func)
+                              (C.semanticType func.C.bodyType)
+                              (WrittenTypeSupport.diagnosticValue state func.C.body))
+                   in
                    let func =
                      {
                        func with

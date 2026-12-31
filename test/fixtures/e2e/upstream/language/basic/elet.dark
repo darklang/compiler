@@ -60,7 +60,7 @@ module Wildcard =
   // (let _ = 5L in _) should give a variable not found error
 
 module Errors =
-#compileerror="Cannot destructure an Int64 with a tuple pattern"
+#compileerror="1 does not match the pattern (a, _)"
   (let (a, _) = 1 in a) = error="Could not deconstruct value 1 into pattern ([variable], _)"
-#compileerror="The tuple pattern expects 2 elements, but got 3"
+#compileerror="(1, 2, 3) does not match the pattern (a, _)"
   (let (a, _) = (1, 2, 3) in a) = error="Could not deconstruct value (1, 2, 3) into pattern ([variable], _)"

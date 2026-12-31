@@ -18,6 +18,6 @@ let left = Stdlib.Stream.fromList<Int64> ([]) in let right = Stdlib.Stream.fromL
 let stream = Stdlib.Stream.fromList ([1s64]) in stream = stdout="<stream: stub>\n" stderr="" // rendering is opaque and does not force the stream
 let stream = Stdlib.Stream.map((Stdlib.Stream.fromList ([1s64])), streamFail) in 0s64 = 0s64 // map construction does not invoke its callback
 let stream = Stdlib.Stream.map((Stdlib.Stream.fromList ([1s64])), streamFail) in Stdlib.Stream.next(stream) = error="stream callback failed" // callback error payload is preserved
-let stream = Stdlib.Stream.fromList<Int64> ([]) in stream < stream = compileerror="No implementation of trait 'Darklang.Stdlib.Compare' for Stream<Int64>" // ordering is rejected during AOT type checking
+let stream = Stdlib.Stream.fromList<Int64> ([]) in stream < stream = compileerror="Stream<Int64> has no implementation of Darklang.Stdlib.Compare" // ordering is rejected during AOT type checking
 let stream = Stdlib.Stream.unfoldWithRelease(0s64, unfoldStep, keepState) in Stdlib.Stream.toList (Stdlib.Stream.take(stream, 3s64)) = [0s64, 1s64, 2s64] // unfoldWithRelease produces like unfold
 let stream = Stdlib.Stream.unfoldWithRelease(0s64, unfoldStep, releaseFail) in Stdlib.Stream.close(stream) = error="stream released" // close runs the release

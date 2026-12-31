@@ -84,7 +84,7 @@ let check checkExpression literal globals locals symbols expected
   in
   let arityError name expected =
     Error
-      (Printf.sprintf "Constructor '%s' expects %d %s, but got %d" name
+      (Printf.sprintf "%s expects %d %s, but got %d" name
          expected (if expected = 1 then "field" else "fields")
          (List.length fields))
   in
@@ -93,7 +93,7 @@ let check checkExpression literal globals locals symbols expected
     | WT.TDEnum cases -> (
         match findCase cases with
         | None ->
-            Error ("Unknown constructor '" ^ canonical ^ "." ^ caseName ^ "'")
+            Error ("There is no case named `" ^ caseName ^ "` in " ^ canonical)
         | Some (_, variant)
           when List.length variant.fields <> List.length fields ->
             arityError (canonical ^ "." ^ caseName) (List.length variant.fields)
@@ -209,7 +209,7 @@ let check checkExpression literal globals locals symbols expected
               (List.mapi (fun ordinal value -> (ordinal, value)) cases)
           with
           | None ->
-              Error ("Unknown constructor '" ^ canonical ^ "." ^ caseName ^ "'")
+              Error ("There is no case named `" ^ caseName ^ "` in " ^ canonical)
           | Some (_, (_, variant))
             when List.length fields <> List.length variant.fields ->
               arityError (canonical ^ "." ^ caseName) (List.length variant.fields)

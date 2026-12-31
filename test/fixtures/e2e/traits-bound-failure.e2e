@@ -3,7 +3,7 @@ trait RequiredShow<'a> =
   let show (value: 'a) : String
 let ignoreBound<'a: RequiredShow> (value: 'a) : Int64 = 1s64
 ignoreBound(42s64)
-) = compileerror="No implementation of trait 'RequiredShow'"
+) = compileerror="has no implementation of RequiredShow"
 
 (
 let missingTraitBound<'a: UnresolvedBound> (value: 'a) : Int64 = 1s64

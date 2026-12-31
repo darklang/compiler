@@ -256,21 +256,44 @@ let requireType expected actual =
       Error (mismatchText typ actual)
   | _ -> Ok ()
 
-let quoteDiagnosticLiteral quote value =
+let quoteDiagnosticLiteral ?limit quote value =
   let rendered = Buffer.create (String.length value + 2) in
+  let rec append offset width =
+    if offset < String.length value then
+      let length = Uchar.utf_decode_length (String.get_utf_8_uchar value offset) in
+      let piece =
+        match value.[offset] with
+        | '\\' -> "\\\\"
+        | '\n' -> "\\n"
+        | '\r' -> "\\r"
+        | '\t' -> "\\t"
+        | c when c = quote -> "\\" ^ String.make 1 c
+        | _ -> String.sub value offset length
+      in
+      let next = width + if length > 1 then 1 else String.length piece in
+      if Option.fold ~none:false ~some:(fun limit -> next > limit) limit then
+        Buffer.add_string rendered "..."
+      else (
+        Buffer.add_string rendered piece;
+        append (offset + length) next)
+  in
   Buffer.add_char rendered quote;
-  String.iter
-    (function
-      | '\\' -> Buffer.add_string rendered "\\\\"
-      | '\n' -> Buffer.add_string rendered "\\n"
-      | '\r' -> Buffer.add_string rendered "\\r"
-      | '\t' -> Buffer.add_string rendered "\\t"
-      | c ->
-          if c = quote then Buffer.add_char rendered '\\';
-          Buffer.add_char rendered c)
-    value;
+  append 0 0;
   Buffer.add_char rendered quote;
   Buffer.contents rendered
+
+(* A pending integer can take a width from the opposite operand, even inside
+   a compound value. A failed constraint leaves the literal at its default
+   width for the subsequent compatibility check. *)
+let constrainEqualityIntegers left right symbols =
+  if
+    WrittenCheckingState.hasPendingIntegerInType symbols left
+    || WrittenCheckingState.hasPendingIntegerInType symbols right
+  then
+    match WrittenCheckingState.constrain left right symbols with
+    | Ok symbols -> symbols
+    | Error _ -> WrittenCheckingState.defaultRelatedIntegers [ left; right ] symbols
+  else symbols
 
 (* Values used in diagnostics come from checked literals. Expressions that
    need evaluation may supply a value only on an existing runtime error path. *)
@@ -290,7 +313,7 @@ let[@warning "-4"] rec diagnosticLiteral symbols =
   | C.PendingIntegerLiteral (value, _) | C.Int64Literal value ->
       Some (Int64.to_string value)
   | C.Int32Literal value -> Some (Int32.to_string value ^ "s32")
-  | C.BigIntLiteral value -> Some (Z.to_string value ^ "z")
+  | C.BigIntLiteral value -> Some (Z.to_string value)
   | C.BoolLiteral value -> Some (string_of_bool value)
   | C.StringLiteral value -> Some (quoteDiagnosticLiteral '"' value)
   | C.CharLiteral value -> Some (quoteDiagnosticLiteral '\'' value)
@@ -331,7 +354,7 @@ let diagnosticValue symbols value =
 
 (* Only replace a contextual error when the same expression checks on its own
    and its inferred type really is incompatible with the expected type. *)
-let explainMismatch check symbols expected expression result describe =
+let explainMismatch ?(renderValue = diagnosticValue) check symbols expected expression result describe =
   match (result, expected) with
   | (Error _ as original), Some wanted -> (
       match check symbols None expression with
@@ -343,7 +366,7 @@ let explainMismatch check symbols expected expression result describe =
           let actual = WrittenCheckingState.resolve symbols actual in
           let wanted = WrittenCheckingState.resolve symbols wanted in
           if Option.is_none (Unification.reconcileTypes None wanted actual) then
-            Error (describe wanted actual (diagnosticValue symbols value))
+            Error (describe wanted actual (renderValue symbols value))
           else original
       | Error _ -> original)
   | Ok _, _ | Error _, None -> result

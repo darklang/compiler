@@ -171,19 +171,13 @@ let[@warning "-4"] checkOperator ~builtin checkExpression checkedLiteral globals
              (check afterLeft rightExpected right)
              mismatch)
           (fun (rightType, checkedRight, finalSymbols) ->
-            let constrained =
+            let symbols =
               match infix with
-              | WT.InfixFnCall (WT.ComparisonEquals | WT.ComparisonNotEquals)
-                when WrittenCheckingState.hasPendingInteger finalSymbols
-                       leftType
-                     || WrittenCheckingState.hasPendingInteger finalSymbols
-                          rightType ->
-                  WrittenCheckingState.constrain leftType rightType finalSymbols
-              | _ -> Ok finalSymbols
+              | WT.InfixFnCall (WT.ComparisonEquals | WT.ComparisonNotEquals) ->
+                  constrainEqualityIntegers leftType rightType finalSymbols
+              | _ -> finalSymbols
             in
-            Result.map
-              (fun symbols -> (rightType, checkedRight, symbols))
-              constrained)
+            Ok (rightType, checkedRight, symbols))
       in
       bind operands (fun (rightType, checkedRight, finalSymbols) ->
           let leftType = WrittenCheckingState.resolve finalSymbols leftType in
