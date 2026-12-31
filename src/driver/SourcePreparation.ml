@@ -1059,7 +1059,7 @@ let convertTypedDeclarations baseContext mode env program =
 
 type dependencies =
   | WholeProgram of SpecializationIdentity.genericFuncDefs option
-  | WithLibrary of Monomorphization.dependencyPlan
+  | WithLibrary of SpecializationIdentity.specializationResult * K.t
 
 type userPlan = {
   baseContext : X.pipelineContext;
@@ -1120,7 +1120,9 @@ let planUserProgram (baseContext : X.pipelineContext) mode
               Monomorphization.planDependencies ~available ~local
                 ~inherited:baseContext.X.genericFuncDefs program
             in
-            Ok (WithLibrary plan)
+            Ok
+              (WithLibrary
+                 (plan.Monomorphization.local, plan.Monomorphization.inherited))
       in
       Ok { baseContext; typeCheckEnv; program; dependencies })
 
@@ -1128,6 +1130,48 @@ let missingSpecs registry pending =
   K.filter
     (fun key -> not (SpecializationIdentity.SpecMap.mem key registry))
     pending
+
+(* An expression checked against the library alone can use its expanded
+   registry immediately. Keep caller declarations and open instantiations
+   out of the library, including types introduced by package imports. *)
+let extendForExpression extend (library : X.stdlibResult) plan =
+  let module SI = SpecializationIdentity in
+  match plan.dependencies with
+  | WholeProgram _ -> Ok (library, plan)
+  | WithLibrary (local, requests) ->
+      let missing = missingSpecs local.SI.specRegistry requests in
+      if
+        K.is_empty missing
+        || local.SI.specializedFuncs <> []
+        || List.exists
+             (function C.TypeDef _ -> true | _ -> false)
+             (C.programTopLevels plan.program)
+      then Ok (library, plan)
+      else
+        let closed =
+          K.filter
+            (fun (_, args) ->
+              List.for_all
+                (fun typ -> Types.collectTypeVarsInType typ [] = [])
+                args)
+            missing
+        in
+        if K.is_empty closed then Ok (library, plan)
+        else
+          let* (library : X.stdlibResult) = extend library closed in
+          let baseContext = library.X.context in
+          let symbols =
+            C.includeAllocatedFunctionNames baseContext.X.symbols
+              local.SI.symbols
+          in
+          let local =
+            { local with SI.symbols; specRegistry = baseContext.X.specRegistry }
+          in
+          let dependencies = WithLibrary (local, requests) in
+          let program =
+            C.programFromCheckedParts (symbols, C.programTopLevels plan.program)
+          in
+          Ok (library, { plan with baseContext; program; dependencies })
 
 let materializeDependencies plan
     (local : SpecializationIdentity.specializationResult) missing =
@@ -1224,10 +1268,8 @@ let lowerUserProgram ?work recorder plan =
   let* typedProgram, mode, nonInlineableFunctionNames =
     match dependencies with
     | WholeProgram defs -> Ok (program, Monomorphize defs, F.empty)
-    | WithLibrary deps ->
-        let local = deps.Monomorphization.local in
+    | WithLibrary (local, requests) ->
         let registry = local.SpecializationIdentity.specRegistry in
-        let requests = deps.Monomorphization.inherited in
         Option.iter
           (fun producer -> CompilationWork.requests producer registry requests)
           work;

@@ -1240,16 +1240,7 @@ let runTestsWithProgressReporter completedTestReporter args =
         let tryPreambleContext (test : E.e2eTest) =
           match contexts with
           | Error err -> Error ("Preamble build failed: " ^ err)
-          | Ok current -> (
-              match
-                R.PreambleContextMap.find_opt
-                  (R.preambleContextKeyForTest test)
-                  current.R.preambleContexts
-              with
-              | Some context -> Ok context
-              | None ->
-                  Error
-                    ("Missing built preamble context for " ^ test.E.sourceFile))
+          | Ok current -> R.contextForTest current test
         in
         List.iter
           (function
@@ -1264,16 +1255,16 @@ let runTestsWithProgressReporter completedTestReporter args =
                 let result, delta =
                   match tryPreambleContext test with
                   | Error message -> (preambleFailure test message, 0L)
-                  | Ok (stdlib, ctx) ->
+                  | Ok ctx ->
                       stats.executions <- stats.executions + 1;
                       let before = passTimingTotal () in
                       let result =
                         match prepared with
                         | None ->
-                            R.runE2ETestWithPreambleContext stdlib ctx
+                            R.runE2ETestWithPreambleContext ctx
                               codegenProfile test (Some recordPassTiming)
                         | Some prepared ->
-                            R.runPreparedE2ETestWithPreambleContext stdlib ctx
+                            R.runPreparedE2ETestWithPreambleContext ctx
                               codegenProfile prepared (Some recordPassTiming)
                       in
                       (result, Int64.sub (passTimingTotal ()) before)
@@ -1294,7 +1285,7 @@ let runTestsWithProgressReporter completedTestReporter args =
                           (fun (index, prepared) ->
                             recordLogicalResult index prepared.R.test result)
                           indexedBatch
-                    | Ok (stdlib, ctx) ->
+                    | Ok ctx ->
                         (* A batch that fails to compile or run is split in
                                halves until the failing tests stand alone, so
                                one failing test doesn't fail its neighbours. *)
@@ -1304,8 +1295,8 @@ let runTestsWithProgressReporter completedTestReporter args =
                               stats.executions <- stats.executions + 1;
                               let before = passTimingTotal () in
                               let result =
-                                R.runPreparedE2ETestWithPreambleContext stdlib
-                                  ctx codegenProfile prepared
+                                R.runPreparedE2ETestWithPreambleContext ctx
+                                  codegenProfile prepared
                                   (Some recordPassTiming)
                               in
                               recordPhysicalTiming (fromResult result)
@@ -1326,7 +1317,7 @@ let runTestsWithProgressReporter completedTestReporter args =
                               let start = now ()
                               and before = passTimingTotal () in
                               let execution =
-                                R.runE2ETestBatchWithPreambleContext stdlib ctx
+                                R.runE2ETestBatchWithPreambleContext ctx
                                   codegenProfile
                                   (List.map snd indexedBatch)
                                   (Some recordPassTiming)
@@ -1479,7 +1470,7 @@ let runTestsWithProgressReporter completedTestReporter args =
         runE2EFile suiteName progressLabel tests contexts;
         match contexts with
         | Error _ -> library
-        | Ok compiled -> compiled.R.sharedLibrary
+        | Ok compiled -> R.sharedLibrary compiled
       in
       let rec run local imported = function
         | [] -> ()

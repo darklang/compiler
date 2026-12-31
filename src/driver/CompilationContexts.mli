@@ -48,7 +48,10 @@ type pipelineContext = {
 }
 
 val includeCompiledFunctions :
-  SSAANF.functionDef list -> pipelineContext -> pipelineContext
+  graph:SpecializationIdentity.FunctionSet.t FunctionIdMap.t ->
+  SSAANF.functionDef list ->
+  pipelineContext ->
+  pipelineContext
 
 val extendLiftFunctions :
   pipelineContext ->
@@ -75,7 +78,6 @@ val buildContext :
 
 type preambleContext = {
   context : pipelineContext;
-  typeMap : ANF.typeMap;
   symbolicFunctions : LIR.functionDef list;
   symbolicNames : StringOrder.Set.t;
   callGraphSummaries : FunctionSummary.functionSummary FunctionIdMap.t;
@@ -113,7 +115,6 @@ type stdlibResult = {
   stdlibLaunchInitializer : launchInitializer option;
   stdlibInlineCandidates : SSAANF.functionDef FunctionIdMap.t;
   stdlibSsaCallGraph : SpecializationIdentity.FunctionSet.t FunctionIdMap.t;
-  stdlibTypeMap : ANF.typeMap;
 }
 
 type compileContext =

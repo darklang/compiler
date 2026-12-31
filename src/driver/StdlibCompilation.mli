@@ -10,7 +10,7 @@ val buildCheckedStdlib :
 
 (* Select and optimize once. Each call to the returned function lowers the
    same SSA for one target. Tests include upstream helpers and retain the
-   SSA bodies and type map used by the runner. *)
+   SSA bodies used by the runner. *)
 val prepareStdlib :
   ?progress:(string -> unit) ->
   kind ->
@@ -30,6 +30,13 @@ type preambleLibraries = {
   shared : CompilationContexts.stdlibResult;
   current : CompilationContexts.stdlibResult;
 }
+
+val extendForExpression :
+  sourceFile:string ->
+  CompilerOptions.passTimingRecorder option ->
+  CompilationContexts.stdlibResult ->
+  SourcePreparation.userPlan ->
+  (CompilationContexts.stdlibResult * SourcePreparation.userPlan, string) result
 
 val buildStdlibSpecializations :
   sourceFile:string ->

@@ -191,7 +191,7 @@ let prepareChecked ~progress kind recorder darkInternals
     let context =
       X.buildContext target symbols env values generic specializations
         registries names returns
-      |> X.includeCompiledFunctions (functions @ workers)
+      |> X.includeCompiledFunctions ~graph:ssaGraph (functions @ workers)
     in
     let context = { context with X.writtenEnvironment } in
     progress "lower";
@@ -228,7 +228,6 @@ let prepareChecked ~progress kind recorder darkInternals
         stdlibLaunchInitializer = launchInit;
         stdlibInlineCandidates = inline;
         stdlibSsaCallGraph = ssaGraph;
-        stdlibTypeMap = (if testParts then typeMap else ANF.TypeMap.empty);
       }
   in
   Ok lower
@@ -462,8 +461,15 @@ let specialize ~sourceFile (stdlib : X.stdlibResult) scope specs
           CompilationWork.ssa work preparedSSA;
           CompilationWork.allocated work allocated)
         work;
-      let allLir = stdlib.X.allocatedFunctions @ allocated in
-      let typeMap = ANF.TypeMap.merge stdlib.X.stdlibTypeMap typeMap in
+      (* Linking sorts by name. Preserve declaration order for overlapping
+         names, but share the existing list for disjoint extensions. *)
+      let allLir =
+        if List.exists
+             (fun (f : LIR.functionDef) -> S.mem f.LIR.name stdlib.X.allocatedNames)
+             allocated
+        then stdlib.X.allocatedFunctions @ allocated
+        else allocated @ stdlib.X.allocatedFunctions
+      in
       let ssaMap = M.fold M.add newMap stdlib.X.stdlibSsaFunctions in
       let newIds =
         List.map (fun (func : SSAANF.functionDef) -> (func.SSAANF.name, func.SSAANF.id)) optimized
@@ -514,7 +520,7 @@ let specialize ~sourceFile (stdlib : X.stdlibResult) scope specs
           lambdaLiftVariantLookup = lambdaVariants;
           returnTypes = returns;
         }
-        |> X.includeCompiledFunctions (optimized @ workers)
+        |> X.includeCompiledFunctions ~graph:ssaGraph (optimized @ workers)
       in
       let callGraphSummaries =
         FunctionSummary.mergeFunctionSummaries stdlib.X.callGraphSummaries
@@ -540,13 +546,17 @@ let specialize ~sourceFile (stdlib : X.stdlibResult) scope specs
           stdlibInlineCandidates = inline;
           stdlibSsaCallGraph =
             FunctionIdMap.merge stdlib.X.stdlibSsaCallGraph ssaGraph;
-          stdlibTypeMap = typeMap;
         }
 
 (* Only the library checker and its layouts can contribute to subsequent
    files. A checked unit may define e.g. its own Item with a different
    representation from another file's Item. Keep that extension private. *)
 type preambleLibraries = { shared : X.stdlibResult; current : X.stdlibResult }
+
+let extendForExpression ~sourceFile recorder library plan =
+  P.extendForExpression
+    (fun library specs -> specialize ~sourceFile library Library specs recorder)
+    library plan
 
 let buildStdlibSpecializations ~sourceFile library program plan recorder =
   let specs = plan.Monomorphization.inherited in

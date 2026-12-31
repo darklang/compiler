@@ -10,6 +10,16 @@ let buildBaseFuncNames (registries : AST_to_SSA.registries) =
     (fun name _ acc -> S.add name acc)
     registries.AST_to_SSA.funcParams S.empty
 
+(* Function equality calls the comparator stored in each closure. Save
+   the same parameter signature that lambda lifting sees in a local helper. *)
+let[@warning "-4"] includeComparison id name params compared =
+  match params with
+  | [ AST.TFunction (args, _); _ ]
+    when String.starts_with ~prefix:"__dark_eq_" name
+         || String.starts_with ~prefix:"__dark_key_eq_" name ->
+      FunctionIdMap.add id (ClosureAnalysis.TypeListSet.singleton args) compared
+  | _ -> compared
+
 let buildLambdaLiftFunctionCatalog (registries : AST_to_SSA.registries)
     baseFuncNames returnTypes =
   let functionId name =
@@ -19,11 +29,15 @@ let buildLambdaLiftFunctionCatalog (registries : AST_to_SSA.registries)
         Crash.crash
           ("Lambda-lift function '" ^ name ^ "' has no allocated identity")
   in
-  let parameters =
-    M.bindings registries.AST_to_SSA.funcParams
-    |> List.map (fun (name, parameters) ->
-        (functionId name, List.map snd parameters))
-    |> FunctionIdMap.ofList
+  let parameters, comparedParameters =
+    M.fold
+      (fun name args (parameters, compared) ->
+        let params = List.map snd args in
+        let id = functionId name in
+        ( FunctionIdMap.add id params parameters,
+          includeComparison id name params compared ))
+      registries.AST_to_SSA.funcParams
+      (FunctionIdMap.empty, FunctionIdMap.empty)
   in
   let parameters =
     M.fold
@@ -56,7 +70,12 @@ let buildLambdaLiftFunctionCatalog (registries : AST_to_SSA.registries)
       registries.AST_to_SSA.moduleRegistry
       (FunctionIdMap.map (fun _ (_, typ) -> typ) returnTypes)
   in
-  { LiftFunctions.params = parameters; returnTypes; genericDefs }
+  {
+    LiftFunctions.comparedParameters;
+    params = parameters;
+    returnTypes;
+    genericDefs;
+  }
 
 let mergeReturnTypes baseReturnTypes overlayReturnTypes =
   FunctionIdMap.fold
@@ -134,7 +153,32 @@ type pipelineContext = {
   packageCatalogGenericCallers : S.t;
 }
 
-let includeCompiledFunctions (functions : SSAANF.functionDef list)
+(* Each new library group already has a graph from before inlining.
+   Propagate comparison requirements to its callers, including recursive
+   groups and callers of previously compiled functions. *)
+let propagateComparisons graph compared =
+  let module TS = ClosureAnalysis.TypeListSet in
+  if FunctionIdMap.isEmpty compared then compared
+  else
+    let callers = InliningCommon.buildReverseCallGraph graph in
+    FunctionIdMap.fold
+      (fun result id requirements ->
+        if not (FunctionIdMap.containsKey id callers) then result
+        else
+          let reachable =
+            CallGraphReachability.findReachable callers (F.singleton id)
+          in
+          F.fold
+            (fun caller result ->
+              FunctionIdMap.change caller
+                (function
+                  | None -> Some requirements
+                  | Some found -> Some (TS.union found requirements))
+                result)
+            reachable result)
+      compared compared
+
+let includeCompiledFunctions ~graph (functions : SSAANF.functionDef list)
     (context : pipelineContext) =
   let symbols =
     List.fold_left
@@ -193,6 +237,14 @@ let includeCompiledFunctions (functions : SSAANF.functionDef list)
         })
       context.lambdaLiftFunctions functions
   in
+  let lambdaLiftFunctions =
+    {
+      lambdaLiftFunctions with
+      LiftFunctions.comparedParameters =
+        propagateComparisons graph
+          lambdaLiftFunctions.LiftFunctions.comparedParameters;
+    }
+  in
   {
     context with
     symbols;
@@ -230,8 +282,9 @@ let extendLiftFunctions base (registries : AST_to_SSA.registries) localReturns
     in
     {
       catalog with
-      LiftFunctions.params =
-        FunctionIdMap.add id params catalog.LiftFunctions.params;
+      LiftFunctions.comparedParameters =
+        includeComparison id name params catalog.LiftFunctions.comparedParameters;
+      params = FunctionIdMap.add id params catalog.LiftFunctions.params;
       returnTypes =
         FunctionIdMap.add id result catalog.LiftFunctions.returnTypes;
     }
@@ -295,7 +348,6 @@ let buildContext ?parent target symbols (typeCheckEnv : Types.typeCheckEnv)
 *)
 type preambleContext = {
   context : pipelineContext;
-  typeMap : ANF.typeMap;
   symbolicFunctions : LIR.functionDef list;
   symbolicNames : StringOrder.Set.t;
   callGraphSummaries : FunctionSummary.functionSummary FunctionIdMap.t;
@@ -346,7 +398,6 @@ type stdlibResult = {
   stdlibLaunchInitializer : launchInitializer option;
   stdlibInlineCandidates : SSAANF.functionDef FunctionIdMap.t;
   stdlibSsaCallGraph : F.t FunctionIdMap.t;
-  stdlibTypeMap : ANF.typeMap;
 }
 
 (* Context for compiling user code *)

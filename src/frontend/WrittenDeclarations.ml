@@ -783,303 +783,268 @@ let[@warning "-4"] closeNonReturningFunctions globals definitions =
     nonReturningFunctions = visit globals.nonReturningFunctions seeds;
   }
 
+let prepareDeclarations baseEnvironment allowInternal savedMethods savedBounds
+    items =
+  let ( let* ) = Result.bind in
+  let* localTypes = predeclareTypes items in
+  let baseGlobals, baseSymbols =
+    match baseEnvironment with
+    | Some (Environment (globals, symbols)) -> (globals, symbols)
+    | None -> (emptyGlobals, C.emptySymbols ())
+  in
+  let internalAccess =
+    {
+      compilerSource = allowInternal;
+      darkDeclared =
+        (if allowInternal then baseGlobals.internalAccess.darkDeclared
+         else
+           S.union baseGlobals.internalAccess.darkDeclared
+             (localDarkInternals baseGlobals items));
+    }
+  in
+  let[@warning "-4"] baseImplemented =
+    List.fold_left
+      (fun found (implementation : traitImplementation) ->
+        match implementation.selfType with
+        | AST.TRecord (name, _) | AST.TSum (name, _) -> S.add name found
+        | _ -> found)
+      S.empty baseGlobals.implementations
+  in
+  let localTypes, items =
+    (* Only local declarations become aliases. *)
+    if M.is_empty localTypes then (localTypes, items)
+    else
+      TypeIdentity.unify internalAccess baseGlobals.types baseImplemented
+        localTypes items
+  in
+  let types = M.fold M.add localTypes baseGlobals.types in
+  let items, implementations =
+    WrittenTraitSupport.materialize
+      (List.length baseGlobals.implementations)
+      items
+  in
+  let* baseGlobals, baseSymbols =
+    WrittenTraitSupport.predeclare internalAccess types baseGlobals items
+      baseSymbols
+  in
+  let* localFunctions, symbols =
+    predeclareFunctions internalAccess types items baseSymbols
+  in
+  let functions = M.fold M.add localFunctions baseGlobals.functions in
+  (* Hidden library cases still determined the layout of shared code. *)
+  let colliding =
+    S.union baseGlobals.collidingCases (collidingCaseNames types)
+  in
+  let nonReturningFunctions =
+    (* A source unit can replace an earlier declaration with the
+       same identity. Check the new body before applying its facts. *)
+    M.fold
+      (fun _ signature known ->
+        SpecializationIdentity.FunctionSet.remove signature.id known)
+      localFunctions baseGlobals.nonReturningFunctions
+  in
+  let initialGlobals =
+    {
+      baseGlobals with
+      functions;
+      nonReturningFunctions;
+      types;
+      collidingCases = colliding;
+      internalAccess;
+      modulePath = [];
+      typeParams = S.empty;
+      itemNames =
+        List.fold_left
+          (fun names item ->
+            match item with
+            | WS.Function (_, fn) -> S.add fn.WT.name.WT.name names
+            | WS.Value (_, value) -> S.add value.WT.name.WT.name names
+            | WS.Type _ | WS.Trait _ | WS.Impl _ | WS.Expression _ -> names)
+          baseGlobals.itemNames items;
+    }
+  in
+  let* globals = WrittenTraitSupport.prepareBounds initialGlobals items in
+  let* globals = WrittenTraitSupport.validate globals implementations in
+  let globals =
+    { globals with functions = WrittenTraitSupport.functions globals }
+  in
+  let* catalog = WrittenTraitSupport.catalog globals symbols in
+  let* globals, symbols =
+    WrittenTraitSupport.installSavedMethods globals catalog symbols savedMethods
+  in
+  let* symbols =
+    WrittenTraitSupport.installSavedBounds globals symbols savedBounds
+  in
+  Ok (globals, symbols, items)
+
 let checkItems ~optional ?(useNonReturningBody = fun _ -> true)
     ?(savedMethods = []) ?(savedBounds = [])
     (checkExpression : expressionChecker) baseEnvironment allowInternal
     requireEntry items =
-  bind (predeclareTypes items) (fun localTypes ->
-      let baseGlobals, baseSymbols =
-        match baseEnvironment with
-        | Some (Environment (globals, symbols)) -> (globals, symbols)
-        | None -> (emptyGlobals, C.emptySymbols ())
+  (* Checking a lone entry does not add declarations. Its base already
+     owns the validated signatures, implementations and constructor tags.
+     Keep the caller's access rules and still check the entry in its module. *)
+  let[@warning "-4"] prepared =
+    match (baseEnvironment, savedMethods, savedBounds, items) with
+    | Some (Environment (globals, symbols)), [], [], [ WS.Expression _ ] ->
+        let internalAccess =
+          { globals.internalAccess with compilerSource = allowInternal }
+        in
+        let globals =
+          { globals with internalAccess; modulePath = []; typeParams = S.empty }
+        in
+        Ok (globals, symbols, items)
+    | _ ->
+        prepareDeclarations baseEnvironment allowInternal savedMethods
+          savedBounds items
+  in
+  bind prepared (fun (initialGlobals, symbols, items) ->
+      let internalAccess = initialGlobals.internalAccess in
+      let types = initialGlobals.types in
+      let checkItem (globals, symbols, reversed, entryType) item =
+        let itemName =
+          match item with
+          | WS.Function (path, fn) ->
+              String.concat "." (path @ [ fn.WT.name.WT.name ])
+          | WS.Value (path, value) ->
+              String.concat "." (path @ [ value.WT.name.WT.name ])
+          | WS.Type (path, declaration) ->
+              String.concat "." (path @ [ declaration.WT.name.WT.name ])
+          | WS.Trait (path, declaration) ->
+              String.concat "." (path @ [ declaration.WT.name.WT.name ])
+          | WS.Impl (path, declaration) ->
+              String.concat "."
+                (path @ [ "impl"; WS.qualifiedType declaration.WT.trait_ ])
+          | WS.Expression (path, _) -> String.concat "." (path @ [ "<entry>" ])
+        in
+        let checked =
+          match item with
+          | WS.Function (path, fn) ->
+              map
+                (fun ((definition : C.functionDef), symbols) ->
+                  let[@warning "-4"] globals =
+                    match definition.C.body with
+                    | C.ReturnScope _ -> globals
+                    | _
+                      when useNonReturningBody definition.C.name
+                           && C.semanticType definition.C.bodyType = AST.TNever ->
+                        {
+                          globals with
+                          nonReturningFunctions =
+                            SpecializationIdentity.FunctionSet.add
+                              definition.C.id
+                              globals.nonReturningFunctions;
+                        }
+                    | _ -> globals
+                  in
+                  ( globals,
+                    symbols,
+                    C.FunctionDef definition :: reversed,
+                    entryType ))
+                (checkFunction checkExpression globals symbols path fn)
+          | WS.Value (path, value) -> (
+              let name = String.concat "." (path @ [ value.WT.name.WT.name ]) in
+              let[@warning "-4"] genericAlias =
+                let source =
+                  match value.WT.body with
+                  | WT.EVariable (_, name) -> Some [ name ]
+                  | WT.EFnName (_, name) -> Some (qualifiedFnName name)
+                  | _ -> None
+                in
+                Option.bind source (fun source ->
+                    match
+                      resolveFunction { globals with modulePath = path } source
+                    with
+                    | Some signature when signature.typeParams <> [] ->
+                        Some signature
+                    | _ -> None)
+              in
+              match genericAlias with
+              | Some signature ->
+                  (* Resolve each use of a polymorphic alias to the same function
+                     identity and specialize it there, preserving alias equality. *)
+                  Ok
+                    ( {
+                        globals with
+                        functions = M.add name signature globals.functions;
+                      },
+                      symbols,
+                      reversed,
+                      entryType )
+              | None ->
+                  let declared =
+                    match value.WT.typ with
+                    | None -> Ok None
+                    | Some typ ->
+                        map Option.some
+                          (resolveWrittenType internalAccess types path S.empty
+                             typ)
+                  in
+                  bind declared (fun declared ->
+                      map
+                        (fun (typ, body, symbols) ->
+                          let typ = Option.value declared ~default:typ in
+                          let id, symbols = C.internValue name symbols in
+                          let definition : C.valueDef =
+                            { C.id; name; typ = C.checkedType typ; body }
+                          in
+                          ( {
+                              globals with
+                              values = M.add name (typ, id) globals.values;
+                            },
+                            symbols,
+                            C.ValueDef definition :: reversed,
+                            entryType ))
+                        (checkExpression (WrittenCheckingState.Value name)
+                           { globals with modulePath = path }
+                           M.empty symbols declared value.WT.body)))
+          | WS.Expression (path, expr) -> (
+              match entryType with
+              | Some _ -> Error "Multiple program entry expressions"
+              | None ->
+                  let globals = closeNonReturningFunctions globals reversed in
+                  map
+                    (fun (typ, body, symbols) ->
+                      (globals, symbols, C.Expression body :: reversed, Some typ))
+                    (checkExpression WrittenCheckingState.Entry
+                       { globals with modulePath = path }
+                       M.empty symbols None expr))
+          | WS.Trait _ | WS.Impl _ -> Ok (globals, symbols, reversed, entryType)
+          | WS.Type (path, declaration) ->
+              map
+                (fun (definition, symbols) ->
+                  (globals, symbols, definition :: reversed, entryType))
+                (checkTypeDeclaration globals.internalAccess globals.types
+                   globals.collidingCases symbols path declaration)
+        in
+        Result.map_error (fun error -> itemName ^ ": " ^ error) checked
       in
-      let internalAccess =
-        {
-          compilerSource = allowInternal;
-          darkDeclared =
-            (if allowInternal then baseGlobals.internalAccess.darkDeclared
-             else
-               S.union baseGlobals.internalAccess.darkDeclared
-                 (localDarkInternals baseGlobals items));
-        }
-      in
-      let[@warning "-4"] baseImplemented =
-        List.fold_left
-          (fun found (implementation : traitImplementation) ->
-            match implementation.selfType with
-            | AST.TRecord (name, _) | AST.TSum (name, _) -> S.add name found
-            | _ -> found)
-          S.empty baseGlobals.implementations
-      in
-      let localTypes, items =
-        (* Only local declarations become aliases. *)
-        if M.is_empty localTypes then (localTypes, items)
-        else
-          TypeIdentity.unify internalAccess baseGlobals.types baseImplemented
-            localTypes items
-      in
-      let types = M.fold M.add localTypes baseGlobals.types in
-      let items, implementations =
-        WrittenTraitSupport.materialize
-          (List.length baseGlobals.implementations)
+      let values, rest =
+        List.partition
+          (function
+            | WS.Value _ -> true
+            | WS.Function _ | WS.Type _ | WS.Trait _ | WS.Impl _
+            | WS.Expression _ ->
+                false)
           items
       in
+      let state, failedValues =
+        settleValues checkItem (initialGlobals, symbols, [], None) values
+      in
+      let (finalGlobals, finalSymbols, reversed, entryType), failed =
+        checkBatch checkItem state rest
+      in
       bind
-        (WrittenTraitSupport.predeclare internalAccess types baseGlobals items
-           baseSymbols) (fun (baseGlobals, baseSymbols) ->
-          bind (predeclareFunctions internalAccess types items baseSymbols)
-            (fun (localFunctions, symbols) ->
-              let functions =
-                M.fold M.add localFunctions baseGlobals.functions
+        (partitionFailures optional (failed @ failedValues))
+        (fun missing ->
+          match (requireEntry, entryType) with
+          | true, None -> Error "Program requires an entry expression"
+          | _, typ ->
+              let finalGlobals =
+                closeNonReturningFunctions finalGlobals reversed
               in
-              (* Hidden library cases still determined the layout of shared code. *)
-              let colliding =
-                S.union baseGlobals.collidingCases (collidingCaseNames types)
-              in
-              let nonReturningFunctions =
-                (* A source unit can replace an earlier declaration with the
-                   same identity. Check the new body before applying its facts. *)
-                M.fold
-                  (fun _ signature known ->
-                    SpecializationIdentity.FunctionSet.remove signature.id known)
-                  localFunctions baseGlobals.nonReturningFunctions
-              in
-              let initialGlobals =
-                {
-                  baseGlobals with
-                  functions;
-                  nonReturningFunctions;
-                  types;
-                  collidingCases = colliding;
-                  internalAccess;
-                  modulePath = [];
-                  typeParams = S.empty;
-                  itemNames =
-                    List.fold_left
-                      (fun names item ->
-                        match item with
-                        | WS.Function (_, fn) -> S.add fn.WT.name.WT.name names
-                        | WS.Value (_, value) ->
-                            S.add value.WT.name.WT.name names
-                        | WS.Type _ | WS.Trait _ | WS.Impl _ | WS.Expression _ ->
-                            names)
-                      baseGlobals.itemNames items;
-                }
-              in
-              bind (WrittenTraitSupport.prepareBounds initialGlobals items)
-                (fun initialGlobals ->
-                  bind
-                    (WrittenTraitSupport.validate initialGlobals implementations)
-                    (fun initialGlobals ->
-                      let initialGlobals =
-                        {
-                          initialGlobals with
-                          functions =
-                            WrittenTraitSupport.functions initialGlobals;
-                        }
-                      in
-                      bind
-                        (bind (WrittenTraitSupport.catalog initialGlobals symbols)
-                           (fun catalog ->
-                             bind
-                               (WrittenTraitSupport.installSavedMethods
-                                  initialGlobals catalog symbols savedMethods)
-                               (fun (globals, symbols) ->
-                                 map
-                                   (fun symbols -> (globals, symbols))
-                                   (WrittenTraitSupport.installSavedBounds
-                                      globals symbols savedBounds))))
-                        (fun (initialGlobals, symbols) ->
-                          let checkItem (globals, symbols, reversed, entryType)
-                              item =
-                            let itemName =
-                              match item with
-                              | WS.Function (path, fn) ->
-                                  String.concat "."
-                                    (path @ [ fn.WT.name.WT.name ])
-                              | WS.Value (path, value) ->
-                                  String.concat "."
-                                    (path @ [ value.WT.name.WT.name ])
-                              | WS.Type (path, declaration) ->
-                                  String.concat "."
-                                    (path @ [ declaration.WT.name.WT.name ])
-                              | WS.Trait (path, declaration) ->
-                                  String.concat "."
-                                    (path @ [ declaration.WT.name.WT.name ])
-                              | WS.Impl (path, declaration) ->
-                                  String.concat "."
-                                    (path
-                                    @ [
-                                        "impl";
-                                        WS.qualifiedType declaration.WT.trait_;
-                                      ])
-                              | WS.Expression (path, _) ->
-                                  String.concat "." (path @ [ "<entry>" ])
-                            in
-                            let checked =
-                              match item with
-                              | WS.Function (path, fn) ->
-                                  map
-                                    (fun ((definition : C.functionDef), symbols) ->
-                                      let[@warning "-4"] globals =
-                                        match definition.C.body with
-                                        | C.ReturnScope _ -> globals
-                                        | _
-                                          when useNonReturningBody definition.C.name
-                                               && C.semanticType definition.C.bodyType = AST.TNever ->
-                                            {
-                                              globals with
-                                              nonReturningFunctions =
-                                                SpecializationIdentity.FunctionSet.add
-                                                  definition.C.id
-                                                  globals.nonReturningFunctions;
-                                            }
-                                        | _ -> globals
-                                      in
-                                      ( globals,
-                                        symbols,
-                                        C.FunctionDef definition :: reversed,
-                                        entryType ))
-                                    (checkFunction checkExpression globals
-                                       symbols path fn)
-                              | WS.Value (path, value) -> (
-                                  let name =
-                                    String.concat "."
-                                      (path @ [ value.WT.name.WT.name ])
-                                  in
-                                  let[@warning "-4"] genericAlias =
-                                    let source =
-                                      match value.WT.body with
-                                      | WT.EVariable (_, name) -> Some [ name ]
-                                      | WT.EFnName (_, name) ->
-                                          Some (qualifiedFnName name)
-                                      | _ -> None
-                                    in
-                                    Option.bind source (fun source ->
-                                        match
-                                          resolveFunction
-                                            { globals with modulePath = path }
-                                            source
-                                        with
-                                        | Some signature
-                                          when signature.typeParams <> [] ->
-                                            Some signature
-                                        | _ -> None)
-                                  in
-                                  match genericAlias with
-                                  | Some signature ->
-                                      (* A pure polymorphic function alias has no single runtime
-                                 closure. Resolve each use to the same function identity
-                                 and specialize it there, preserving alias equality. *)
-                                      Ok
-                                        ( {
-                                            globals with
-                                            functions =
-                                              M.add name signature
-                                                globals.functions;
-                                          },
-                                          symbols,
-                                          reversed,
-                                          entryType )
-                                  | None ->
-                                      let declared =
-                                        match value.WT.typ with
-                                        | None -> Ok None
-                                        | Some typ ->
-                                            map Option.some
-                                              (resolveWrittenType internalAccess
-                                                 types path S.empty typ)
-                                      in
-                                      bind declared (fun declared ->
-                                      map
-                                        (fun (typ, body, symbols) ->
-                                          let typ =
-                                            Option.value declared ~default:typ
-                                          in
-                                          let id, symbols =
-                                            C.internValue name symbols
-                                          in
-                                          let definition : C.valueDef =
-                                            {
-                                              C.id;
-                                              name;
-                                              typ = C.checkedType typ;
-                                              body;
-                                            }
-                                          in
-                                          ( {
-                                              globals with
-                                              values =
-                                                M.add name (typ, id)
-                                                  globals.values;
-                                            },
-                                            symbols,
-                                            C.ValueDef definition :: reversed,
-                                            entryType ))
-                                        (checkExpression (WrittenCheckingState.Value name)
-                                           { globals with modulePath = path }
-                                           M.empty symbols declared
-                                           value.WT.body)))
-                              | WS.Expression (path, expr) -> (
-                                  match entryType with
-                                  | Some _ ->
-                                      Error "Multiple program entry expressions"
-                                  | None ->
-                                      let globals =
-                                        closeNonReturningFunctions globals reversed
-                                      in
-                                      map
-                                        (fun (typ, body, symbols) ->
-                                          ( globals,
-                                            symbols,
-                                            C.Expression body :: reversed,
-                                            Some typ ))
-                                        (checkExpression WrittenCheckingState.Entry
-                                           { globals with modulePath = path }
-                                           M.empty symbols None expr))
-                              | WS.Trait _ | WS.Impl _ ->
-                                  Ok (globals, symbols, reversed, entryType)
-                              | WS.Type (path, declaration) ->
-                                  map
-                                    (fun (definition, symbols) ->
-                                      ( globals,
-                                        symbols,
-                                        definition :: reversed,
-                                        entryType ))
-                                    (checkTypeDeclaration globals.internalAccess
-                                       globals.types globals.collidingCases
-                                       symbols path declaration)
-                            in
-                            Result.map_error
-                              (fun error -> itemName ^ ": " ^ error)
-                              checked
-                          in
-                          let values, rest =
-                            List.partition
-                              (function
-                                | WS.Value _ -> true
-                                | WS.Function _ | WS.Type _ | WS.Trait _
-                                | WS.Impl _ | WS.Expression _ ->
-                                    false)
-                              items
-                          in
-                          let state, failedValues =
-                            settleValues checkItem (initialGlobals, symbols, [], None) values
-                          in
-                          let (finalGlobals, finalSymbols, reversed, entryType), failed =
-                            checkBatch checkItem state rest
-                          in
-                          bind (partitionFailures optional (failed @ failedValues))
-                            (fun missing ->
-                              match (requireEntry, entryType) with
-                              | true, None ->
-                                  Error "Program requires an entry expression"
-                              | _, typ ->
-                                  let finalGlobals =
-                                    closeNonReturningFunctions finalGlobals reversed
-                                  in
-                                  Ok
-                                    ( Option.value typ ~default:AST.TUnit,
-                                      C.programFromCheckedParts (finalSymbols, List.rev reversed),
-                                      Environment (finalGlobals, finalSymbols), missing
-                                    ))))))))
+              Ok
+                ( Option.value typ ~default:AST.TUnit,
+                  C.programFromCheckedParts (finalSymbols, List.rev reversed),
+                  Environment (finalGlobals, finalSymbols),
+                  missing )))

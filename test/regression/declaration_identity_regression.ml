@@ -75,7 +75,8 @@ let closureIds source =
   in
   let catalog : LiftFunctions.functionCatalog =
     {
-      LiftFunctions.params = FunctionIdMap.empty;
+      LiftFunctions.comparedParameters = FunctionIdMap.empty;
+      params = FunctionIdMap.empty;
       returnTypes = FunctionIdMap.empty;
       genericDefs = FunctionIdMap.empty;
     }

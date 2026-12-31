@@ -77,7 +77,7 @@ let programSpecializations bodies shared functions entry =
   let roots = SSACallGraph.referencesFromFunctions (entry :: functions) in
   visit local [] (F.elements (F.diff roots shared))
 
-let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
+let compileUserWithPlan ~share ?writtenSources (plan : P.userCompilePlan) =
   let start = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
   let elapsed () =
     (Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. start
@@ -164,10 +164,23 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           plan.P.baseContext.X.writtenEnvironment plan.P.allowInternal true
           parsed
         |> Result.map (fun (typ, program, _) ->
-            ( typ,
-              program,
-              Types.mergeTypeCheckEnv plan.P.baseContext.X.typeCheckEnv
-                (WrittenChecking.typeCheckEnvironment program) ))
+            let base = plan.P.baseContext.X.typeCheckEnv in
+            let env =
+              match CheckedAST.programTopLevels program with
+              | [ CheckedAST.Expression _ ] ->
+                  let symbols = CheckedAST.programSymbols program in
+                  (* Lowering needs this entry's symbols. All declaration
+                     lookups are already present in the base environment. *)
+                  {
+                    base with
+                    Types.typeCatalog = CheckedAST.typeCatalog symbols;
+                    functionCatalog = CheckedAST.functionCatalog symbols;
+                  }
+              | _ ->
+                  Types.mergeTypeCheckEnv base
+                    (WrittenChecking.typeCheckEnvironment program)
+            in
+            (typ, program, env))
       in
       let typeTime = elapsed () -. parseTime in
       record "Type Checking" typeTime;
@@ -233,13 +246,33 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           SourcePreparation.planUserProgram plan.P.baseContext
             plan.P.monomorphization env plan.P.passTimingRecorder program
         in
-        SourcePreparation.lowerUserProgram ?work plan.P.passTimingRecorder
-          dependencies
+        let* plan, dependencies =
+          if not share then Ok (plan, dependencies)
+          else
+            let* stdlib, dependencies =
+              StdlibCompilation.extendForExpression
+                ~sourceFile:plan.P.sources.NonEmptyList.head.X.name
+                plan.P.passTimingRecorder plan.P.stdlib dependencies
+            in
+            Ok
+              ( {
+                  plan with
+                  P.stdlib;
+                  baseContext = stdlib.X.context;
+                  externalInlineCandidates = stdlib.X.stdlibInlineCandidates;
+                },
+                dependencies )
+        in
+        let* user =
+          SourcePreparation.lowerUserProgram ?work plan.P.passTimingRecorder
+            dependencies
+        in
+        Ok (plan, user)
       in
       let anfTime = elapsed () -. parseTime -. typeTime in
       record "AST -> SSA" anfTime;
       detail plan.P.verbosity anfTime;
-      let* user =
+      let* plan, user =
         Result.map_error (fun error -> "SSA lowering error: " ^ error) converted
       in
       Option.iter
@@ -752,12 +785,14 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
         PipelineDiagnostics.printLIRProgram plan.P.options
           "=== LIR (After Register Allocation) ===" allocatedProgram;
       Option.iter (fun report -> CompilationWork.linked report all) work;
-      BinaryOutput.generateBinary ~libraries:plan.P.stdlib.X.nativeLibraries
-        ?work
-        plan.P.baseContext.X.target plan.P.verbosity plan.P.options elapsed
-        plan.P.passTimingRecorder "  [backend.codegen] Code Generation..."
-        "  [backend.emit] ARM64 Emit ({format})..." false false
-        plan.P.codegenProfile registry.R.rcSumShapeReg writes allocatedProgram
+      let* binary =
+        BinaryOutput.generateBinary ~libraries:plan.P.stdlib.X.nativeLibraries
+          ?work plan.P.baseContext.X.target plan.P.verbosity plan.P.options
+          elapsed plan.P.passTimingRecorder "  [backend.codegen] Code Generation..."
+          "  [backend.emit] ARM64 Emit ({format})..." false false
+          plan.P.codegenProfile registry.R.rcSumShapeReg writes allocatedProgram
+      in
+      Ok (plan.P.stdlib, binary)
     with
     | Failure message | Invalid_argument message ->
         Error ("Compilation failed: " ^ message)
@@ -771,8 +806,14 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
         ^ FloatFormat.roundTrip (roundOne duration)
         ^ "ms)")
   | Error _ -> ());
-  {
-    O.target = plan.P.baseContext.X.target;
-    result;
-    compileTime = Int64.of_float (duration *. 1e6);
-  }
+  let library, result =
+    match result with
+    | Ok (library, binary) -> (library, Ok binary)
+    | Error error -> (plan.P.stdlib, Error error)
+  in
+  ( library,
+    {
+      O.target = plan.P.baseContext.X.target;
+      result;
+      compileTime = Int64.of_float (duration *. 1e6);
+    } )

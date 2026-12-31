@@ -103,6 +103,14 @@ val planUserProgram :
   CheckedAST.program ->
   (userPlan, string) result
 
+val extendForExpression :
+  (CompilationContexts.stdlibResult ->
+   SpecializationIdentity.SpecSet.t ->
+   (CompilationContexts.stdlibResult, string) result) ->
+  CompilationContexts.stdlibResult ->
+  userPlan ->
+  (CompilationContexts.stdlibResult * userPlan, string) result
+
 val lowerUserProgram :
   ?work:CompilationWork.producer ->
   CompilerOptions.passTimingRecorder option ->

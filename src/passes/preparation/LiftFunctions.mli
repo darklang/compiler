@@ -8,6 +8,7 @@ type liftStateWithFuncs = {
 type variantCatalog
 
 type functionCatalog = {
+  comparedParameters : ClosureAnalysis.TypeListSet.t FunctionIdMap.t;
   params : AST.semanticType list FunctionIdMap.t;
   returnTypes : AST.semanticType FunctionIdMap.t;
   genericDefs : (string list * AST.semanticType) FunctionIdMap.t;

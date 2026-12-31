@@ -347,10 +347,37 @@ module PreambleContextMap = Map.Make (struct
   let compare = comparePreambleContextKey
 end)
 
+(* Empty preambles share the current library for this file, including
+   batch retries. A checked preamble owns its exact environment and cannot
+   publish definitions into another file. *)
+type testContext =
+  | Shared of CC.stdlibResult ref
+  | Private of CC.stdlibResult * CC.preambleContext
+
 type suiteContext = {
-  sharedLibrary : CompilationContexts.stdlibResult;
-  preambleContexts : (CC.stdlibResult * CC.preambleContext) PreambleContextMap.t;
+  library : CC.stdlibResult ref;
+  preambleContexts : testContext PreambleContextMap.t;
 }
+
+let sharedLibrary suite = !(suite.library)
+
+let contextForTest suite test =
+  match
+    PreambleContextMap.find_opt
+      (preambleContextKeyForTest test)
+      suite.preambleContexts
+  with
+  | Some context -> Ok context
+  | None -> Error ("Missing compiled preamble for " ^ test.sourceFile)
+
+let compileContext = function
+  | Shared library -> CC.StdlibOnly !library
+  | Private (library, preamble) -> CC.StdlibWithPreamble (library, preamble)
+
+let compileExpression context request source =
+  let library, report = CompilerLibrary.compileForSuite request [ source ] in
+  (match context with Shared shared -> shared := library | Private _ -> ());
+  report
 
 type preambleBuildSpec = {
   sourceFile : string;
@@ -746,6 +773,7 @@ let compileFile { stdlib; preambles } passTimingRecorder =
           (Ok (stdlib, []))
           preambles)
   in
+  let library = ref sharedLibrary in
   measure "Suite Context Preamble Build Overhead" (fun recorder ->
       let result =
         List.fold_left
@@ -753,16 +781,7 @@ let compileFile { stdlib; preambles } passTimingRecorder =
             let* contexts = result in
             let contextResult =
               match plan with
-              | Empty ->
-                  Ok
-                    {
-                      CC.context = specialized.CC.context;
-                      typeMap = specialized.CC.stdlibTypeMap;
-                      symbolicFunctions = [];
-                      symbolicNames = StringOrder.Set.empty;
-                      callGraphSummaries = FunctionIdMap.empty;
-                      symbolicCallGraph = FunctionIdMap.empty;
-                    }
+              | Empty -> Ok (Shared library)
               | Checked (analysis, dependencies) ->
                   let specialization = dependencies.Monomorphization.local in
                   (* Specialization adds generated function names to the shared
@@ -781,18 +800,18 @@ let compileFile { stdlib; preambles } passTimingRecorder =
                     ~sourceFile:(fst key) specialized analysis
                     { specialization with SI.symbols }
                     recorder
-                  |> Result.map snd
+                  |> Result.map (fun (library, ctx) -> Private (library, ctx))
                   |> Result.map_error (fun e ->
                       "Preamble build error (" ^ fst key ^ "): " ^ e)
             in
             Result.map
               (fun ctx ->
-                PreambleContextMap.add key (specialized, ctx) contexts)
+                PreambleContextMap.add key ctx contexts)
               contextResult)
           (Ok PreambleContextMap.empty) specializedPlans
       in
       Result.map
-        (fun preambleContexts -> { sharedLibrary; preambleContexts })
+        (fun preambleContexts -> { library; preambleContexts })
         result)
 
 let exitCodeFromRun = function
@@ -1493,7 +1512,7 @@ let runNamedBatch tests target binary compileTime =
   in
   { aggregateRun = Ran (0, "", "", compileTime, runtime); results }
 
-let runE2ETestBatchWithPreambleContext stdlib preambleCtx codegenProfile tests
+let runE2ETestBatchWithPreambleContext context codegenProfile tests
     passTimingRecorder =
   match tests with
   | [] ->
@@ -1505,7 +1524,7 @@ let runE2ETestBatchWithPreambleContext stdlib preambleCtx codegenProfile tests
       let program = buildBatchProgram tests in
       let request =
         {
-          CC.context = CC.StdlibWithPreamble (stdlib, preambleCtx);
+          CC.context = compileContext context;
           mode = CompilerOptions.TestExpression;
           sources =
             AST.NonEmptyList.singleton
@@ -1524,8 +1543,8 @@ let runE2ETestBatchWithPreambleContext stdlib preambleCtx codegenProfile tests
         }
       in
       let report =
-        CompilerLibrary.compileWritten request
-          [ programInModule first.test.modulePath program ]
+        compileExpression context request
+          (programInModule first.test.modulePath program)
       in
       let compileTime = report.CompilerOptions.compileTime in
       let target = report.CompilerOptions.target in
@@ -1553,11 +1572,11 @@ let tryBuildReducedPreambleForTest allowInternal preamble testSource =
       Some (reducePreambleSource required preamble preambleProgram, required)
   | _ -> None
 
-let compileE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile
+let compileE2ETestSourceWithPreambleContext context codegenProfile
     (test : e2eTest) program passTimingRecorder =
   let request =
     {
-      CC.context = CC.StdlibWithPreamble (stdlib, preambleCtx);
+      CC.context = compileContext context;
       mode = CompilerOptions.TestExpression;
       sources =
         AST.NonEmptyList.singleton
@@ -1575,19 +1594,18 @@ let compileE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile
       codegenProfile;
     }
   in
-  CompilerLibrary.compileWritten request
-    [ programInModule test.modulePath program ]
+  compileExpression context request (programInModule test.modulePath program)
 
-let exportE2ETest stdlib preambleCtx (test : e2eTest) =
+let exportE2ETest context (test : e2eTest) =
   let* program = sourceToExecute (isInternalTestFile test.sourceFile) test in
-  (compileE2ETestSourceWithPreambleContext stdlib preambleCtx None test program
+  (compileE2ETestSourceWithPreambleContext context None test program
      None)
     .CompilerOptions.result
 
-let runE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile
+let runE2ETestSourceWithPreambleContext context codegenProfile
     (test : e2eTest) program passTimingRecorder =
   let run =
-    compileE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile test
+    compileE2ETestSourceWithPreambleContext context codegenProfile test
       program passTimingRecorder
     |> runCompilation test.arguments test.environment test.stdin
   in
@@ -1613,7 +1631,10 @@ let runE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile
     in
     let request =
       {
-        CC.context = CC.StdlibOnly stdlib;
+        CC.context = CC.StdlibOnly
+          (match context with
+           | Shared library -> !library
+           | Private (library, _) -> library);
         mode = CompilerOptions.FullProgram;
         sources =
           AST.NonEmptyList.fromList
@@ -1661,7 +1682,7 @@ let runE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile
         failure
     | Error _, _ -> primary
 
-let runE2ETestWithPreambleContext stdlib preambleCtx codegenProfile
+let runE2ETestWithPreambleContext context codegenProfile
     (test : e2eTest) passTimingRecorder =
   let allowInternal = isInternalTestFile test.sourceFile in
   match sourceToExecute allowInternal test with
@@ -1669,10 +1690,10 @@ let runE2ETestWithPreambleContext stdlib preambleCtx codegenProfile
       let run = CompileFailed (1, message, 0L) in
       evaluateExpectations test run
   | Ok source ->
-      runE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile test
+      runE2ETestSourceWithPreambleContext context codegenProfile test
         source passTimingRecorder
 
-let runPreparedE2ETestWithPreambleContext stdlib preambleCtx codegenProfile
+let runPreparedE2ETestWithPreambleContext context codegenProfile
     prepared passTimingRecorder =
-  runE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile
+  runE2ETestSourceWithPreambleContext context codegenProfile
     prepared.test prepared.equalityProgram passTimingRecorder

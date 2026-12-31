@@ -7,3 +7,10 @@ val compileWritten :
   CompilationContexts.compileRequest ->
   WrittenTypes.sourceFile list ->
   CompilerOptions.compileReport
+
+(* Return only library-owned results, ready for the next expression in the
+   same visibility scope. Private preambles keep their own library. *)
+val compileForSuite :
+  CompilationContexts.compileRequest ->
+  WrittenTypes.sourceFile list ->
+  CompilationContexts.stdlibResult * CompilerOptions.compileReport
