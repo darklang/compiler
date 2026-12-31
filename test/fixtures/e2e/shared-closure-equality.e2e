@@ -1,0 +1,6 @@
+// An earlier expression can supply the equality helper for Int64 -> Int64.
+// Later closures still need their own comparison metadata.
+let fs = Stdlib.List.map([1s64], (fun x -> fun y -> x + y)) in Stdlib.List.length(fs) = stdout="1\n" stderr=""
+(fun x -> x + 1s64) != (fun x -> x + 1s64) = true
+// The comparison can also occur inside a separately compiled generic call.
+Stdlib.equals((fun x -> x + 1s64), (fun x -> x + 1s64)) = stdout="false\n" stderr=""

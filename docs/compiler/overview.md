@@ -165,7 +165,10 @@ precedes lowering. For expressions without a preamble, the runner compiles
 closed library requests such as `Dict.fromList<String, Int64>` as part of
 the library. A successful compilation passes that library to later tests
 in the same visibility scope. Open requests and expressions with private
-types stay local. The test library also supplies existing equality helpers,
+types stay local. A shared function equality helper propagates its closure
+layout requirement to callers through the call graph. Lambda lifting uses
+these signatures only when the current unit references those callers.
+The test library also supplies existing equality helpers,
 structural renderers and the failure reporter for named package tests.
 
 On ARM64 the runner prepares relocatable instructions for shared output

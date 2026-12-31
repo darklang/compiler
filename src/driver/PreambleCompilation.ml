@@ -73,16 +73,18 @@ let buildCheckedContext (stdlib : X.stdlibResult)
              analysis.X.writtenEnvironment);
     }
   in
-  let* functions, ssa, typeMap, (), (workers, contracts) =
+  let* functions, ssa, typeMap, ssaGraph, (workers, contracts) =
     SSAPipeline.buildSSA
-      ~summarizeInitial:(fun _ -> ())
+      ~summarizeInitial:SSACallGraph.build
       0 options elapsed registries
       InliningCommon.defaultConfig FunctionIdMap.empty M.empty
       SpecializationIdentity.FunctionSet.empty conversion.P.functions
       FunctionIdMap.empty false recorder
     |> Result.map_error preambleError
   in
-  let context = X.includeCompiledFunctions (functions @ workers) context in
+  let context =
+    X.includeCompiledFunctions ~graph:ssaGraph (functions @ workers) context
+  in
   let* allocated, summaries =
     NativePipeline.lowerToAllocatedLirWithKnown ~contracts
       stdlib.X.callGraphSummaries stdlib.X.context.X.target 0 options elapsed
@@ -207,16 +209,18 @@ let buildPreambleContextFromAnalysis ~sourceFile (stdlib : X.stdlibResult)
              analysis.X.writtenEnvironment);
     }
   in
-  let* functions, ssa, typeMap, (), (workers, contracts) =
+  let* functions, ssa, typeMap, ssaGraph, (workers, contracts) =
     SSAPipeline.buildSSA
-      ~summarizeInitial:(fun _ -> ())
+      ~summarizeInitial:SSACallGraph.build
       0 options elapsed registries
       InliningCommon.defaultConfig FunctionIdMap.empty M.empty
       SpecializationIdentity.FunctionSet.empty conversion.P.functions
       FunctionIdMap.empty false recorder
     |> Result.map_error preambleError
   in
-  let context = X.includeCompiledFunctions (functions @ workers) context in
+  let context =
+    X.includeCompiledFunctions ~graph:ssaGraph (functions @ workers) context
+  in
   let* allocated, summaries =
     NativePipeline.lowerToAllocatedLirWithKnown ~contracts
       stdlib.X.callGraphSummaries stdlib.X.context.X.target 0 options elapsed

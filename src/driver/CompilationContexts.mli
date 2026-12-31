@@ -48,7 +48,10 @@ type pipelineContext = {
 }
 
 val includeCompiledFunctions :
-  SSAANF.functionDef list -> pipelineContext -> pipelineContext
+  graph:SpecializationIdentity.FunctionSet.t FunctionIdMap.t ->
+  SSAANF.functionDef list ->
+  pipelineContext ->
+  pipelineContext
 
 val extendLiftFunctions :
   pipelineContext ->

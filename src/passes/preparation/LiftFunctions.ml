@@ -39,6 +39,7 @@ type variantCatalog = {
 }
 
 type functionCatalog = {
+  comparedParameters : ClosureAnalysis.TypeListSet.t FunctionIdMap.t;
   params : AST.semanticType list FunctionIdMap.t;
   returnTypes : AST.semanticType FunctionIdMap.t;
   genericDefs : (string list * AST.semanticType) FunctionIdMap.t;
@@ -639,7 +640,31 @@ let liftLambdasInProgram baseRegistry baseVariants baseFunctions program =
     collectEscapingFunctionParams canonicalRegistry mergedVariants
       (List.map C.functionReturnType functions)
   in
-  let comparable = TS.union locallyCompared escaping in
+  (* A shared equality helper still reads the comparator slot, even
+     through a library wrapper. Only import the requirements of functions
+     this unit references. An unrelated comparison in an earlier test must
+     not prevent a local lambda from becoming a direct call. *)
+  let comparable =
+    let local = TS.union locallyCompared escaping in
+    let inherited = baseFunctions.comparedParameters in
+    if FunctionIdMap.isEmpty inherited then local
+    else
+      let collect found expr =
+        S.FunctionSet.fold
+          (fun id found ->
+            match FunctionIdMap.tryFind id inherited with
+            | None -> found
+            | Some parameters -> TS.union parameters found)
+          (Monomorphization.collectCalledFunctions expr) found
+      in
+      List.fold_left
+        (fun found -> function
+          | C.FunctionDef func -> collect found func.C.body
+          | C.Expression expr -> collect found expr
+          | C.ValueDef value -> collect found value.C.body
+          | C.TypeDef _ -> found)
+        local tops
+  in
   let runtimeReturns =
     List.fold_left
       (fun returns name ->

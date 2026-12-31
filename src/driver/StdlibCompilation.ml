@@ -191,7 +191,7 @@ let prepareChecked ~progress kind recorder darkInternals
     let context =
       X.buildContext target symbols env values generic specializations
         registries names returns
-      |> X.includeCompiledFunctions (functions @ workers)
+      |> X.includeCompiledFunctions ~graph:ssaGraph (functions @ workers)
     in
     let context = { context with X.writtenEnvironment } in
     progress "lower";
@@ -520,7 +520,7 @@ let specialize ~sourceFile (stdlib : X.stdlibResult) scope specs
           lambdaLiftVariantLookup = lambdaVariants;
           returnTypes = returns;
         }
-        |> X.includeCompiledFunctions (optimized @ workers)
+        |> X.includeCompiledFunctions ~graph:ssaGraph (optimized @ workers)
       in
       let callGraphSummaries =
         FunctionSummary.mergeFunctionSummaries stdlib.X.callGraphSummaries
