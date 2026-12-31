@@ -42,7 +42,7 @@ let findText (values: List<String>) (wanted: String) (index: Int64) : Stdlib.Opt
     else if next < Stdlib.List.length(values) then findText(values, wanted, next)
     else None
 
-let count = Stdlib.List.length(Stdlib.List.range(1s64, 34s64)) in let text = Stdlib.Int64.toString(count) in (findText(["other", text], "34", 0s64), findText([text], "34", 1s64)) = (Some("34"), None)
+let count = Stdlib.List.length(Stdlib.List.range(1s64, 34s64)) in (findText(["other", Stdlib.display(count)], "34", 0s64), findText(["34"], "34", 1s64)) = (Some("34"), None)
 
 // A read-only loop can prove the range of two lists with independent lengths.
 let cellOrPenalty (values: List<Int64>) (index: Int64) : Int64 =
