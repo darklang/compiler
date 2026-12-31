@@ -43,3 +43,15 @@ let findText (values: List<String>) (wanted: String) (index: Int64) : Stdlib.Opt
     else None
 
 let count = Stdlib.List.length(Stdlib.List.range(1s64, 34s64)) in let text = Stdlib.Int64.toString(count) in (findText(["other", text], "34", 0s64), findText([text], "34", 1s64)) = (Some("34"), None)
+
+// A read-only loop can prove the range of two lists with independent lengths.
+let cellOrPenalty (values: List<Int64>) (index: Int64) : Int64 =
+  match Stdlib.List.getAt(values, index) with
+  | Some(value) -> value
+  | None -> -7s64
+
+let dotChecked (left: List<Int64>) (right: List<Int64>) (index: Int64) (limit: Int64) (total: Int64) : Int64 =
+  if index >= limit then total
+  else dotChecked(left, right, index + 1s64, limit, total + cellOrPenalty(left, index) * cellOrPenalty(right, index))
+
+(dotChecked([2s64, 3s64], [4s64, 5s64], 0s64, 2s64, 0s64), dotChecked([2s64, 3s64], [4s64], 0s64, 3s64, 0s64), dotChecked([2s64, 3s64], [4s64, 5s64], -1s64, 2s64, 0s64), dotChecked([], [], 0s64, 0s64, 9s64)) = (23s64, 36s64, 72s64, 9s64)

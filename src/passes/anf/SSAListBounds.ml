@@ -100,22 +100,22 @@ type interval = {
   exit : S.label;
 }
 
-let interval func list =
+let interval func exitValue =
   let* entry = body func func.S.entry in
   match (entry.S.operations, entry.S.terminator) with
   | ( [ (condition, A.Prim (op, A.Var left, A.Var right)) ],
       S.Branch (A.Var branch, yes, no) )
     when branch = condition && left <> right ->
-      let returnsList label =
+      let isExit label =
         match body func label with
         | Some
             {
               S.operations = [];
               parameters = [];
-              terminator = S.Return (A.Var value);
+              terminator = S.Return value;
               _;
             } ->
-            value = list
+            exitValue value
         | _ -> false
       in
       let order op =
@@ -126,11 +126,11 @@ let interval func list =
         | A.Gte -> Some (right, left, true)
         | _ -> None
       in
-      if returnsList no then
+      if isExit no then
         Option.map
           (fun (low, high, inclusive) -> { low; high; inclusive; exit = no })
           (order op)
-      else if returnsList yes then
+      else if isExit yes then
         let inverse =
           match op with
           | A.Lt -> A.Gte
@@ -145,76 +145,89 @@ let interval func list =
       else None
   | _ -> None
 
-let wrapper func fast slow interval length list upperUsed =
-  let bind expression typ (gen, types) =
-    let id, gen = A.freshVar gen in
-    ((id, expression), (gen, M.add id typ types))
-  in
+let bind expression typ (gen, types) =
+  let id, gen = A.freshVar gen in
+  ((id, expression), (gen, M.add id typ types))
+
+let versionedEntry func fast slow extra setup guard state =
   let args =
     List.map (fun (param : A.typedParam) -> A.Var param.A.id) func.S.typedParams
   in
-  let makeCall target state =
-    bind (A.Call (target, args)) func.S.returnType state
+  let ((fastResult, _) as fastCall), state =
+    bind (A.Call (fast, args @ extra)) func.S.returnType state
   in
-  let ((lengthId, _) as length), state =
-    bind
-      (A.Call (length, [ A.Var list ]))
-      AST.TInt64
-      (S.freshValueGenerator func, func.S.freshValueTypes)
-  in
-  let ((lowerId, _) as lower), state =
-    bind (A.Prim (A.Gte, A.Var interval.low, int 0L)) AST.TBool state
-  in
-  let compare = if interval.inclusive || upperUsed then A.Lt else A.Lte in
-  let ((upperId, _) as upper), state =
-    bind (A.Prim (compare, A.Var interval.high, A.Var lengthId)) AST.TBool state
-  in
-  let ((guardId, _) as guard), state =
-    bind (A.Prim (A.And, A.Var lowerId, A.Var upperId)) AST.TBool state
-  in
-  let ((fastResult, _) as fastCall), state = makeCall fast state in
   let ((slowResult, _) as slowCall), (_, freshValueTypes) =
-    makeCall slow state
+    bind (A.Call (slow, args)) func.S.returnType state
   in
   let entry = S.Label 0 and fastLabel = S.Label 1 and slowLabel = S.Label 2 in
-  let arm label call result : S.block =
-    {
-      S.label;
-      parameters = [];
-      operations = [ call ];
-      terminator = S.Return (A.Var result);
-    }
+  let path label operations terminator : S.block =
+    { S.label; parameters = []; operations; terminator }
   in
   let blocks =
     S.LabelMap.of_list
       [
-        ( entry,
-          {
-            S.label = entry;
-            parameters = [];
-            operations = [ length; lower; upper; guard ];
-            terminator = S.Branch (A.Var guardId, fastLabel, slowLabel);
-          } );
-        (fastLabel, arm fastLabel fastCall fastResult);
-        (slowLabel, arm slowLabel slowCall slowResult);
+        (entry, path entry setup (S.Branch (A.Var guard, fastLabel, slowLabel)));
+        (fastLabel, path fastLabel [ fastCall ] (S.Return (A.Var fastResult)));
+        (slowLabel, path slowLabel [ slowCall ] (S.Return (A.Var slowResult)));
       ]
   in
   { func with S.entry; blocks; freshValueTypes }
 
-let version registry resolveFunction checked (func : S.functionDef) =
-  let* list, element =
-    List.find_map
+let wrapper func fast slow interval bounds =
+  let state, lengths =
+    List.fold_left_map
+      (fun state (list, length, upperUsed) ->
+        let binding, state =
+          bind (A.Call (length, [ A.Var list ])) AST.TInt64 state
+        in
+        (state, (binding, upperUsed)))
+      (S.freshValueGenerator func, func.S.freshValueTypes)
+      bounds
+  in
+  let ((lowerId, _) as lower), state =
+    bind (A.Prim (A.Gte, A.Var interval.low, int 0L)) AST.TBool state
+  in
+  let guardId, checks, state =
+    List.fold_left
+      (fun (previous, checks, state) ((lengthId, _), upperUsed) ->
+        let compare = if interval.inclusive || upperUsed then A.Lt else A.Lte in
+        let ((upperId, _) as upper), state =
+          bind
+            (A.Prim (compare, A.Var interval.high, A.Var lengthId))
+            AST.TBool state
+        in
+        let ((guardId, _) as guard), state =
+          bind (A.Prim (A.And, A.Var previous, A.Var upperId)) AST.TBool state
+        in
+        (guardId, guard :: upper :: checks, state))
+      (lowerId, [], state) lengths
+  in
+  versionedEntry func fast slow []
+    (List.map fst lengths @ (lower :: List.rev checks))
+    guardId state
+
+let version ~scanReads registry resolveFunction checked (func : S.functionDef) =
+  let lists =
+    List.filter_map
       (fun (param : A.typedParam) ->
         match param.A.typ with
         | AST.TList element -> Some (param.A.id, element)
         | _ -> None)
       func.S.typedParams
   in
-  let listType = AST.TList element in
-  if func.S.returnType <> listType || S.LabelMap.cardinal func.S.blocks > 16
+  let* firstList, firstElement = List.nth_opt lists 0 in
+  let writes = func.S.returnType = AST.TList firstElement in
+  if
+    S.LabelMap.cardinal func.S.blocks > 16
+    || not
+         (writes
+         || (scanReads && EscapeAnalysisFacts.isScalarType func.S.returnType))
   then None
   else
-    let* interval = interval func list in
+    let lists = if writes then [ (firstList, firstElement) ] else lists in
+    let* interval =
+      interval func (fun value -> (not writes) || value = A.Var firstList)
+    in
     let params =
       List.map (fun (p : A.typedParam) -> (p.A.id, p.A.typ)) func.S.typedParams
     in
@@ -255,11 +268,11 @@ let version registry resolveFunction checked (func : S.functionDef) =
             | None -> sources)
           func.S.blocks M.empty
       in
-      let rec sameLength visited atom =
+      let rec sameLength list visited atom =
         match resolve known atom with
         | A.Var id when id = list -> true
-        | A.Var id when not (Values.mem id visited) -> (
-            let sameLength = sameLength (Values.add id visited) in
+        | A.Var id when writes && not (Values.mem id visited) -> (
+            let sameLength = sameLength list (Values.add id visited) in
             match M.find_opt id known with
             | Some (A.IfValue (_, yes, no)) -> sameLength yes && sameLength no
             | Some operation -> (
@@ -272,21 +285,9 @@ let version registry resolveFunction checked (func : S.functionDef) =
                 Option.exists (List.for_all sameLength) (M.find_opt id sources))
         | _ -> false
       in
-      let sameLength = sameLength Values.empty in
+      let sameLength list = sameLength list Values.empty in
       let native family parameters result =
         resolveFunction family (AST.TFunction (parameters, result))
-      in
-      let* length =
-        native "Darklang.Stdlib.List.__length" [ listType ] AST.TInt64
-      in
-      let read =
-        native "Darklang.Stdlib.List.__digitsGetAt" [ listType; AST.TInt64 ]
-          element
-      in
-      let write =
-        native "Darklang.Stdlib.List.__setAtHelper"
-          [ listType; AST.TInt64; element; AST.TBool ]
-          listType
       in
       let name suffix = func.S.name ^ suffix in
       let fastName = name "__in_bounds" and slowName = name "__checked" in
@@ -318,16 +319,19 @@ let version registry resolveFunction checked (func : S.functionDef) =
               let* high = List.assoc_opt interval.high actuals in
               let* lowerStep = unchangedOrStep interval.low A.Add low in
               let* upperStep = unchangedOrStep interval.high A.Sub high in
-              let* list = List.assoc_opt list actuals in
-              if sameLength list && (lowerStep || upperStep) then Some ()
+              let stable (list, _) =
+                Option.exists (sameLength list) (List.assoc_opt list actuals)
+              in
+              if List.for_all stable lists && (lowerStep || upperStep) then
+                Some ()
               else None
           | _ -> None
         in
         let rewrite label (block : S.block)
-            (valid, foundLoop, count, upperUsed, fastBlocks, slowBlocks) =
-          let (valid, foundLoop, count, upperUsed), operations =
+            (valid, foundLoop, count, accessed, fastBlocks, slowBlocks) =
+          let (valid, foundLoop, count, accessed), operations =
             List.fold_left_map
-              (fun ((valid, foundLoop, count, upperUsed) as state)
+              (fun ((valid, foundLoop, count, accessed) as state)
                    (id, operation) ->
                 let both fast slow = (state, ((id, fast), (id, slow))) in
                 match direct operation with
@@ -335,11 +339,10 @@ let version registry resolveFunction checked (func : S.functionDef) =
                     let valid =
                       valid && Option.is_some (backedge id args block)
                     in
-                    ( (valid, true, count, upperUsed),
+                    ( (valid, true, count, accessed),
                       ((id, A.Call (fast, args)), (id, A.Call (slow, args))) )
                 | Some (target, input :: index :: rest)
-                  when label <> func.S.entry && label <> interval.exit
-                       && sameLength input -> (
+                  when label <> func.S.entry && label <> interval.exit -> (
                     let index = resolve known index in
                     if
                       index <> A.Var interval.low
@@ -347,38 +350,55 @@ let version registry resolveFunction checked (func : S.functionDef) =
                     then both operation operation
                     else
                       let replacement =
-                        match (F.tryFind target checked, rest) with
-                        | Some Read, [] ->
-                            Option.map
-                              (fun unchecked ->
-                                A.Call (unchecked, [ input; index ]))
-                              read
-                        | Some Write, [ value ] ->
-                            Option.map
-                              (fun unchecked ->
+                        let* access = F.tryFind target checked in
+                        let* list, element =
+                          List.find_opt
+                            (fun (list, _) -> sameLength list input)
+                            lists
+                        in
+                        let listType = AST.TList element in
+                        match (access, rest) with
+                        | Read, [] ->
+                            let* unchecked =
+                              native "Darklang.Stdlib.List.__digitsGetAt"
+                                [ listType; AST.TInt64 ] element
+                            in
+                            Some (list, A.Call (unchecked, [ input; index ]))
+                        | Write, [ value ] when writes ->
+                            let* unchecked =
+                              native "Darklang.Stdlib.List.__setAtHelper"
+                                [ listType; AST.TInt64; element; AST.TBool ]
+                                listType
+                            in
+                            Some
+                              ( list,
                                 A.Call
                                   ( unchecked,
                                     [ input; index; value; A.BoolLiteral false ]
-                                  ))
-                              write
+                                  ) )
                         | _ -> None
                       in
                       match replacement with
-                      | Some replacement ->
-                          ( ( valid,
-                              foundLoop,
-                              count + 1,
-                              upperUsed || index = A.Var interval.high ),
+                      | Some (list, replacement) ->
+                          let accessed =
+                            M.update list
+                              (fun previous ->
+                                Some
+                                  (Option.value ~default:false previous
+                                  || index = A.Var interval.high))
+                              accessed
+                          in
+                          ( (valid, foundLoop, count + 1, accessed),
                             ((id, replacement), (id, operation)) )
                       | None -> both operation operation)
                 | _ -> both operation operation)
-              (valid, foundLoop, count, upperUsed)
+              (valid, foundLoop, count, accessed)
               block.S.operations
           in
           ( valid,
             foundLoop,
             count,
-            upperUsed,
+            accessed,
             S.LabelMap.add label
               { block with S.operations = List.map fst operations }
               fastBlocks,
@@ -386,18 +406,47 @@ let version registry resolveFunction checked (func : S.functionDef) =
               { block with S.operations = List.map snd operations }
               slowBlocks )
         in
-        let valid, foundLoop, count, upperUsed, fastBlocks, slowBlocks =
+        let valid, foundLoop, count, accessed, fastBlocks, slowBlocks =
           S.LabelMap.fold rewrite func.S.blocks
-            (true, false, 0, false, S.LabelMap.empty, S.LabelMap.empty)
+            (true, false, 0, M.empty, S.LabelMap.empty, S.LabelMap.empty)
         in
         if (not valid) || (not foundLoop) || count < 2 then None
         else
-          Some
-            ( wrapper func fast slow interval length list upperUsed,
-              [
-                { func with S.id = fast; name = fastName; blocks = fastBlocks };
-                { func with S.id = slow; name = slowName; blocks = slowBlocks };
-              ] )
+          let used =
+            List.filter_map
+              (fun (list, element) ->
+                Option.map
+                  (fun upper -> (list, element, upper))
+                  (M.find_opt list accessed))
+              lists
+          in
+          let bounds =
+            List.filter_map
+              (fun (list, element, upper) ->
+                Option.map
+                  (fun length -> (list, length, upper))
+                  (native "Darklang.Stdlib.List.__length" [ AST.TList element ]
+                     AST.TInt64))
+              used
+          in
+          if List.length bounds <> List.length used then None
+          else
+            Some
+              ( wrapper func fast slow interval bounds,
+                [
+                  {
+                    func with
+                    S.id = fast;
+                    name = fastName;
+                    blocks = fastBlocks;
+                  };
+                  {
+                    func with
+                    S.id = slow;
+                    name = slowName;
+                    blocks = slowBlocks;
+                  };
+                ] )
 
 type payload = Nullable | Boxed
 
@@ -522,6 +571,21 @@ let versionScan registry names (func : S.functionDef) =
           (F.tryFind target names)
     | _ -> false
   in
+  let rec signedIndex = function
+    | A.IntLiteral (A.Int64 _) -> true
+    | A.Var id -> (
+        match M.find_opt id func.S.freshValueTypes with
+        | Some typ -> typ = AST.TInt64
+        | None -> (
+            match M.find_opt id known with
+            | Some (A.Atom value) -> signedIndex value
+            | Some (A.TypedAtom (_, typ)) -> typ = AST.TInt64
+            | Some (A.Prim ((A.Add | A.Sub), left, right)) ->
+                signedIndex left && signedIndex right
+            | Some operation -> lengthCall operation
+            | None -> false))
+    | _ -> false
+  in
   let length atom = Option.exists lengthCall (definition atom) in
   let lastIndex atom =
     match definition atom with
@@ -567,7 +631,7 @@ let versionScan registry names (func : S.functionDef) =
         | S.Branch (condition, yes, no) when yes <> no -> (
             match definition condition with
             | Some (A.Prim (((A.Lt | A.Lte | A.Gt | A.Gte) as op), left, right))
-              ->
+              when signedIndex left && signedIndex right ->
                 proves direction true op left right
                 && edgeDominates func source yes label
                 || proves direction false op left right
@@ -646,10 +710,6 @@ let versionScan registry names (func : S.functionDef) =
     else
       let fast = AST.generatedFunctionId fastName
       and slow = AST.generatedFunctionId slowName in
-      let bind op typ (gen, types) =
-        let id, gen = A.freshVar gen in
-        ((id, op), (gen, M.add id typ types))
-      in
       let state = (S.freshValueGenerator func, func.S.freshValueTypes) in
       let ((size, _) as lengthOp), state =
         bind (A.Call (lengthFn, [ list ])) AST.TInt64 state
@@ -714,30 +774,10 @@ let versionScan registry names (func : S.functionDef) =
       let ((test, _) as guard), state =
         bind (A.Prim (A.And, A.Var low, A.Var high)) AST.TBool state
       in
-      let args = List.map (fun id -> A.Var id) params in
-      let ((good, _) as checked), state =
-        bind (A.Call (fast, args @ [ A.Var size ])) func.S.returnType state
-      in
-      let ((bad, _) as ordinary), (_, freshValueTypes) =
-        bind (A.Call (slow, args)) func.S.returnType state
-      in
-      let entry = S.Label 0 and valid = S.Label 1 and fallback = S.Label 2 in
-      let path label operations terminator : S.block =
-        { S.label; parameters = []; operations; terminator }
-      in
-      let blocks =
-        S.LabelMap.of_list
-          [
-            ( entry,
-              path entry
-                [ lengthOp; lower; upper; guard ]
-                (S.Branch (A.Var test, valid, fallback)) );
-            (valid, path valid [ checked ] (S.Return (A.Var good)));
-            (fallback, path fallback [ ordinary ] (S.Return (A.Var bad)));
-          ]
-      in
       Some
-        ( { func with S.entry; blocks; freshValueTypes },
+        ( versionedEntry func fast slow [ A.Var size ]
+            [ lengthOp; lower; upper; guard ]
+            test state,
           [
             {
               func with
@@ -788,7 +828,7 @@ let split ~scanReads registry functionNames functionRegistry functions =
             match result with
             | Some _ -> result
             | None when not (F.isEmpty checked) ->
-                version registry resolveFunction checked func
+                version ~scanReads registry resolveFunction checked func
             | None -> None
           in
           match result with

@@ -178,6 +178,8 @@ worker for in-bounds indices. The range proof covers inward-moving endpoints
 and reads or writes at either endpoint. Successful list updates preserve
 length, including across SSA joins whose incoming lists all preserve it. For
 example, a prefix swap can use the entry check for both reads and both writes.
+Read-only scalar loops can use the same interval across multiple lists. The
+entry checks the length of each list used for an unchecked read.
 
 A read-only scan can also match `List.getAt` at entry. One initial bounds
 check selects a worker that reads the payload directly and carries the list
