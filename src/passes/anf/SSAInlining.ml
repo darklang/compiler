@@ -1111,6 +1111,53 @@ let externalCandidates config functions =
         | _ -> templates)
     FunctionIdMap.empty functions
 
+(* A reader instantiated for the program's types can live in the separately
+   compiled dependency group. Destructuring also emits reads of wildcard
+   fields. Keeping those dead aliases would lose the caller's proof that
+   each list moves only once around a loop. *)
+let dependencyProjection contracts (fn : S.functionDef) =
+  match (fn.S.typedParams, S.LabelMap.find_opt fn.S.entry fn.S.blocks) with
+  | ( [ ({ A.typ = AST.TTuple types; _ } as param) ],
+      Some
+        ({ S.parameters = []; terminator = S.Return (A.Var result); _ } as body)
+    )
+    when S.LabelMap.cardinal fn.S.blocks = 1
+         && fn.S.entryRetained = []
+         && fn.S.returnOwnership = A.OwnedReturn
+         && not (FunctionIdMap.containsKey fn.S.id contracts) -> (
+      let arity = List.length types in
+      let rec read aliases fields = function
+        | [] -> M.find_opt result fields
+        | (id, (A.Atom (A.Var src) | A.TypedAtom (A.Var src, _))) :: rest
+          when valueType fn src = valueType fn id ->
+            if Set.mem src aliases then read (Set.add id aliases) fields rest
+            else
+              Option.bind (M.find_opt src fields) (fun index ->
+                  read aliases (M.add id index fields) rest)
+        | (id, A.TupleGet (A.Var src, index)) :: rest
+          when Set.mem src aliases && index >= 0 && index < arity ->
+            read aliases (M.add id index fields) rest
+        | _ -> None
+      in
+      match read (Set.singleton param.A.id) M.empty body.S.operations with
+      | Some index when List.nth_opt types index = Some fn.S.returnType ->
+          let operations = [ (result, A.TupleGet (A.Var param.A.id, index)) ] in
+          Some
+            {
+              fn with
+              S.blocks =
+                S.LabelMap.singleton fn.S.entry { body with S.operations };
+            }
+      | _ -> None)
+  | _ -> None
+
+let addDependencyProjections config contracts dependencies templates =
+  externalCandidates config
+    (List.filter_map (dependencyProjection contracts) dependencies)
+  |> FunctionIdMap.fold
+       (fun known id fn -> FunctionIdMap.add id fn known)
+       templates
+
 let inlineWith onlyGenerated selected config externals excluded
     localSource functions =
   let source =

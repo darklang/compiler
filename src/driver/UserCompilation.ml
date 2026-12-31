@@ -456,7 +456,15 @@ let compileUserWithPlan ~share ?writtenSources (plan : P.userCompilePlan) =
             | O.TestExpression -> Some entryId
           in
           let functions = entry :: programFunctions in
-          build ?resultOutput registry plan.P.externalInlineCandidates
+          let candidates =
+            if plan.P.options.O.disableInlining then
+              plan.P.externalInlineCandidates
+            else
+              SSAInlining.addDependencyProjections InliningCommon.defaultConfig
+                user.R.ownershipContracts dependencies
+                plan.P.externalInlineCandidates
+          in
+          build ?resultOutput registry candidates
             plan.P.stdlib.X.stdlibFunctionIds user.R.nonInlineableFunctionNames
             (prune functions) user.R.ownershipContracts true
       in
