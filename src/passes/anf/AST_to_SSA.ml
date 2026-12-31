@@ -589,8 +589,8 @@ let convertFunctionsWithOwnershipWithTrace recorder symbols
   in
   let fusion =
     measure recorder "AST -> SSA detail: Ownership list-call fusion" (fun () ->
-        FuseOwnershipListCalls.fuse registries.functionNames materialization
-          functions)
+        FuseOwnershipListCalls.fuse registries.functionIds
+          registries.functionNames materialization functions)
   in
   let* fragments, nextGen =
     measure recorder "AST -> SSA detail: Checked function lowering" (fun () ->
