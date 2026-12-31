@@ -413,7 +413,7 @@ let vectorWorker leafAt cursor element backwards id name (walk : S.functionDef)
     }
 
 (* Keep the bounded worker's entry unchanged. Only its long-input fallback
-   checks the representation; a skew digit may still have a vector suffix. *)
+   checks the representation. A skew digit may still have a vector suffix. *)
 let vectorFallback ids cursors backwards (walk : S.functionDef)
     (slow : S.functionDef) =
   let* cursor = match cursors with [ cursor ] -> Some cursor | _ -> None in

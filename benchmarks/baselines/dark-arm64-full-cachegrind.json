@@ -10,127 +10,127 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-31T13:08:41.673953+00:00",
+  "generated_at": "2026-12-31T14:11:18+00:00",
   "compiler": {
-    "commit": "2d3bff325a43c429d4d01ddb7020aba82a21195b",
-    "subject": "Exercise managed defaults through the HAMT lookup entry"
+    "commit": "6d3aa319bd27bc42de4c08493d7c9288c61b6953",
+    "subject": "Keep long-vector dispatch out of short list entries"
   },
   "benchmarks": [
     {
       "name": "ackermann",
-      "instructions": 122786159
+      "instructions": 122786146
     },
     {
       "name": "binary_trees",
-      "instructions": 10324503
+      "instructions": 10324490
     },
     {
       "name": "collatz",
-      "instructions": 52265381
+      "instructions": 52265368
     },
     {
       "name": "edigits",
-      "instructions": 12375129
+      "instructions": 12375116
     },
     {
       "name": "factorial",
-      "instructions": 3406
+      "instructions": 3393
     },
     {
       "name": "fannkuch",
-      "instructions": 82811438
+      "instructions": 82270154
     },
     {
       "name": "fasta",
-      "instructions": 4876817
+      "instructions": 4876804
     },
     {
       "name": "fft",
-      "instructions": 722542
+      "instructions": 722529
     },
     {
       "name": "fib",
-      "instructions": 7629083
+      "instructions": 7629070
     },
     {
       "name": "huffman",
-      "instructions": 57620336
+      "instructions": 25665334
     },
     {
       "name": "leibniz",
-      "instructions": 17002049
+      "instructions": 17002036
     },
     {
       "name": "mandelbrot",
-      "instructions": 15140406
+      "instructions": 15140393
     },
     {
       "name": "matmul",
-      "instructions": 8456588
+      "instructions": 8456575
     },
     {
       "name": "merkletrees",
-      "instructions": 3869353
+      "instructions": 3869340
     },
     {
       "name": "myers_diff",
-      "instructions": 1052636
+      "instructions": 1052623
     },
     {
       "name": "nbody",
-      "instructions": 10392785
+      "instructions": 10392772
     },
     {
       "name": "nqueen",
-      "instructions": 6924021
+      "instructions": 6924008
     },
     {
       "name": "nsieve",
-      "instructions": 8810961
+      "instructions": 8810948
     },
     {
       "name": "pisum",
-      "instructions": 803499
+      "instructions": 803486
     },
     {
       "name": "primes",
-      "instructions": 1224311
+      "instructions": 1224298
     },
     {
       "name": "quicksort",
-      "instructions": 37462109
+      "instructions": 37462117
     },
     {
       "name": "raytracer",
-      "instructions": 22400412
+      "instructions": 22400399
     },
     {
       "name": "regex_lite",
-      "instructions": 368691
+      "instructions": 368678
     },
     {
       "name": "spectral_norm",
-      "instructions": 29233796
+      "instructions": 29233783
     },
     {
       "name": "string_equality",
-      "instructions": 1168049
+      "instructions": 1168036
     },
     {
       "name": "sum_to_n",
-      "instructions": 53037
+      "instructions": 53024
     },
     {
       "name": "tak",
-      "instructions": 48001661
+      "instructions": 48001648
     },
     {
       "name": "tinytemplate",
-      "instructions": 37194947
+      "instructions": 37194934
     },
     {
       "name": "warden",
-      "instructions": 288052
+      "instructions": 288039
     }
   ]
 }
