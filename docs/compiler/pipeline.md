@@ -310,6 +310,11 @@ representation changes are outside the current scope.
 - **Borrowed calling convention**: Callers retain ownership, no inc on call
 - **Scope-based release**: Dec when value goes out of scope
 
+A recursive cons scan can retain its incoming scalar list once, then
+transfer each new tail across the backedge. A dictionary accumulator can
+transfer alongside it when the whole loop passes the ownership proof.
+The base case can return the accumulator's owned result.
+
 A function with one eligible list parameter and otherwise scalar arguments
 can consume the list even when the result is a scalar. For example, a loop
 that updates a list and then sums it can move its input on the recursive
