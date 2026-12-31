@@ -342,21 +342,30 @@ let __prependReversed<'a>(reversed: List<a>, suffix: List<a>): List<a> =
     if Stdlib.List.__isNull<a>(reversed) then suffix
     else Stdlib.List.__prependReversed<a>(Stdlib.List.__tail<a>(reversed), Stdlib.List.__push<a>(suffix, Stdlib.List.__headUnsafe<a>(reversed)))
 
+// On a short left side, walk backwards in place instead of building a reversed list.
+let __prependShort<'a>(left: List<a>, right: List<a>, index: Int64): List<a> =
+    if index < 0 then right
+    else
+        let value = Stdlib.List.__digitsGetAt<a>(left, index) in
+        Stdlib.List.__prependShort<a>(left, Stdlib.List.__push<a>(right, value), index - 1)
+
 // A longer right side is shared, not copied.
 let __concat<'a>(left: List<a>, right: List<a>): List<a> =
     let leftLength = Stdlib.List.__length<a>(left) in
-    let rightLength = Stdlib.List.__length<a>(right) in
-    let length = leftLength + rightLength in
     if leftLength == 0 then right
-    else if length <= 32 || rightLength > leftLength then Stdlib.List.__prependReversed<a>(Builtin.listReverse(left), right)
+    else if leftLength <= 32 then Stdlib.List.__prependShort<a>(left, right, leftLength - 1)
     else
-        let bytes = length * 8 in
-        let buffer = __raw_alloc(bytes) in
-        let next = Stdlib.List.__fillOwnedWords<a>(left, buffer, 0) in
-        let _ = Stdlib.List.__fillOwnedWords<a>(right, buffer, next) in
-        let result = Stdlib.List.__vectorFromOwnedBuffer<a>(buffer, length) in
-        let _ = __raw_free_sized(buffer, bytes) in
-        result
+        let rightLength = Stdlib.List.__length<a>(right) in
+        if rightLength > leftLength then Stdlib.List.__prependReversed<a>(Builtin.listReverse(left), right)
+        else
+            let length = leftLength + rightLength in
+            let bytes = length * 8 in
+            let buffer = __raw_alloc(bytes) in
+            let next = Stdlib.List.__fillOwnedWords<a>(left, buffer, 0) in
+            let _ = Stdlib.List.__fillOwnedWords<a>(right, buffer, next) in
+            let result = Stdlib.List.__vectorFromOwnedBuffer<a>(buffer, length) in
+            let _ = __raw_free_sized(buffer, bytes) in
+            result
 
 let __last<'a>(list: List<a>): Stdlib.Option.Option<a> =
     Builtin.listGetAt(list, Stdlib.List.__length<a>(list) - (1))

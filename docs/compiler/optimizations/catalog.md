@@ -76,6 +76,19 @@ plain-text cases in `test/fixtures/ssa-optimization/ssa.opt`. These cover:
   uses; and
 - capture-free local closure devirtualization.
 
+Direct matches that return a dictionary lookup's value or a scalar literal
+use a checked defaulted lookup for keys that need no structural validation
+or diagnostic renderer. The helper shares its bitmap membership and packed
+index calculation and carries the remaining hash through each edge.
+
+`SSAListCursors` replaces non-escaping tails in bounded recursive cons
+walks with an index and an element count. A worker retains access to the
+original list while reading its elements. A single-use reverse feeding such
+an integer-list worker can start its cursor at the far end, independently for
+each input of a zip. Large inputs and escaping tails retain the ordinary
+traversal. The short-left path in `List.concat` also traverses the left
+side backwards without constructing an intermediate list.
+
 Source-based high-level fixtures in `test/fixtures/optimization/ssa.opt` also
 run the production SSA pipeline, including ownership insertion, with inlining
 disabled to preserve fixture function boundaries. Accumulator helper
@@ -197,7 +210,8 @@ example, a prefix swap can use the entry check for both reads and both writes.
   integer operations or immutable constructors, effect-free call hoisting,
   affine induction reduction, and narrow counted-loop unrolling. An integer
   loop guard can also prove repeated strict upper-bound checks, and a
-  guarded increment-by-one recurrence can prove nonnegativity.
+  guarded increment-by-one recurrence can prove nonnegativity. Threading a
+  known-bit backedge combines consecutive wrapping counter increments.
 - threading incoming edges through a Boolean phi branch when that edge
   determines the result. Dead branch elimination also bypasses empty
   regions with a common destination and merges equivalent scalar returns.

@@ -257,7 +257,7 @@ Stdlib.Dict.__getOrDefault((setInt((emptyInt ()), 1s64, 42s64)), 1s64, (-1s64)) 
 Stdlib.Dict.__getOrDefault((emptyInt ()), 1s64, (-1s64)) = -1s64
 
 // The direct-default traversal preserves generic key equality and fallback behavior.
-let d = Stdlib.Dict.__setOverwriting((Stdlib.Dict.__empty<String, String> ()), "key", ("stor" + "ed")) in Stdlib.Dict.__getOrDefaultHelper<String, String>(d, "key", (__hash<String>("key")), 0s64, ("fall" + "back")) + Stdlib.Dict.__getOrDefaultHelper<String, String>(d, "missing", (__hash<String>("missing")), 0s64, ("fall" + "back")) = "storedfallback"
+let d = Stdlib.Dict.__setOverwriting(Stdlib.Dict.__empty(), "key", "stor" + "ed") in Stdlib.Dict.__getOrDefault(d, "key", "fall" + "back") + Stdlib.Dict.__getOrDefault(d, "missing", "fall" + "back") = "storedfallback"
 
 // ========== Larger dictionary tests ==========
 

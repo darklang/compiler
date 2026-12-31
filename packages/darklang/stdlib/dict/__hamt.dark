@@ -57,7 +57,8 @@ let __merge<'k, 'v>(left: Dict<k, v>, right: Dict<k, v>): Dict<k, v> =
     Stdlib.Dict.__mergeHelper<k, v>(right, left)
 
 let __getOrDefault<'k, 'v>(dict: Dict<k, v>, key: k, fallback: v): v =
-    Stdlib.Dict.__getOrDefaultHelper<k, v>(dict, key, __hash<k>(key), 0, fallback)
+    let key = __dict_check_key(key) in
+    Stdlib.Dict.__getOrDefaultHelper<k, v>(dict, key, __hash<k>(key), fallback)
 
 let __hashChunk(hash: Int64, level: Int64): Int64 =
     Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(hash, level * 6), 63)
@@ -341,7 +342,7 @@ let __getHelper<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, level: Int64):
             // Unknown tag
             None
 
-let __getOrDefaultHelper<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, level: Int64, fallback: v): v =
+let __getOrDefaultHelper<'k, 'v>(node: Dict<k, v>, key: k, remainingHash: Int64, fallback: v): v =
     if __dict_is_null<k, v>(node) then
         fallback
     else
@@ -354,12 +355,14 @@ let __getOrDefaultHelper<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, level
             else
                 fallback
         else if tag == 1 then
-            let chunk = Stdlib.Dict.__hashChunk(keyHash, level) in
+            // Consume the same six hash bits as __hashChunk on each edge. The
+            // slot mask serves both the membership test and the packed index.
+            let slot = Stdlib.Int64.__shiftLeft(1, Stdlib.Int64.__bitwiseAnd(remainingHash, 63)) in
             let bitmap = __raw_get<Int64>(ptr, 0) in
-            if Stdlib.Dict.__hasBit(bitmap, chunk) then
-                let idx = Stdlib.Dict.__childIndex(bitmap, chunk) in
+            if Stdlib.Int64.__bitwiseAnd(bitmap, slot) != 0 then
+                let idx = Stdlib.Int64.__popcount(Stdlib.Int64.__bitwiseAnd(bitmap, slot - 1)) in
                 let child = __raw_get<Dict<k, v>>(ptr, 8 + (idx * 8)) in
-                Stdlib.Dict.__getOrDefaultHelper<k, v>(child, key, keyHash, level + 1, fallback)
+                Stdlib.Dict.__getOrDefaultHelper<k, v>(child, key, Stdlib.Int64.__shiftRight(remainingHash, 6), fallback)
             else
                 fallback
         else if tag == 3 then

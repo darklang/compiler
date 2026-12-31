@@ -176,6 +176,17 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
         ssaBeforeSpecialization
     else ssaBeforeSpecialization
   in
+  let ssaBeforeSpecialization, cursorWorkers =
+    if
+      options.disableSSAOpt || options.disableTCO
+      || not specializeInternalSignatures
+    then (ssaBeforeSpecialization, [])
+    else
+      SSAListCursors.lower registries.AST_to_SSA.functionIds
+        registries.AST_to_SSA.functionNames ssaBeforeSpecialization
+  in
+  let initialSSA = initialSSA @ cursorWorkers in
+  let ssaBeforeSpecialization = ssaBeforeSpecialization @ cursorWorkers in
   let ssaBeforeSpecialization, fallbackWorkers =
     if options.disableSSAOpt then (ssaBeforeSpecialization, [])
     else

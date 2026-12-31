@@ -182,6 +182,130 @@ let nextValue (func : S.functionDef) =
        (fun (A.TempId id) _ maxId -> max id maxId)
        func.S.freshValueTypes 4000)
 
+(* Collapse a direct Option match on a checked dictionary lookup. The default
+   is an immediate, so its availability before the lookup adds no evaluation. *)
+let rewriteDictOptionMatches (context : C.optimizeContext)
+    (func : S.functionDef) =
+  let prefix = "Darklang.Stdlib.Dict.get_" in
+  let helper target =
+    match FunctionIdMap.tryFind target context.C.functionNames with
+    | Some name when String.starts_with ~prefix name ->
+        let suffix =
+          String.sub name (String.length prefix)
+            (String.length name - String.length prefix)
+        in
+        StringOrder.Map.find_opt
+          ("Darklang.Stdlib.Dict.__getOrDefault_" ^ suffix)
+          context.C.functionIds
+    | _ -> None
+  in
+  let uses = lazy (useCounts func) in
+  let predecessors = lazy (predecessorCounts func) in
+  let candidate block =
+    let ( let* ) = Option.bind in
+    match (List.rev block.S.operations, block.S.terminator) with
+    | ( ( condition,
+          A.Prim
+            ( ((A.Eq | A.Neq) as comparison),
+              A.Var tagValue,
+              A.IntLiteral (A.Int64 testedTag) ) )
+        :: (tag, A.TupleGet (A.Var tested, 0))
+        :: (result, A.Call (lookup, [ dict; key ]))
+        :: rev,
+        S.Branch (A.Var branch, yes, no) )
+      when result = tested && tag = tagValue && condition = branch
+           && (testedTag = 0L || testedTag = 1L) -> (
+        let* () =
+          match dict with
+          | A.Var source -> (
+              match M.find_opt source func.S.freshValueTypes with
+              | Some (AST.TDict (key, _))
+                when SpecializationIdentity.supportsDefaultedDictKey key -> Some ()
+              | _ -> None)
+          | _ -> None
+        in
+        let* target = helper lookup in
+        let used id count = M.find_opt id (Lazy.force uses) = Some count in
+        let branch label =
+          match S.LabelMap.find_opt label func.S.blocks with
+          | Some b
+            when b.S.parameters = []
+                 && S.LabelMap.find_opt label (Lazy.force predecessors) = Some 1
+            ->
+              Some b
+          | _ -> None
+        in
+        if not (used result 2 && used tag 1 && used condition 1) then None
+        else
+          let foundOnYes = comparison = A.Eq = (testedTag = 0L) in
+          let* found = branch (if foundOnYes then yes else no) in
+          let* missing = branch (if foundOnYes then no else yes) in
+          let returned = function
+            | S.Return value -> Some (value, None)
+            | S.Jump (label, [ value ]) -> Some (value, Some label)
+            | _ -> None
+          in
+          let* value, foundExit = returned found.S.terminator in
+          let* fallback, missingExit = returned missing.S.terminator in
+          let* typ =
+            match fallback with
+            | A.IntLiteral (A.Int64 _) -> Some AST.TInt64
+            | A.BoolLiteral _ -> Some AST.TBool
+            | A.FloatLiteral _ -> Some AST.TFloat64
+            | _ -> None
+          in
+          let rec projects current = function
+            | [] -> value = A.Var current
+            | (id, (A.Atom (A.Var alias) | A.TypedAtom (A.Var alias, _)))
+              :: rest
+              when alias = current ->
+                projects id rest
+            | _ -> false
+          in
+          match found.S.operations with
+          | (payload, A.TupleGet (A.Var source, 1)) :: rest
+            when source = result && projects payload rest
+                 && foundExit = missingExit && missing.S.operations = [] ->
+              Some (List.rev rev, target, dict, key, fallback, typ, foundExit)
+          | _ -> None)
+    | _ -> None
+  in
+  let fresh = nextValue func in
+  let blocks, (types, _) =
+    S.LabelMap.fold
+      (fun label block (blocks, (types, next)) ->
+        match candidate block with
+        | None -> (blocks, (types, next))
+        | Some (prefix, target, dict, key, fallback, typ, exit) ->
+            let result = A.TempId next in
+            let terminator =
+              match exit with
+              | None -> S.Return (A.Var result)
+              | Some label -> S.Jump (label, [ A.Var result ])
+            in
+            ( S.LabelMap.add label
+                {
+                  block with
+                  S.operations =
+                    prefix
+                    @ [ (result, A.Call (target, [ dict; key; fallback ])) ];
+                  terminator;
+                }
+                blocks,
+              (M.add result typ types, addInt next 1) ))
+      func.S.blocks
+      (func.S.blocks, (func.S.freshValueTypes, fresh))
+  in
+  if blocks == func.S.blocks then func
+  else
+    let rewritten = { func with S.blocks; freshValueTypes = types } in
+    let reachable = reachableBlocks rewritten in
+    {
+      rewritten with
+      S.blocks =
+        S.LabelMap.filter (fun label _ -> Labels.mem label reachable) blocks;
+    }
+
 let rewriteByteOptionMatches (context : C.optimizeContext)
     (func : S.functionDef) =
   let resolve name = StringOrder.Map.find_opt name context.C.functionIds in
@@ -618,6 +742,7 @@ let rewriteOnce context (options : C.optimizeOptions) (func : S.functionDef) =
           rewritten.S.blocks;
     }
   in
+  let rewritten = rewriteDictOptionMatches context rewritten in
   let rewritten = rewriteByteOptionMatches context rewritten in
   let rewritten = mergeSinglePredecessorJumps rewritten in
   if not options.C.enableDCE then rewritten
