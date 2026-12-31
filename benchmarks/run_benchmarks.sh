@@ -235,7 +235,7 @@ if [[ "$BENCHMARK" == full || "$BENCHMARK" == quick ]]; then
     PROFILE="$BENCHMARK"
 fi
 
-if [ -n "$PROFILE" ]; then
+if [ -n "$PROFILE" ] && [ "$SUITE" = all ]; then
     if [ "$QUIET_MODE" = true ]; then
         run_quiet_on_success python3 "$SCRIPT_DIR/infrastructure/benchmark_parity.py" check-profile "$PROFILE" || exit 1
     elif ! python3 "$SCRIPT_DIR/infrastructure/benchmark_parity.py" check-profile "$PROFILE"; then

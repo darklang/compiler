@@ -5,7 +5,7 @@ across suites and put all language implementations together.
 
 | Directory | What belongs here | Example |
 | --- | --- | --- |
-| [apps](apps/) | A complete application workflow using a real codebase | TinyTemplate 1.2.1 compiles templates and renders an inventory report. |
+| [apps](apps/) | A complete application workflow | The [site generator](apps/static_site/) turns dated posts into a linked HTML site. |
 | [components](components/) | Part of an application or library, exercised in isolation | Myers diff searches for an edit path without producing a finished diff. |
 | [games](games/) | Standalone algorithm challenges from the Benchmarks Game and similar collections | N-body simulates five bodies and checks the final energy. |
 | [micro](micro/) | A single operation, small function or loop | String equality compares short and long strings with different mismatch positions. |
@@ -16,3 +16,29 @@ belongs in `micro`. See [implementation origins](../IMPLEMENTATIONS.md) and
 
 Run `./benchmarks/run_benchmarks.sh --suite components full` from the repository
 root. Use `quick` for smaller inputs or add `--list` to inspect the selection.
+
+## Static site generator
+
+This original Dark and Rust pair builds a journal. The timed workload
+generates 8 (`quick`) or 512 (`full`) Markdown posts in memory, parses and
+sorts them by descending date and title, escapes HTML, writes one page per
+post and a linked index in a temporary directory, then removes it. Both
+programs print the sum of the page checksums. File operations contribute
+user-space instructions to Cachegrind. Kernel time and disk latency are
+outside that metric.
+
+Run `./benchmarks/run_benchmarks.sh --suite apps quick` for the diagnostic
+suite. To compare both programs on the timed inputs and inspect file parity
+on empty and small sites, run from the repository root after `./build --ai`
+
+```bash
+site=benchmarks/problems/apps/static_site
+./dark --allow-internal "$site/dark/main.dark" -o /tmp/site-dark
+rustc -O "$site/rust/main.rs" -o /tmp/site-rust
+python3 "$site/check.py" /tmp/site-dark /tmp/site-rust
+```
+
+Both programs also accept `INPUT_DIR OUTPUT_DIR` to keep a site. Use an
+empty output directory. Each UTF-8 `*.md` input starts with a date such as
+`2026-05-01`, then a `# Title` line. The body supports `## Heading`,
+`> Quote` and one paragraph per nonempty text line.

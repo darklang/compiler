@@ -1,0 +1,74 @@
+// Build a journal from dated Markdown posts, with a newest-first index.
+type Post = { date: String, title: String, lines: List<String> }
+
+let escape (text: String) : String =
+    let escaped = Stdlib.String.replaceAll(text, "&", "&amp;") in
+    Stdlib.String.replaceAll(Stdlib.String.replaceAll(escaped, "<", "&lt;"), ">", "&gt;")
+
+let parse (source: String) : Post =
+    match Stdlib.String.split(source, "\n") with
+    | date :: heading :: lines ->
+        if Stdlib.String.startsWith(heading, "# ") then
+            Post { date = date, title = Stdlib.String.dropFirst(heading, 2s64), lines = lines }
+        else Builtin.crash("Expected a post title")
+    | _ -> Builtin.crash("Expected a date and title")
+
+let block (line: String) : String =
+    if line == "" then ""
+    else if Stdlib.String.startsWith(line, "## ") then
+        "<h2>" + escape(Stdlib.String.dropFirst(line, 3s64)) + "</h2>\n"
+    else if Stdlib.String.startsWith(line, "> ") then
+        "<blockquote>" + escape(Stdlib.String.dropFirst(line, 2s64)) + "</blockquote>\n"
+    else "<p>" + escape(line) + "</p>\n"
+
+let page (title: String) (body: String) : String =
+    "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>" +
+    title + "</title></head>\n<body><h1>" + title + "</h1>\n" + body + "</body></html>\n"
+
+let checksum (html: String) (index: Int64) (total: Int64) : Int64 =
+    match Stdlib.String.getByteAt(html, index) with
+    | None -> total
+    | Some(byte) -> checksum(html, index + 1s64, (total * 31s64 + Stdlib.UInt8.toInt64(byte)) % 1000000007s64)
+
+let writePage (dir: String) (name: String) (html: String) : Int64 =
+    match Stdlib.Cli.File.writeText(dir + "/" + name, html) with
+    | Ok () -> checksum(html, 0s64, 0s64)
+    | Error(e) -> Builtin.crash(Stdlib.display(e))
+
+let publish (dir: String) (index: Int64) (post: Post) : (String * Int64) =
+    let name = "post-" + Stdlib.display(index + 1s64) + ".html" in
+    let title = escape(post.title) in
+    let date = "<time>" + escape(post.date) + "</time>" in
+    let content = Stdlib.String.join(Stdlib.List.map(post.lines, block), "") in
+    let html = page(title, date + "\n" + content + "<a href=\"index.html\">Journal</a>\n") in
+    let link = "<li>" + date + " <a href=\"" + name + "\">" + title + "</a></li>\n" in
+    (link, writePage(dir, name, html))
+
+let build (sources: List<String>) (dir: String) : Int64 =
+    let posts = Stdlib.List.map(sources, parse) in
+    let ordered = Stdlib.List.reverse(Stdlib.List.sortBy(posts, fun post -> post.date + " " + post.title)) in
+    let entries = Stdlib.List.indexedMap(ordered, fun i post -> publish(dir, i, post)) in
+    let links = Stdlib.List.map(entries, fun entry -> let (link, _) = entry in link) in
+    let index = page("Journal", "<ol>\n" + Stdlib.String.join(links, "") + "</ol>\n") in
+    let indexHash = writePage(dir, "index.html", index) in
+    Stdlib.List.fold(entries, indexHash, fun total entry -> let (_, hash) = entry in total + hash)
+
+let sample (i: Int64) : String =
+    let day = (i * 17s64) % 28s64 + 1s64 in
+    let date = "2026-05-" + (if day < 10s64 then "0" else "") + Stdlib.display(day) in
+    date + "\n# Field notes " + Stdlib.display(i) + ": tides & trails\n\n" +
+    "We followed the coast for " + Stdlib.display(i % 11s64 + 1s64) + " km from the café.\n\n" +
+    "## At the crossing\nThe tide was < 1 m and the path was clear.\n" +
+    "> Leave the gate as you found it.\n"
+
+match Stdlib.Cli.__Args.get(0s64), Stdlib.Cli.__Args.get(1s64) with
+| Ok(input), Ok(output) ->
+    let files = Stdlib.List.sort(Builtin.unwrap(Stdlib.Cli.File.glob(input, "*.md"))) in
+    let sources = Stdlib.List.map(files, fun path -> Builtin.unwrap(Stdlib.Cli.File.readText(path))) in
+    Stdlib.printLine(Stdlib.display(build(sources, output)))
+| Ok(count), Error(_) ->
+    let n = Builtin.unwrap(Stdlib.Int64.parse(count)) in
+    let sources = Stdlib.List.map(Stdlib.List.range(1s64, n), sample) in
+    let hash = Builtin.unwrap(Stdlib.Cli.Dir.withTemp(fun dir -> build(sources, dir))) in
+    Stdlib.printLine(Stdlib.display(hash))
+| _, _ -> Stdlib.printLine("usage: static_site COUNT or static_site INPUT_DIR OUTPUT_DIR")

@@ -35,6 +35,9 @@ class SuiteSelectionTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         for profile in ("full", "quick"):
             names = load_profile(root, profile)
+            self.assertNotIn("static_site", names)
+            directories = {path.name for path in (root / "problems").glob("*/*") if path.is_dir()}
+            names.extend(sorted(directories.difference(names)))
             selected = []
             for suite in ("apps", "components", "games", "micro"):
                 result = subprocess.check_output(

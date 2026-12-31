@@ -11,7 +11,12 @@ selection criteria behind full-application workloads.
 The [workload directories](problems/README.md) define four suites. The
 [main comparison](RESULTS.md) leads with applications and reports application
 components, benchmark games and microbenchmarks separately. The application
-suite currently measures one workflow, TinyTemplate inventory rendering.
+suite runs TinyTemplate inventory rendering and the static site generator.
+The generator is diagnostic pending Rust parity review. The stored comparison
+still covers TinyTemplate alone for applications.
+
+The [HTTP server benchmarks](server/README.md) include TechEmpower Plaintext
+and JSON. Run them separately to measure throughput, latency and memory.
 
 ```bash
 ./benchmarks/run_benchmarks.sh --suite apps full

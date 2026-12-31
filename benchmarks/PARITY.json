@@ -357,6 +357,16 @@
       "dark_public_list_set_at_sha256": "56509dc4dd3f60e5b25e8fee064d30d87be7e95dba1c58f3693dcb6d75dd6a2c",
       "dark_list_swaps_and_folds_sha256": "b319feb22315addebae93398c27bd073bba505d0c0f39aa6d53c1e0ec7e61ca9"
     },
+    "static_site": {
+      "status": "incomparable",
+      "reason": "New application awaiting independent review of the Dark and Rust implementations.",
+      "dark_sha256": "5ead90e9c7f9003f48cb0896b7446dcef33704731b7c0f90d5877cb76ad39c17",
+      "rust_sha256": "b60dcd9de0acd4805f31bf4eed452fcbf0f1858a1cf9c85fe6f605af0f7619f1",
+      "quick": {
+        "status": "incomparable",
+        "reason": "New application awaiting independent review of the Dark and Rust implementations."
+      }
+    },
     "string_equality": {
       "status": "comparable",
       "dark_sha256": "a9f7fc297c6f8068d890b9bfe50f8e2ab5918bba8ec4956bc44dc20d1e9bc09d",
