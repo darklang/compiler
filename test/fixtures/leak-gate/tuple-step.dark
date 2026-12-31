@@ -1,0 +1,30 @@
+// Alternate lists via a projected step result. A repeated argument and a
+// captured pair keep the initial version alive across the same loop.
+let sum (xs: List<Int64>) : Int64 =
+  Stdlib.List.fold(xs, 0s64, (fun acc x -> acc + x))
+
+let replaceFirst (xs: List<Int64>) (v: Int64) : List<Int64> =
+  match Stdlib.List.setAt(xs, 0s64, v) with
+  | Ok(ys) -> ys
+  | Error(_) -> xs
+
+let advance (xs: List<Int64>) (ys: List<Int64>) (n: Int64) : (List<Int64> * List<Int64>) =
+  (ys, replaceFirst(xs, n))
+
+let loop (xs: List<Int64>) (ys: List<Int64>) (n: Int64) : Int64 =
+  if n <= 0s64 then sum(xs) * 100s64 + sum(ys)
+  else
+    let pair = advance(xs, ys, n) in
+    let alias = pair in
+    let right = Stdlib.Tuple2.second(alias) in
+    loop((Stdlib.Tuple2.first(pair)), right, (n - 1s64))
+
+let result =
+  let xs = Stdlib.List.range(10s64, 11s64) in
+  let pair = (xs, xs) in
+  let read = fun () -> sum((Stdlib.Tuple2.second(pair))) in
+  let answer = loop((Stdlib.Tuple2.first(pair)), (Stdlib.Tuple2.second(pair)), 10001s64) in
+  let fresh = loop((Stdlib.List.range(10s64, 11s64)), (Stdlib.List.range(20s64, 21s64)), 10000s64) in
+  answer * 1000000s64 + fresh * 100s64 + read()
+
+Stdlib.printLine (Stdlib.display(result))

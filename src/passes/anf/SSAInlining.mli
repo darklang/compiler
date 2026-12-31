@@ -4,6 +4,15 @@ val externalCandidates :
   SSAANF.functionDef list ->
   SSAANF.functionDef FunctionIdMap.t
 
+(* Add pre-ownership templates for tuple readers compiled with the program's
+   dependencies. Keep functions with explicit ownership contracts opaque. *)
+val addDependencyProjections :
+  InliningCommon.inliningConfig ->
+  OwnedIR.callSignature FunctionIdMap.t ->
+  SSAANF.functionDef list ->
+  SSAANF.functionDef FunctionIdMap.t ->
+  SSAANF.functionDef FunctionIdMap.t
+
 val inlineProgramWithExternalCandidatesAndExclusions :
   InliningCommon.inliningConfig ->
   SSAANF.functionDef FunctionIdMap.t ->

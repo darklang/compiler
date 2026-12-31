@@ -227,6 +227,18 @@ traversal handles the input layout.
 - **Clone callee blocks**: Freshen block labels and value identities at each call
 - **Connect returns**: Route every callee return to one typed continuation
 
+A separately compiled dependency can expose a tuple field to the inliner.
+The function must take one tuple and return one field through only
+type-preserving copies and in-bounds projections in a single block. Entry
+retains, borrowed returns and explicit ownership contracts exclude it. The
+template keeps only the returned projection, omitting unused wildcard reads.
+The dependency's calling convention stays unchanged.
+
+For example, a loop can pass both fields of `step(xs, ys, n)` straight to its
+next iteration. After inlining `Tuple2.first` and `Tuple2.second`, escape
+analysis can eliminate the pair and ownership analysis can transfer each list
+independently. A closure that still reads the original list keeps it live.
+
 ## Pass 2.4.6: Known Closure Specialization (`src/passes/anf/SSAHigherOrderSpecialization.ml`)
 
 **Input**: Typed SSA blocks

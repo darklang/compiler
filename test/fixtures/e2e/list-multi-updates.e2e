@@ -66,3 +66,12 @@ let fromPair (pair: (List<Int64> * List<Int64>)) (n: Int64) : Int64 =
 
 fromPair((([10s64], [20s64])), 2s64) = 201s64
 let xs = Stdlib.List.range(10s64, 11s64) in let pair = (xs, xs) in let result = fromPair(pair, 1s64) in (result, listSum((Stdlib.Tuple2.first(pair)))) = (2112s64, 21s64)
+
+// The second read and the captured field both need the old version.
+let projectedVersions (xs: List<Int64>) : (List<Int64> * List<Int64> * List<Int64>) =
+  let pair = (xs, xs) in
+  let read = fun () -> Stdlib.Tuple2.second(pair) in
+  let changed = replaceFirst((Stdlib.Tuple2.first(pair)), 99s64) in
+  (changed, Stdlib.Tuple2.first(pair), read())
+
+projectedVersions([1s64, 2s64]) = ([99s64, 2s64], [1s64, 2s64], [1s64, 2s64])
