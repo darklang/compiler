@@ -8,7 +8,7 @@ from pathlib import Path
 from benchmark_baseline import TRACKS, atomic_write_text, contract_digest
 from benchmark_profiles import SUITES, load_profile, suite_groups
 from reference_snapshots import (
-    LANGUAGES, audited, read_json, reference_path, row_status, source_path, validate_reference,
+    LANGUAGES, audited, diagnostic_inputs, read_json, reference_path, row_status, source_path, validate_reference,
 )
 
 
@@ -181,6 +181,32 @@ def report_for_track(root: Path, track_id: str) -> tuple[str, dict[str, str]]:
     return "\n".join(lines).rstrip() + "\n", headline
 
 
+def diagnostic_table(root: Path, snapshot: dict) -> list[str]:
+    track = TRACKS.get(snapshot.get("track"))
+    counts = snapshot.get("benchmarks")
+    if (snapshot.get("schema_version") != 1 or not track or track.backend != "cachegrind"
+            or snapshot.get("measurement_policy") != track.measurement_policy or not isinstance(counts, dict)):
+        raise ValueError("invalid diagnostic snapshot or measurement policy")
+    inputs = diagnostic_inputs(root, track.profile)
+    rows = []
+    for suite, names in suite_groups(root, list(inputs)).items():
+        for name in names:
+            pair = counts.get(name)
+            if pair is None:
+                rows.append([SUITES[suite], name, "—", "—", "missing"])
+                continue
+            if not isinstance(pair, dict) or any(
+                type(pair.get(lang)) is not int or pair[lang] <= 0 for lang in ("dark", "rust")
+            ):
+                raise ValueError(f"{name}: expected two positive instruction counts")
+            if any(pair.get(key) != value for key, value in inputs[name].items()):
+                rows.append([SUITES[suite], name, "—", "—", "stale"])
+                continue
+            dark, rust = pair["dark"], pair["rust"]
+            rows.append([SUITES[suite], name, f"{dark:,}", f"{rust:,}", f"{dark / rust:.3f}×"])
+    return table(["Suite", "Workload", "Dark", "Rust", "Dark / Rust"], rows, (2, 3, 4))
+
+
 def report_outputs(root: Path) -> dict[Path, str]:
     tracks = {path.parent.name for path in (root / "references").glob("*/*.json")}
     for path in (root / "baselines").glob("dark-*.json"):
@@ -218,6 +244,15 @@ def report_outputs(root: Path) -> dict[Path, str]:
             index.extend(["", "Application coverage includes " + ", ".join(f"`{name}`" for name in groups["apps"]) + "."])
         index.extend(["", "See the [suite definitions](problems/README.md) and individual results below.", ""])
     index.extend(links)
+    for path in sorted((root / "diagnostics").glob("*.json")):
+        snapshot = read_json(path)
+        if snapshot.get("track") != path.stem:
+            raise ValueError(f"{path}: diagnostic track mismatch")
+        index.extend(["", f"## Diagnostic comparisons · [{path.stem}](diagnostics/{path.name})", "",
+                      "Each count includes startup, input preparation and one execution. The runner checks the measured stdout.",
+                      "These ratios stay outside the scored averages. The Dark apps cover the input features used here. The Rust crates support additional features.",
+                      "See [workload details and comparison limits](IMPLEMENTATIONS.md#diagnostic-workloads).", ""])
+        index.extend(diagnostic_table(root, snapshot))
     index.extend(["", "Run `./benchmarks/bench status` for coverage and stale measurements."])
     output[root / "RESULTS.md"] = "\n".join(index) + "\n"
     output[root / "BASELINES.md"] = "\n".join(baseline_index) + "\n"

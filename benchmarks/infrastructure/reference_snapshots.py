@@ -8,7 +8,7 @@ from pathlib import Path
 
 from benchmark_baseline import CACHEGRIND_POLICY, TRACKS, atomic_write_json, contract_digest
 from benchmark_parity import load_contract, source_hash, source_tree_hash, validate_entry
-from benchmark_profiles import load_invocation, load_profile, problem_dir
+from benchmark_profiles import load_invocation, load_profile, problem_dir, problem_dirs
 
 
 LANGUAGES = {
@@ -72,6 +72,24 @@ def workload_digest(root: Path, profile: str, name: str) -> str:
     payload = {"name": name, "args": invocation.args,
                "expected_stdout": invocation.expected_stdout}
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+
+
+def diagnostic_inputs(root: Path, profile: str) -> dict[str, dict[str, str]]:
+    """Bind each unscored pair to both source trees, argv and expected stdout."""
+    scored = set(load_profile(root, profile))
+    contract = load_contract(root)
+    if set(contract) != set(problem_dirs(root)):
+        raise ValueError("benchmark directories and parity contract disagree")
+    pairs = {}
+    for name, entry in sorted(contract.items()):
+        if name in scored or entry["status"] == "dark-only":
+            continue
+        pairs[name] = {
+            "workload_sha256": workload_digest(root, profile, name),
+            "dark_sha256": source_digest(root, name, "dark"),
+            "rust_sha256": source_digest(root, name, "rust"),
+        }
+    return pairs
 
 
 def reference_path(root: Path, track: str, language: str) -> Path:

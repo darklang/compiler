@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from argparse import Namespace
@@ -28,6 +29,7 @@ from benchmark_baseline import (
     _quick_command,
 )
 from benchmark_profiles import load_invocation, load_profile
+from reference_snapshots import diagnostic_inputs, source_path
 
 
 class SuiteSelectionTests(unittest.TestCase):
@@ -49,6 +51,18 @@ class SuiteSelectionTests(unittest.TestCase):
         for option in ("--reset-dark-baseline", "--verify-parent", "--refresh-baseline=rust"):
             result = subprocess.run([runner, "--list", "--suite", "apps", option], capture_output=True)
             self.assertNotEqual(result.returncode, 0)
+
+    def test_diagnostic_python_outputs_match_both_input_sizes(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        for profile in ("quick", "full"):
+            for name in diagnostic_inputs(root, profile):
+                with self.subTest(profile=profile, name=name):
+                    invocation = load_invocation(root, profile, name)
+                    result = subprocess.check_output(
+                        [sys.executable, source_path(root, name, "python"), *invocation.args],
+                        text=True, timeout=30,
+                    )
+                    self.assertEqual(result, invocation.expected_stdout)
 
     def test_all_includes_diagnostic_workloads_within_their_suite(self) -> None:
         root = Path(__file__).resolve().parents[1]

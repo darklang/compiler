@@ -13,14 +13,14 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 
-from benchmark_baseline import CACHEGRIND_POLICY, machine_architecture
+from benchmark_baseline import CACHEGRIND_POLICY, atomic_write_json, machine_architecture
 from benchmark_parity import load_contract, validate_entry
 from benchmark_profiles import load_invocation, load_profile
-from benchmark_reports import documents, generate_reports
+from benchmark_reports import diagnostic_table, documents, generate_reports
 from diagnostic_references import command_version, implementation_version, measure_one, parse_instruction_count
 from native_references import COMPILERS, build_flags, measure_native, roc_mode, version_command
 from reference_snapshots import (
-    LANGUAGES, REFERENCE_LANGUAGES, measured_reference, read_json, reference_path,
+    LANGUAGES, REFERENCE_LANGUAGES, diagnostic_inputs, measured_reference, read_json, reference_path,
     row_status, save_reference, source_path, source_digest, workload_digest,
 )
 
@@ -46,14 +46,58 @@ def measure_rust(root: Path, temporary: Path, name: str, profile: str, timeout: 
     else:
         subprocess.run(["rustc", "-C", "opt-level=3", str(prepared / "main.rs"), "-o", str(binary)],
                        check=True, capture_output=True, text=True, timeout=timeout)
+    return measure_binary(root, binary, name, profile, timeout, "Rust")
+
+
+def measure_binary(root: Path, binary: Path, name: str, profile: str, timeout: int, language: str) -> dict:
     invocation = load_invocation(root, profile, name)
     measured = subprocess.run([
         "valgrind", "--tool=cachegrind", "--cache-sim=no", "--branch-sim=no",
         "--main-stacksize=536870912", "--cachegrind-out-file=/dev/null", str(binary), *invocation.args,
     ], check=True, capture_output=True, text=True, timeout=timeout)
     if measured.stdout != invocation.expected_stdout:
-        raise ValueError(f"{name} Rust output mismatch: {measured.stdout!r}")
+        raise ValueError(f"{name} {language} output mismatch: {measured.stdout!r}")
     return {"name": name, "instructions": parse_instruction_count(measured.stderr), "output_valid": True}
+
+
+def diagnostics(root: Path, profile: str, timeout: int, record: bool) -> None:
+    """Compare unscored programs in one batch, checking the measured stdout itself."""
+    inputs = diagnostic_inputs(root, profile)
+    if not inputs:
+        raise ValueError("no diagnostic pairs available")
+    contract = load_contract(root)
+    failures = [error for name in inputs for error in validate_entry(root, name, contract[name])]
+    if failures:
+        raise ValueError("; ".join(failures))
+
+    track = f"{machine_architecture()}-{profile}-cachegrind"
+    commit = command_version(["git", "-C", str(root), "rev-parse", "HEAD"])
+    snapshot = {
+        "schema_version": 1, "track": track, "measurement_policy": CACHEGRIND_POLICY,
+        "generated_at": datetime.now(timezone.utc).isoformat(), "compiler": commit,
+        "rustc": command_version(VERSIONS["rust"]), "cargo": command_version(["cargo", "--version"]),
+        "rust_build_flags": BUILD_FLAGS["rust"], "valgrind": command_version(["valgrind", "--version"]),
+        "benchmarks": {},
+    }
+    subprocess.run([str(root.parent / "build"), "--ai"], cwd=root.parent, check=True, timeout=timeout)
+    with tempfile.TemporaryDirectory() as temporary:
+        directory = Path(temporary)
+        dark = directory / "binaries"
+        subprocess.run([str(root / "infrastructure/build_dark_batch.sh"), f"--output-dir={dark}", *inputs],
+                       cwd=root.parent, check=True, timeout=timeout)
+        for name, hashes in inputs.items():
+            dark_row = measure_binary(root, dark / name / "dark/main", name, profile, timeout, "Dark")
+            rust_row = measure_rust(root, directory, name, profile, timeout)
+            snapshot["benchmarks"][name] = {
+                **hashes, "dark": dark_row["instructions"], "rust": rust_row["instructions"],
+            }
+    if inputs != diagnostic_inputs(root, profile):
+        raise ValueError("diagnostic inputs changed during measurement")
+    print(f"Diagnostic pairs for {track} (outside scored averages)")
+    print("\n".join(diagnostic_table(root, snapshot)))
+    if record:
+        atomic_write_json(root / "diagnostics" / f"{track}.json", snapshot)
+        generate_reports(root)
 
 
 def preflight(root: Path, language: str, profile: str, args=None) -> tuple[str, dict[str, str]]:
@@ -253,6 +297,14 @@ def status(root: Path, profile: str) -> None:
         print(f"{LANGUAGES[language]}: sources {coverage}/{len(names)}, current {current}/{len(names)}, "
               f"stored version {version}; {executable} {installed}")
 
+    path = root / "diagnostics" / f"{track}.json"
+    if path.is_file():
+        snapshot = read_json(path)
+        if snapshot.get("track") != track:
+            raise ValueError(f"{path}: diagnostic track mismatch")
+        print(f"Diagnostic pairs measured at {snapshot['compiler']} with {snapshot['rustc']}")
+        print("\n".join(diagnostic_table(root, snapshot)))
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -266,6 +318,10 @@ def main() -> int:
     refresh_parser.add_argument("--compiler", type=Path, help="explicit GHC, Roc, or Koka compiler executable")
     refresh_parser.add_argument("--darklang-interpreter", type=Path)
     refresh_parser.add_argument("--darklang-rundir", type=Path, help="prepared interpreter package/trace run directory")
+    paired = commands.add_parser("diagnostics", help="measure unscored Dark/Rust pairs once with Cachegrind")
+    paired.add_argument("--profile", choices=("full", "quick"), default="full")
+    paired.add_argument("--timeout", type=int, default=3600)
+    paired.add_argument("--record", action="store_true", help="save a complete measurement and regenerate reports")
     report_parser = commands.add_parser("report", help="regenerate reports without running benchmarks")
     report_parser.add_argument("--check", action="store_true", help="check consistency without writing files")
     status_parser = commands.add_parser("status", help="show stored versions and coverage without executing toolchains")
@@ -290,6 +346,10 @@ def main() -> int:
             if args.darklang_interpreter is not None and args.language not in {"darklang-interpreter", "all"}:
                 parser.error("interpreter options apply to darklang-interpreter or all")
             refresh(root, args)
+        elif args.command == "diagnostics":
+            if args.timeout <= 0:
+                parser.error("--timeout must be positive")
+            diagnostics(root, args.profile, args.timeout, args.record)
         elif args.command == "report":
             changed = generate_reports(root, check=args.check)
             for path in changed:

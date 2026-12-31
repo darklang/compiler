@@ -1,6 +1,7 @@
 """Reference preservation and compatibility tests; no real toolchains run."""
 
 import json
+import shutil
 import tempfile
 import threading
 import unittest
@@ -10,7 +11,7 @@ from unittest.mock import patch
 
 from benchmark_baseline import BenchmarkCount, CompilerAttribution, TRACKS, create_snapshot, write_snapshot
 from benchmark_reports import generate_reports, report_for_track
-from reference_cli import refresh
+from reference_cli import diagnostics, measure_binary, refresh
 from reference_snapshots import measured_reference, read_json, reference_path, row_status, save_reference, source_digest
 
 
@@ -43,6 +44,68 @@ def reference(root: Path, language: str, names: tuple[str, ...] = ("alpha", "bet
 
 
 class ReferenceMaintenanceTests(unittest.TestCase):
+    def test_diagnostics_measure_each_binary_once_and_keep_scores_separate(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            fixture(root, ("alpha",))
+            # Only beta is outside the scored profile. Pass a quoted query intact.
+            micro = root / "problems/micro"
+            shutil.copytree(micro / "alpha", micro / "beta")
+            contract = read_json(root / "PARITY.json")
+            contract["benchmarks"]["beta"] = contract["benchmarks"]["alpha"]
+            (root / "PARITY.json").write_text(json.dumps(contract))
+            profiles = read_json(root / "profiles.json")
+            query = '"items"|>"id"<|'
+            profiles["workloads"]["beta"] = {
+                mode: {"args": ["3", query], "expected_stdout": "2\n"} for mode in ("full", "quick")
+            }
+            (root / "profiles.json").write_text(json.dumps(profiles))
+            baseline = root / "baselines/dark-arm64-full-cachegrind.json"
+            original = baseline.read_bytes()
+            snapshot = root / "diagnostics/arm64-full-cachegrind.json"
+            calls = []
+
+            def execute(command, **kwargs):
+                if command[0] != "valgrind":
+                    return
+                calls.append(command)
+                count = 300 if "/dark/" in command[-3] else 200
+                return SimpleNamespace(stdout="2\n", stderr=f"==1== I refs: {count}\n")
+
+            with patch("reference_cli.command_version", return_value="fixture-version"), \
+                 patch("reference_cli.machine_architecture", return_value="arm64"), \
+                 patch("reference_cli.subprocess.run", side_effect=execute):
+                diagnostics(root, "full", 60, record=True)
+                self.assertEqual(len(calls), 2)
+                for command in calls:
+                    self.assertEqual(command[-2:], ["3", query])
+                    self.assertIn("--cache-sim=no", command)
+                    self.assertIn("--branch-sim=no", command)
+                self.assertEqual(list(read_json(snapshot)["benchmarks"]), ["beta"])
+                self.assertIn("1.500×", (root / "RESULTS.md").read_text())
+                self.assertEqual(original, baseline.read_bytes())
+                before = snapshot.read_bytes()
+                with patch("reference_cli.measure_rust", side_effect=ValueError("Rust output mismatch")):
+                    with self.assertRaisesRegex(ValueError, "Rust output mismatch"):
+                        diagnostics(root, "full", 60, record=True)
+                self.assertEqual(before, snapshot.read_bytes())
+
+            (micro / "beta/dark/main.dark").write_text("2L")
+            generate_reports(root)
+            results = (root / "RESULTS.md").read_text()
+            self.assertIn("stale", results)
+            self.assertNotIn("1.500×", results)
+
+    def test_diagnostics_reject_mismatched_measured_stdout(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            fixture(root)
+            result = SimpleNamespace(stdout="1", stderr="==1== I refs: 100\n")
+            with patch("reference_cli.subprocess.run", return_value=result) as run:
+                with self.assertRaisesRegex(ValueError, "Dark output mismatch"):
+                    measure_binary(root, root / "binary", "alpha", "full", 60, "Dark")
+                run.assert_called_once()
+
     def test_refresh_rejects_omitted_or_output_invalid_implementations(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

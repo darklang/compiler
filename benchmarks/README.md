@@ -33,6 +33,26 @@ at full input size, either across the pool or within a suite. For example,
 `./benchmarks/quick_check.sh --smoke --profile=quick --benchmarks=jql,deriv`
 checks two smaller inputs without changing a snapshot.
 
+### Paired diagnostics
+
+Use `./benchmarks/bench diagnostics` to compare the 11 unscored Dark and Rust
+programs on the host. The default uses full inputs. Add `--profile quick` for
+smaller inputs. The command builds the native compiler and uses the same Rust
+build settings as reference refreshes. Populate the Cargo cache first with
+`cargo fetch --locked --manifest-path <workload>/rust/Cargo.toml` for each
+Cargo workload.
+
+Cachegrind runs each binary once with the same arguments. The runner checks
+the measured stdout against the shared expected result. The counts include
+startup, input construction, the operation and output validation. For example,
+the full Base64 decoder checks one 12,289-byte result.
+
+Add `--record` to save a complete pair of counts for every diagnostic in
+`diagnostics/<architecture>-<profile>-cachegrind.json` and regenerate
+[RESULTS.md](RESULTS.md). The report hides ratios when either source or the
+invocation has changed. These rows have [different comparison limits](IMPLEMENTATIONS.md#diagnostic-workloads)
+and never enter regression gates or scored averages.
+
 ## Unified reference maintenance
 
 `./benchmarks/bench` manages reference measurements and generated comparisons.
@@ -532,6 +552,7 @@ benchmarks/
   run_benchmarks.sh          # Darklang measurement and recording runner
   quick_check.sh             # Complete reduced-workload monotonic gate
   README.md                  # This file
+  diagnostics/               # Paired unscored Cachegrind measurements
   baselines/                 # Canonical Dark and diagnostic reference snapshots
   profiles.json              # Membership, argv, and expected stdout contract
 
@@ -595,7 +616,8 @@ After running benchmarks, you'll see output like:
 
 3. Add quick and full arguments and expected stdout under `workloads` in
    `profiles.json`. Record source hashes and comparison status in `PARITY.json`.
-   New workloads run by name and through `all`. Adding one to the scored
+   New workloads run by name and through `all`. Unscored Dark/Rust pairs also
+   run through `./benchmarks/bench diagnostics`. Adding one to the scored
    profile lists also requires parity review and compatible snapshots.
 
 4. Run: `./benchmarks/run_benchmarks.sh new_bench`
@@ -613,4 +635,6 @@ After running benchmarks, you'll see output like:
   pair and confirming its algorithm, workload, result, and source-level
   optimization opportunities remain equivalent
 - **Output validation**: Every execution is checked against its `profiles.json` expected stdout
-- **Sufficient runtime**: Benchmarks should run for at least 100ms to minimize startup overhead
+- Run each new workload once for Cachegrind. Choose a representative input
+  size and avoid loops whose only purpose is to extend elapsed time. Count
+  dependent steps such as successive derivatives as part of the workload.
