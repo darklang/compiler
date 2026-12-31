@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-31T16:14:12+00:00",
+  "generated_at": "2026-12-31T20:12:44+00:00",
   "compiler": {
-    "commit": "37a75bfe93886e1ba88be89bd2b0b7880937d586",
-    "subject": "Transfer multiple list accumulators through scalar loops and tuple steps"
+    "commit": "b2da0fca09d705d3d1017c5c376eaf3e5f3b5152",
+    "subject": "Use prepared library inlining candidates in packages and preambles"
   },
   "benchmarks": [
     {
@@ -46,7 +46,7 @@
     },
     {
       "name": "fft",
-      "instructions": 722179
+      "instructions": 720515
     },
     {
       "name": "fib",
@@ -58,7 +58,7 @@
     },
     {
       "name": "leibniz",
-      "instructions": 17002016
+      "instructions": 17001994
     },
     {
       "name": "mandelbrot",
@@ -78,7 +78,7 @@
     },
     {
       "name": "nbody",
-      "instructions": 10392752
+      "instructions": 10392725
     },
     {
       "name": "nqueen",
@@ -90,11 +90,11 @@
     },
     {
       "name": "pisum",
-      "instructions": 803451
+      "instructions": 803430
     },
     {
       "name": "primes",
-      "instructions": 1199288
+      "instructions": 1074311
     },
     {
       "name": "quicksort",
@@ -102,7 +102,7 @@
     },
     {
       "name": "raytracer",
-      "instructions": 20411089
+      "instructions": 15975293
     },
     {
       "name": "regex_lite",
@@ -110,7 +110,7 @@
     },
     {
       "name": "spectral_norm",
-      "instructions": 29232106
+      "instructions": 29232086
     },
     {
       "name": "string_equality",
