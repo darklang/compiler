@@ -310,12 +310,21 @@ representation changes are outside the current scope.
 - **Borrowed calling convention**: Callers retain ownership, no inc on call
 - **Scope-based release**: Dec when value goes out of scope
 
+A function with one eligible list parameter and otherwise scalar arguments
+can consume the list even when the result is a scalar. For example, a loop
+that updates a list and then sums it can move its input on the recursive
+call and release the final list after the sum. The result carries no
+ownership. The compiler only creates this entry when demand for an update
+reaches the parameter. Lists with observable destruction stay borrowed.
+
 After insertion, `RcSSAExclusiveLists` can specialize a consuming worker
-with one `List<Int64>` input and a list result. A fresh range or repeat
-with a single use starts the proof. The worker must pass the same owner
-through each branch and return it, possibly after updating it. Recursive
-calls qualify only when every participating worker preserves this property.
-Separately compiled callees must publish a matching specialized entry.
+with one `List<Int64>` input and a list or scalar result. A fresh range or
+repeat with a single use starts the proof. A list result must preserve
+the same owner through every branch, including recursive calls. A scalar
+result ends the chain. For example, the final sum can read the list using
+ordinary code. Once the proof ends, no successor on that path can use an
+unchecked write. Each join must agree about the remaining owner. Separately
+compiled callees must publish a matching specialized entry.
 
 For example, a loop over a fresh range can overwrite the selected word
 without rebuilding the path or testing reference counts. The bounds check

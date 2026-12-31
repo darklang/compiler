@@ -1,0 +1,72 @@
+// The list dies inside the loop, after the last scalar read.
+let writeScalarSlot (xs: List<Int64>) (i: Int64) (v: Int64) : List<Int64> =
+  match Stdlib.List.setAt(xs, i, v) with
+  | Ok(ys) -> ys
+  | Error(_) -> xs
+
+let sumSlots (xs: List<Int64>) : Int64 =
+  Stdlib.List.fold(xs, 0s64, (fun acc x -> acc + x))
+
+let finishSlots (xs: List<Int64>) (i: Int64) : Int64 =
+  if i < 0s64 then sumSlots(xs)
+  else finishSlots((writeScalarSlot(xs, i, (100s64 + i))), (i - 1s64))
+
+// The first attempted write at index size fails. Empty inputs stay empty.
+let sumRange (size: Int64) : Int64 =
+  finishSlots((Stdlib.List.range(1s64, size)), size)
+
+sumRange(0s64) = 0s64 disable_opt_inline=true
+sumRange(1s64) = 100s64
+sumRange(32s64) = 3696s64
+sumRange(33s64) = 3828s64 disable_opt_inline=true
+sumRange(1025s64) = 627300s64
+finishSlots((Stdlib.List.repeat(35s64, 0s64)), 35s64) = 4095s64 disable_opt_inline=true
+
+// A saved root, a shared leaf and a slice can all survive the loop.
+let keepSlots (size: Int64) : (Int64 * Int64) =
+  let xs = Stdlib.List.range(1s64, size) in
+  let read = fun () -> sumSlots(xs) in
+  let final = finishSlots(xs, size) in
+  (read(), final)
+
+keepSlots(64s64) = (2080s64, 8416s64) disable_opt_inline=true
+keepSlots(64s64) = (2080s64, 8416s64)
+let xs = Stdlib.List.range(1s64, 64s64) in let ys = writeScalarSlot(xs, 32s64, -1s64) in let result = finishSlots(ys, 0s64) in (sumSlots(xs), result) = (2080s64, 2145s64)
+let xs = Stdlib.List.range(1s64, 64s64) in let result = finishSlots((Stdlib.List.drop(xs, 1s64)), 62s64) in (sumSlots(xs), result) = (2080s64, 8253s64) disable_opt_inline=true
+
+// Alternate argument positions, with two distinct scalar exits.
+let checkEven (xs: List<Int64>) (i: Int64) : Bool =
+  if i < 0s64 then sumSlots(xs) == 33s64
+  else checkOdd((i - 1s64), (writeScalarSlot(xs, i, 1s64)))
+
+let checkOdd (i: Int64) (xs: List<Int64>) : Bool =
+  if i < 0s64 then sumSlots(xs) == 33s64
+  else checkEven((writeScalarSlot(xs, i, 1s64)), (i - 1s64))
+
+checkEven((Stdlib.List.repeat(33s64, 0s64)), 32s64) = true disable_opt_inline=true
+checkEven((Stdlib.List.repeat(33s64, 0s64)), 31s64) = false
+checkEven((Stdlib.List.repeat(33s64, 0s64)), 33s64) = true
+
+// A caller requiring the current version after recursion cannot transfer it.
+let keepFrames (xs: List<Int64>) (i: Int64) : Int64 =
+  if i <= 0s64 then sumSlots(xs)
+  else
+    let final = keepFrames((writeScalarSlot(xs, 0s64, i)), (i - 1s64)) in
+    final + sumSlots(xs)
+
+keepFrames((Stdlib.List.repeat(4s64, 0s64)), 5s64) = 15s64 disable_opt_inline=true
+keepFrames((Stdlib.List.repeat(4s64, 0s64)), 5s64) = 15s64
+
+// Managed elements can move with the list but still need their own releases.
+let replaceWord (xs: List<String>) (word: String) : List<String> =
+  match Stdlib.List.setAt(xs, 1s64, word) with
+  | Ok(ys) -> ys
+  | Error(_) -> xs
+
+let countWords (n: Int64) (xs: List<String>) : Int64 =
+  if n <= 0s64 then
+    Stdlib.List.fold(xs, 0s64, (fun acc word -> acc + (if word == "1" then 1s64 else 2s64)))
+  else countWords((n - 1s64), (replaceWord(xs, (Stdlib.display(n)))))
+
+countWords(100s64, (Stdlib.List.repeat(33s64, (Stdlib.display(33s64))))) = 65s64 disable_opt_inline=true
+let xs = Stdlib.List.repeat(33s64, (Stdlib.display(33s64))) in let answer = countWords(100s64, xs) in (answer, countWords(0s64, xs)) = (65s64, 66s64)

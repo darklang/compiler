@@ -70,23 +70,30 @@ let checkedListResult ctx typ = Option.is_some (checkedElement ctx typ)
    for functions with several interchangeable list arguments. A parameter
    matching the element is borrowed, even when it is itself a list. *)
 let signature ctx typ =
-  let produced parameters : O.callSignature option =
-    Some { O.parameters; result = O.ProducedCallResult }
+  let singleInput params matches scalar result : O.callSignature option =
+    match List.partition matches params with
+    | [ input ], rest when List.for_all scalar rest ->
+        let parameters =
+          List.map
+            (fun typ ->
+              if typ = input then O.ConsumedCallParameter
+              else O.UnmanagedCallParameter)
+            params
+        in
+        Some { O.parameters; result }
+    | _ -> None
   in
   match typ with
-  | AST.TFunction (params, result) when dictionaryType result -> (
-      match List.partition (fun typ -> typ = result) params with
-      | [ _ ], rest
-        when List.for_all
-               (function AST.TInt64 | AST.TBool -> true | _ -> false)
-               rest ->
-          produced
-            (List.map
-               (fun typ ->
-                 if typ = result then O.ConsumedCallParameter
-                 else O.UnmanagedCallParameter)
-               params)
-      | _ -> None)
+  | AST.TFunction (params, result) when dictionaryType result ->
+      singleInput params (( = ) result)
+        (function AST.TInt64 | AST.TBool -> true | _ -> false)
+        O.ProducedCallResult
+  | AST.TFunction (params, result) when EscapeAnalysisFacts.isScalarType result
+    ->
+      (* A loop may consume its accumulator even when the last iteration
+         only reads it. Demand still has to reach an actual update. *)
+      singleInput params (listType ctx) EscapeAnalysisFacts.isScalarType
+        O.UnmanagedCallResult
   | AST.TFunction (params, result) ->
       let element =
         match result with
@@ -96,10 +103,12 @@ let signature ctx typ =
       if Option.is_none element && not (projectionOwnerType ctx result) then
         None
       else
-        let rec modes acc = function
+        let rec modes acc : AST.semanticType list -> O.callSignature option =
+          function
           | [] ->
               if List.mem O.ConsumedCallParameter acc then
-                produced (List.rev acc)
+                Some
+                  { O.parameters = List.rev acc; result = O.ProducedCallResult }
               else None
           | typ :: rest when EscapeAnalysisFacts.isScalarType typ ->
               modes (O.UnmanagedCallParameter :: acc) rest
@@ -338,8 +347,8 @@ let plan ~isListUpdate ctx functions =
   let graph, seeds =
     List.fold_left
       (fun (graph, seeds) (func : S.functionDef) ->
-        (* A scalar-returning caller can still feed a selected result into
-           an update, even though it has no worker of its own. *)
+        (* Even callers without a worker can feed a call result into an
+           update. Keep their edges in the demand graph. *)
         let caller = func.S.id in
         let graph =
           edges ctx func ~fields:true
