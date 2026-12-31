@@ -47,6 +47,13 @@ class SuiteSelectionTests(unittest.TestCase):
                 selected.extend(result)
             self.assertCountEqual(selected, names)
 
+    def test_record_apps_requires_validated_application_counts(self) -> None:
+        runner = Path(__file__).resolve().parents[1] / "run_benchmarks.sh"
+        for options in (["--suite", "games"], ["--suite", "apps", "--skip-smoke"],
+                        ["--suite", "apps", "--hyperfine"]):
+            result = subprocess.run([runner, "--list", "--record-apps", *options], capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+
     def test_single_suite_cannot_replace_or_verify_the_complete_snapshot(self) -> None:
         runner = Path(__file__).resolve().parents[1] / "run_benchmarks.sh"
         for option in ("--reset-dark-baseline", "--verify-parent", "--refresh-baseline=rust"):

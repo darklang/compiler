@@ -34,6 +34,36 @@ generator on the server host and carry no official TechEmpower ranking.
 For an external client, `/tmp/server 8080 tfb 2>/dev/null` listens on all
 interfaces and discards request logs. Use an isolated benchmark network.
 
+### Compare with Rust
+
+Use TechEmpower’s [Axum implementation](https://github.com/TechEmpower/FrameworkBenchmarks/tree/57d92fbec6f8fd7431bc77326dd0484e60c96e20/frameworks/Rust/axum)
+unchanged. Its default binary serves both routes without a database. To
+reproduce the reference build used here, run from the compiler repository
+on Linux with Rust, Cargo, a C compiler and `taskset` installed.
+
+```bash
+tfb=$(mktemp -d)
+git -C "$tfb" init
+git -C "$tfb" remote add origin https://github.com/TechEmpower/FrameworkBenchmarks.git
+git -C "$tfb" sparse-checkout set frameworks/Rust/axum
+git -C "$tfb" fetch --depth=1 --filter=blob:none origin 57d92fbec6f8fd7431bc77326dd0484e60c96e20
+git -C "$tfb" checkout --detach FETCH_HEAD
+axum="$tfb/frameworks/Rust/axum"
+cargo build --manifest-path "$axum/Cargo.toml" --release --locked --bin axum
+./benchmarks/bench server --dark /tmp/server --axum "$axum/target/release/axum" --seconds 15
+```
+
+Keep port 8000 free for Axum. Both servers listen on all interfaces.
+The runner pins each server to the same CPU in turn. It drives 256 plaintext
+connections and 16 JSON connections by default. Override those counts with
+`--plaintext-connections` and `--json-connections`. Both servers receive the
+same batches, including the shorter batch at each 100-request boundary.
+
+Add `--record` to save a complete, error-free run to `server/results-<arch>.json`
+and regenerate [the comparison](../RESULTS.md). The snapshot includes binary
+hashes, host load and peak RSS. Higher throughput ratios favor Dark. Other
+work on the same host can affect both throughput and latency.
+
 ## Local diagnostics
 
 The `plain` and `fork` modes listen on loopback. The latter runs each

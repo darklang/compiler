@@ -5,6 +5,8 @@ usage: run.py SERVER_BINARY MODE PATH SECONDS [--connections N] [--out FILE.json
 MODE is plain, fork (isolated handler), or tfb (GET /plaintext or /json).
 """
 import argparse, http.client, json, os, pathlib, random, select, signal, socket, subprocess, tempfile, threading, time
+from datetime import datetime, timezone
+from hashlib import sha256
 from email.utils import formatdate
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -35,9 +37,10 @@ def verify_tfb(port, path, depth):
             for _ in range(depth):
                 status = stream.readline()
                 headers = http.client.parse_headers(stream)
-                dates = {formatdate(t, usegmt=True) for t in range(start, int(time.time()) + 1)}
+                dates = {formatdate(t, usegmt=True) for t in range(start - 1, int(time.time()) + 1)}
                 if (not status.startswith(b"HTTP/1.1 200 ") or not headers.get("Server")
-                        or headers.get("Date") not in dates or headers.get("Content-Type") != media
+                        or headers.get("Date") not in dates
+                        or headers.get("Content-Type", "").partition(";")[0].strip().lower() != media
                         or "Content-Encoding" in headers or "Content-Length" not in headers):
                     raise ValueError(f"invalid TFB response: {status!r} {headers}")
                 length = int(headers["Content-Length"])
@@ -91,16 +94,33 @@ def main():
     if args.connections < 1 or args.seconds <= 0:
         ap.error("connections and seconds must be positive")
     with tempfile.TemporaryDirectory(prefix="server-bench-") as work:
-        run(args, pathlib.Path(work))
+        result = run(args, pathlib.Path(work))
+    print(json.dumps({k: v for k, v in result.items() if k != "rss_series"}))
+    if args.out:
+        pathlib.Path(args.out).write_text(json.dumps(result))
 
 
-def run(args, work):
+def run(args, work, *, axum=False, cpu=None):
     tfb = args.mode == "tfb"
     depth = 16 if tfb and args.path == "/plaintext" else 1
     loadgen = work / "loadgen"
     subprocess.run(["cc", "-O2", "-o", str(loadgen), str(HERE / "loadgen.c")], check=True)
     body = "-" if tfb else body_for(args.path, work)
-    port = free_port(tfb)
+    if axum:
+        # The upstream binary always binds port 8000 with SO_REUSEPORT.
+        # Refuse to share its traffic with an already-running listener.
+        port = 8000
+        with socket.socket() as probe:
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            probe.bind(("0.0.0.0", port))
+        command = [args.server]
+        ready = b"started axum server on port 8000."
+    else:
+        port = free_port(tfb)
+        command = [args.server, str(port), args.mode]
+        ready = b"LISTENING"
+    if cpu is not None:
+        command = ["taskset", "--cpu-list", str(cpu), *command]
     samples, stop = [], threading.Event()
 
     def sample():
@@ -111,9 +131,11 @@ def run(args, work):
 
     # TFB disallows disk logging during the run.
     with open(os.devnull if tfb else work / "server.stderr", "wb") as errors:
-        server = subprocess.Popen([args.server, str(port), args.mode], stdout=subprocess.PIPE, stderr=errors)
+        # Keep Python's ignored SIGPIPE for both servers. When the client exits
+        # with replies in flight, a final socket write should return EPIPE.
+        server = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=errors, restore_signals=not tfb)
         try:
-            if not select.select([server.stdout], [], [], 20)[0] or server.stdout.readline().strip() != b"LISTENING":
+            if not select.select([server.stdout], [], [], 20)[0] or server.stdout.readline().strip() != ready:
                 raise RuntimeError("server failed to start")
             if tfb:
                 verify_tfb(port, args.path, depth)
@@ -127,6 +149,7 @@ def run(args, work):
                 sampler.join()
         finally:
             server.terminate()
+            server.stdout.close()
             try:
                 server.wait(10)
             except subprocess.TimeoutExpired:
@@ -143,11 +166,36 @@ def run(args, work):
                   rss_start_mb=round(rss[0] / 1024, 1) if rss else 0, rss_peak_mb=round(max(rss or [0]) / 1024, 1),
                   rss_steady_mb=round(sum(tail) / len(tail) / 1024, 1), rss_end_mb=round(rss[-1] / 1024, 1) if rss else 0,
                   first_body=load.stderr.strip(), server_errors=died[-3:], server_exit=server.returncode, rss_series=samples, load1=os.getloadavg()[0])
-    print(json.dumps({k: v for k, v in result.items() if k != "rss_series"}))
-    if args.out:
-        pathlib.Path(args.out).write_text(json.dumps(result))
     if tfb and (result["dead"] or result["errors"] or not result["requests"] or server.returncode not in (0, -signal.SIGTERM)):
-        raise SystemExit("TFB load failed")
+        raise ValueError(f"{args.server} {args.path}: TFB load failed ({done}, "
+                         f"exit={server.returncode}, peak RSS={result['rss_peak_mb']} MB)")
+    return result
+
+
+def compare(dark, axum, seconds, plaintext, json_connections):
+    """Measure the official Axum binary and Dark sequentially on one server CPU."""
+    if min(seconds, plaintext, json_connections) <= 0:
+        raise ValueError("seconds and connection counts must be positive")
+    cpu = min(os.sched_getaffinity(0))
+    servers = {"dark": dark, "axum": axum}
+    report = {
+        "measured": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "cpu": cpu, "seconds": seconds,
+        "loadgen_sha256": sha256((HERE / "loadgen.c").read_bytes()).hexdigest(),
+        "binaries": {name: sha256(path.read_bytes()).hexdigest() for name, path in servers.items()},
+        "workloads": {},
+    }
+    with tempfile.TemporaryDirectory(prefix="tfb-") as directory:
+        for path, connections in [("/plaintext", plaintext), ("/json", json_connections)]:
+            row = {"connections": connections}
+            for name, binary in servers.items():
+                args = argparse.Namespace(server=binary.resolve(), mode="tfb", path=path,
+                                          seconds=seconds, connections=connections, build=name)
+                result = run(args, pathlib.Path(directory), axum=name == "axum", cpu=cpu)
+                row["pipeline"] = result["pipeline"]
+                row[name] = {key: result[key] for key in ("rps", "p50_ms", "p99_ms", "rss_peak_mb", "errors", "requests", "load1")}
+            report["workloads"][path] = row
+    return report
 
 
 if __name__ == "__main__":

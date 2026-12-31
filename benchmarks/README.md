@@ -12,8 +12,8 @@ The [workload directories](problems/README.md) define four suites. The
 [main comparison](RESULTS.md) leads with applications and reports application
 components, benchmark games and microbenchmarks separately. The application
 suite runs TinyTemplate inventory rendering and the static site generator.
-The generator is diagnostic pending Rust parity review. The stored comparison
-still covers TinyTemplate alone for applications.
+The generator’s Dark/Rust ratio is informational pending parity review.
+The regression profile keeps its existing 29 workloads, including TinyTemplate.
 
 The [HTTP server benchmarks](server/README.md) include TechEmpower Plaintext
 and JSON. Run them separately to measure throughput, latency and memory.
@@ -25,8 +25,20 @@ and JSON. Run them separately to measure throughput, latency and memory.
 ./benchmarks/run_benchmarks.sh --suite micro full
 ```
 
-A single suite or a `quick` run through this runner writes diagnostic results
-only. The default `--suite all full` measures every canonical workload and can
+By default, single suites and quick runs write local results only. The apps
+suite shows compatible stored Rust measurements. To measure both languages,
+validate their output and publish a complete pair to the local reports, run
+
+```bash
+cargo fetch --locked --manifest-path benchmarks/problems/apps/tinytemplate/rust/Cargo.toml
+./benchmarks/run_benchmarks.sh --suite apps --record-apps full
+./benchmarks/run_benchmarks.sh --suite apps --record-apps quick
+```
+
+These runs save `references/<track>/applications.json` independently of
+regression snapshots. Each row tracks the source and input hashes. A full
+suite average requires human review of every pair. The default
+`--suite all full` measures every canonical workload and can
 advance the full snapshot. Verification, reset and refresh require the complete
 full profile. Use `quick_check.sh` for quick snapshot comparisons and recording.
 
