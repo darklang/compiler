@@ -36,7 +36,7 @@ module InvalidFnCalls =
   #compileerror="parameter `arg` expects Int64, but got String"
   fnWithTypeArgAndOneParam<Int64>("str2") = error="fnWithTypeArgAndOneParam's 1st parameter `arg` expects Int64, but got String (\"str2\")"
   // errors around return value
-  #compileerror="Expected String, got Int64"
+  #compileerror="shouldReturnStringButDoesNot's return value expects String, but got Int64 (5)"
   let shouldReturnStringButDoesNot () : String = 5s64; (shouldReturnStringButDoesNot ()) = error="shouldReturnStringButDoesNot's return value expects String, but got Int64 (5)"
 
   // TODO fix this weird edge case (interpreter work)

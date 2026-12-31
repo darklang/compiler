@@ -878,8 +878,6 @@ Darklang.Language.Tests.Collections.mixedListRaises
 Darklang.Language.Tests.Collections.mixedTypeArgListRaises
 Darklang.Language.Tests.Conditionals.ifElse
 Darklang.Language.Tests.Conditionals.ifWithoutElse
-Darklang.Language.Tests.Conditionals.ifWithoutElseConditionErrorRaises
-Darklang.Language.Tests.ESelf.shadowedStringIsNotCallable
 Darklang.Language.Tests.Enums.Errors.Builtins.noneWithPayloadRaises
 Darklang.Language.Tests.Enums.Errors.Builtins.someWithTwoPayloadsRaises
 Darklang.Language.Tests.Enums.Errors.User.extraPayloadRaises
@@ -896,7 +894,6 @@ Darklang.Language.Tests.Equality.tuplesOfDifferentTypesRaise
 Darklang.Language.Tests.ErrorPropagation.ErrorPropagation.stringAddOperand
 Darklang.Language.Tests.ErrorPropagation.earlierErrorFirst
 Darklang.Language.Tests.ErrorTypeNames.AmbiguousHash.intReturnRaises
-Darklang.Language.Tests.ErrorTypeNames.RecordAndEnumFields.enumRaises
 Darklang.Language.Tests.ErrorTypeNames.RecordAndEnumFields.intRecordRaises
 Darklang.Language.Tests.ErrorTypeNames.RecordAndEnumFields.updateRaises
 Darklang.Language.Tests.ErrorTypeNames.RecordAndEnumFields.uuidRecordRaises
@@ -961,7 +958,6 @@ Darklang.Language.Tests.RuntimeToProgramTypes.recordsAndEnumsUseTheSourceTypeNam
 Darklang.Language.Tests.RuntimeToProgramTypes.valuesWithoutLiteralSyntax
 Darklang.Language.Tests.SignatureAliases.aliasParamWrongTypeRaises
 Darklang.Language.Tests.SignatureAliases.listOfAliasesWrongItemRaises
-Darklang.Language.Tests.TailCalls.argumentCheckedPartWay
 Darklang.Language.Tests.TailCalls.resultCheckedAtTheEnd
 Darklang.Language.Tests.Traits.Ambiguity.ambiguousReceiverRaises
 Darklang.Language.Tests.Traits.Equality.intVsStringEqualityRaises
@@ -1647,7 +1643,6 @@ Darklang.Stdlib.List.Tests.maxByEvaluatesKeysOnce
 Darklang.Stdlib.List.Tests.minByEvaluatesKeysOnce
 Darklang.Stdlib.List.Tests.partitionRejectsALaterStringCondition
 Darklang.Stdlib.List.Tests.partitionRejectsOptionCondition
-Darklang.Stdlib.List.Tests.setAtRejectsWrongValueType
 Darklang.Stdlib.List.Tests.uniqueByMatchesItsDarkVersion
 Darklang.Stdlib.List.Tests.uniqueByRejectsFunctionElementsAsKeys
 Darklang.Stdlib.List.Tests.uniqueByRejectsFunctionKeys
