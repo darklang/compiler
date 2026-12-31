@@ -60,7 +60,8 @@ def measure_binary(root: Path, binary: Path, name: str, profile: str, timeout: i
     return {"name": name, "instructions": parse_instruction_count(measured.stderr), "output_valid": True}
 
 
-def diagnostics(root: Path, profile: str, timeout: int, record: bool) -> None:
+def diagnostics(root: Path, profile: str, timeout: int, record: bool,
+                roc_compiler: Path | None = None) -> None:
     """Compare unscored programs in one batch, checking the measured stdout itself."""
     inputs = diagnostic_inputs(root, profile)
     if not inputs:
@@ -79,6 +80,16 @@ def diagnostics(root: Path, profile: str, timeout: int, record: bool) -> None:
         "rust_build_flags": BUILD_FLAGS["rust"], "valgrind": command_version(["valgrind", "--version"]),
         "benchmarks": {},
     }
+    roc = str(roc_compiler.resolve()) if roc_compiler else shutil.which("roc")
+    if any("roc_sha256" in hashes for hashes in inputs.values()):
+        if roc is None:
+            if record:
+                raise ValueError("recording these diagnostics requires Roc on PATH or --roc-compiler")
+            print("Roc unavailable. Measuring Dark and Rust only.", file=sys.stderr)
+        else:
+            mode = roc_mode(roc)
+            snapshot["roc_version"] = command_version(version_command("roc", roc, mode))
+            snapshot["roc_build_flags"] = build_flags("roc", mode)
     subprocess.run([str(root.parent / "build"), "--ai"], cwd=root.parent, check=True, timeout=timeout)
     with tempfile.TemporaryDirectory() as temporary:
         directory = Path(temporary)
@@ -88,12 +99,14 @@ def diagnostics(root: Path, profile: str, timeout: int, record: bool) -> None:
         for name, hashes in inputs.items():
             dark_row = measure_binary(root, dark / name / "dark/main", name, profile, timeout, "Dark")
             rust_row = measure_rust(root, directory, name, profile, timeout)
-            snapshot["benchmarks"][name] = {
-                **hashes, "dark": dark_row["instructions"], "rust": rust_row["instructions"],
-            }
+            row = {**hashes, "dark": dark_row["instructions"], "rust": rust_row["instructions"]}
+            if roc and "roc_sha256" in hashes:
+                roc_row = measure_native(root, directory, name, "roc", profile, roc, mode, timeout)
+                row["roc"] = roc_row["instructions"]
+            snapshot["benchmarks"][name] = row
     if inputs != diagnostic_inputs(root, profile):
         raise ValueError("diagnostic inputs changed during measurement")
-    print(f"Diagnostic pairs for {track} (outside scored averages)")
+    print(f"Diagnostic comparisons for {track} (outside scored averages)")
     print("\n".join(diagnostic_table(root, snapshot)))
     if record:
         atomic_write_json(root / "diagnostics" / f"{track}.json", snapshot)
@@ -302,7 +315,7 @@ def status(root: Path, profile: str) -> None:
         snapshot = read_json(path)
         if snapshot.get("track") != track:
             raise ValueError(f"{path}: diagnostic track mismatch")
-        print(f"Diagnostic pairs measured at {snapshot['compiler']} with {snapshot['rustc']}")
+        print(f"Diagnostic comparisons measured at {snapshot['compiler']} with {snapshot['rustc']}")
         print("\n".join(diagnostic_table(root, snapshot)))
 
 
@@ -318,8 +331,9 @@ def main() -> int:
     refresh_parser.add_argument("--compiler", type=Path, help="explicit GHC, Roc, or Koka compiler executable")
     refresh_parser.add_argument("--darklang-interpreter", type=Path)
     refresh_parser.add_argument("--darklang-rundir", type=Path, help="prepared interpreter package/trace run directory")
-    paired = commands.add_parser("diagnostics", help="measure unscored Dark/Rust pairs once with Cachegrind")
+    paired = commands.add_parser("diagnostics", help="measure unscored Dark, Rust and Roc programs once with Cachegrind")
     paired.add_argument("--profile", choices=("full", "quick"), default="full")
+    paired.add_argument("--roc-compiler", type=Path, help="path to Roc (default: roc on PATH)")
     paired.add_argument("--timeout", type=int, default=3600)
     paired.add_argument("--record", action="store_true", help="save a complete measurement and regenerate reports")
     report_parser = commands.add_parser("report", help="regenerate reports without running benchmarks")
@@ -349,7 +363,7 @@ def main() -> int:
         elif args.command == "diagnostics":
             if args.timeout <= 0:
                 parser.error("--timeout must be positive")
-            diagnostics(root, args.profile, args.timeout, args.record)
+            diagnostics(root, args.profile, args.timeout, args.record, args.roc_compiler)
         elif args.command == "report":
             changed = generate_reports(root, check=args.check)
             for path in changed:

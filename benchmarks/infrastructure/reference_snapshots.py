@@ -75,7 +75,7 @@ def workload_digest(root: Path, profile: str, name: str) -> str:
 
 
 def diagnostic_inputs(root: Path, profile: str) -> dict[str, dict[str, str]]:
-    """Bind each unscored pair to both source trees, argv and expected stdout."""
+    """Bind each unscored comparison to the source trees, argv and expected stdout."""
     scored = set(load_profile(root, profile))
     contract = load_contract(root)
     if set(contract) != set(problem_dirs(root)):
@@ -89,6 +89,9 @@ def diagnostic_inputs(root: Path, profile: str) -> dict[str, dict[str, str]]:
             "dark_sha256": source_digest(root, name, "dark"),
             "rust_sha256": source_digest(root, name, "rust"),
         }
+        roc = source_digest(root, name, "roc")
+        if roc is not None:
+            pairs[name]["roc_sha256"] = roc
     return pairs
 
 

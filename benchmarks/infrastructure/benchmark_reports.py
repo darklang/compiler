@@ -191,20 +191,29 @@ def diagnostic_table(root: Path, snapshot: dict) -> list[str]:
     rows = []
     for suite, names in suite_groups(root, list(inputs)).items():
         for name in names:
-            pair = counts.get(name)
-            if pair is None:
-                rows.append([SUITES[suite], name, "—", "—", "missing"])
-                continue
-            if not isinstance(pair, dict) or any(
-                type(pair.get(lang)) is not int or pair[lang] <= 0 for lang in ("dark", "rust")
-            ):
-                raise ValueError(f"{name}: expected two positive instruction counts")
-            if any(pair.get(key) != value for key, value in inputs[name].items()):
-                rows.append([SUITES[suite], name, "—", "—", "stale"])
-                continue
-            dark, rust = pair["dark"], pair["rust"]
-            rows.append([SUITES[suite], name, f"{dark:,}", f"{rust:,}", f"{dark / rust:.3f}×"])
-    return table(["Suite", "Workload", "Dark", "Rust", "Dark / Rust"], rows, (2, 3, 4))
+            measured = counts.get(name, {})
+            if not isinstance(measured, dict):
+                raise ValueError(f"{name}: malformed diagnostic measurement")
+            values = {}
+            display = []
+            for lang in ("dark", "rust", "roc"):
+                count = measured.get(lang)
+                key = f"{lang}_sha256"
+                if count is None and (not measured or lang == "roc"):
+                    display.append("missing")
+                elif type(count) is not int or count <= 0:
+                    raise ValueError(f"{name}: expected a positive {lang} instruction count")
+                elif (measured.get("workload_sha256") != inputs[name]["workload_sha256"]
+                      or key not in inputs[name] or measured.get(key) != inputs[name][key]):
+                    display.append("stale")
+                else:
+                    values[lang] = count
+                    display.append(f"{count:,}")
+            ratios = [f"{values['dark'] / values[lang]:.3f}×"
+                      if "dark" in values and lang in values else "—" for lang in ("rust", "roc")]
+            rows.append([SUITES[suite], name, *display, *ratios])
+    return table(["Suite", "Workload", "Dark", "Rust", "Roc", "Dark / Rust", "Dark / Roc"],
+                 rows, (2, 3, 4, 5, 6))
 
 
 def report_outputs(root: Path) -> dict[Path, str]:
@@ -250,7 +259,7 @@ def report_outputs(root: Path) -> dict[Path, str]:
             raise ValueError(f"{path}: diagnostic track mismatch")
         index.extend(["", f"## Diagnostic comparisons · [{path.stem}](diagnostics/{path.name})", "",
                       "Each count includes startup, input preparation and one execution. The runner checks the measured stdout.",
-                      "These ratios stay outside the scored averages. The Dark apps cover the input features used here. The Rust crates support additional features.",
+                      "These ratios stay outside the scored averages. Dark and Roc implement the application features used here. The Rust crates support additional features.",
                       "See [workload details and comparison limits](IMPLEMENTATIONS.md#diagnostic-workloads).", ""])
         index.extend(diagnostic_table(root, snapshot))
     index.extend(["", "Run `./benchmarks/bench status` for coverage and stale measurements."])
