@@ -9,8 +9,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from benchmark_baseline import BenchmarkCount, CompilerAttribution, TRACKS, create_snapshot, write_snapshot
-from benchmark_reports import generate_reports, report_for_track
-from reference_cli import refresh
+from benchmark_reports import application_counts, generate_reports, report_for_track, server_table
+from reference_cli import record_applications, refresh
 from reference_snapshots import measured_reference, read_json, reference_path, row_status, save_reference, source_digest
 
 
@@ -43,6 +43,56 @@ def reference(root: Path, language: str, names: tuple[str, ...] = ("alpha", "bet
 
 
 class ReferenceMaintenanceTests(unittest.TestCase):
+    def test_application_pairs_require_complete_runs_and_current_sources(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            fixture(root)
+            (root / "problems/micro").rename(root / "problems/apps")
+            (root / "run_timestamp.txt").write_text("2026-09-30T00:00:00+00:00")
+            (root / "compiler_version.txt").write_text("a" * 40)
+            for name in ("alpha", "beta"):
+                (root / f"{name}_cachegrind.json").write_text(json.dumps({
+                    "results": [{"language": "dark", "instructions": 200}]}))
+            track = "arm64-full-cachegrind"
+            path = reference_path(root, track, "applications")
+            with patch("reference_cli.machine_architecture", return_value="arm64"), \
+                 patch("reference_cli.command_version", return_value="fixture"), \
+                 patch("reference_cli.measure_rust", side_effect=reference(root, "rust")["benchmarks"]):
+                record_applications(root, root, "full")
+            before = path.read_bytes()
+            self.assertIn("Geometric mean", (root / "RESULTS.md").read_text())
+            (root / "beta_cachegrind.json").unlink()
+            with self.assertRaisesRegex(ValueError, "missing beta"):
+                record_applications(root, root, "full")
+            self.assertEqual(before, path.read_bytes())
+
+            contract = read_json(root / "PARITY.json")
+            contract["benchmarks"]["beta"].update(status="incomparable", reason="pending review")
+            (root / "PARITY.json").write_text(json.dumps(contract))
+            generate_reports(root)
+            report = (root / "RESULTS.md").read_text()
+            self.assertIn("informational", report)
+            self.assertIn("2.000x", report)
+            self.assertNotIn("Geometric mean", report)
+            (root / "problems/apps/beta/rust/main.rs").write_text("fn main() { return; }")
+            self.assertEqual(application_counts(root, track)["rust"], {"alpha": 100})
+
+    def test_server_report_requires_both_successful_measurements(self) -> None:
+        result = {"workloads": {
+            path: {"connections": 16, "pipeline": depth,
+                   "dark": {"rps": 50, "requests": 500, "errors": 0, "p99_ms": 5},
+                   "axum": {"rps": 100, "requests": 1000, "errors": 0, "p99_ms": 2}}
+            for path, depth in (("/plaintext", 16), ("/json", 1))
+        }}
+        report = "\n".join(server_table(result))
+        self.assertEqual(report.count("0.500x"), 2)
+        result["workloads"]["/json"]["axum"]["errors"] = 1
+        with self.assertRaisesRegex(ValueError, "invalid HTTP measurement"):
+            server_table(result)
+        del result["workloads"]["/json"]
+        with self.assertRaisesRegex(ValueError, "invalid HTTP load configuration"):
+            server_table(result)
+
     def test_refresh_rejects_omitted_or_output_invalid_implementations(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

@@ -1,4 +1,4 @@
-// server.dark - four request handlers for the compiled-server benchmark.
+// server.dark - local diagnostics and the database-free TechEmpower HTTP workloads.
 type Item = { id: Int64, name: String, tags: List<String>, score: Float }
 
 let echoJson (body: Bytes) : String =
@@ -49,20 +49,55 @@ let forked (path: String) (body: Bytes) : String =
     | Ok(t) -> (match Builtin.runtimeForkResult(t, (-1s64)) with | Ok (Some(s)) -> s | _ -> "fork failed")
     | Error(_) -> "fork failed"
 
+type Message = { message: String }
+
+let twoDigits (value: UInt8) : String =
+    let digits = Stdlib.display(Stdlib.UInt8.toInt64(value)) in
+    if value < 10u8 then "0" + digits else digits
+
+// HTTP dates use GMT. The Unix epoch began on a Thursday.
+let httpDate (date: DateTime) : String =
+    let weekdays = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"] in
+    let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] in
+    let days = Stdlib.DateTime.toSeconds(date) / 86400s64 in
+    let month = Stdlib.UInt8.toInt64(Stdlib.DateTime.Month.toNumber(Stdlib.DateTime.month(date))) in
+    match Stdlib.List.getAt(weekdays, days % 7s64), Stdlib.List.getAt(months, month - 1s64) with
+    | Some(dayName), Some(monthName) ->
+        dayName + ", " + twoDigits(Stdlib.DateTime.day(date)) + " " + monthName + " " +
+        Stdlib.display(Stdlib.DateTime.year(date)) + " " + twoDigits(Stdlib.DateTime.hour(date)) +
+        ":" + twoDigits(Stdlib.DateTime.minute(date)) + ":" + twoDigits(Stdlib.DateTime.second(date)) + " GMT"
+    | _, _ -> Builtin.crash("Invalid HTTP date")
+
+let greeting (contentType: String) (text: String) : Stdlib.Http.Response =
+    Stdlib.Http.Response {
+        statusCode = 200s64,
+        headers = [("Content-Type", contentType), ("Date", httpDate(Stdlib.DateTime.now()))],
+        body = Stdlib.Utf8.encode(text)
+    }
+
 let handler (mode: String) (req: Stdlib.Http.Request) : Stdlib.Http.Response =
     let path = Stdlib.HttpServer.getPath(req) in
-    let text = if mode == "fork" then forked(path, req.body) else answer(path, req.body) in
-    Stdlib.Http.responseWithText(200s64, text)
+    if mode == "tfb" then
+        match req.method, path with
+        | "GET", "/plaintext" -> greeting("text/plain", "Hello, World!")
+        | "GET", "/json" ->
+            let message = Message { message = "Hello, World!" } in
+            greeting("application/json", Stdlib.Json.serialize(message))
+        | _, _ -> Stdlib.Http.responseWithText(404s64, "Not found")
+    else
+        let text = if mode == "fork" then forked(path, req.body) else answer(path, req.body) in
+        Stdlib.Http.responseWithText(200s64, text)
 
 match Stdlib.Cli.__Args.int64(0s64), Stdlib.Cli.__Args.get(1s64) with
 | Ok(port), Ok(mode) ->
     let config = Stdlib.HttpServer.Config.Config {
-        address = "127.0.0.1",
+        address = if mode == "tfb" then "0.0.0.0" else "127.0.0.1",
         port = Stdlib.Net.Port { __port = port },
         maxBodyBytes = 4194304s64,
+        requestTimeoutMs = None,
         middleware = []
     } in
     (match Stdlib.HttpServer.serve(config, (fun rest -> handler(mode, rest)), (fun _ -> Stdlib.printLine("LISTENING"))) with
      | Ok () -> Stdlib.printLine("STOPPED")
      | Error(message) -> Stdlib.printLine(message))
-| _, _ -> Stdlib.printLine("usage: server PORT plain|fork")
+| _, _ -> Stdlib.printLine("usage: server PORT plain|fork|tfb")

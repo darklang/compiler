@@ -1,6 +1,6 @@
 #!/bin/bash
 # Main entry point for running benchmarks
-# Usage: ./benchmarks/run_benchmarks.sh [--hyperfine] [--verify|--verify-parent|--verify-fresh] [--parent REVISION] [--quiet|--verbose] [--skip-smoke] [--reset-dark-baseline] [--refresh-baseline=rust] [--jobs[=N]] [--suite NAME] [full|quick|benchmark_name|all]
+# Usage: ./benchmarks/run_benchmarks.sh [--hyperfine] [--verify|--verify-parent|--verify-fresh] [--parent REVISION] [--quiet|--verbose] [--skip-smoke] [--reset-dark-baseline] [--refresh-baseline=rust] [--jobs[=N]] [--suite NAME] [--record-apps] [full|quick|benchmark_name|all]
 #
 # Options:
 #   --help                   Show this help message and exit
@@ -17,7 +17,7 @@
 #   --refresh-baseline=rust  Independently refresh audited Rust reference rows
 #   --jobs, --jobs=N         Build and measure up to N benchmarks in parallel (default: 1)
 #   --suite NAME             Select apps, components, games, micro, or all (default)
-#                            Single suites and quick inputs never record a snapshot
+#   --record-apps            Measure Rust too and save the complete --suite apps comparison
 #   --list                   Print the benchmarks that would run and exit
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -47,6 +47,7 @@ USE_CACHEGRIND=true
 REFRESH_BASELINE=false
 BENCHMARK="full"
 SUITE="all"
+RECORD_APPS=false
 BUILD_FAILURES=()
 RUN_FAILURES=()
 PROCESS_FAILURES=()
@@ -129,6 +130,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --jobs=*)
             JOB_COUNT="${1#*=}"
+            shift
+            ;;
+        --record-apps)
+            RECORD_APPS=true
             shift
             ;;
         --suite=*)
@@ -218,10 +223,14 @@ if [ "$USE_CACHEGRIND" = true ] && [ "$REFRESH_BASELINE" != "false" ] && [ "$BEN
 fi
 
 PROFILES="$SCRIPT_DIR/infrastructure/benchmark_profiles.py"
+if [[ "$RECORD_APPS" == true && ( "$SUITE" != apps || "$USE_CACHEGRIND" != true || "$SKIP_SMOKE" == true ) ]]; then
+    pretty_fail "--record-apps requires --suite apps with Cachegrind and smoke checks"
+    exit 1
+fi
 if [ "$SUITE" != all ]; then
     if [[ "$BENCHMARK" != full && "$BENCHMARK" != quick ]] ||
        [[ "$VERIFY_RESULTS" == true || "$RESET_DARK_BASELINE" == true || "$REFRESH_BASELINE" != false ]]; then
-        pretty_fail "Select a suite with full or quick. Verification and recording need all suites."
+        pretty_fail "Select a suite with full or quick. Regression checks and baseline refreshes need all suites."
         exit 1
     fi
     BENCHMARKS=$(python3 "$PROFILES" suite "$BENCHMARK" "$SUITE") || exit 1
@@ -235,7 +244,7 @@ if [[ "$BENCHMARK" == full || "$BENCHMARK" == quick ]]; then
     PROFILE="$BENCHMARK"
 fi
 
-if [ -n "$PROFILE" ]; then
+if [ -n "$PROFILE" ] && [ "$SUITE" = all ]; then
     if [ "$QUIET_MODE" = true ]; then
         run_quiet_on_success python3 "$SCRIPT_DIR/infrastructure/benchmark_parity.py" check-profile "$PROFILE" || exit 1
     elif ! python3 "$SCRIPT_DIR/infrastructure/benchmark_parity.py" check-profile "$PROFILE"; then
@@ -352,8 +361,10 @@ if [ "$QUIET_MODE" = true ]; then
         pretty_section "Benchmark run: $BENCHMARK_COUNT workloads, $JOB_COUNT job(s)"
     fi
 elif [ "$USE_CACHEGRIND" = true ]; then
-    if [ "$REFRESH_BASELINE" = "false" ]; then
-        pretty_section "Mode: Cachegrind (instruction counts) - Dark only (use --refresh-baseline for baselines)"
+    if [ "$RECORD_APPS" = true ]; then
+        pretty_section "Mode: Cachegrind (instruction counts) - Dark and Rust applications"
+    elif [ "$REFRESH_BASELINE" = "false" ]; then
+        pretty_section "Mode: Cachegrind (instruction counts) - Dark with stored Rust references"
     else
         pretty_section "Mode: Cachegrind (instruction counts) - refreshing: $REFRESH_BASELINE"
     fi
@@ -525,6 +536,11 @@ if [ "$QUIET_MODE" != true ]; then
 fi
     if [ "$USE_CACHEGRIND" = true ]; then
         PROCESSOR_ARGS=()
+        if [ "$RECORD_APPS" = true ]; then
+            PROCESSOR_ARGS+=(--record-apps)
+        elif [ "$SUITE" = apps ]; then
+            PROCESSOR_ARGS+=(--apps)
+        fi
         if [ "$QUIET_MODE" = true ]; then
             PROCESSOR_ARGS+=(--quiet)
         fi
@@ -582,7 +598,7 @@ fi
                 PROCESS_FAILURES+=("history_updater")
                 pretty_warn "history_updater failed (continuing)"
             fi
-        else
+        elif [ "$RECORD_APPS" = false ]; then
             pretty_info "Diagnostic target complete; canonical current-state files were not updated."
         fi
     else

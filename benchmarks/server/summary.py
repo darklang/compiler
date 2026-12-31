@@ -9,5 +9,6 @@ for name in sys.argv[1:]:
     note = ""
     if r.get("dead"):
         note = f"server died after {r['elapsed']:.0f}s: {' '.join(r.get('server_errors', []))[:60]}"
-    print(f"| {r.get('build', r['mode'])} | {r['path']} | {r['rps']:.1f} | {r['p50_ms']:.1f} | {r['p99_ms']:.1f} "
+    handler = f"{r.get('method', '')} {r['path']}".strip()
+    print(f"| {r.get('build', r['mode'])} | {handler} | {r['rps']:.1f} | {r['p50_ms']:.1f} | {r['p99_ms']:.1f} "
           f"| {r['rss_start_mb']}→{r['rss_end_mb']} | {int(r['errors'])} | {r['load1']:.0f} | {note} |")
