@@ -196,10 +196,11 @@ def diagnostic_table(root: Path, snapshot: dict) -> list[str]:
                 raise ValueError(f"{name}: malformed diagnostic measurement")
             values = {}
             display = []
+            roc_recorded = "roc_version" in snapshot and "roc_sha256" in measured
             for lang in ("dark", "rust", "roc"):
                 count = measured.get(lang)
                 key = f"{lang}_sha256"
-                if count is None and (not measured or lang == "roc"):
+                if not measured or (lang == "roc" and not roc_recorded):
                     display.append("missing")
                 elif type(count) is not int or count <= 0:
                     raise ValueError(f"{name}: expected a positive {lang} instruction count")

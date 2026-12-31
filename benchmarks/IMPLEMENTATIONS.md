@@ -31,24 +31,30 @@ retained in the Haskell sources.
 
 ## Diagnostic workloads
 
-Run `./benchmarks/bench diagnostics` for the [paired instruction counts](RESULTS.md).
-Each program handles one input per invocation. All three languages share the
+Run `./benchmarks/bench diagnostics` for the [Dark, Rust and Roc instruction counts](RESULTS.md).
+Each program handles one input per invocation. All four languages share the
 input parameters, transformations and expected output. The Rust drivers
 use locked Cargo dependencies for the three applications and three library
 operations. The other Rust programs build with `rustc` alone. Python supplies
 an independent output check, including `difflib` for the controlled document
 edits and `OrderedDict` for cache recency.
 
+The Roc programs target [Roc d73ea10](https://github.com/roc-lang/roc/commit/d73ea109cc21442da01387c1e5e911607c74692d)
+with [basic-cli 0.20.0](https://github.com/roc-lang/basic-cli/releases/tag/0.20.0).
+The typed decoder and JQL use [roc-json 0.13.0](https://github.com/lukewilliamboswell/roc-json/releases/tag/0.13.0).
+JQL also uses [roc-json-value 0.0.2](https://github.com/Enkidatron/roc-json-value/releases/tag/0.0.2)
+for dynamic values. Each source pins its dependencies by content hash.
+
 The applications take generated documents through to final output. Each
-prints a rolling checksum over every output byte. The Dark ports cover the
+prints a rolling checksum over every output byte. The Dark and Roc ports cover the
 input languages below. The Rust drivers run the published crates, so these
 comparisons remain diagnostic.
 
 | Application | Input and output | Scope |
 |---|---|---|
-| [dissimilar](problems/apps/dissimilar/) | Compare two revisions with substitutions, deletions and insertions. Render unchanged text and inline `del` and `ins` spans. | Adapted from [Dissimilar 1.0.11](https://docs.rs/dissimilar/1.0.11/dissimilar/) under [Apache 2.0](licenses/Dissimilar-Apache-2.0.txt). Dark uses ASCII offsets, bidirectional Myers search, adjacent edit merging and small-equality cleanup. All three turn `X.Y` → `A.B` into `<del>X.Y</del><ins>A.B</ins>`. The crate supports additional Unicode boundary and overlap rules. |
-| [jql](problems/apps/jql/) | Parse repository records, evaluate the query supplied in argv and serialize the result. The full query returns separate owner and repository name arrays. | [JQL runner 9.0.6](https://docs.rs/jql-runner/9.0.6/jql_runner/) executes the groups serially. Dark supports quoted keys, array pipes and comma-separated groups for these inputs. Keep groups below eight to stay on the serial path. |
-| [pulldown_cmark](problems/apps/pulldown_cmark/) | Convert Markdown release notes into HTML, including escaped code, ampersands and a Unicode check mark. | Based on [Pulldown-cmark's combined parse and render benchmark](https://github.com/pulldown-cmark/pulldown-cmark/blob/a9dc6d93641238c5256e6e7a6a6ed072483c6e5e/bench/benches/html_rendering.rs). Rust uses 0.13.0. Dark handles the generated headings, paragraphs, tight lists and flat strong, code and link spans. |
+| [dissimilar](problems/apps/dissimilar/) | Compare two revisions with substitutions, deletions and insertions. Render unchanged text and inline `del` and `ins` spans. | Adapted from [Dissimilar 1.0.11](https://docs.rs/dissimilar/1.0.11/dissimilar/) under [Apache 2.0](licenses/Dissimilar-Apache-2.0.txt). Dark and Roc use ASCII offsets, bidirectional Myers search, adjacent edit merging and small-equality cleanup. All four turn `X.Y` → `A.B` into `<del>X.Y</del><ins>A.B</ins>`. The crate supports additional Unicode boundary and overlap rules. |
+| [jql](problems/apps/jql/) | Parse repository records, evaluate the query supplied in argv and serialize the result. The full query returns separate owner and repository name arrays. | [JQL runner 9.0.6](https://docs.rs/jql-runner/9.0.6/jql_runner/) executes the groups serially. Dark and Roc support quoted keys, array pipes and comma-separated groups for these inputs. Keep groups below eight to stay on the serial path. |
+| [pulldown_cmark](problems/apps/pulldown_cmark/) | Convert Markdown release notes into HTML, including escaped code, ampersands and a Unicode check mark. | Based on [Pulldown-cmark's combined parse and render benchmark](https://github.com/pulldown-cmark/pulldown-cmark/blob/a9dc6d93641238c5256e6e7a6a6ed072483c6e5e/bench/benches/html_rendering.rs). Rust uses 0.13.0. Dark and Roc handle the generated headings, paragraphs, tight lists and flat strong, code and link spans. |
 
 | Component or game | Origin and workload |
 |---|---|
@@ -58,14 +64,17 @@ comparisons remain diagnostic.
 | `words_trie` | Adapt [Morphic's word index](https://github.com/morphic-lang/morphic/blob/da679c49a33655f2562c58d7d8314659b81dea0c/samples/rust_samples/bench_words_trie.rs) to generated words. Traverse the low nibble first and checksum exact frequencies including a miss. [MIT notice](licenses/Morphic-MIT.txt). |
 | `deriv` | Apply [Roc deriv](https://github.com/roc-lang/roc/blob/d73ea109cc21442da01387c1e5e911607c74692d/crates/cli/tests/benchmarks/deriv.roc) to a single variable raised to itself. Preserve the simplifying constructors and count leaves after the last derivative. Both Roc adaptations use the [Roc license](licenses/Roc-UPL-1.0.txt). |
 
-The microbenchmarks exercise library calls directly. `base64_encode` and
-`base64_decode` prepare matching padded vectors, call the library once, verify
-the complete result and print the raw byte count. Rust uses the standard padded engine in base64 0.22.1.
+The `base64_encode` and `base64_decode` microbenchmarks prepare matching padded
+vectors, encode or decode once, verify the complete result and print the raw
+byte count. Dark calls its standard library and Rust uses the standard padded
+engine in base64 0.22.1. Roc implements padded RFC 4648 directly for these
+inputs, so these rows also compare codec implementations.
+
 `json_decode` adapts [Kostya's typed coordinate workload](https://github.com/kostya/benchmarks/blob/83852b246c4f6342ba676d3f2eabc21c3089ef18/json/json.rs/src/json_struct.rs)
 ([MIT notice](licenses/Kostya-MIT.txt)) with alternating field order and a
 weighted sum over three axes. The full input decodes 64 points once and prints
-`1184`. Library implementations differ in chunking,
-parsing and validation, so these calls have no canonical Rust ratios.
+`1184`. Library implementations differ in chunking, parsing and validation.
+These ratios stay outside the scored comparisons.
 
 ## Comparison limits
 

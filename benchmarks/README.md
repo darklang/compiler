@@ -33,11 +33,15 @@ at full input size, either across the pool or within a suite. For example,
 `./benchmarks/quick_check.sh --smoke --profile=quick --benchmarks=jql,deriv`
 checks two smaller inputs without changing a snapshot.
 
-### Paired diagnostics
+### Diagnostic comparisons
 
-Use `./benchmarks/bench diagnostics` to compare the 11 unscored Dark and Rust
-programs on the host. The default uses full inputs. Add `--profile quick` for
-smaller inputs. The command builds the native compiler and uses the same Rust
+Use `./benchmarks/bench diagnostics` to compare Dark, Rust and Roc on the 11
+unscored workloads. The default uses full inputs. Add `--profile quick` for
+smaller inputs. Select Roc with `--roc-compiler /path/to/roc` or put `roc` on
+`PATH`. Without Roc, a read-only run compares Dark and Rust and marks Roc
+as missing. Recording requires Roc for every workload with a Roc source.
+
+The command builds the native Dark compiler and uses the same Rust and Roc
 build settings as reference refreshes. Populate the Cargo cache first with
 `cargo fetch --locked --manifest-path <workload>/rust/Cargo.toml` for each
 Cargo workload.
@@ -47,10 +51,13 @@ the measured stdout against the shared expected result. The counts include
 startup, input construction, the operation and output validation. For example,
 the full Base64 decoder checks one 12,289-byte result.
 
-Add `--record` to save a complete pair of counts for every diagnostic in
+Add `--record` to save all counts from one complete run in
 `diagnostics/<architecture>-<profile>-cachegrind.json` and regenerate
-[RESULTS.md](RESULTS.md). The report hides ratios when either source or the
-invocation has changed. These rows have [different comparison limits](IMPLEMENTATIONS.md#diagnostic-workloads)
+[RESULTS.md](RESULTS.md). Each ratio divides Dark instructions by the reference
+count. For example, 0.500× means Dark executed half as many instructions.
+A changed Roc source invalidates only the Roc count and Dark / Roc ratio.
+Changing the shared input or expected output invalidates the whole row.
+These rows have [different comparison limits](IMPLEMENTATIONS.md#diagnostic-workloads)
 and never enter regression gates or scored averages.
 
 ## Unified reference maintenance
@@ -552,7 +559,7 @@ benchmarks/
   run_benchmarks.sh          # Darklang measurement and recording runner
   quick_check.sh             # Complete reduced-workload monotonic gate
   README.md                  # This file
-  diagnostics/               # Paired unscored Cachegrind measurements
+  diagnostics/               # Unscored Cachegrind comparisons
   baselines/                 # Canonical Dark and diagnostic reference snapshots
   profiles.json              # Membership, argv, and expected stdout contract
 
@@ -616,8 +623,9 @@ After running benchmarks, you'll see output like:
 
 3. Add quick and full arguments and expected stdout under `workloads` in
    `profiles.json`. Record source hashes and comparison status in `PARITY.json`.
-   New workloads run by name and through `all`. Unscored Dark/Rust pairs also
-   run through `./benchmarks/bench diagnostics`. Adding one to the scored
+   New workloads run by name and through `all`. The `./benchmarks/bench diagnostics`
+   command measures unscored Dark/Rust pairs and their Roc implementations
+   where available. Adding a workload to the scored
    profile lists also requires parity review and compatible snapshots.
 
 4. Run: `./benchmarks/run_benchmarks.sh new_bench`

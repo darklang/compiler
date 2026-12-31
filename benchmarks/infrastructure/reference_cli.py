@@ -65,7 +65,7 @@ def diagnostics(root: Path, profile: str, timeout: int, record: bool,
     """Compare unscored programs in one batch, checking the measured stdout itself."""
     inputs = diagnostic_inputs(root, profile)
     if not inputs:
-        raise ValueError("no diagnostic pairs available")
+        raise ValueError("no diagnostic workloads available")
     contract = load_contract(root)
     failures = [error for name in inputs for error in validate_entry(root, name, contract[name])]
     if failures:
@@ -331,11 +331,11 @@ def main() -> int:
     refresh_parser.add_argument("--compiler", type=Path, help="explicit GHC, Roc, or Koka compiler executable")
     refresh_parser.add_argument("--darklang-interpreter", type=Path)
     refresh_parser.add_argument("--darklang-rundir", type=Path, help="prepared interpreter package/trace run directory")
-    paired = commands.add_parser("diagnostics", help="measure unscored Dark, Rust and Roc programs once with Cachegrind")
-    paired.add_argument("--profile", choices=("full", "quick"), default="full")
-    paired.add_argument("--roc-compiler", type=Path, help="path to Roc (default: roc on PATH)")
-    paired.add_argument("--timeout", type=int, default=3600)
-    paired.add_argument("--record", action="store_true", help="save a complete measurement and regenerate reports")
+    diagnostic_parser = commands.add_parser("diagnostics", help="measure unscored Dark, Rust and Roc programs once with Cachegrind")
+    diagnostic_parser.add_argument("--profile", choices=("full", "quick"), default="full")
+    diagnostic_parser.add_argument("--roc-compiler", type=Path, help="path to Roc (default: roc on PATH)")
+    diagnostic_parser.add_argument("--timeout", type=int, default=3600)
+    diagnostic_parser.add_argument("--record", action="store_true", help="save a complete measurement and regenerate reports")
     report_parser = commands.add_parser("report", help="regenerate reports without running benchmarks")
     report_parser.add_argument("--check", action="store_true", help="check consistency without writing files")
     status_parser = commands.add_parser("status", help="show stored versions and coverage without executing toolchains")

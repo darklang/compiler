@@ -51,6 +51,9 @@ class ReferenceMaintenanceTests(unittest.TestCase):
             # Only beta is outside the scored profile. Pass a quoted query intact.
             micro = root / "problems/micro"
             shutil.copytree(micro / "alpha", micro / "beta")
+            roc = micro / "beta/roc/main.roc"
+            roc.parent.mkdir()
+            roc.write_text("fixture")
             contract = read_json(root / "PARITY.json")
             contract["benchmarks"]["beta"] = contract["benchmarks"]["alpha"]
             (root / "PARITY.json").write_text(json.dumps(contract))
@@ -65,31 +68,59 @@ class ReferenceMaintenanceTests(unittest.TestCase):
             snapshot = root / "diagnostics/arm64-full-cachegrind.json"
             calls = []
 
+            roc_stdout = "2\n"
+
             def execute(command, **kwargs):
+                if command[0] == str(root / "roc"):
+                    if "--help" in command:
+                        return SimpleNamespace(stdout="--optimize")
+                    Path(command[-2].removeprefix("--output=")).touch()
                 if command[0] != "valgrind":
                     return
                 calls.append(command)
-                count = 300 if "/dark/" in command[-3] else 200
-                return SimpleNamespace(stdout="2\n", stderr=f"==1== I refs: {count}\n")
+                language = Path(command[-3]).parent.name
+                count = {"dark": 300, "roc": 150}.get(language, 200)
+                stdout = roc_stdout if language == "roc" else "2\n"
+                return SimpleNamespace(stdout=stdout, stderr=f"==1== I refs: {count}\n")
 
             with patch("reference_cli.command_version", return_value="fixture-version"), \
                  patch("reference_cli.machine_architecture", return_value="arm64"), \
                  patch("reference_cli.subprocess.run", side_effect=execute):
-                diagnostics(root, "full", 60, record=True)
-                self.assertEqual(len(calls), 2)
+                diagnostics(root, "full", 60, record=True, roc_compiler=root / "roc")
+                self.assertEqual(len(calls), 3)
                 for command in calls:
                     self.assertEqual(command[-2:], ["3", query])
                     self.assertIn("--cache-sim=no", command)
                     self.assertIn("--branch-sim=no", command)
-                self.assertEqual(list(read_json(snapshot)["benchmarks"]), ["beta"])
+                saved = read_json(snapshot)
+                self.assertEqual(list(saved["benchmarks"]), ["beta"])
+                self.assertEqual(saved["roc_version"], "fixture-version")
+                self.assertEqual(saved["roc_build_flags"], ["build", "--optimize", "--max-threads=1"])
+                self.assertEqual(saved["benchmarks"]["beta"]["roc"], 150)
+                self.assertIn("2.000×", (root / "RESULTS.md").read_text())
                 self.assertIn("1.500×", (root / "RESULTS.md").read_text())
                 self.assertEqual(original, baseline.read_bytes())
                 before = snapshot.read_bytes()
                 with patch("reference_cli.measure_rust", side_effect=ValueError("Rust output mismatch")):
                     with self.assertRaisesRegex(ValueError, "Rust output mismatch"):
+                        diagnostics(root, "full", 60, record=True, roc_compiler=root / "roc")
+                roc_stdout = "wrong\n"
+                with self.assertRaisesRegex(ValueError, "roc output mismatch"):
+                    diagnostics(root, "full", 60, record=True, roc_compiler=root / "roc")
+                with patch("reference_cli.shutil.which", return_value=None):
+                    with self.assertRaisesRegex(ValueError, "requires Roc"):
                         diagnostics(root, "full", 60, record=True)
+                    calls.clear()
+                    diagnostics(root, "full", 60, record=False)
+                    self.assertEqual(len(calls), 2)
                 self.assertEqual(before, snapshot.read_bytes())
 
+            roc.write_text("changed")
+            generate_reports(root)
+            results = (root / "RESULTS.md").read_text()
+            self.assertIn("stale", results)
+            self.assertIn("1.500×", results)
+            self.assertNotIn("2.000×", results)
             (micro / "beta/dark/main.dark").write_text("2L")
             generate_reports(root)
             results = (root / "RESULTS.md").read_text()

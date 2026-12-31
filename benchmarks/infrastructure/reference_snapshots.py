@@ -80,19 +80,19 @@ def diagnostic_inputs(root: Path, profile: str) -> dict[str, dict[str, str]]:
     contract = load_contract(root)
     if set(contract) != set(problem_dirs(root)):
         raise ValueError("benchmark directories and parity contract disagree")
-    pairs = {}
+    inputs = {}
     for name, entry in sorted(contract.items()):
         if name in scored or entry["status"] == "dark-only":
             continue
-        pairs[name] = {
+        inputs[name] = {
             "workload_sha256": workload_digest(root, profile, name),
             "dark_sha256": source_digest(root, name, "dark"),
             "rust_sha256": source_digest(root, name, "rust"),
         }
         roc = source_digest(root, name, "roc")
         if roc is not None:
-            pairs[name]["roc_sha256"] = roc
-    return pairs
+            inputs[name]["roc_sha256"] = roc
+    return inputs
 
 
 def reference_path(root: Path, track: str, language: str) -> Path:
