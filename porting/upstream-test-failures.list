@@ -1541,12 +1541,10 @@ Darklang.Stdlib.List.Tests.IterEffects.visitsLastElement
 Darklang.Stdlib.List.Tests.filterRejectsOptionCondition
 Darklang.Stdlib.List.Tests.maxByEvaluatesKeysOnce
 Darklang.Stdlib.List.Tests.minByEvaluatesKeysOnce
-Darklang.Stdlib.List.Tests.partitionRejectsALaterStringCondition
 Darklang.Stdlib.List.Tests.partitionRejectsOptionCondition
 Darklang.Stdlib.List.Tests.uniqueByMatchesItsDarkVersion
 Darklang.Stdlib.List.Tests.uniqueByRejectsFunctionElementsAsKeys
 Darklang.Stdlib.List.Tests.uniqueByRejectsFunctionKeys
-Darklang.Stdlib.List.Tests.uniqueByRejectsMixedElementTypes
 Darklang.Stdlib.Stream.Tests.closeReachesThroughTransformsToRelease
 Darklang.Stdlib.Stream.Tests.takeOverUnboundedSourcePullsOnlyN
 Darklang.Stdlib.String.Tests.MapEffects.invokesCallbackOncePerCharacter
