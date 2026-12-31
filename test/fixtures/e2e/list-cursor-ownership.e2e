@@ -1,0 +1,12 @@
+// A tail-recursive scan carries both an owned list suffix and a dictionary accumulator.
+let tally (items: List<Int64>) (counts: Dict<Int64, Int64>) : Dict<Int64, Int64> =
+  match items with
+  | [] -> counts
+  | key :: rest ->
+    match Stdlib.Dict.get(counts, key) with
+    | None -> tally(rest, Stdlib.Dict.set(counts, key, 1s64))
+    | Some(count) -> tally(rest, Stdlib.Dict.set(counts, key, count + 1s64))
+
+let seed = Stdlib.Dict.set(Stdlib.Dict.empty, 13s64, 2s64) in let result = tally(Stdlib.List.repeat(120000s64, 13s64), seed) in (Stdlib.Dict.get(result, 13s64), Stdlib.Dict.get(seed, 13s64)) = (Some(120002s64), Some(2s64))
+
+let seed = Stdlib.Dict.set(Stdlib.Dict.empty, 13s64, 2s64) in let result = tally([13s64, 7s64, 13s64], seed) in (Stdlib.Dict.get(result, 13s64), Stdlib.Dict.get(result, 7s64), Stdlib.Dict.get(tally([], seed), 13s64)) = (Some(4s64), Some(1s64), Some(2s64))

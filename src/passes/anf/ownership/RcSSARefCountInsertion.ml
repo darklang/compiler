@@ -303,18 +303,13 @@ let definitions ?(alsoSelf = fun _ -> false) ~ownListWalks ctx frontier
              selfArguments
     | _ -> false
   in
-  (* A scalar walk can also own its current list. It retains the incoming
-     list once, then transfers each new tail into the next iteration. Keep
-     this separate from update loops that carry other managed state. *)
+  (* Retain the incoming list once and transfer each new tail to the next
+     iteration. The loop-wide ownership check below also requires every other
+     managed argument to transfer or stay borrowed across the backedge. *)
   let traversesList index (param : A.typedParam) =
     match param.A.typ with
     | AST.TList elem when EscapeAnalysisFacts.isScalarType elem ->
         selfArguments <> []
-        && List.for_all
-             (fun (other : A.typedParam) ->
-               other.A.id = param.A.id
-               || EscapeAnalysisFacts.isScalarType other.A.typ)
-             func.S.typedParams
         && M.for_all
              (fun id operation ->
                match operation with
