@@ -295,7 +295,6 @@ let buildContext ?parent target symbols (typeCheckEnv : Types.typeCheckEnv)
 *)
 type preambleContext = {
   context : pipelineContext;
-  typeMap : ANF.typeMap;
   symbolicFunctions : LIR.functionDef list;
   symbolicNames : StringOrder.Set.t;
   callGraphSummaries : FunctionSummary.functionSummary FunctionIdMap.t;
@@ -346,7 +345,6 @@ type stdlibResult = {
   stdlibLaunchInitializer : launchInitializer option;
   stdlibInlineCandidates : SSAANF.functionDef FunctionIdMap.t;
   stdlibSsaCallGraph : F.t FunctionIdMap.t;
-  stdlibTypeMap : ANF.typeMap;
 }
 
 (* Context for compiling user code *)

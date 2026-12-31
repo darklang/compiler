@@ -101,13 +101,10 @@ let buildCheckedContext (stdlib : X.stdlibResult)
       (fun (func : LIR.functionDef) -> not (S.mem func.LIR.name stdlibNames))
       allocated
   in
-  (* Merge TypeMaps (stdlib + preamble). *)
-  let typeMap = ANF.TypeMap.merge stdlib.X.stdlibTypeMap typeMap in
   Ok
     ( stdlib,
       {
         X.context;
-        typeMap;
         symbolicFunctions = symbolic;
         symbolicNames = X.addFunctionNames S.empty symbolic;
         callGraphSummaries = summaries;
@@ -240,12 +237,10 @@ let buildPreambleContextFromAnalysis ~sourceFile (stdlib : X.stdlibResult)
       (fun (func : LIR.functionDef) -> not (S.mem func.LIR.name stdlibNames))
       allocated
   in
-  let typeMap = ANF.TypeMap.merge stdlib.X.stdlibTypeMap typeMap in
   Ok
     ( stdlib,
       {
         X.context;
-        typeMap;
         symbolicFunctions = symbolic;
         symbolicNames = X.addFunctionNames S.empty symbolic;
         callGraphSummaries = summaries;
