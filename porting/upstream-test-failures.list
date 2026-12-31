@@ -871,11 +871,9 @@ Darklang.Language.Tests.Apply.TypedFnValues.typeArgsCannotBeGivenTwice
 Darklang.Language.Tests.Conditionals.ifElse
 Darklang.Language.Tests.Conditionals.ifWithoutElse
 Darklang.Language.Tests.Enums.Errors.User.matching
-Darklang.Language.Tests.Enums.Errors.User.patternWithoutPayloadRaises
 Darklang.Language.Tests.Enums.laterFieldFillsInPartialTypeArg
 Darklang.Language.Tests.ErrorPropagation.ErrorPropagation.stringAddOperand
 Darklang.Language.Tests.ErrorPropagation.earlierErrorFirst
-Darklang.Language.Tests.ErrorTypeNames.AmbiguousHash.intReturnRaises
 Darklang.Language.Tests.Lambdas.callStackNamesWhereEachLambdaWasWritten
 Darklang.Language.Tests.Lambdas.callbackPassedOnToMapIsChecked
 Darklang.Language.Tests.Lambdas.foldAccumulatorKeepsItsType
@@ -904,12 +902,6 @@ Darklang.Language.Tests.Traits.Identities.zeroWithoutTypeRaises
 Darklang.Language.Tests.Unwrap.EvaluationCounts.errorSkipsLaterEffect
 Darklang.Language.Tests.Unwrap.EvaluationCounts.okRunsBothEffects
 Darklang.Language.Tests.Unwrap.errorThroughUnknownReturn
-Darklang.Language.Tests.Unwrap.intOperandRaises
-Darklang.Language.Tests.Unwrap.okInOptionLambdaRaises
-Darklang.Language.Tests.Unwrap.optionInMatchResultLambdaRaises
-Darklang.Language.Tests.Unwrap.optionInResultLambdaRaises
-Darklang.Language.Tests.Unwrap.resultInIfOptionLambdaRaises
-Darklang.Language.Tests.Unwrap.resultInOptionLambdaRaises
 Darklang.LanguageTools.AtRestTypeChecker.Tests.Ambiguity.discardedEmptyListChecks
 Darklang.LanguageTools.AtRestTypeChecker.Tests.Ambiguity.discardedIdentityCall
 Darklang.LanguageTools.AtRestTypeChecker.Tests.Ambiguity.discardedListKeepsReturnError

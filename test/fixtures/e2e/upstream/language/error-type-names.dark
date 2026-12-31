@@ -58,13 +58,13 @@ module RecordAndEnumFields =
   type HasUuidParseErrors = { es: List<Darklang.Stdlib.Uuid.ParseError> }
   type WrapsUuidParseError = | Wrap of Darklang.Stdlib.Uuid.ParseError
 
-  #compileerror="Failed to create record. Expected Darklang.Stdlib.BigInt.ParseError for field `e`, but got 5 (an BigInt)"
+  #compileerror="Failed to create record. Expected Darklang.Stdlib.BigInt.ParseError for field `e`, but got 5 (a BigInt)"
   HasIntParseError { e = 5z } = error="Failed to create record. Expected Darklang.Stdlib.BigInt.ParseError for field `e`, but got 5 (an BigInt)"
-  #compileerror="Failed to create record. Expected List<Darklang.Stdlib.Uuid.ParseError> for field `es`, but got 5 (an BigInt)"
+  #compileerror="Failed to create record. Expected List<Darklang.Stdlib.Uuid.ParseError> for field `es`, but got 5 (a BigInt)"
   HasUuidParseErrors { es = 5z } = error="Failed to create record. Expected List<Darklang.Stdlib.Uuid.ParseError> for field `es`, but got 5 (an BigInt)"
   #compileerror="Expected Darklang.Stdlib.Uuid.ParseError for field 0 in `Wrap`, but got BigInt"
   WrapsUuidParseError.Wrap(5z) = error="Failed to create enum. Expected Darklang.Stdlib.Uuid.ParseError for field 0 in `Wrap`, but got BigInt (5)"
-  #compileerror="Failed to create updated record. Expected Darklang.Stdlib.BigInt.ParseError for field `e`, but got 5 (an BigInt)"
+  #compileerror="Failed to create updated record. Expected Darklang.Stdlib.BigInt.ParseError for field `e`, but got 5 (a BigInt)"
   (let start = HasIntParseError { e = Darklang.Stdlib.BigInt.ParseError.BadFormat } in { start with e = 5z }) = error="Failed to create updated record. Expected Darklang.Stdlib.BigInt.ParseError for field `e`, but got 5 (an BigInt)"
 
 module UnambiguousHash =
