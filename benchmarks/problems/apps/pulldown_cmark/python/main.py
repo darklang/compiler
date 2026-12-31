@@ -28,7 +28,7 @@ def render(block):
 
 
 source = "\n\n".join(
-    f"## Release {i}\n\nRead **changes** & [notes](/docs/{i}).\n\n- Fix `a < b`\n- Test **build**"
+    f"## Release {i}\n\nRead **changes** & [notes](/docs/{i}).\n\n- Fix `a < b`\n- Test **build** ✓"
     for i in range(1, int(sys.argv[1]) + 1)
 )
 print(checksum("".join(map(render, source.split("\n\n")))))

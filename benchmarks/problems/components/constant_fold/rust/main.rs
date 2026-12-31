@@ -69,17 +69,10 @@ fn leaves(e: &Expr) -> i64 {
 }
 
 fn main() {
-    let mut args = std::env::args()
-        .skip(1)
-        .map(|s| s.parse::<usize>().unwrap());
-    let depth = args.next().unwrap();
-    let mut acc = 0;
-    for _ in 0..args.next().unwrap() {
-        let expr = build(depth, 1);
-        let before = eval(&expr);
-        let after = fold(&reassociate(&expr));
-        assert_eq!(eval(&after), before);
-        acc += before * 1000003 + leaves(&after);
-    }
-    println!("{acc}");
+    let depth = std::env::args().nth(1).unwrap().parse::<usize>().unwrap();
+    let expr = build(depth, 1);
+    let before = eval(&expr);
+    let after = fold(&reassociate(&expr));
+    assert_eq!(eval(&after), before);
+    println!("{}", before * 1000003 + leaves(&after));
 }

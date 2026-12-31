@@ -8,8 +8,8 @@ fn checksum(text: &str) -> i64 {
 
 fn main() {
     let n = std::env::args().nth(1).unwrap().parse::<usize>().unwrap();
-    let before = "Status X\nRemove !!!\nAppend here\n".repeat(n);
-    let after = "Status Y\nRemove \nAppend here+++\n".repeat(n);
+    let before = "Status X.Y\nRemove !!!\nAppend here\n".repeat(n);
+    let after = "Status A.B\nRemove \nAppend here+++\n".repeat(n);
     let mut output = String::new();
     for chunk in diff(&before, &after) {
         match chunk {

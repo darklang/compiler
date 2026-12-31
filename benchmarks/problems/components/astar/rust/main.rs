@@ -3,17 +3,16 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
 use std::hash::{BuildHasherDefault, DefaultHasher};
 
-fn solve(n: i64, closed: bool) -> i64 {
+fn solve(n: i64, closed: bool) -> Option<i64> {
     let mut dist: HashMap<i64, i64, BuildHasherDefault<DefaultHasher>> = HashMap::default();
     let mut heap = BinaryHeap::new();
     let heuristic = |id: i64| 2 * (n - 1) - id % n - id / n;
     dist.insert(0, 0);
-    heap.push(Reverse(heuristic(0) * n * n));
-    while let Some(Reverse(key)) = heap.pop() {
-        let id = key % (n * n);
-        let cost = key / (n * n) - heuristic(id);
+    heap.push(Reverse((heuristic(0), 0)));
+    while let Some(Reverse((score, id))) = heap.pop() {
+        let cost = score - heuristic(id);
         if id == n * n - 1 {
-            return cost;
+            return Some(cost);
         }
         if dist.get(&id) != Some(&cost) {
             continue;
@@ -32,13 +31,15 @@ fn solve(n: i64, closed: bool) -> i64 {
                 continue;
             }
             dist.insert(next, cost + 1);
-            heap.push(Reverse((cost + 1 + heuristic(next)) * n * n + next));
+            heap.push(Reverse((cost + 1 + heuristic(next), next)));
         }
     }
-    -1
+    None
 }
 
 fn main() {
     let n = std::env::args().nth(1).unwrap().parse().unwrap();
-    println!("{} {}", solve(n, false), solve(n, true));
+    let distance =
+        |closed| solve(n, closed).map_or_else(|| "unreachable".to_owned(), |d| d.to_string());
+    println!("{} {}", distance(false), distance(true));
 }

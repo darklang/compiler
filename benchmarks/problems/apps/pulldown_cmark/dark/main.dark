@@ -1,44 +1,60 @@
 // Render release notes with headings, paragraphs, lists, and inline markup.
-let arg (index: Int64) : Int64 =
-    match Stdlib.Cli.__Args.int64(index) with
-    | Ok(value) -> value
-    | Error(message) -> Builtin.crash(message)
 
 type Block = Heading of String | Paragraph of String | Bullets of List<String>
 
 let escape (text: String) : String =
-    let amp = Stdlib.String.replaceAll(text, "&", "&amp;") in
-    let lt = Stdlib.String.replaceAll(amp, "<", "&lt;") in
-    Stdlib.String.replaceAll(lt, ">", "&gt;")
+    text
+    |> Stdlib.String.replaceAll("&", "&amp;")
+    |> Stdlib.String.replaceAll("<", "&lt;")
+    |> Stdlib.String.replaceAll(">", "&gt;")
 
-// The benchmark uses flat inline spans and ASCII link destinations.
-let cut (text: String) (delimiter: String) : String * String =
-    match Stdlib.String.indexOf(text, delimiter) with
-    | None -> Builtin.crash("Unterminated Markdown span")
-    | Some(i) ->
-        let before = Builtin.unwrap(Stdlib.String.slice(text, 0s64, i)) in
-        (before, Stdlib.String.dropFirst(text, i + Stdlib.String.length(delimiter)))
+// A release note has flat strong, code and link spans. Keep text and
+// delimiters in the same character representation, including non-ASCII text.
+type Span = Text of String | Strong of String | Code of String | Link of String * String
 
-let inlineHtml (source: String) (start: Int64) (i: Int64) : String =
-    match Stdlib.String.getByteAt(source, i) with
-    | None -> escape(Stdlib.String.dropFirst(source, start))
-    | Some(b) ->
-        if b == 96u8 || b == 42u8 || b == 91u8 then
-            let prefix = escape(Builtin.unwrap(Stdlib.String.slice(source, start, i))) in
-            let rest = Stdlib.String.dropFirst(source, i + 1s64) in
-            let (span, tail) =
-                if b == 91u8 then
-                    let (label, destination) = cut(rest, "](") in
-                    let (url, remaining) = cut(destination, ")") in
-                    ("<a href=\"" + escape(url) + "\">" + escape(label) + "</a>", remaining)
-                else if b == 96u8 then
-                    let (code, remaining) = cut(rest, "`") in
-                    ("<code>" + escape(code) + "</code>", remaining)
-                else
-                    let (bold, remaining) = cut(Stdlib.String.dropFirst(rest, 1s64), "**") in
-                    ("<strong>" + escape(bold) + "</strong>", remaining) in
-            prefix + span + inlineHtml(tail, 0s64, 0s64)
-        else inlineHtml(source, start, i + 1s64)
+let takeSpan (chars: List<Char>) (delimiter: Char) (acc: List<Char>) : String * List<Char> =
+    match chars with
+    | [] -> Builtin.crash("Unterminated release-note span")
+    | c :: rest ->
+        if c == delimiter then (Stdlib.String.fromList(Stdlib.List.reverse(acc)), rest)
+        else takeSpan(rest, delimiter, Stdlib.List.prepend(acc, c))
+
+let flush (text: List<Char>) (spans: List<Span>) : List<Span> =
+    match text with
+    | [] -> spans
+    | _ -> Stdlib.List.prepend(spans, Text(Stdlib.String.fromList(Stdlib.List.reverse(text))))
+
+let parseSpans (chars: List<Char>) (text: List<Char>) (spans: List<Span>) : List<Span> =
+    match chars with
+    | [] -> Stdlib.List.reverse(flush(text, spans))
+    | '*' :: '*' :: rest ->
+        let (bold, tail) = takeSpan(rest, '*', []) in
+        match tail with
+        | '*' :: more -> parseSpans(more, [], Stdlib.List.prepend(flush(text, spans), Strong(bold)))
+        | _ -> Builtin.crash("Unterminated strong span")
+    | '`' :: rest ->
+        let (code, tail) = takeSpan(rest, '`', []) in
+        parseSpans(tail, [], Stdlib.List.prepend(flush(text, spans), Code(code)))
+    | '[' :: rest ->
+        let (label, tail) = takeSpan(rest, ']', []) in
+        match tail with
+        | '(' :: destination ->
+            let (url, more) = takeSpan(destination, ')', []) in
+            parseSpans(more, [], Stdlib.List.prepend(flush(text, spans), Link(label, url)))
+        | _ -> Builtin.crash("Missing link destination")
+    | c :: rest -> parseSpans(rest, Stdlib.List.prepend(text, c), spans)
+
+let renderSpan (span: Span) : String =
+    match span with
+    | Text(s) -> escape(s)
+    | Strong(s) -> "<strong>" + escape(s) + "</strong>"
+    | Code(s) -> "<code>" + escape(s) + "</code>"
+    | Link(label, url) -> "<a href=\"" + escape(url) + "\">" + escape(label) + "</a>"
+
+let inlineHtml (source: String) : String =
+    parseSpans(Stdlib.String.toList(source), [], [])
+    |> Stdlib.List.map(renderSpan)
+    |> Stdlib.String.join("")
 
 let parseBlock (source: String) : Block =
     if Stdlib.String.startsWith(source, "## ") then Heading(Stdlib.String.dropFirst(source, 3s64))
@@ -49,23 +65,33 @@ let parseBlock (source: String) : Block =
 
 let render (block: Block) : String =
     match block with
-    | Heading(text) -> "<h2>" + inlineHtml(text, 0s64, 0s64) + "</h2>\n"
-    | Paragraph(text) -> "<p>" + inlineHtml(text, 0s64, 0s64) + "</p>\n"
+    | Heading(text) -> "<h2>" + inlineHtml(text) + "</h2>\n"
+    | Paragraph(text) -> "<p>" + inlineHtml(text) + "</p>\n"
     | Bullets(lines) ->
-        let items = Stdlib.List.map(lines, fun line -> "<li>" + inlineHtml(line, 0s64, 0s64) + "</li>\n") in
+        let items = Stdlib.List.map(lines, fun line -> "<li>" + inlineHtml(line) + "</li>\n") in
         "<ul>\n" + Stdlib.String.join(items, "") + "</ul>\n"
 
 let section (i: Int64) : String =
-    "## Release " + Stdlib.display(i) + "\n\nRead **changes** & [notes](/docs/" + Stdlib.display(i) + ").\n\n- Fix `a < b`\n- Test **build**"
+    "## Release " + Stdlib.display(i) + "\n\nRead **changes** & [notes](/docs/" + Stdlib.display(i) + ").\n\n- Fix `a < b`\n- Test **build** ✓"
 
-// The generated output is ASCII. Include every byte and its position.
-let checksum (text: String) (index: Int64) (acc: Int64) : Int64 =
-    match Stdlib.String.getByteAt(text, index) with
-    | None -> acc
-    | Some(byte) -> checksum(text, index + 1s64, (acc * 131s64 + Stdlib.Int64.fromUInt8(byte)) % 1000000007s64)
+// Fold the complete UTF-8 output in document order.
+let checksum (text: String) : Int64 =
+    text
+    |> Stdlib.Utf8.encode
+    |> Stdlib.Bytes.toList
+    |> Stdlib.List.fold(0s64, fun acc byte ->
+        (acc * 131s64 + Stdlib.Int64.fromUInt8(byte)) % 1000000007s64)
 
-let parts = Stdlib.List.map(Stdlib.List.range(1s64, arg(0s64)), section) in
-let markdown = Stdlib.String.join(parts, "\n\n") in
-let blocks = Stdlib.List.map(Stdlib.String.split(markdown, "\n\n"), parseBlock) in
-let html = Stdlib.String.join(Stdlib.List.map(blocks, render), "") in
-Builtin.printLine(Stdlib.display(checksum(html, 0s64, 0s64)))
+match Stdlib.Cli.__Args.int64(0s64) with
+| Error(message) -> Stdlib.printLine(message)
+| Ok(n) ->
+    Stdlib.List.range(1s64, n)
+    |> Stdlib.List.map(section)
+    |> Stdlib.String.join("\n\n")
+    |> Stdlib.String.split("\n\n")
+    |> Stdlib.List.map(parseBlock)
+    |> Stdlib.List.map(render)
+    |> Stdlib.String.join("")
+    |> checksum
+    |> Stdlib.display
+    |> Stdlib.printLine

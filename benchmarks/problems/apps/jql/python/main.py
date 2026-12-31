@@ -23,8 +23,8 @@ def project(doc, group):
     return value
 
 
-rows = [{"id": i, "name": f"repo-{i}", "owner": {"login": f"user-{i}"}}
+rows = [f'{{"id":{i},"name":"repo-{i}","owner":{{"login":"user-{i}"}}}}'
         for i in range(int(sys.argv[1]))]
-doc = json.loads(json.dumps({"items": rows}, separators=(",", ":")))
+doc = json.loads('{"items":[' + ",".join(rows) + ']}')
 cols = [project(doc, group) for group in sys.argv[2].split(",")]
 print(checksum(json.dumps(cols[0] if len(cols) == 1 else cols, separators=(",", ":"))))

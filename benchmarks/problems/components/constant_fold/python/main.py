@@ -40,13 +40,10 @@ def leaves(e):
     return leaves(e[0]) + leaves(e[1]) if isinstance(e, tuple) else 1
 
 
-depth, runs = map(int, sys.argv[1:])
+depth = int(sys.argv[1])
 sys.setrecursionlimit((1 << depth) + 100)
-total = 0
-for _ in range(runs):
-    expr = build(depth, 1)
-    before = evaluate(expr)
-    after = fold(reassociate(expr))
-    assert evaluate(after) == before
-    total += before * 1000003 + leaves(after)
-print(total)
+expr = build(depth, 1)
+before = evaluate(expr)
+after = fold(reassociate(expr))
+assert evaluate(after) == before
+print(before * 1000003 + leaves(after))

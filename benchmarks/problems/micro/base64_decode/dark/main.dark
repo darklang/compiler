@@ -1,17 +1,11 @@
-// Check padded Base64 decode against a precomputed vector on every iteration.
-let arg (index: Int64) : Int64 =
-    match Stdlib.Cli.__Args.int64(index) with
-    | Ok(value) -> value
+// Check one padded Base64 decode against a precomputed vector.
+match Stdlib.Cli.__Args.int64(0s64) with
+| Error(message) -> Stdlib.printLine(message)
+| Ok(blocks) ->
+    let raw = Stdlib.Utf8.encode(Stdlib.String.repeat("Dark!#$%1234", blocks) + "x") in
+    let encoded = Stdlib.String.repeat("RGFyayEjJCUxMjM0", blocks) + "eA==" in
+    match Stdlib.Base64.decode(encoded) with
     | Error(message) -> Builtin.crash(message)
-
-let repeat (input: String) (expected: Bytes) (remaining: Int64) (total: Int64) : Int64 =
-    if remaining == 0s64 then total
-    else
-        let actual = Builtin.unwrap(Stdlib.Base64.decode(input)) in
-        if actual != expected then Builtin.crash("Base64 decode mismatch")
-        else repeat(input, expected, remaining - 1s64, total + Stdlib.Bytes.length(actual))
-
-let blocks = arg(0s64)
-let raw = Stdlib.Utf8.encode(Stdlib.String.repeat("Dark!#$%1234", blocks) + "x")
-let encoded = Stdlib.String.repeat("RGFyayEjJCUxMjM0", blocks) + "eA=="
-Builtin.printLine(Stdlib.display(repeat(encoded, raw, arg(1s64), 0s64)))
+    | Ok(bytes) ->
+        if bytes == raw then Stdlib.printLine(Stdlib.display(Stdlib.Bytes.length(bytes)))
+        else Builtin.crash("Base64 decode mismatch")

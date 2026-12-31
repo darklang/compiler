@@ -12,7 +12,7 @@ fn main() {
         .map(|i| {
             format!(
                 "## Release {i}\n\nRead **changes** & [notes](/docs/{i}).\n\n\
-                 - Fix `a < b`\n- Test **build**"
+                 - Fix `a < b`\n- Test **build** ✓"
             )
         })
         .collect::<Vec<_>>()

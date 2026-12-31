@@ -14,22 +14,13 @@ struct Document {
 }
 
 fn main() {
-    let mut args = std::env::args()
-        .skip(1)
-        .map(|s| s.parse::<usize>().unwrap());
+    let n = std::env::args().nth(1).unwrap().parse::<usize>().unwrap();
     let pair = r#"{"x":2.0,"y":0.5,"z":0.25},{"z":-0.5,"x":1.25,"y":3.0}"#;
-    let input = format!(
-        r#"{{"coordinates":[{}]}}"#,
-        vec![pair; args.next().unwrap()].join(",")
-    );
-    let mut sum = 0;
-    for _ in 0..args.next().unwrap() {
-        let doc: Document = serde_json::from_str(&input).unwrap();
-        let total = doc
-            .coordinates
-            .iter()
-            .fold(0., |acc, p| acc + p.x + 2. * p.y + 4. * p.z);
-        sum += (total * 4.) as i64;
-    }
-    println!("{sum}");
+    let input = format!(r#"{{"coordinates":[{}]}}"#, vec![pair; n].join(","));
+    let doc: Document = serde_json::from_str(&input).unwrap();
+    let total = doc
+        .coordinates
+        .iter()
+        .fold(0., |acc, p| acc + p.x + 2. * p.y + 4. * p.z);
+    println!("{}", (total * 4.) as i64);
 }

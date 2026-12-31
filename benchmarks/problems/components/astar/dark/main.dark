@@ -1,39 +1,43 @@
 // Find shortest paths across alternating walls using A* with a binary min-heap.
-let arg (index: Int64) : Int64 =
-    match Stdlib.Cli.__Args.int64(index) with
-    | Ok(value) -> value
-    | Error(message) -> Builtin.crash(message)
 
 // Keep freed slots for later pushes. Only the prefix of length size is live.
-type Heap = { data: List<Int64>, size: Int64 }
+type Entry = { score: Int64, cell: Int64 }
+type Heap = { data: List<Entry>, size: Int64 }
 type Search = { heap: Heap, distance: Dict<Int64, Int64> }
 
-let at (data: List<Int64>) (i: Int64) : Int64 =
+let at (data: List<Entry>) (i: Int64) : Entry =
     match Stdlib.List.getAt(data, i) with
     | Some(x) -> x
     | None -> Builtin.crash("Heap index out of bounds")
 
-let put (data: List<Int64>) (i: Int64) (value: Int64) : List<Int64> =
+let put (data: List<Entry>) (i: Int64) (value: Entry) : List<Entry> =
     if i == Stdlib.List.length(data) then Stdlib.List.append(data, value)
-    else Builtin.unwrap(Stdlib.List.setAt(data, i, value))
+    else
+        match Stdlib.List.setAt(data, i, value) with
+        | Ok(updated) -> updated
+        | Error(_) -> Builtin.crash("Heap index out of bounds")
 
-let rise (data: List<Int64>) (i: Int64) (value: Int64) : List<Int64> =
+// Break ties by row-major cell id in every implementation.
+let earlier (a: Entry) (b: Entry) : Bool =
+    a.score < b.score || (a.score == b.score && a.cell < b.cell)
+
+let rise (data: List<Entry>) (i: Int64) (value: Entry) : List<Entry> =
     if i == 0s64 then put(data, i, value)
     else
         let parent = (i - 1s64) / 2s64 in
         let other = at(data, parent) in
-        if other <= value then put(data, i, value)
-        else rise(put(data, i, other), parent, value)
+        if earlier(value, other) then rise(put(data, i, other), parent, value)
+        else put(data, i, value)
 
-let sink (data: List<Int64>) (size: Int64) (i: Int64) (value: Int64) : List<Int64> =
+let sink (data: List<Entry>) (size: Int64) (i: Int64) (value: Entry) : List<Entry> =
     let l = 2s64 * i + 1s64 in
     let r = l + 1s64 in
     if l >= size then put(data, i, value)
     else
-        let child = if r < size && at(data, r) < at(data, l) then r else l in
+        let child = if r < size && earlier(at(data, r), at(data, l)) then r else l in
         let other = at(data, child) in
-        if value <= other then put(data, i, value)
-        else sink(put(data, i, other), size, child, value)
+        if earlier(other, value) then sink(put(data, i, other), size, child, value)
+        else put(data, i, value)
 
 let pop (heap: Heap) : Heap =
     let last = heap.size - 1s64 in
@@ -54,8 +58,7 @@ let relax (s: Search) (n: Int64) (x: Int64) (y: Int64) (cost: Int64) (closed: Bo
                 | Some(old) -> cost < old
                 | None -> true in
             if shorter then
-                // Break equal f scores by row-major cell id.
-                let key = (cost + heuristic(n, id)) * n * n + id in
+                let key = Entry { score = cost + heuristic(n, id), cell = id } in
                 let h = Heap { data = rise(s.heap.data, s.heap.size, key), size = s.heap.size + 1s64 } in
                 Search { heap = h, distance = Stdlib.Dict.set(s.distance, id, cost) }
             else s
@@ -65,27 +68,31 @@ let expand (s: Search) (n: Int64) (id: Int64) (cost: Int64) (closed: Bool) : Sea
     else
         let x = id % n in
         let y = id / n in
-        let a = relax(s, n, x - 1s64, y, cost + 1s64, closed) in
-        let b = relax(a, n, x + 1s64, y, cost + 1s64, closed) in
-        let c = relax(b, n, x, y - 1s64, cost + 1s64, closed) in
-        relax(c, n, x, y + 1s64, cost + 1s64, closed)
+        s
+        |> relax(n, x - 1s64, y, cost + 1s64, closed)
+        |> relax(n, x + 1s64, y, cost + 1s64, closed)
+        |> relax(n, x, y - 1s64, cost + 1s64, closed)
+        |> relax(n, x, y + 1s64, cost + 1s64, closed)
 
-let search (data: List<Int64>) (size: Int64) (distance: Dict<Int64, Int64>) (n: Int64) (closed: Bool) : Int64 =
-    if size == 0s64 then -1s64
+let search (heap: Heap) (distance: Dict<Int64, Int64>) (n: Int64) (closed: Bool) : Stdlib.Option.Option<Int64> =
+    if heap.size == 0s64 then None
     else
-        let key = at(data, 0s64) in
-        let id = key % (n * n) in
-        let cost = key / (n * n) - heuristic(n, id) in
-        if id == n * n - 1s64 then cost
+        let entry = at(heap.data, 0s64) in
+        let rest = Search { heap = pop(heap), distance = distance } in
+        let cost = entry.score - heuristic(n, entry.cell) in
+        if entry.cell == n * n - 1s64 then Some(cost)
         else
-            let heap = pop(Heap { data = data, size = size }) in
-            let rest = Search { heap = heap, distance = distance } in
-            let next = expand(rest, n, id, cost, closed) in
-            search(next.heap.data, next.heap.size, next.distance, n, closed)
+            let next = expand(rest, n, entry.cell, cost, closed) in
+            search(next.heap, next.distance, n, closed)
 
-let solve (n: Int64) (closed: Bool) : Int64 =
-    let key = heuristic(n, 0s64) * n * n in
-    search([key], 1s64, Stdlib.Dict.set(Stdlib.Dict.empty, 0s64, 0s64), n, closed)
+let solve (n: Int64) (closed: Bool) : String =
+    let start = Entry { score = heuristic(n, 0s64), cell = 0s64 } in
+    let heap = Heap { data = [start], size = 1s64 } in
+    let distance = Stdlib.Dict.set(Stdlib.Dict.empty, 0s64, 0s64) in
+    match search(heap, distance, n, closed) with
+    | Some(cost) -> Stdlib.display(cost)
+    | None -> "unreachable"
 
-let n = arg(0s64) in
-Builtin.printLine(Stdlib.display(solve(n, false)) + " " + Stdlib.display(solve(n, true)))
+match Stdlib.Cli.__Args.int64(0s64) with
+| Ok(n) when n > 0s64 -> Stdlib.printLine(solve(n, false) + " " + solve(n, true))
+| _ -> Stdlib.printLine("Expected a positive grid size")

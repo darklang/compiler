@@ -1,8 +1,4 @@
 // Differentiate x^x repeatedly with Roc's constant gathering and reassociation rules.
-let arg (index: Int64) : Int64 =
-    match Stdlib.Cli.__Args.int64(index) with
-    | Ok(value) -> value
-    | Error(message) -> Builtin.crash(message)
 
 type Expr = Num of Int64 | X | Add of Expr * Expr | Mul of Expr * Expr | Pow of Expr * Expr | Ln of Expr
 
@@ -50,8 +46,11 @@ let count (expr: Expr) : Int64 =
     | Ln(a) -> count(a)
     | _ -> 1s64
 
-let run (n: Int64) (expr: Expr) : Int64 =
-    if n == 0s64 then count(expr)
-    else run(n - 1s64, derivative(expr))
+let nthDerivative (order: Int64) (expr: Expr) : Expr =
+    if order == 0s64 then expr
+    else nthDerivative(order - 1s64, derivative(expr))
 
-Builtin.printLine(Stdlib.display(run(arg(0s64), Pow(X, X))))
+match Stdlib.Cli.__Args.int64(0s64) with
+| Ok(order) when order >= 0s64 ->
+    nthDerivative(order, Pow(X, X)) |> count |> Stdlib.display |> Stdlib.printLine
+| _ -> Stdlib.printLine("Expected a nonnegative derivative order")

@@ -1,8 +1,4 @@
 // Count words and query exact frequencies in a low-nibble-first 16-way trie.
-let arg (index: Int64) : Int64 =
-    match Stdlib.Cli.__Args.int64(index) with
-    | Ok(value) -> value
-    | Error(message) -> Builtin.crash(message)
 
 type Trie = Empty | Node of Int64 * List<Trie>
 
@@ -25,7 +21,9 @@ let insert (trie: Trie) (word: String) (depth: Int64) : Trie =
     | Some(byte) ->
         let i = slot(byte, depth) in
         let updated = insert(child(children, i), word, depth + 1s64) in
-        Node(count, Builtin.unwrap(Stdlib.List.setAt(children, i, updated)))
+        match Stdlib.List.setAt(children, i, updated) with
+        | Ok(slots) -> Node(count, slots)
+        | Error(_) -> Builtin.crash("Invalid trie slot")
 
 let frequency (trie: Trie) (word: String) (depth: Int64) : Int64 =
     match trie with
@@ -48,6 +46,8 @@ let query (trie: Trie) (i: Int64) (acc: Int64) : Int64 =
         let count = frequency(trie, word(i), 0s64) in
         query(trie, i - 1s64, (acc * 131s64 + count) % 1000000007s64)
 
-let vocabulary = arg(1s64) in
-let trie = build(arg(0s64), vocabulary, Empty) in
-Builtin.printLine(Stdlib.display(query(trie, vocabulary, 1s64)))
+match (Stdlib.Cli.__Args.int64(0s64), Stdlib.Cli.__Args.int64(1s64)) with
+| (Ok(n), Ok(vocabulary)) when n >= 0s64 && vocabulary > 0s64 ->
+    let trie = build(n, vocabulary, Empty) in
+    query(trie, vocabulary, 1s64) |> Stdlib.display |> Stdlib.printLine
+| _ -> Stdlib.printLine("Expected a word count and positive vocabulary size")

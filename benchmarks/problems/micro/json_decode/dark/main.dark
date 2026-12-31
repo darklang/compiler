@@ -1,22 +1,20 @@
 // Decode a typed coordinate array with alternating field order and sum all three axes.
-let arg (index: Int64) : Int64 =
-    match Stdlib.Cli.__Args.int64(index) with
-    | Ok(value) -> value
-    | Error(message) -> Builtin.crash(message)
 
 type Point = { x: Float, y: Float, z: Float }
 type Document = { coordinates: List<Point> }
 
-let decode (source: String) : Int64 =
-    let doc : Document = Builtin.unwrap(Stdlib.Json.parse(source)) in
+let checksum (doc: Document) : Int64 =
     let total = Stdlib.List.fold(doc.coordinates, 0.0, fun acc p ->
         acc + p.x + 2.0 * p.y + 4.0 * p.z) in
-    Builtin.unwrap(Stdlib.Int64.fromFloat64(total * 4.0))
+    match Stdlib.Int64.fromFloat64(total * 4.0) with
+    | Ok(value) -> value
+    | Error(_) -> Builtin.crash("Non-finite coordinate sum")
 
-let repeat (source: String) (runs: Int64) (acc: Int64) : Int64 =
-    if runs == 0s64 then acc
-    else repeat(source, runs - 1s64, acc + decode(source))
-
-let pair = """{"x":2.0,"y":0.5,"z":0.25},{"z":-0.5,"x":1.25,"y":3.0}"""
-let source = "{\"coordinates\":[" + Stdlib.String.join(Stdlib.List.repeat(arg(0s64), pair), ",") + "]}"
-Builtin.printLine(Stdlib.display(repeat(source, arg(1s64), 0s64)))
+match Stdlib.Cli.__Args.int64(0s64) with
+| Error(message) -> Stdlib.printLine(message)
+| Ok(count) ->
+    let pair = """{"x":2.0,"y":0.5,"z":0.25},{"z":-0.5,"x":1.25,"y":3.0}""" in
+    let points = Stdlib.List.repeat(count, pair) |> Stdlib.String.join(",") in
+    match Stdlib.Json.parse("{\"coordinates\":[" + points + "]}") with
+    | Ok(doc) -> Stdlib.printLine(Stdlib.display(checksum(doc)))
+    | Error(_) -> Builtin.crash("Invalid coordinate document")

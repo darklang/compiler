@@ -1,8 +1,4 @@
 // Reassociate and fold Roc c_fold's generated addition trees, retaining variable leaves.
-let arg (index: Int64) : Int64 =
-    match Stdlib.Cli.__Args.int64(index) with
-    | Ok(value) -> value
-    | Error(message) -> Builtin.crash(message)
 
 type Expr = Num of Int64 | Var | Add of Expr * Expr
 
@@ -46,13 +42,11 @@ let leaves (expr: Expr) : Int64 =
     | Add(a, b) -> leaves(a) + leaves(b)
     | _ -> 1s64
 
-let run (depth: Int64) (runs: Int64) (acc: Int64) : Int64 =
-    if runs == 0s64 then acc
-    else
-        let expr = build(depth, 1s64) in
-        let before = evaluate(expr) in
-        let after = foldConstants(reassociate(expr)) in
-        if evaluate(after) != before then Builtin.crash("Folding changed the result")
-        else run(depth, runs - 1s64, acc + before * 1000003s64 + leaves(after))
-
-Builtin.printLine(Stdlib.display(run(arg(0s64), arg(1s64), 0s64)))
+match Stdlib.Cli.__Args.int64(0s64) with
+| Ok(depth) when depth >= 0s64 ->
+    let expr = build(depth, 1s64) in
+    let before = evaluate(expr) in
+    let after = expr |> reassociate |> foldConstants in
+    if evaluate(after) != before then Builtin.crash("Folding changed the result")
+    else Stdlib.printLine(Stdlib.display(before * 1000003s64 + leaves(after)))
+| _ -> Stdlib.printLine("Expected a nonnegative tree depth")

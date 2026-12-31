@@ -1,8 +1,4 @@
 // Render a complete inline revision using bidirectional Myers search on ASCII documents.
-let arg (index: Int64) : Int64 =
-    match Stdlib.Cli.__Args.int64(index) with
-    | Ok(value) -> value
-    | Error(message) -> Builtin.crash(message)
 
 type Span = { text: String, start: Int64, size: Int64 }
 type Split = Overlap of Int64 * Int64 | Disjoint
@@ -11,7 +7,9 @@ let sub (s: Span) (start: Int64) (size: Int64) : Span =
     Span { text = s.text, start = s.start + start, size = size }
 
 let content (s: Span) : String =
-    Builtin.unwrap(Stdlib.String.slice(s.text, s.start, s.start + s.size))
+    match Stdlib.String.slice(s.text, s.start, s.start + s.size) with
+    | Ok(text) -> text
+    | Error(_) -> Builtin.crash("Invalid document span")
 
 let byte (s: Span) (i: Int64) (back: Bool) : UInt8 =
     let j = if back then s.size - i - 1s64 else i in
@@ -75,34 +73,62 @@ let diff (a: Span) (b: Span) (tail: List<Edit>) : List<Edit> =
     if prefix == 0s64 then middle else Stdlib.List.prepend(middle, Equal(sub(a, 0s64, prefix)))
 
 // A middle snake can split a replacement in either order. Coalesce each
-// uninterrupted edit run and emit its deletions before its insertions.
-let replacement (deleted: String) (inserted: String) : String =
-    let old = if deleted == "" then "" else "<del>" + deleted + "</del>" in
-    let fresh = if inserted == "" then "" else "<ins>" + inserted + "</ins>" in
-    old + fresh
+// run of edits before applying Dissimilar's small-equality cleanup.
+type Chunk = Unchanged of String | Change of String * String
 
-let render (edits: List<Edit>) (deleted: String) (inserted: String) (parts: List<String>) : String =
-    match edits with
-    | [] ->
-        let final = Stdlib.List.prepend(parts, replacement(deleted, inserted)) in
-        Stdlib.String.join(Stdlib.List.reverse(final), "")
-    | Delete(s) :: rest -> render(rest, deleted + content(s), inserted, parts)
-    | Insert(s) :: rest -> render(rest, deleted, inserted + content(s), parts)
-    | Equal(s) :: rest ->
-        let part = replacement(deleted, inserted) + content(s) in
-        render(rest, "", "", Stdlib.List.prepend(parts, part))
+let merge (chunks: List<Chunk>) (edit: Edit) : List<Chunk> =
+    match (edit, chunks) with
+    | (Equal(s), Unchanged(text) :: tail) -> Stdlib.List.prepend(tail, Unchanged(text + content(s)))
+    | (Equal(s), _) -> Stdlib.List.prepend(chunks, Unchanged(content(s)))
+    | (Delete(s), Change(old, fresh) :: tail) -> Stdlib.List.prepend(tail, Change(old + content(s), fresh))
+    | (Delete(s), _) -> Stdlib.List.prepend(chunks, Change(content(s), ""))
+    | (Insert(s), Change(old, fresh) :: tail) -> Stdlib.List.prepend(tail, Change(old, fresh + content(s)))
+    | (Insert(s), _) -> Stdlib.List.prepend(chunks, Change("", content(s)))
+
+let covers (old: String) (fresh: String) (size: Int64) : Bool =
+    Stdlib.String.length(old) >= size || Stdlib.String.length(fresh) >= size
+
+// Absorb unchanged text no longer than the edits on either side. For
+// example X.Y -> A.B is one replacement, including the intervening dot.
+let clean (acc: List<Chunk>) (chunk: Chunk) : List<Chunk> =
+    match (acc, chunk) with
+    | (Unchanged(text) :: Change(a, b) :: tail, Change(c, d)) ->
+        let size = Stdlib.String.length(text) in
+        if covers(a, b, size) && covers(c, d, size) then clean(tail, Change(a + text + c, b + text + d))
+        else Stdlib.List.prepend(acc, chunk)
+    | _ -> Stdlib.List.prepend(acc, chunk)
+
+let render (chunk: Chunk) : String =
+    match chunk with
+    | Unchanged(text) -> text
+    | Change(deleted, inserted) ->
+        let old = if deleted == "" then "" else "<del>" + deleted + "</del>" in
+        let fresh = if inserted == "" then "" else "<ins>" + inserted + "</ins>" in
+        old + fresh
 
 let document (text: String) : Span =
     Span { text = text, start = 0s64, size = Stdlib.String.length(text) }
 
-// The generated output is ASCII. Include every byte and its position.
-let checksum (text: String) (index: Int64) (acc: Int64) : Int64 =
-    match Stdlib.String.getByteAt(text, index) with
-    | None -> acc
-    | Some(byte) -> checksum(text, index + 1s64, (acc * 131s64 + Stdlib.Int64.fromUInt8(byte)) % 1000000007s64)
+// Fold the complete UTF-8 output in document order.
+let checksum (text: String) : Int64 =
+    text
+    |> Stdlib.Utf8.encode
+    |> Stdlib.Bytes.toList
+    |> Stdlib.List.fold(0s64, fun acc byte ->
+        (acc * 131s64 + Stdlib.Int64.fromUInt8(byte)) % 1000000007s64)
 
-let n = arg(0s64) in
-let before = document(Stdlib.String.repeat("Status X\nRemove !!!\nAppend here\n", n)) in
-let after = document(Stdlib.String.repeat("Status Y\nRemove \nAppend here+++\n", n)) in
-let output = render(diff(before, after, []), "", "", []) in
-Builtin.printLine(Stdlib.display(checksum(output, 0s64, 0s64)))
+match Stdlib.Cli.__Args.int64(0s64) with
+| Error(message) -> Stdlib.printLine(message)
+| Ok(n) ->
+    let before = document(Stdlib.String.repeat("Status X.Y\nRemove !!!\nAppend here\n", n)) in
+    let after = document(Stdlib.String.repeat("Status A.B\nRemove \nAppend here+++\n", n)) in
+    diff(before, after, [])
+    |> Stdlib.List.fold([], merge)
+    |> Stdlib.List.reverse
+    |> Stdlib.List.fold([], clean)
+    |> Stdlib.List.reverse
+    |> Stdlib.List.map(render)
+    |> Stdlib.String.join("")
+    |> checksum
+    |> Stdlib.display
+    |> Stdlib.printLine

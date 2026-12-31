@@ -1,18 +1,11 @@
-// Check padded Base64 encode against a precomputed vector on every iteration.
+// Check one padded Base64 encode against a precomputed vector.
 use base64::{engine::general_purpose::STANDARD, Engine};
 
 fn main() {
-    let mut args = std::env::args()
-        .skip(1)
-        .map(|s| s.parse::<usize>().unwrap());
-    let blocks = args.next().unwrap();
-    let raw = ("Dark!#$%1234".repeat(blocks) + "x").into_bytes();
-    let encoded = "RGFyayEjJCUxMjM0".repeat(blocks) + "eA==";
-    let mut total = 0;
-    for _ in 0..args.next().unwrap() {
-        let actual = STANDARD.encode(&raw);
-        assert_eq!(actual, encoded);
-        total += raw.len();
-    }
-    println!("{total}");
+    let n = std::env::args().nth(1).unwrap().parse::<usize>().unwrap();
+    let raw = ("Dark!#$%1234".repeat(n) + "x").into_bytes();
+    let encoded = "RGFyayEjJCUxMjM0".repeat(n) + "eA==";
+    let actual = STANDARD.encode(&raw);
+    assert_eq!(actual, encoded);
+    println!("{}", raw.len());
 }

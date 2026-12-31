@@ -24,7 +24,7 @@ def solve(n, closed):
             if neighbor not in distance or cost + 1 < distance[neighbor]:
                 distance[neighbor] = cost + 1
                 heapq.heappush(queue, (cost + 1 + 2 * (n - 1) - u - v, neighbor))
-    return -1
+    return "unreachable"
 
 
 size = int(sys.argv[1])

@@ -7,10 +7,10 @@ def advance(seed):
     return (seed * 1103515245 + 12345) % (1 << 31)
 
 
-capacity, runs = map(int, sys.argv[1:])
+capacity, requests = map(int, sys.argv[1:])
 cache = OrderedDict()
 a, b, hits = 0, 1, 0
-for _ in range(runs):
+for _ in range(requests):
     a, b = advance(a), advance(b)
     x, y = a % (capacity * 10), b % (capacity * 10)
     cache[x] = x
@@ -20,4 +20,4 @@ for _ in range(runs):
     if y in cache:
         hits += 1
         cache.move_to_end(y)
-print(hits, runs - hits)
+print(hits, requests - hits)
