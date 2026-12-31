@@ -30,21 +30,21 @@ See the [suite definitions](problems/README.md) and individual results below.
 ## Diagnostic comparisons · [arm64-full-cachegrind](diagnostics/arm64-full-cachegrind.json)
 
 Each count includes startup, input preparation and one execution. The runner checks the measured stdout.
-These ratios stay outside the scored averages. The Dark apps cover the input features used here. The Rust crates support additional features.
+These ratios stay outside the scored averages. Dark and Roc implement the application features used here. The Rust crates support additional features.
 See [workload details and comparison limits](IMPLEMENTATIONS.md#diagnostic-workloads).
 
-| Suite                  | Workload       |        Dark |       Rust | Dark / Rust |
-| ---------------------- | -------------- | ----------: | ---------: | ----------: |
-| Applications           | dissimilar     |   8,696,313 |  1,428,552 |      6.088× |
-| Applications           | jql            |  14,902,967 | 12,298,197 |      1.212× |
-| Applications           | pulldown_cmark |  22,550,134 |  1,564,387 |     14.415× |
-| Application components | astar          |  13,095,357 |  1,778,372 |      7.364× |
-| Application components | constant_fold  |   3,948,512 | 15,892,303 |      0.248× |
-| Application components | lru            | 250,973,989 |  8,547,846 |     29.361× |
-| Application components | words_trie     |  30,399,921 |  1,912,200 |     15.898× |
-| Benchmark games        | deriv          |  15,295,608 | 38,082,726 |      0.402× |
-| Microbenchmarks        | base64_decode  |   1,898,521 |    368,799 |      5.148× |
-| Microbenchmarks        | base64_encode  |   1,447,673 |    345,579 |      4.189× |
-| Microbenchmarks        | json_decode    |  14,424,791 |    346,354 |     41.648× |
+| Suite                  | Workload       |        Dark |       Rust |        Roc | Dark / Rust | Dark / Roc |
+| ---------------------- | -------------- | ----------: | ---------: | ---------: | ----------: | ---------: |
+| Applications           | dissimilar     |   8,550,736 |  1,428,552 |  7,220,017 |      5.986× |     1.184× |
+| Applications           | jql            |  14,523,734 | 12,298,116 |  7,842,724 |      1.181× |     1.852× |
+| Applications           | pulldown_cmark |  21,207,885 |  1,564,387 |  4,160,952 |     13.557× |     5.097× |
+| Application components | astar          |  12,360,095 |  1,778,372 | 14,643,244 |      6.950× |     0.844× |
+| Application components | constant_fold  |   3,948,512 | 15,892,303 |  5,686,542 |      0.248× |     0.694× |
+| Application components | lru            | 239,344,987 |  8,547,846 | 65,772,323 |     28.001× |     3.639× |
+| Application components | words_trie     |  27,702,107 |  1,912,200 | 22,668,370 |     14.487× |     1.222× |
+| Benchmark games        | deriv          |  15,295,608 | 38,082,726 | 40,199,778 |      0.402× |     0.380× |
+| Microbenchmarks        | base64_decode  |   1,898,521 |    368,799 |  1,252,267 |      5.148× |     1.516× |
+| Microbenchmarks        | base64_encode  |   1,447,673 |    345,579 |  1,406,128 |      4.189× |     1.030× |
+| Microbenchmarks        | json_decode    |  14,415,190 |    346,354 |    672,189 |     41.620× |    21.445× |
 
 Run `./benchmarks/bench status` for coverage and stale measurements.
