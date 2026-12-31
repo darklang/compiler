@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-31T21:40:01+00:00",
+  "generated_at": "2026-12-31T22:05:12+00:00",
   "compiler": {
-    "commit": "165c64b3026d0ec23b09bd4274d24fe2642a2542",
-    "subject": "Keep length hoists out of loops with clobbers"
+    "commit": "f745e7f9b22f65efad078ce08453db8b49face5a",
+    "subject": "Check collection address data flow across ARM64 scratch register choices"
   },
   "benchmarks": [
     {
@@ -30,7 +30,7 @@
     },
     {
       "name": "edigits",
-      "instructions": 11317332
+      "instructions": 10670284
     },
     {
       "name": "factorial",
@@ -38,15 +38,15 @@
     },
     {
       "name": "fannkuch",
-      "instructions": 72158974
+      "instructions": 66229879
     },
     {
       "name": "fasta",
-      "instructions": 4350438
+      "instructions": 4347865
     },
     {
       "name": "fft",
-      "instructions": 673274
+      "instructions": 660162
     },
     {
       "name": "fib",
@@ -54,7 +54,7 @@
     },
     {
       "name": "huffman",
-      "instructions": 23520128
+      "instructions": 22162173
     },
     {
       "name": "leibniz",
@@ -66,7 +66,7 @@
     },
     {
       "name": "matmul",
-      "instructions": 8217690
+      "instructions": 7988047
     },
     {
       "name": "merkletrees",
@@ -74,7 +74,7 @@
     },
     {
       "name": "myers_diff",
-      "instructions": 1014713
+      "instructions": 1000669
     },
     {
       "name": "nbody",
@@ -86,7 +86,7 @@
     },
     {
       "name": "nsieve",
-      "instructions": 8627773
+      "instructions": 8303895
     },
     {
       "name": "pisum",
@@ -98,19 +98,19 @@
     },
     {
       "name": "quicksort",
-      "instructions": 34489577
+      "instructions": 32552845
     },
     {
       "name": "raytracer",
-      "instructions": 15975244
+      "instructions": 15975228
     },
     {
       "name": "regex_lite",
-      "instructions": 344847
+      "instructions": 328613
     },
     {
       "name": "spectral_norm",
-      "instructions": 28574080
+      "instructions": 28220632
     },
     {
       "name": "string_equality",
@@ -126,11 +126,11 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 35314114
+      "instructions": 34577249
     },
     {
       "name": "warden",
-      "instructions": 273496
+      "instructions": 264148
     }
   ]
 }
