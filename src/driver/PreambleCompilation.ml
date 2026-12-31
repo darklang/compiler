@@ -77,7 +77,7 @@ let buildCheckedContext (stdlib : X.stdlibResult)
     SSAPipeline.buildSSA
       ~summarizeInitial:SSACallGraph.build
       0 options elapsed registries
-      InliningCommon.defaultConfig FunctionIdMap.empty M.empty
+      InliningCommon.defaultConfig stdlib.X.stdlibInlineCandidates M.empty
       SpecializationIdentity.FunctionSet.empty conversion.P.functions
       FunctionIdMap.empty false recorder
     |> Result.map_error preambleError
@@ -213,7 +213,7 @@ let buildPreambleContextFromAnalysis ~sourceFile (stdlib : X.stdlibResult)
     SSAPipeline.buildSSA
       ~summarizeInitial:SSACallGraph.build
       0 options elapsed registries
-      InliningCommon.defaultConfig FunctionIdMap.empty M.empty
+      InliningCommon.defaultConfig stdlib.X.stdlibInlineCandidates M.empty
       SpecializationIdentity.FunctionSet.empty conversion.P.functions
       FunctionIdMap.empty false recorder
     |> Result.map_error preambleError
