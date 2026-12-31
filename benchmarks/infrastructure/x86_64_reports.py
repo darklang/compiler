@@ -48,6 +48,8 @@ def render_results(dark, rust) -> tuple[dict[str, object], str]:
             f"**Generated:** {dark.generated_at}",
             f"**Track:** `{TRACK.id}`",
             f"**Measurement policy:** `{TRACK.measurement_policy}`",
+            "See the [suite comparisons](reports/x86_64-quick-qemu.md) for the application result.",
+            "",
             f"**Overall Dark/Rust:** `{comparison.ratio:.6f}x`",
             "",
             *table(["Benchmark", "Dark instructions", "Rust instructions", "Dark/Rust"],

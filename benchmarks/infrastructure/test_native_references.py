@@ -20,7 +20,7 @@ class NativeReferenceTests(unittest.TestCase):
         for language, extension in (("haskell", "hs"), ("roc", "roc"), ("koka", "kk")):
             with self.subTest(language=language), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
-                source = root / "problems" / "alpha" / language
+                source = root / "problems" / "micro" / "alpha" / language
                 source.mkdir(parents=True)
                 (source / f"main.{extension}").write_text("main")
                 helper = source / f"Helper.{extension}"
@@ -64,7 +64,7 @@ class NativeReferenceTests(unittest.TestCase):
             with self.subTest(language=language), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary) / "root"
                 fixture(root)
-                source = root / "problems" / "alpha" / language
+                source = root / "problems" / "micro" / "alpha" / language
                 source.mkdir()
                 (source / f"main.{extension}").write_text("original")
                 (source / f"Helper.{extension}").write_text("helper")
@@ -96,7 +96,7 @@ class NativeReferenceTests(unittest.TestCase):
             root = Path(temporary)
             fixture(root)
             for name in ("alpha", "beta"):
-                source = root / "problems" / name / "haskell" / "main.hs"
+                source = root / "problems" / "micro" / name / "haskell" / "main.hs"
                 source.parent.mkdir()
                 source.write_text("main")
             rows = [{"name": name, "instructions": 100, "output_valid": True} for name in ("alpha", "beta")]
@@ -113,7 +113,7 @@ class NativeReferenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / "root"
             fixture(root)
-            source = root / "problems" / "alpha" / "dark" / "main.dark"
+            source = root / "problems" / "micro" / "alpha" / "dark" / "main.dark"
             source.write_text("Stdlib.Cli.__Args.int64(0s64)")
             rundir = Path(temporary) / "runtime"
             rundir.mkdir()

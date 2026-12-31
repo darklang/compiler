@@ -6,6 +6,25 @@ remain available for diagnostics but do not contribute canonical ratios.
 See [APPLICATION-BENCHMARKS.md](APPLICATION-BENCHMARKS.md) for the research and
 selection criteria behind full-application workloads.
 
+## Suites
+
+The [workload directories](problems/README.md) define four suites. The
+[main comparison](RESULTS.md) leads with applications and reports application
+components, benchmark games and microbenchmarks separately. The application
+suite currently measures one workflow, TinyTemplate inventory rendering.
+
+```bash
+./benchmarks/run_benchmarks.sh --suite apps full
+./benchmarks/run_benchmarks.sh --suite components quick
+./benchmarks/run_benchmarks.sh --suite games --list
+./benchmarks/run_benchmarks.sh --suite micro full
+```
+
+A single suite or a `quick` run through this runner writes diagnostic results
+only. The default `--suite all full` measures every canonical workload and can
+advance the full snapshot. Verification, reset and refresh require the complete
+full profile. Use `quick_check.sh` for quick snapshot comparisons and recording.
+
 ## Unified reference maintenance
 
 `./benchmarks/bench` manages reference measurements and generated comparisons.
@@ -82,8 +101,8 @@ Darklang and QEMU regression snapshots retain their existing `baselines/`
 format and recording rules. `RESULTS.md` indexes generated `reports/*.md`;
 `BASELINES.md` indexes independent reference snapshots. Each report contains
 absolute instruction counts, per-workload Rust ratios, stored versions,
-coverage, and separate geometric means for the fixed original 21 and full 29
-workloads, plus summed instruction counts for each set. Missing measurements
+coverage, geometric means and instruction totals for each suite, and a
+combined result for historical comparison. Missing measurements
 make that language’s aggregate unavailable; they never shrink the set used for
 another language. Unaudited ratios are labeled informational. A stale row is
 shown with its stored count but never used in a ratio.
@@ -204,7 +223,7 @@ python3 benchmarks/compare_with_parent.py benchmarks/results/<run-directory>
 ## Targeted compiler benchmarks
 
 Compiler-focused microbenchmarks live under `targeted/`, separate from the
-audited application workloads and canonical profiles. Run the JSON and 128-bit
+canonical workloads and profiles. Run the JSON and 128-bit
 integer/UUID suites together with:
 
 ```bash
@@ -254,7 +273,7 @@ lists (`dark_parenthesized_calls_sha256`), and spelling integer widths explicitl
 (`dark_public_list_set_at_sha256`), and using prefix swaps and row folds
 (`dark_list_swaps_and_folds_sha256`). These reviewed versions share
 the same workload contract. `profiles.json` is the single
-authority for ordered suite membership, positional argv workloads, and expected
+authority for ordered profile membership, positional argv workloads, and expected
 stdout for the `full`, `quick`, and `quick-fast` profiles. Every implementation
 reads those workload values from the command line, so profiles select different
 sizes without creating different source programs. Every run checks the source
@@ -319,12 +338,15 @@ schema, or architecture mismatch is never inferred or repaired: the command
 fails with explicit reset instructions. Only architectures with a trusted full
 run have a snapshot.
 
-Full-profile Dark decisions use the equal-weight geometric suite ratio, displayed
-as `current/baseline`, and reject any individual loss of 0.1% or more even when
-the aggregate improves. Both checks use exact integer comparisons; logarithms
-only display the ratio. A smaller individual loss may pass when the aggregate
-improves, but task agents may hand it off only if it cannot be avoided. Quick
-and cross-architecture diagnostic comparisons retain their aggregate rule.
+Each suite must independently maintain or improve its equal-weight geometric
+`current/baseline` instruction ratio. Comparisons group both sets of counts by
+the current directory layout, so a change to classification needs no new
+measurements. The combined ratio remains available for historical comparison.
+Full-profile checks also reject any individual loss of 0.1% or more. Both
+checks use exact integer comparisons. Logarithms only display the ratio.
+For example, one extra instruction in the sole application blocks promotion
+even if all microbenchmarks improve. Quick comparisons apply the suite checks
+without the individual threshold. Snapshots advance as a whole.
 
 ### Quick correctness and regression mode
 
@@ -396,7 +418,7 @@ Recording regenerates `RESULTS.x86_64.json`, `RESULTS.x86_64.md`, and appends
 `./benchmarks/run_benchmarks.sh --verify-parent full` is the task-readiness
 benchmark gate. It runs the complete suite, compares the measurements with the
 architecture-specific snapshot stored by the branch's upstream merge-base, and
-fails on an aggregate regression or any individual loss of 0.1% or more. It
+fails on a regression in any suite or any individual loss of 0.1% or more. It
 prints changed workload rows plus the aggregate `current/parent` ratio in
 verbose mode. Quiet mode prints the ratio and highlights individual losses,
 including those below the blocking threshold. The check leaves tracked
@@ -520,10 +542,14 @@ benchmarks/
     benchmark_reports.py     # Deterministic report generation
 
   problems/
-    fib/                     # Each benchmark has its own directory
-      dark/main.dark         # Parameterized Dark implementation
-      rust/main.rs           # Parameterized Rust implementation or Cargo driver
-      python/main.py         # Python implementation
+    apps/                    # Complete application workflows
+    components/              # Application and library components
+    games/                   # Algorithm challenges
+    micro/
+      fib/                   # Each benchmark has its own directory
+        dark/main.dark       # Parameterized Dark implementation
+        rust/main.rs         # Parameterized Rust implementation or Cargo driver
+        python/main.py       # Python implementation
 
   results/                   # Benchmark results by timestamp
     YYYY-MM-DD_HHMMSS/
@@ -547,10 +573,10 @@ After running benchmarks, you'll see output like:
 
 ## Adding New Benchmarks
 
-1. Create a new directory under `problems/`:
+1. Choose a [suite](problems/README.md) and create the workload directory.
 
    ```bash
-   mkdir -p benchmarks/problems/new_bench/{dark,rust,python}
+   mkdir -p benchmarks/problems/games/new_bench/{dark,rust,python}
    ```
 
 2. Implement in each language:

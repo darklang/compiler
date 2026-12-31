@@ -28,7 +28,7 @@ if [ -z "$BENCHMARK" ]; then
     exit 1
 fi
 
-PROBLEM_DIR="$BENCHMARKS_DIR/problems/$BENCHMARK"
+PROBLEM_DIR=$(python3 "$SCRIPT_DIR/benchmark_profiles.py" directory "$BENCHMARK") || exit 1
 DARK_OUTPUT="${DARK_OUTPUT:-$PROBLEM_DIR/dark/main}"
 
 if [ ! -d "$PROBLEM_DIR" ]; then

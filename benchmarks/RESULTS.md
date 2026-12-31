@@ -6,6 +6,22 @@ Each report compares Darklang with Rust, Haskell, Python, Node, Roc, OCaml 5, Ko
 
 Reference upgrades do not change Darklang's regression baselines.
 
+## Darklang instructions relative to Rust
+
+The primary comparison uses full-profile applications. Each suite shows the geometric mean
+of its audited Cachegrind instruction ratios. Lower is better. These ratios do not measure elapsed time.
+
+| Suite                  | Workloads |   arm64 |   x86_64 |
+| ---------------------- | --------: | ------: | -------: |
+| Applications           |         1 | 88.257x | 110.198x |
+| Application components |         6 |  2.228x |   4.755x |
+| Benchmark games        |        13 |  3.932x |   6.447x |
+| Microbenchmarks        |         9 |  0.344x |   0.560x |
+
+Application coverage includes `tinytemplate`.
+
+See the [suite definitions](problems/README.md) and individual results below.
+
 - [arm64-full-cachegrind](reports/arm64-full-cachegrind.md)
 - [arm64-quick-cachegrind](reports/arm64-quick-cachegrind.md)
 - [x86_64-full-cachegrind](reports/x86_64-full-cachegrind.md)

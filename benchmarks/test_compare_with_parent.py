@@ -86,11 +86,9 @@ class CompareWithParentTests(unittest.TestCase):
         result, output = self.compare()
 
         self.assertEqual(result, 0)
-        self.assertEqual(
-            output,
-            "Dark candidate/parent: equal; current/parent geometric ratio "
-            "1.000000\n",
-        )
+        self.assertIn("Dark candidate/parent: equal; current/parent geometric ratio 1.000000", output)
+        for suite in ("apps", "components", "games", "micro"):
+            self.assertIn(f"{suite}: equal", output)
 
     def test_parent_regression_fails(self) -> None:
         first = self.snapshot["benchmarks"][0]
@@ -122,7 +120,7 @@ class CompareWithParentTests(unittest.TestCase):
         self.assertIn(first["name"], output)
 
     def test_quiet_output_names_a_slowdown_even_when_gate_passes(self) -> None:
-        slower, faster = self.snapshot["benchmarks"][:2]
+        slower, faster = (self.snapshot["benchmarks"][index] for index in (0, 2))
         for row, count in (
             (slower, slower["instructions"] + 1),
             (faster, faster["instructions"] // 2),

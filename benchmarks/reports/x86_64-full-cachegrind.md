@@ -10,6 +10,17 @@ Instruction counts include runtime and startup work; they are not elapsed-time s
 
 Snapshots are independent. Stale values are retained for provenance and excluded from ratios.
 
+## Darklang instructions relative to Rust
+
+Applications are the primary comparison. Each row uses the geometric mean of audited ratios.
+
+| Suite                  | Workloads | Darklang / Rust | Included programs                                                                                                                                          |
+| ---------------------- | --------: | --------------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Applications           |         1 |        110.198x | `tinytemplate`                                                                                                                                             |
+| Application components |         6 |          4.755x | `fft`, `huffman`, `myers_diff`, `raytracer`, `regex_lite`, `warden`                                                                                        |
+| Benchmark games        |        13 |          6.447x | `binary_trees`, `edigits`, `fannkuch`, `fasta`, `mandelbrot`, `matmul`, `merkletrees`, `nbody`, `nqueen`, `nsieve`, `primes`, `quicksort`, `spectral_norm` |
+| Microbenchmarks        |         9 |          0.560x | `ackermann`, `collatz`, `factorial`, `fib`, `leibniz`, `pisum`, `string_equality`, `sum_to_n`, `tak`                                                       |
+
 ## Stored versions and coverage
 
 | Language             | Version / compiler commit                | Measured                         | Current rows | Audited current rows | Build flags                                              | Runtime flags |
@@ -102,23 +113,71 @@ Ratios for unaudited implementations are informational comparisons of validated 
 Fixed workload sets keep averages comparable as language coverage grows.
 Geometric means are informational unless every included row is audited.
 
-### Original 21 workloads
+### Applications
 
-`ackermann`, `binary_trees`, `collatz`, `edigits`, `factorial`, `fannkuch`, `fasta`, `fib`, `leibniz`, `mandelbrot`, `matmul`, `merkletrees`, `nbody`, `nqueen`, `nsieve`, `pisum`, `primes`, `quicksort`, `spectral_norm`, `sum_to_n`, `tak`.
+`tinytemplate`.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              2.445x |        938,986,401 |        21/21 | audited    |
-| Rust                 |              1.000x |        748,371,702 |        21/21 | audited    |
-| Haskell              |         unavailable |        unavailable |         0/21 | incomplete |
-| Python               |         unavailable |        unavailable |         0/21 | incomplete |
-| Node                 |         unavailable |        unavailable |         0/21 | incomplete |
-| Roc                  |         unavailable |        unavailable |         0/21 | incomplete |
-| OCaml 5              |         unavailable |        unavailable |         0/21 | incomplete |
-| Koka                 |         unavailable |        unavailable |         0/21 | incomplete |
-| Darklang interpreter |         unavailable |        unavailable |         0/21 | incomplete |
+| Darklang             |            110.198x |         51,675,951 |          1/1 | audited    |
+| Rust                 |              1.000x |            468,939 |          1/1 | audited    |
+| Haskell              |         unavailable |        unavailable |          0/1 | incomplete |
+| Python               |         unavailable |        unavailable |          0/1 | incomplete |
+| Node                 |         unavailable |        unavailable |          0/1 | incomplete |
+| Roc                  |         unavailable |        unavailable |          0/1 | incomplete |
+| OCaml 5              |         unavailable |        unavailable |          0/1 | incomplete |
+| Koka                 |         unavailable |        unavailable |          0/1 | incomplete |
+| Darklang interpreter |         unavailable |        unavailable |          0/1 | incomplete |
 
-### All 29 workloads
+### Application components
+
+`fft`, `huffman`, `myers_diff`, `raytracer`, `regex_lite`, `warden`.
+
+| Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
+| -------------------- | ------------------: | -----------------: | -----------: | ---------- |
+| Darklang             |              4.755x |        148,278,904 |          6/6 | audited    |
+| Rust                 |              1.000x |         10,538,151 |          6/6 | audited    |
+| Haskell              |         unavailable |        unavailable |          0/6 | incomplete |
+| Python               |         unavailable |        unavailable |          0/6 | incomplete |
+| Node                 |         unavailable |        unavailable |          0/6 | incomplete |
+| Roc                  |         unavailable |        unavailable |          0/6 | incomplete |
+| OCaml 5              |         unavailable |        unavailable |          0/6 | incomplete |
+| Koka                 |         unavailable |        unavailable |          0/6 | incomplete |
+| Darklang interpreter |         unavailable |        unavailable |          0/6 | incomplete |
+
+### Benchmark games
+
+`binary_trees`, `edigits`, `fannkuch`, `fasta`, `mandelbrot`, `matmul`, `merkletrees`, `nbody`, `nqueen`, `nsieve`, `primes`, `quicksort`, `spectral_norm`.
+
+| Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
+| -------------------- | ------------------: | -----------------: | -----------: | ---------- |
+| Darklang             |              6.447x |        562,981,386 |        13/13 | audited    |
+| Rust                 |              1.000x |        108,508,400 |        13/13 | audited    |
+| Haskell              |         unavailable |        unavailable |         0/13 | incomplete |
+| Python               |         unavailable |        unavailable |         0/13 | incomplete |
+| Node                 |         unavailable |        unavailable |         0/13 | incomplete |
+| Roc                  |         unavailable |        unavailable |         0/13 | incomplete |
+| OCaml 5              |         unavailable |        unavailable |         0/13 | incomplete |
+| Koka                 |         unavailable |        unavailable |         0/13 | incomplete |
+| Darklang interpreter |         unavailable |        unavailable |         0/13 | incomplete |
+
+### Microbenchmarks
+
+`ackermann`, `collatz`, `factorial`, `fib`, `leibniz`, `pisum`, `string_equality`, `sum_to_n`, `tak`.
+
+| Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
+| -------------------- | ------------------: | -----------------: | -----------: | ---------- |
+| Darklang             |              0.560x |        377,492,703 |          9/9 | audited    |
+| Rust                 |              1.000x |        641,043,517 |          9/9 | audited    |
+| Haskell              |         unavailable |        unavailable |          0/9 | incomplete |
+| Python               |         unavailable |        unavailable |          0/9 | incomplete |
+| Node                 |         unavailable |        unavailable |          0/9 | incomplete |
+| Roc                  |         unavailable |        unavailable |          0/9 | incomplete |
+| OCaml 5              |         unavailable |        unavailable |          0/9 | incomplete |
+| Koka                 |         unavailable |        unavailable |          0/9 | incomplete |
+| Darklang interpreter |         unavailable |        unavailable |          0/9 | incomplete |
+
+### All 29 workloads (historical comparison)
 
 `ackermann`, `binary_trees`, `collatz`, `edigits`, `factorial`, `fannkuch`, `fasta`, `fft`, `fib`, `huffman`, `leibniz`, `mandelbrot`, `matmul`, `merkletrees`, `myers_diff`, `nbody`, `nqueen`, `nsieve`, `pisum`, `primes`, `quicksort`, `raytracer`, `regex_lite`, `spectral_norm`, `string_equality`, `sum_to_n`, `tak`, `tinytemplate`, `warden`.
 

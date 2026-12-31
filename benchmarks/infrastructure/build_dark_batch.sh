@@ -47,7 +47,12 @@ fi
 BATCH_ARGS+=(--)
 OUTPUTS=()
 for benchmark in "${BENCHMARKS[@]}"; do
-    source_path="$PROBLEMS_DIR/$benchmark/dark/main.dark"
+    sources=("$PROBLEMS_DIR"/*/"$benchmark/dark/main.dark")
+    if [[ ${#sources[@]} -ne 1 ]]; then
+        echo "Ambiguous Dark benchmark: $benchmark" >&2
+        exit 1
+    fi
+    source_path="${sources[0]}"
     output_path="$OUTPUT_DIR/$benchmark/dark/main"
     if [[ ! -f "$source_path" ]]; then
         echo "Dark benchmark source not found: $source_path" >&2

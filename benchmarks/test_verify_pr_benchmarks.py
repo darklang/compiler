@@ -31,7 +31,12 @@ class BenchmarkReportTests(unittest.TestCase):
             compiler=CompilerAttribution("a" * 40, "Parent"),
             benchmarks=baseline,
         )
-        return render_report(compare_dark_performance(head, baseline), snapshot, "b" * 40, 0)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in parent_counts:
+                (root / "problems/games" / name).mkdir(parents=True)
+            result = compare_dark_performance(root, head, baseline)
+            return render_report(result, snapshot, "b" * 40, 0)
 
     def test_parent_build_uses_sources_from_the_parent_revision(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -51,14 +56,27 @@ class BenchmarkReportTests(unittest.TestCase):
             source.write_bytes(after)
             parent_problems = repo / "output" / "problems"
             materialize_parent_sources(repo, "HEAD", parent_problems, ["example"])
-            self.assertEqual((parent_problems / "example/dark/main.dark").read_bytes(), before)
+            self.assertEqual((parent_problems / "parent/example/dark/main.dark").read_bytes(), before)
             self.assertEqual(source.read_bytes(), after)
             verified = repo / "verified" / "problems"
-            materialize_parent_sources(repo, "HEAD", verified, ["example"], parent_problems)
-            self.assertEqual((verified / "example/dark/main.dark").read_bytes(), before)
-            (parent_problems / "example/dark/main.dark").write_bytes(after)
+            materialize_parent_sources(repo, "HEAD", verified, ["example"], parent_problems / "parent")
+            self.assertEqual((verified / "parent/example/dark/main.dark").read_bytes(), before)
+            (parent_problems / "parent/example/dark/main.dark").write_bytes(after)
             with self.assertRaisesRegex(BaselineError, "Exported source does not match"):
-                materialize_parent_sources(repo, "HEAD", verified, ["example"], parent_problems)
+                materialize_parent_sources(repo, "HEAD", verified, ["example"], parent_problems / "parent")
+
+    def test_parent_build_reads_categorized_sources(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            subprocess.run(["git", "init", "--quiet", repo], check=True)
+            source = repo / "benchmarks/problems/apps/example/dark/main.dark"
+            source.parent.mkdir(parents=True)
+            source.write_bytes(b"123")
+            subprocess.run(["git", "-C", repo, "add", "benchmarks"], check=True)
+            subprocess.run(["git", "-C", repo, "-c", "user.name=Test", "-c",
+                            "user.email=test@example.com", "commit", "-qm", "Parent"], check=True)
+            materialize_parent_sources(repo, "HEAD", repo / "output", ["example"], repo / "benchmarks/problems")
+            self.assertEqual((repo / "output/apps/example/dark/main.dark").read_bytes(), b"123")
 
     def test_exact_threshold_blocks_even_with_suite_improvement(self) -> None:
         report = self.report(

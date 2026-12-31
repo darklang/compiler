@@ -22,7 +22,7 @@ from benchmark_baseline import (
     contract_digest,
     normalize_architecture,
 )
-from benchmark_profiles import load_invocation, load_profile
+from benchmark_profiles import load_invocation, load_profile, problem_dir
 from benchmark_reports import generate_reports
 from reference_snapshots import measured_reference, save_reference
 
@@ -219,7 +219,7 @@ def source_path(benchmarks_dir: Path, name: str, language: str) -> Path:
         "ocaml": "ml",
         "python": "py",
     }[language]
-    return benchmarks_dir / "problems" / name / directory / f"main.{extension}"
+    return problem_dir(benchmarks_dir, name) / directory / f"main.{extension}"
 
 
 def measure_one(

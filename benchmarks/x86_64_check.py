@@ -21,16 +21,19 @@ from benchmark_baseline import (  # noqa: E402
     TRACKS,
     atomic_write_json,
     atomic_write_text,
+    compare_dark_performance,
     compare_suites,
     contract_digest,
     create_snapshot,
     load_snapshot,
+    print_suite_results,
     snapshot_names,
     snapshot_path,
+    suite_decisions,
     track_dict,
     write_snapshot,
 )
-from benchmark_profiles import load_invocation, load_profile  # noqa: E402
+from benchmark_profiles import load_invocation, load_profile, problem_dir  # noqa: E402
 from x86_64_reports import render_results  # noqa: E402
 
 
@@ -113,7 +116,7 @@ def build_dark(repository: Path, names: tuple[str, ...], output_root: Path) -> s
 
 
 def build_rust(repository: Path, name: str, output: Path) -> str | None:
-    rust_root = repository / "benchmarks" / "problems" / name / "rust"
+    rust_root = problem_dir(repository / "benchmarks", name) / "rust"
     source = rust_root / "main.rs"
     if not source.is_file():
         return "Rust source is missing"
@@ -292,7 +295,7 @@ def rows(payload: dict[str, object], language: str) -> tuple[BenchmarkCount, ...
     return tuple(BenchmarkCount(str(row["name"]), int(row["instructions"])) for row in values)
 
 
-def compare(base_path: Path, candidate_path: Path, decision_path: Path) -> int:
+def compare(benchmarks_dir: Path, base_path: Path, candidate_path: Path, decision_path: Path) -> int:
     base = load_measurement(base_path)
     candidate = load_measurement(candidate_path)
     if base.get("contract_sha256") != candidate.get("contract_sha256"):
@@ -306,9 +309,11 @@ def compare(base_path: Path, candidate_path: Path, decision_path: Path) -> int:
     comparable_names = tuple(name for name in base_by_name if name in candidate_by_name)
     if not comparable_names:
         raise ValueError("base and candidate have no comparable Dark measurements")
-    comparison = compare_suites(
+    comparison = compare_dark_performance(
+        benchmarks_dir,
         (candidate_by_name[name] for name in comparable_names),
         (base_by_name[name] for name in comparable_names),
+        full=False,
     )
     base_coverage = base.get("coverage")
     candidate_coverage = candidate.get("coverage")
@@ -349,6 +354,7 @@ def compare(base_path: Path, candidate_path: Path, decision_path: Path) -> int:
         "decision": decision,
         "current_baseline_ratio": comparison.ratio,
         "candidate_dark_rust_ratio": dark_rust_ratio,
+        "suites": suite_decisions(comparison),
         "benchmarks": [
             {
                 "name": row.name,
@@ -367,6 +373,7 @@ def compare(base_path: Path, candidate_path: Path, decision_path: Path) -> int:
         f"X86_64_COMPARISON decision={decision} ratio={comparison.ratio:.6f} "
         f"dark_rust={rust_text} changed={len(changed)}/{len(comparison.rows)}"
     )
+    print_suite_results(comparison)
     for row in changed:
         print(
             f"  {row.name}: {row.baseline} -> {row.current} "
@@ -434,7 +441,10 @@ def record(
             active_rust = measured_rust
         else:
             active_rust = old_rust
-        dark_comparison = compare_suites(measured_dark.benchmarks, old_dark.benchmarks)
+        dark_comparison = compare_dark_performance(
+            benchmarks_dir, measured_dark.benchmarks, old_dark.benchmarks, full=False
+        )
+        print_suite_results(dark_comparison)
         decision = dark_comparison.decision
         ratio = dark_comparison.ratio
         if decision == "improved":
@@ -453,7 +463,7 @@ def record(
         f"X86_64_RECORD decision={decision} ratio={ratio:.6f} "
         f"dark_rust={result_payload['overall_dark_rust_ratio']:.6f}"
     )
-    return 0
+    return 1 if decision == "regressed" else 0
 
 
 def main() -> int:
@@ -492,7 +502,8 @@ def main() -> int:
                 args.qemu_root.resolve(),
             )
         if args.action == "compare":
-            return compare(args.baseline.resolve(), args.candidate.resolve(), args.decision_json.resolve())
+            return compare(repository / "benchmarks", args.baseline.resolve(),
+                           args.candidate.resolve(), args.decision_json.resolve())
         return record(
             repository,
             args.measurement.resolve(),

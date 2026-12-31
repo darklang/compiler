@@ -22,7 +22,7 @@ if [ -z "$BENCHMARK" ] || [ -z "$OUTPUT_DIR" ]; then
     exit 1
 fi
 
-PROBLEM_DIR="$BENCHMARKS_DIR/problems/$BENCHMARK"
+PROBLEM_DIR=$(python3 "$SCRIPT_DIR/benchmark_profiles.py" directory "$BENCHMARK") || exit 1
 DARK_BINARY="${DARK_BINARY:-$PROBLEM_DIR/dark/main}"
 EXPECTED=$(python3 "$SCRIPT_DIR/benchmark_profiles.py" expected "$PROFILE" "$BENCHMARK")
 # Regular files also work in minimal VMs without /dev/fd process substitution.

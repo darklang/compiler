@@ -10,6 +10,10 @@ import sys
 from pathlib import Path
 
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks/infrastructure"))
+from benchmark_profiles import problem_dirs
+
+
 def main() -> int:
     root = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description=__doc__)
@@ -26,10 +30,11 @@ def main() -> int:
     binaries = artifacts / "binaries"
     binaries.mkdir(parents=True, exist_ok=True)
     command = [str(args.compiler.resolve()), "--batch", "--allow-internal", "--leak-check", "--quiet", "--"]
+    paths = problem_dirs(root / "benchmarks")
     for name in names:
         command.extend(
             [
-                str(root / "benchmarks/problems" / name / "dark/main.dark"),
+                str(paths[name] / "dark/main.dark"),
                 str(binaries / name),
             ]
         )

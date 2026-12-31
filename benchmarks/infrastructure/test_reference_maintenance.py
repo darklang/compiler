@@ -21,7 +21,7 @@ def fixture(root: Path, names: tuple[str, ...] = ("alpha", "beta")) -> None:
         for language, extension, source in (
             ("dark", "dark", "1L"), ("rust", "rs", "fn main() {}"), ("python", "py", "print(1)"),
         ):
-            path = root / "problems" / name / language / f"main.{extension}"
+            path = root / "problems" / "micro" / name / language / f"main.{extension}"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(source)
         workloads[name] = {mode: {"args": ["1"], "expected_stdout": "1\n"} for mode in ("full", "quick")}
@@ -72,7 +72,7 @@ class ReferenceMaintenanceTests(unittest.TestCase):
             root = Path(temporary)
             fixture(root)
             document = reference(root, "python")
-            (root / "problems" / "alpha" / "python" / "main.py").write_text("print(2)")
+            (root / "problems" / "micro" / "alpha" / "python" / "main.py").write_text("print(2)")
             self.assertEqual(row_status(root, document, document["benchmarks"][0], "full"), "stale source")
 
     def test_failed_refresh_preserves_selected_and_other_languages(self) -> None:
@@ -167,7 +167,8 @@ class ReferenceMaintenanceTests(unittest.TestCase):
             root = Path(temporary)
             fixture(root)
             save_reference(root, reference(root, "rust"))
-            report = report_for_track(root, "arm64-full-cachegrind")
+            report, headline = report_for_track(root, "arm64-full-cachegrind")
+            self.assertEqual(headline, {"micro": "2.449x"})
             self.assertIn("`alpha`, `beta`", report)
             self.assertIn("Darklang interpreter", report)
             self.assertIn("incomplete", report)
@@ -181,10 +182,13 @@ class ReferenceMaintenanceTests(unittest.TestCase):
             rust = measured_reference(root, "rust", "full", "arm64", "fixture", "2026-09-30T00:00:00+00:00",
                 [{"name": name, "instructions": 100, "output_valid": True} for name in names], [], [], {})
             save_reference(root, rust)
-            (root / "problems" / "fft" / "python" / "main.py").unlink()
+            (root / "problems/components").mkdir()
+            (root / "problems/micro/fft").rename(root / "problems/components/fft")
+            (root / "problems/components/fft/python/main.py").unlink()
             save_reference(root, reference(root, "python", names[:2]))
-            report = report_for_track(root, "arm64-full-cachegrind")
-            original = report.split("### Original 2 workloads")[1].split("### All 3 workloads")[0]
+            report, headline = report_for_track(root, "arm64-full-cachegrind")
+            self.assertEqual(headline, {"components": "64.000x", "micro": "2.449x"})
+            original = report.split("### Microbenchmarks")[1].split("### All 3 workloads")[0]
             full = report.split("### All 3 workloads")[1]
             self.assertRegex(original, r"Darklang\s*\|\s*2\.449x\s*\|\s*500\s*\|\s*2/2")
             self.assertRegex(full, r"Darklang\s*\|\s*7\.268x\s*\|\s*6,900\s*\|\s*3/3")

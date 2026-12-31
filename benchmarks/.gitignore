@@ -1,11 +1,12 @@
 # Compiled binaries
-problems/*/dark/main
-problems/*/dark/quick
-problems/*/rust/main
-problems/*/haskell/main
-problems/*/ocaml/main
-problems/*/go/main
-problems/*/c/main
+problems/*/*/dark/main
+problems/*/*/dark/quick
+problems/*/*/rust/main
+problems/*/*/rust/quick
+problems/*/*/haskell/main
+problems/*/*/ocaml/main
+problems/*/*/go/main
+problems/*/*/c/main
 
 # Results directory (generated output)
 results/

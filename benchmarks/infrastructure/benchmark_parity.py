@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from benchmark_profiles import load_invocation, load_profile
+from benchmark_profiles import load_invocation, load_profile, problem_dir, problem_dirs
 
 
 ALLOWED_STATUSES = {"comparable", "incomparable", "reduced", "dark-only"}
@@ -66,9 +66,9 @@ def validate_entry(
     if status not in ALLOWED_STATUSES:
         return [f"{benchmark}: invalid parity status {status!r}"]
 
-    problem_dir = benchmarks_dir / "problems" / benchmark
-    dark_source = problem_dir / "dark" / "main.dark"
-    rust_source = problem_dir / "rust" / "main.rs"
+    directory = problem_dir(benchmarks_dir, benchmark)
+    dark_source = directory / "dark" / "main.dark"
+    rust_source = directory / "rust" / "main.rs"
 
     if not dark_source.is_file():
         failures.append(f"{benchmark}: missing Dark source")
@@ -96,7 +96,7 @@ def validate_entry(
 
     expected_tree_hash = entry.get("rust_tree_sha256")
     if expected_tree_hash is not None:
-        actual_tree_hash = source_tree_hash(problem_dir / "rust")
+        actual_tree_hash = source_tree_hash(directory / "rust")
         if expected_tree_hash != actual_tree_hash:
             failures.append(
                 f"{benchmark}: Rust source tree changed since its parity audit "
@@ -124,11 +124,11 @@ def validate_entry(
         failures.append(f"{benchmark}: quick parity must not duplicate source or output hashes")
 
     legacy = (
-        problem_dir / "dark" / "quick.dark",
-        problem_dir / "rust" / "quick.rs",
-        problem_dir / "quick_expected_output.txt",
-        problem_dir / "expected_output.txt",
-        problem_dir / "dark" / "expected_output.txt",
+        directory / "dark" / "quick.dark",
+        directory / "rust" / "quick.rs",
+        directory / "quick_expected_output.txt",
+        directory / "expected_output.txt",
+        directory / "dark" / "expected_output.txt",
     )
     for path in legacy:
         if path.exists():
@@ -153,6 +153,7 @@ def main() -> int:
     benchmarks_dir = Path(__file__).resolve().parent.parent
     try:
         contract = load_contract(benchmarks_dir)
+        problem_names = set(problem_dirs(benchmarks_dir))
     except (OSError, ValueError, json.JSONDecodeError) as error:
         print(f"Benchmark parity check failed: {error}")
         return 1
@@ -170,9 +171,6 @@ def main() -> int:
         print(selected_entry.get("status", "invalid"))
         return 0
 
-    problem_names = {
-        path.name for path in (benchmarks_dir / "problems").iterdir() if path.is_dir()
-    }
     failures = [
         f"{benchmark}: missing parity contract"
         for benchmark in sorted(problem_names - set(contract))
