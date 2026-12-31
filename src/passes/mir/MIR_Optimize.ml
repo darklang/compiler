@@ -86,6 +86,11 @@ let optimizeCFGOnceWithCallFacts functions purity (options : F.optimizeOptions)
             MIRLoopBounds.apply topology dominators cfg3)
     | None -> (cfg3, false)
   in
+  let cfg3, boundsChecksChanged =
+    if options.F.enableSCCP then
+      measure "MIR Combine Bounds Checks" (fun () -> MIRBoundsChecks.apply cfg3)
+    else (cfg3, false)
+  in
   let cfg3, bitThreadsChanged =
     match loopTopology with
     | Some topology when options.F.enableSCCP ->
@@ -132,7 +137,7 @@ let optimizeCFGOnceWithCallFacts functions purity (options : F.optimizeOptions)
   in
   let changed =
     changed0 || changed1 || changed2 || changed3 || changed4 || changed5
-    || boundsChanged || bitThreadsChanged || memoryChanged || controlChanged || changed6 || changed7
+    || boundsChanged || boundsChecksChanged || bitThreadsChanged || memoryChanged || controlChanged || changed6 || changed7
     || changed8
   in
   let topologyChanged =

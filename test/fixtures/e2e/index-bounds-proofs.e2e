@@ -1,0 +1,24 @@
+// A byte scan can use independent limits. A caller-supplied limit may exceed the buffer.
+let byteOrPenalty (s: String) (index: Int64) : Int64 =
+  match Stdlib.String.getByteAt(s, index) with
+  | Some(byte) -> Stdlib.Int64.fromUInt8(byte)
+  | None -> -7s64
+
+let compareBytes (left: String) (right: String) (n: Int64) (m: Int64) (i: Int64) (j: Int64) : Int64 =
+  if i >= n || j >= m then i - j
+  else if byteOrPenalty(left, i) == byteOrPenalty(right, j) then compareBytes(left, right, n, m, i + 1s64, j + 1s64)
+  else i + j
+
+(compareBytes("abc", "xabc", 3s64, 4s64, 0s64, 1s64), compareBytes("", "x", 1s64, 1s64, 0s64, 0s64), compareBytes("abc", "abc", 3s64, 3s64, -1s64, 1s64), compareBytes("", "", 0s64, 0s64, 0s64, 0s64)) = (-1s64, 0s64, 0s64, 0s64)
+
+// The unchecked byte path must use the byte length, even for multibyte text.
+(Stdlib.String.getByteAt("é", -9223372036854775808s64), Stdlib.String.getByteAt("é", 1s64), Stdlib.String.getByteAt("é", 2s64), Stdlib.String.getByteAt("", 0s64), Stdlib.String.getByteAt("é", 9223372036854775807s64)) = (None, Some(169u8), None, None, None)
+
+// A signed remainder has a negative result for some negative counters.
+let remainderSum (items: List<Int64>) (index: Int64) (limit: Int64) (total: Int64) : Int64 =
+  if index >= limit then total
+  else
+    let value = match Stdlib.List.getAt(items, index % 3s64) with | Some(value) -> value | None -> -7s64 in
+    remainderSum(items, index + 1s64, limit, total + value)
+
+(remainderSum([2s64, 3s64, 5s64], 0s64, 5s64, 0s64), remainderSum([2s64, 3s64], 0s64, 5s64, 0s64), remainderSum([2s64, 3s64, 5s64], -1s64, 3s64, 0s64), remainderSum([], 34s64, 33s64, 9s64)) = (15s64, 3s64, 3s64, 9s64)
