@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-31T14:39:12+00:00",
+  "generated_at": "2026-12-31T15:39:03.001483+00:00",
   "compiler": {
-    "commit": "e6b1b3ce7704c73adf691499f871e94f8e1589c6",
-    "subject": "Track per-argument borrows and fresh boxed results across calls and prepared libraries"
+    "commit": "f139051c97d2444351c154dd2e98a386ef219fb5",
+    "subject": "Use public display in list scan lifetime coverage"
   },
   "benchmarks": [
     {
@@ -42,7 +42,7 @@
     },
     {
       "name": "fasta",
-      "instructions": 4876802
+      "instructions": 4426585
     },
     {
       "name": "fft",
@@ -54,7 +54,7 @@
     },
     {
       "name": "huffman",
-      "instructions": 25565142
+      "instructions": 25565001
     },
     {
       "name": "leibniz",
@@ -110,7 +110,7 @@
     },
     {
       "name": "spectral_norm",
-      "instructions": 29233761
+      "instructions": 29232119
     },
     {
       "name": "string_equality",
