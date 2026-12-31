@@ -69,6 +69,7 @@ type globals = {
   traits : traitSignature M.t;
   implementations : traitImplementation list;
   functions : functionSignature M.t;
+  nonReturningFunctions : SpecializationIdentity.FunctionSet.t;
   values : locals;
   types : typeInventory;
   collidingCases : S.t;
@@ -92,6 +93,7 @@ let emptyGlobals =
     traits = M.empty;
     implementations = [];
     functions = M.empty;
+    nonReturningFunctions = SpecializationIdentity.FunctionSet.empty;
     values = M.empty;
     types = M.empty;
     collidingCases = S.empty;
@@ -329,6 +331,21 @@ let explainMismatch check symbols expected expression result describe =
           else original
       | Error _ -> original)
   | Ok _, _ | Error _, None -> result
+
+(* Evaluate the prefix of an eager expression in source order. The suffix
+   cannot execute once an operand has failed. *)
+let[@warning "-4"] firstAbortingOperand operands =
+  let rec find preceding = function
+    | [] -> None
+    | (AST.TNever, abort) :: _ ->
+        Some
+          (List.fold_left
+             (fun next prior -> CheckedAST.Sequence (prior, next))
+             abort preceding)
+    | (_, CheckedAST.ListLiteral []) :: rest -> find preceding rest
+    | (_, expression) :: rest -> find (expression :: preceding) rest
+  in
+  find [] operands
 
 let bareIntegerType = WrittenIntegerLiteral.contextualType
 

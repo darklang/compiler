@@ -65,6 +65,7 @@ type globals = {
   traits : traitSignature StringOrder.Map.t;
   implementations : traitImplementation list;
   functions : functionSignature StringOrder.Map.t;
+  nonReturningFunctions : SpecializationIdentity.FunctionSet.t;
   values : locals;
   types : typeInventory;
   collidingCases : StringOrder.Set.t;
@@ -108,6 +109,9 @@ val bareIntegerType :
   AST.semanticType option -> int64 -> (AST.semanticType, string) result
 
 val isBare : Tokenizer.tokenRange -> bool
+
+val firstAbortingOperand :
+  (AST.semanticType * CheckedAST.expr) list -> CheckedAST.expr option
 
 val checkedLiteral :
   AST.semanticType option ->

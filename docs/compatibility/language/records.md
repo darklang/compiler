@@ -23,6 +23,10 @@ sibling modules. The pinned interpreter tests in
 `upstream/packages/darklang/tests/language/{aliases,records}.dark` cover
 alias resolution, field access and updates.
 
+Reading a field evaluates the receiver first. If the receiver always raises,
+field access reports that exception. Record initializers evaluate fields in
+source order, so the first raising field supplies the error.
+
 A later use can constrain a field receiver in a let initializer. In
 `Review.bottomUp`, concatenating the initially empty accumulator with
 `List<Item>` gives the earlier `i.name` projection its record type. When
