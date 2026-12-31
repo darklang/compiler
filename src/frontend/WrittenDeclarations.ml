@@ -25,6 +25,10 @@ type expressionChecker =
 let includeAllocatedFunctions allocated (Environment (globals, symbols)) =
   Environment (globals, C.includeAllocatedFunctionNames allocated symbols)
 
+let rememberUnavailableDeclarations unavailableDeclarations
+    (Environment (globals, symbols)) =
+  Environment ({ globals with unavailableDeclarations }, symbols)
+
 let contractTypes (Environment (globals, _)) =
   globals.types, M.fold (fun name _ traits -> S.add name traits) globals.traits S.empty
 
@@ -101,6 +105,7 @@ let withoutDeclarations hidden (Environment (globals, symbols)) =
       globals with
       functions;
       values;
+      unavailableDeclarations = M.filter keep globals.unavailableDeclarations;
       types = M.filter keep globals.types;
       traits = M.filter keep globals.traits;
       implementations =
@@ -512,6 +517,43 @@ let checkFunction (checkExpression : expressionChecker) globals symbols path
                 let returnTarget, symbols =
                   C.allocateBinding "?return" symbols
                 in
+                let owner = WrittenCheckingState.Function signature.id in
+                let globals =
+                  {
+                    globals with
+                    returnBoundary = Some (returnTarget, signature.return);
+                    modulePath = path;
+                    typeParams = S.of_list signature.typeParams;
+                    bounds = signature.bounds;
+                  }
+                in
+                let check expected =
+                  checkExpression owner globals locals symbols expected
+                    fn.WT.body
+                in
+                let[@warning "-4"] checked =
+                  match check (Some signature.return) with
+                  | Ok _ as result -> result
+                  | Error _ as original -> (
+                      match check None with
+                      | Ok (actual, value, symbols)
+                        when Option.is_none
+                               (Unification.reconcileTypes None signature.return
+                                  actual) ->
+                          let state =
+                            WrittenCheckingState.create owner symbols
+                          in
+                          let hint =
+                            if signature.return = AST.TString && actual <> AST.TString
+                            then ". Try wrapping it with `Stdlib.display`."
+                            else ""
+                          in
+                          Error
+                            (name ^ "'s return value expects "
+                             ^ typeText signature.return ^ ", but got "
+                             ^ typeText actual ^ diagnosticValue state value ^ hint)
+                      | _ -> original)
+                in
                 map
                   (fun (bodyType, body, symbols) ->
                     ( ({
@@ -526,15 +568,7 @@ let checkFunction (checkExpression : expressionChecker) globals symbols path
                        }
                         : C.functionDef),
                       symbols ))
-                  (checkExpression (WrittenCheckingState.Function signature.id)
-                     {
-                       globals with
-                       returnBoundary = Some (returnTarget, signature.return);
-                       modulePath = path;
-                       typeParams = S.of_list signature.typeParams;
-                       bounds = signature.bounds;
-                     }
-                     locals symbols (Some signature.return) fn.WT.body)))
+                  checked))
 
 (* Include references to predeclared functions even when their bodies failed.
    Library selection needs those edges before forming recursive groups. *)
@@ -706,7 +740,51 @@ let rec settleValues checkItem state pending =
   | _ when List.length failed = List.length pending -> (state, failed)
   | _ -> settleValues checkItem state (List.rev_map fst failed)
 
-let checkItems ~optional ?(savedMethods = []) ?(savedBounds = [])
+(* Follow checked tail calls so a raising wrapper can precede its callee in
+   an imported batch. A return scope can still produce a value via `?`. *)
+let[@warning "-4"] closeNonReturningFunctions globals definitions =
+  let module F = SpecializationIdentity.FunctionSet in
+  let rec tailCallee = function
+    | C.Call (id, _) | C.TypeApp (id, _, _) -> Some id
+    | C.Let (_, _, body) | C.Sequence (_, body) -> tailCallee body
+    | _ -> None
+  in
+  let callers =
+    List.fold_left
+      (fun callers -> function
+        | C.FunctionDef definition -> (
+            match tailCallee definition.C.body with
+            | Some callee ->
+                FunctionIdMap.change callee
+                  (fun known ->
+                    Some (definition.C.id :: Option.value ~default:[] known))
+                  callers
+            | None -> callers)
+        | _ -> callers)
+      FunctionIdMap.empty definitions
+  in
+  let rec visit known = function
+    | [] -> known
+    | id :: pending when F.mem id known -> visit known pending
+    | id :: pending ->
+        let direct = Option.value ~default:[] (FunctionIdMap.tryFind id callers) in
+        visit (F.add id known) (List.rev_append direct pending)
+  in
+  let seeds =
+    FunctionIdMap.fold
+      (fun pending callee direct ->
+        if F.mem callee globals.nonReturningFunctions then
+          List.rev_append direct pending
+        else pending)
+      [] callers
+  in
+  {
+    globals with
+    nonReturningFunctions = visit globals.nonReturningFunctions seeds;
+  }
+
+let checkItems ~optional ?(useNonReturningBody = fun _ -> true)
+    ?(savedMethods = []) ?(savedBounds = [])
     (checkExpression : expressionChecker) baseEnvironment allowInternal
     requireEntry items =
   bind (predeclareTypes items) (fun localTypes ->
@@ -758,10 +836,19 @@ let checkItems ~optional ?(savedMethods = []) ?(savedBounds = [])
               let colliding =
                 S.union baseGlobals.collidingCases (collidingCaseNames types)
               in
+              let nonReturningFunctions =
+                (* A source unit can replace an earlier declaration with the
+                   same identity. Check the new body before applying its facts. *)
+                M.fold
+                  (fun _ signature known ->
+                    SpecializationIdentity.FunctionSet.remove signature.id known)
+                  localFunctions baseGlobals.nonReturningFunctions
+              in
               let initialGlobals =
                 {
                   baseGlobals with
                   functions;
+                  nonReturningFunctions;
                   types;
                   collidingCases = colliding;
                   internalAccess;
@@ -833,7 +920,22 @@ let checkItems ~optional ?(savedMethods = []) ?(savedBounds = [])
                               match item with
                               | WS.Function (path, fn) ->
                                   map
-                                    (fun (definition, symbols) ->
+                                    (fun ((definition : C.functionDef), symbols) ->
+                                      let[@warning "-4"] globals =
+                                        match definition.C.body with
+                                        | C.ReturnScope _ -> globals
+                                        | _
+                                          when useNonReturningBody definition.C.name
+                                               && C.semanticType definition.C.bodyType = AST.TNever ->
+                                            {
+                                              globals with
+                                              nonReturningFunctions =
+                                                SpecializationIdentity.FunctionSet.add
+                                                  definition.C.id
+                                                  globals.nonReturningFunctions;
+                                            }
+                                        | _ -> globals
+                                      in
                                       ( globals,
                                         symbols,
                                         C.FunctionDef definition :: reversed,
@@ -923,6 +1025,9 @@ let checkItems ~optional ?(savedMethods = []) ?(savedBounds = [])
                                   | Some _ ->
                                       Error "Multiple program entry expressions"
                                   | None ->
+                                      let globals =
+                                        closeNonReturningFunctions globals reversed
+                                      in
                                       map
                                         (fun (typ, body, symbols) ->
                                           ( globals,
@@ -970,6 +1075,9 @@ let checkItems ~optional ?(savedMethods = []) ?(savedBounds = [])
                               | true, None ->
                                   Error "Program requires an entry expression"
                               | _, typ ->
+                                  let finalGlobals =
+                                    closeNonReturningFunctions finalGlobals reversed
+                                  in
                                   Ok
                                     ( Option.value typ ~default:AST.TUnit,
                                       C.programFromCheckedParts (finalSymbols, List.rev reversed),

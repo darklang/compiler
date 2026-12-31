@@ -211,17 +211,20 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
       | None -> (
           match resolveFunction globals [ name ] with
           | Some signature -> functionValue signature symbols
-          | None when not (S.mem name globals.freeNames) ->
-              Error (unboundVariable name)
           | None -> (
-              let message = C.StringLiteral (unboundVariable name) in
-              match expected with
-              | Some wanted ->
-                  let raise, symbols = raiseAt wanted message symbols in
-                  checkedLiteral expected symbols wanted raise
-              | None ->
-                  checkedLiteral expected symbols AST.TNever
-                    (C.RuntimeError (unboundVariable name)))))
+              match unavailableDeclaration globals [ name ] with
+              | Some error -> Error error
+              | None when not (S.mem name globals.freeNames) ->
+                  Error (unboundVariable name)
+              | None -> (
+                  let message = C.StringLiteral (unboundVariable name) in
+                  match expected with
+                  | Some wanted ->
+                      let raise, symbols = raiseAt wanted message symbols in
+                      checkedLiteral expected symbols wanted raise
+                  | None ->
+                      checkedLiteral expected symbols AST.TNever
+                        (C.RuntimeError (unboundVariable name))))))
   | WT.ELambda (range, patterns, body, keyword, arrow) ->
       WrittenLambdaSupport.check checkExpression globals locals symbols expected
         range patterns body keyword arrow
@@ -238,9 +241,14 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
               | None -> (
                   match globalValue (qualifiedFnName name) with
                   | Some result -> result
-                  | None when name.modules = [] -> Error (unboundVariable spelling)
                   | None ->
-                      Error ("Unknown function or value '" ^ spelling ^ "'")))))
+                      let message =
+                        if name.modules = [] then unboundVariable spelling
+                        else "Unknown function or value '" ^ spelling ^ "'"
+                      in
+                      Error
+                        (Option.value ~default:message
+                           (unavailableDeclaration globals (qualifiedFnName name)))))))
   | WT.EApply (range, WT.EFnName (nameRange, name), typeArgs, args)
     when name.modules = [] && M.mem name.fn.name locals ->
       check symbols expected
@@ -349,8 +357,9 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
     when (not (M.mem name locals))
          && Option.is_none (resolveValue globals [ name ])
          && Option.is_none (resolveFunction globals [ name ]) ->
-      (* a call of a name darkc can't find may be a fn it lacks *)
-      Error (unboundVariable name)
+      Error
+        (Option.value ~default:(unboundVariable name)
+           (unavailableDeclaration globals [ name ]))
   | WT.EApply (range, target, typeArgs, args) ->
       WrittenApplicationSupport.indirect checkExpression checkedLiteral globals
         locals symbols expected range target typeArgs args

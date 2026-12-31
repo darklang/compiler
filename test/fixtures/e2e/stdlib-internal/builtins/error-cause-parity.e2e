@@ -1,0 +1,24 @@
+// Preserve the first runtime error and name the argument that conflicts.
+
+type Pair = { first: Int64, second: Int64 }
+(Pair { first = 1s64, second = 2s64 }).first = 1s64
+(Builtin.crash("receiver error")).value = exit=1 stderr="receiver error"
+(Stdlib.List.head(Builtin.crash("argument error"))).value = exit=1 stderr="argument error"
+Pair { first = Builtin.crash("first field"), second = Stdlib.List.head(Builtin.crash("second field")) } = exit=1 stderr="first field"
+Pair { second = Builtin.crash("written first"), first = Builtin.crash("written second") } = exit=1 stderr="written first"
+Pair { first = 1s64, second = "invalid" } = compileerror="field `second`"
+("ordinary value").field = compileerror="only records and tuples have fields"
+
+let fail(message: String): 'a = Builtin.crash(message)
+(fail("generic receiver error")).value = exit=1 stderr="generic receiver error"
+Pair { first = fail("first helper"), second = Stdlib.List.head(fail("second helper")) } = exit=1 stderr="first helper"
+
+let forward(message: String): 'a = failLater(message)
+let failLater(message: String): 'a = Builtin.crash(message)
+(forward("forwarded receiver error")).value = exit=1 stderr="forwarded receiver error"
+
+type Box<'a> = { value: 'a }
+let sameAsBoxed(box: Box<'a>, value: 'a): 'a = value
+sameAsBoxed(Box { value = 1 }, 2s32) = 2s32
+sameAsBoxed(Box { value = 1 }, "wrong") = compileerror="parameter `value` expects Int64"
+Stdlib.Dict.set(Builtin.unwrap(Stdlib.Dict.fromEntriesUnique([(1, "a")])), "b", "c") = compileerror="parameter `key` expects Int64"

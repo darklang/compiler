@@ -57,12 +57,12 @@ let checkFields check globals locals symbols canonical declared fields =
             | None -> Error ("Unknown field '" ^ fieldName ^ "' on " ^ canonical)
             | Some (index, typ) ->
                 map
-                  (fun (_, value, symbols) ->
+                  (fun (typ, value, symbols) ->
                     let id, symbols =
                       WrittenCheckingState.internField canonical fieldName index
                         symbols
                     in
-                    ((id, value) :: reversed, S.add fieldName seen, symbols))
+                    ((id, (typ, value)) :: reversed, S.add fieldName seen, symbols))
                   (checkField (check globals locals) symbols canonical fieldName
                      typ value)))
     (Ok ([], S.empty, symbols))
@@ -143,9 +143,10 @@ let record check literal globals locals symbols expected
                       (fun (_, (_, name), value) -> (name, value))
                       fields))
                 (fun (reversed, seen, symbols) ->
+                  let evaluated = List.rev reversed in
                   let fields =
                     C.completeRecordFields typeId (List.length declarations)
-                      (List.rev reversed)
+                      (List.map (fun (id, (_, value)) -> (id, value)) evaluated)
                   in
                   let fields =
                     Result.map_error
@@ -165,9 +166,12 @@ let record check literal globals locals symbols expected
                       let reference : C.recordReference =
                         { typeId; typeArgs = List.map C.checkedType args }
                       in
-                      literal expected symbols
-                        (AST.TRecord (canonical, args))
-                        (C.RecordLiteral (reference, complete)))))))
+                      match firstAbortingOperand (List.map snd evaluated) with
+                      | Some abort -> literal expected symbols AST.TNever abort
+                      | None ->
+                          literal expected symbols
+                            (AST.TRecord (canonical, args))
+                            (C.RecordLiteral (reference, complete)))))))
 
 (* The one non-generic record type with a field of this name, if there is
    exactly one: the type of a value read as `x.field` before anything else
@@ -204,6 +208,7 @@ let access check literal globals locals symbols expected record fieldName =
         | _ -> Ok (typ, symbols))
       @@ fun (typ, symbols) ->
       match typ with
+      | AST.TNever -> literal expected symbols AST.TNever record
       | AST.TTuple fields -> (
           match int_of_string_opt fieldName with
           | Some index
@@ -267,8 +272,17 @@ let update check literal globals locals symbols expected record updates =
                           (fun ((_, name), _, value) -> (name, value))
                           updates))
                     (fun (reversed, _, symbols) ->
-                      literal expected symbols typ
-                        (C.RecordUpdate (record, List.rev reversed)))))
+                      let evaluated = List.rev reversed in
+                      match
+                        firstAbortingOperand ((typ, record) :: List.map snd evaluated)
+                      with
+                      | Some abort -> literal expected symbols AST.TNever abort
+                      | None ->
+                          literal expected symbols typ
+                            (C.RecordUpdate
+                               ( record,
+                                 List.map (fun (id, (_, value)) -> (id, value))
+                                   evaluated )))))
       | _ ->
           Error
             ("Cannot update " ^ withArticle typ

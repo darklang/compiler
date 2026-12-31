@@ -26,7 +26,7 @@ module AmbiguousHash =
   (takesIntParseError(5z)) = error="AmbiguousHash.takesIntParseError's 1st parameter `e` expects Darklang.Stdlib.BigInt.ParseError, but got BigInt (5)"
   #compileerror="parameter `e` expects Darklang.Stdlib.Uuid.ParseError, but got BigInt"
   (takesUuidParseError(5z)) = error="AmbiguousHash.takesUuidParseError's 1st parameter `e` expects Darklang.Stdlib.Uuid.ParseError, but got BigInt (5)"
-  #compileerror="Expected Darklang.Stdlib.BigInt.ParseError, got BigInt"
+  #compileerror="returnsIntParseError's return value expects Darklang.Stdlib.BigInt.ParseError, but got BigInt"
   let returnsIntParseError (n: BigInt) : Darklang.Stdlib.BigInt.ParseError = n; (returnsIntParseError(5z)) = error="AmbiguousHash.returnsIntParseError's return value expects Darklang.Stdlib.BigInt.ParseError, but got BigInt (5)"
 
 module NestedInTypeArguments =

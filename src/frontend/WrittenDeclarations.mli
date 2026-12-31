@@ -12,6 +12,10 @@ type expressionChecker =
 
 val includeAllocatedFunctions : CheckedAST.symbols -> environment -> environment
 
+(* Preserve checker errors for selected test declarations that failed to import. *)
+val rememberUnavailableDeclarations :
+  string StringOrder.Map.t -> environment -> environment
+
 val contractTypes :
   environment -> WrittenTypeSupport.typeInventory * StringOrder.Set.t
 
@@ -64,6 +68,7 @@ val builtinFunctions : string list
    attaching recursive groups and exposing the checked environment. *)
 val checkItems :
   optional:StringOrder.Set.t ->
+  ?useNonReturningBody:(string -> bool) ->
   ?savedMethods:HostedTraitCalls.methodCall list ->
   ?savedBounds:HostedTraitCalls.boundCall list ->
   expressionChecker ->

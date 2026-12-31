@@ -26,6 +26,7 @@ type environment = WrittenDeclarations.environment
 let includeAllocatedFunctions = WrittenDeclarations.includeAllocatedFunctions
 let contractTypes = WrittenDeclarations.contractTypes
 let packageLocations = WrittenDeclarations.packageLocations
+let rememberUnavailableDeclarations = WrittenDeclarations.rememberUnavailableDeclarations
 let withoutDeclarations = WrittenDeclarations.withoutDeclarations
 let declareDarkInternals = WrittenDeclarations.declareDarkInternals
 
@@ -106,8 +107,12 @@ let checkSourceUnitsWithBase ?savedMethods ?savedBounds base allowInternal
     (checkItems ?savedMethods ?savedBounds base allowInternal requireEntry)
 
 let checkImports ~optional units =
+  (* Some library bodies are replaced during specialization. The native test
+     raiser executes its checked body and supplies the proof for its wrappers. *)
+  let useNonReturningBody = String.equal "Darklang.Stdlib.Test.__raiseRuntimeError" in
   Result.bind (sourceItems units)
-    (WrittenDeclarations.checkItems ~optional checkExpression None true false)
+    (WrittenDeclarations.checkItems ~optional ~useNonReturningBody
+       checkExpression None true false)
   |> Result.map (fun (_, program, env, missing) -> (program, env, missing))
 
 let checkSourceUnits allowInternal requireEntry units =

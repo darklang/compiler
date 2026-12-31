@@ -43,3 +43,14 @@ test runtimeDiagnosticDifference =
 test compileDiagnosticDifference =
   5s64 + true
   => raises "named upstream type diagnostic"
+
+module InvalidHelper =
+  let badReturn(): String = 5s64
+
+  #compileerror="return value expects String, but got Int64 (5)"
+  test invalidHelperReturn =
+    badReturn()
+    => raises "interpreter return check"
+
+  test unrelatedValidTest =
+    42s64 |> Stdlib.Test.equal(42s64)

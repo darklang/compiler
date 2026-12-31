@@ -1550,7 +1550,7 @@ let tryBuildReducedPreambleForTest allowInternal preamble testSource =
         |> SS.filter (fun name -> SS.mem name names)
         |> expandRequiredPreambleFunctions dependencies
       in
-      Some (reducePreambleSource required preamble preambleProgram)
+      Some (reducePreambleSource required preamble preambleProgram, required)
   | _ -> None
 
 let compileE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile
@@ -1606,8 +1606,8 @@ let runE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile
   if not fallback then primary
   else
     let allowInternal = isInternalTestFile test.sourceFile in
-    let fallbackPreamble =
-      Option.value ~default:test.preamble
+    let fallbackPreamble, required =
+      Option.value ~default:(test.preamble, SS.empty)
         (tryBuildReducedPreambleForTest allowInternal test.preamble
            (programInModule test.modulePath program))
     in
@@ -1647,9 +1647,19 @@ let runE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile
               [ preamble; programInModule test.modulePath program ]
             test.arguments test.environment test.stdin request
     in
-    match evaluateExpectations test run with
-    | Ok _ as success -> success
-    | Error _ -> primary
+    match (evaluateExpectations test run, run) with
+    | (Ok _ as success), _ -> success
+    | (Error _ as failure), CompileFailed (_, diagnostic, _)
+      when List.exists
+             (fun line ->
+               match String.index_opt line ':' with
+               | Some length -> SS.mem (String.sub line 0 length) required
+               | None -> false)
+             (String.split_on_char '\n' diagnostic) ->
+        (* The shared preamble can omit a failed declaration. Preserve the
+           error from recompiling that dependency, even if its message differs. *)
+        failure
+    | Error _, _ -> primary
 
 let runE2ETestWithPreambleContext stdlib preambleCtx codegenProfile
     (test : e2eTest) passTimingRecorder =

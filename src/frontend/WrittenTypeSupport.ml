@@ -69,6 +69,8 @@ type globals = {
   traits : traitSignature M.t;
   implementations : traitImplementation list;
   functions : functionSignature M.t;
+  nonReturningFunctions : SpecializationIdentity.FunctionSet.t;
+  unavailableDeclarations : string M.t;
   values : locals;
   types : typeInventory;
   collidingCases : S.t;
@@ -92,6 +94,8 @@ let emptyGlobals =
     traits = M.empty;
     implementations = [];
     functions = M.empty;
+    nonReturningFunctions = SpecializationIdentity.FunctionSet.empty;
+    unavailableDeclarations = M.empty;
     values = M.empty;
     types = M.empty;
     collidingCases = S.empty;
@@ -227,6 +231,20 @@ let resolveValue globals segments =
   Option.bind (valueName globals segments) (fun name ->
       M.find_opt name globals.values)
 
+let unavailableDeclaration globals segments =
+  if M.is_empty globals.unavailableDeclarations then None
+  else
+    let spelling = String.concat "." segments in
+    let find kind =
+      NameResolution.candidateSpellings kind globals.modulePath spelling
+      |> List.find_map (fun name ->
+          if hiddenInternal globals.internalAccess segments (Some name) then None
+          else M.find_opt name globals.unavailableDeclarations)
+    in
+    match find NameResolution.Callable with
+    | Some _ as diagnostic -> diagnostic
+    | None -> find NameResolution.Value
+
 let typeText = CheckingDiagnostics.diagnosticTypeText
 
 let mismatchText wanted actual =
@@ -329,6 +347,21 @@ let explainMismatch check symbols expected expression result describe =
           else original
       | Error _ -> original)
   | Ok _, _ | Error _, None -> result
+
+(* Evaluate the prefix of an eager expression in source order. The suffix
+   cannot execute once an operand has failed. *)
+let[@warning "-4"] firstAbortingOperand operands =
+  let rec find preceding = function
+    | [] -> None
+    | (AST.TNever, abort) :: _ ->
+        Some
+          (List.fold_left
+             (fun next prior -> CheckedAST.Sequence (prior, next))
+             abort preceding)
+    | (_, CheckedAST.ListLiteral []) :: rest -> find preceding rest
+    | (_, expression) :: rest -> find (expression :: preceding) rest
+  in
+  find [] operands
 
 let bareIntegerType = WrittenIntegerLiteral.contextualType
 

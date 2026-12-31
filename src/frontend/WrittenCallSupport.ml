@@ -278,6 +278,12 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
           | [] -> signature.return
           | remaining -> AST.TFunction (remaining, signature.return)
         in
+        let nonReturning =
+          remainingParameters = []
+          && Option.is_none signature.traitMethod
+          && SpecializationIdentity.FunctionSet.mem signature.id
+               globals.nonReturningFunctions
+        in
         let explicitArgs =
           ResultList.traverse
             (resolveWrittenType globals.internalAccess globals.types
@@ -328,10 +334,16 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
             in
             (inferred, symbols)
         in
-        let rec checkArgs givenTypeArgs symbols reversed remaining =
+        let rec checkArgs ~diagnoseFromPrefix givenTypeArgs symbols reversed remaining =
           match remaining with
           | [] -> Ok (List.rev reversed, symbols)
           | (arg, parameterType) :: tail ->
+              let prefix = List.rev_map fst reversed in
+              let symbols =
+                if diagnoseFromPrefix then
+                  WrittenCheckingState.defaultRelatedIntegers prefix symbols
+                else symbols
+              in
               let structuralDictKey =
                 isDictKeyOperation
                 && List.length reversed = 1
@@ -350,14 +362,21 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                           (List.combine signature.typeParams givenTypeArgs))
                        parameterType)
                 else
-                  let prefix = List.map fst (List.rev reversed) in
+                  let prefix =
+                    if diagnoseFromPrefix then
+                      List.map (WrittenCheckingState.resolve symbols) prefix
+                    else prefix
+                  in
                   let inferredPrefix =
                     Unification.inferTypeArgs signature.typeParams
                       (take (List.length prefix) signature.parameters)
                       prefix (Some applicationReturn) expected
                   in
                   let inferred =
-                    match (inferredPrefix, lookaheadTypeArgs) with
+                    let lookahead =
+                      if diagnoseFromPrefix then None else lookaheadTypeArgs
+                    in
+                    match (inferredPrefix, lookahead) with
                     | Ok prefix, Some later ->
                         Some
                           (List.map2
@@ -386,16 +405,35 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                     }
                 | _ -> globals
               in
-              bind
-                (let check = checkExpression argumentGlobals locals in
-                 let checked = check symbols argumentExpected arg in
-                 match (arg, argumentExpected) with
-                 | WT.ELambda _, Some (AST.TFunction _) -> checked
-                 | _ ->
-                     explainMismatch check symbols argumentExpected arg checked
-                       (argumentMismatch index))
-                (fun (typ, arg, symbols) ->
-                  checkArgs givenTypeArgs symbols ((typ, arg) :: reversed) tail)
+              let checked =
+                let check = checkExpression argumentGlobals locals in
+                let checked = check symbols argumentExpected arg in
+                match (arg, argumentExpected) with
+                | WT.ELambda _, Some (AST.TFunction _) -> checked
+                | _ ->
+                    explainMismatch check symbols argumentExpected arg checked
+                      (argumentMismatch index)
+              in
+              match checked with
+              | Error error -> Error (index, error)
+              | Ok (typ, arg, symbols) ->
+                  checkArgs ~diagnoseFromPrefix givenTypeArgs symbols
+                    ((typ, arg) :: reversed) tail
+        in
+        let checkArguments givenTypeArgs =
+          let args = List.combine normalizedArgs suppliedParameters in
+          match checkArgs ~diagnoseFromPrefix:false givenTypeArgs symbols [] args with
+          | Ok _ as result -> result
+          | Error (index, _) as original ->
+              (* The result or a later argument can supply context for an earlier
+                 one. On failure, let a checked prefix establish the types before
+                 blaming its arguments for a conflict introduced later. *)
+              if Option.is_none lookaheadTypeArgs || givenTypeArgs <> [] then
+                original
+              else
+                match checkArgs ~diagnoseFromPrefix:true givenTypeArgs symbols [] args with
+                | Error (later, _) as result when later > index -> result
+                | Ok _ | Error _ -> original
         in
         bind explicitArgs (fun givenTypeArgs ->
             if
@@ -405,25 +443,9 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
               typeArity (List.length signature.typeParams)
             else
               bind
-                (checkArgs givenTypeArgs symbols []
-                   (List.combine normalizedArgs suppliedParameters))
+                (Result.map_error snd (checkArguments givenTypeArgs))
                 (fun (checkedArgs, symbols) ->
-                  let rec abortingArgument preceding = function
-                    | [] -> None
-                    | (AST.TNever, abort) :: _ ->
-                        let prefix =
-                          List.filter
-                            (function C.ListLiteral [] -> false | _ -> true)
-                            (List.rev preceding)
-                        in
-                        Some
-                          (List.fold_right
-                             (fun prior next -> C.Sequence (prior, next))
-                             prefix abort)
-                    | (_, arg) :: tail ->
-                        abortingArgument (arg :: preceding) tail
-                  in
-                  match abortingArgument [] checkedArgs with
+                  match firstAbortingOperand checkedArgs with
                   | Some abort ->
                       checkedLiteral expected symbols AST.TNever abort
                   | None ->
@@ -454,9 +476,19 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                         else if signature.typeParams = [] then Ok []
                         else if givenTypeArgs <> [] then Ok givenTypeArgs
                         else
-                          Unification.inferTypeArgs signature.typeParams
-                            suppliedParameters inferenceTypes
-                            (Some applicationReturn) expected
+                          let infer expected =
+                            Unification.inferTypeArgs signature.typeParams
+                              suppliedParameters inferenceTypes
+                              (Some applicationReturn) expected
+                          in
+                          match expected with
+                          | Some typ
+                            when nonReturning && Unification.containsTVar typ ->
+                              infer None
+                          | _ -> (
+                              match infer expected with
+                              | Error _ when nonReturning -> infer None
+                              | result -> result)
                       in
                       let inferred =
                         bind inferred (fun types ->
@@ -489,6 +521,25 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                           let inferredTypeArgs =
                             WrittenTraitSupport.inferFromBounds globals
                               signature inferredTypeArgs
+                          in
+                          let inferredTypeArgs =
+                            (* A polymorphic raising helper may have no context
+                               for its result. Its caller never reads that result. *)
+                            if nonReturning && signature.bounds = [] then
+                              let inputs =
+                                List.concat_map
+                                  (fun typ -> Types.collectTypeVarsInType typ [])
+                                  signature.parameters
+                              in
+                              List.map2
+                                (fun param typ ->
+                                  if
+                                    typ = CheckingDiagnostics.inferenceVarForKey param
+                                    && not (List.mem param inputs)
+                                  then AST.TUnit
+                                  else typ)
+                                signature.typeParams inferredTypeArgs
+                            else inferredTypeArgs
                           in
                           let bounds =
                             if remainingParameters <> [] then
@@ -697,4 +748,6 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                                                   symbols )
                                           in
                                           checkedLiteral expected symbols
-                                            returnType call))))))
+                                            (if nonReturning then AST.TNever
+                                             else returnType)
+                                            call))))))
