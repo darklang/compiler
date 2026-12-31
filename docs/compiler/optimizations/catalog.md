@@ -179,6 +179,11 @@ and reads or writes at either endpoint. Successful list updates preserve
 length, including across SSA joins whose incoming lists all preserve it. For
 example, a prefix swap can use the entry check for both reads and both writes.
 
+A read-only scan can also match `List.getAt` at entry. One initial bounds
+check selects a worker that reads the payload directly and carries the list
+length. Every recursive step must keep the same list and prove its next
+index in bounds. An invalid starting index enters the original checked scan.
+
 ## MIR optimization
 
 `src/passes/mir/MIR_Optimize.ml` and `test/fixtures/optimization/mir.opt` own:

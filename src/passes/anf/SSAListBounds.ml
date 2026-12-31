@@ -399,7 +399,359 @@ let version registry resolveFunction checked (func : S.functionDef) =
                 { func with S.id = slow; name = slowName; blocks = slowBlocks };
               ] )
 
-let split registry functionNames functionRegistry functions =
+type payload = Nullable | Boxed
+
+type lookup = {
+  list : A.tempId;
+  index : A.tempId;
+  element : AST.semanticType;
+  result : A.tempId;
+  tested : A.tempId;
+  condition : A.tempId;
+  found : S.label;
+  payload : payload;
+}
+
+let lookupEntry names (func : S.functionDef) =
+  let* entry = body func func.S.entry in
+  match (entry.S.operations, entry.S.terminator) with
+  | ( (result, A.Call (target, [ A.Var list; A.Var index ])) :: checks,
+      S.Branch (A.Var branch, yes, no) ) -> (
+      let* name = F.tryFind target names in
+      let paramType id =
+        List.find_map
+          (fun (p : A.typedParam) -> if p.A.id = id then Some p.A.typ else None)
+          func.S.typedParams
+      in
+      let* element =
+        match (paramType list, paramType index) with
+        | Some (AST.TList element), Some AST.TInt64
+          when family "Darklang.Stdlib.List.getAt" name
+               || family "Builtin.listGetAt" name ->
+            Some element
+        | _ -> None
+      in
+      let found comparison eqMeansFound =
+        if comparison = A.Eq = eqMeansFound then yes else no
+      in
+      match checks with
+      | [
+       ( condition,
+         A.Prim
+           ( ((A.Eq | A.Neq) as comparison),
+             A.Var tested,
+             A.IntLiteral (A.Int64 0L) ) );
+      ]
+        when condition = branch && tested = result
+             && LoweringPrimitives.canUseNullaryZeroForPayload element ->
+          Some
+            {
+              list;
+              index;
+              element;
+              result;
+              tested;
+              condition;
+              found = found comparison false;
+              payload = Nullable;
+            }
+      | [
+       (tested, A.TupleGet (A.Var option, 0));
+       ( condition,
+         A.Prim
+           ( ((A.Eq | A.Neq) as comparison),
+             A.Var operand,
+             A.IntLiteral (A.Int64 tag) ) );
+      ]
+        when option = result && condition = branch && operand = tested
+             && (tag = 0L || tag = 1L) ->
+          Some
+            {
+              list;
+              index;
+              element;
+              result;
+              tested;
+              condition;
+              found = found comparison (tag = 0L);
+              payload = Boxed;
+            }
+      | _ -> None)
+  | _ -> None
+
+let successors = function
+  | S.Return _ -> []
+  | S.Jump (label, _) -> [ label ]
+  | S.Branch (_, yes, no) -> [ yes; no ]
+
+let edgeDominates (func : S.functionDef) source target goal =
+  let rec reachable visited = function
+    | [] -> false
+    | label :: _ when label = goal -> true
+    | label :: pending when List.mem label visited -> reachable visited pending
+    | label :: pending ->
+        let next =
+          match body func label with
+          | Some block -> successors block.S.terminator
+          | None -> Crash.crash "SSA list bounds: missing block"
+        in
+        let next =
+          if label = source then List.filter (( <> ) target) next else next
+        in
+        reachable (label :: visited) (next @ pending)
+  in
+  not (reachable [] [ func.S.entry ])
+
+type step = Forward | Backward
+
+let versionScan registry names (func : S.functionDef) =
+  let* lookup = lookupEntry names func in
+  let known = operations func in
+  let resolve = resolve known in
+  let list = A.Var lookup.list and index = A.Var lookup.index in
+  let definition atom =
+    match resolve atom with A.Var id -> M.find_opt id known | _ -> None
+  in
+  let lengthCall = function
+    | (A.Call (target, [ source ]) | A.BorrowedCall (target, [ source ]))
+      when resolve source = list ->
+        Option.exists
+          (fun name ->
+            family "Darklang.Stdlib.List.length" name
+            || family "Darklang.Stdlib.List.__length" name)
+          (F.tryFind target names)
+    | _ -> false
+  in
+  let length atom = Option.exists lengthCall (definition atom) in
+  let lastIndex atom =
+    match definition atom with
+    | Some (A.Prim (A.Sub, size, A.IntLiteral (A.Int64 1L))) -> length size
+    | _ -> false
+  in
+  let step atom =
+    match definition atom with
+    | Some (A.Prim (A.Add, left, right))
+      when (resolve left = index && resolve right = int 1L)
+           || (resolve right = index && resolve left = int 1L) ->
+        Some Forward
+    | Some (A.Prim (A.Sub, left, A.IntLiteral (A.Int64 1L)))
+      when resolve left = index ->
+        Some Backward
+    | _ -> None
+  in
+  (* The incoming index is in bounds. A unit step preserves one endpoint,
+     so only the other endpoint needs a guard before the backedge. *)
+  let proves direction useYes comparison left right =
+    let lower, upper, strict =
+      match (comparison, useYes) with
+      | A.Lt, true | A.Gte, false -> (left, right, true)
+      | A.Lte, true | A.Gt, false -> (left, right, false)
+      | A.Gt, true | A.Lte, false -> (right, left, true)
+      | A.Gte, true | A.Lt, false -> (right, left, false)
+      | _ -> Crash.crash "SSA list bounds: expected ordered comparison"
+    in
+    match direction with
+    | Forward ->
+        strict
+        && ((step lower = Some Forward && length upper)
+           || (resolve lower = index && lastIndex upper))
+    | Backward ->
+        resolve lower = int 0L
+        && (((not strict) && step upper = Some Backward)
+           || (strict && resolve upper = index))
+  in
+  let guarded direction label =
+    S.LabelMap.exists
+      (fun source block ->
+        match block.S.terminator with
+        | S.Branch (condition, yes, no) when yes <> no -> (
+            match definition condition with
+            | Some (A.Prim (((A.Lt | A.Lte | A.Gt | A.Gte) as op), left, right))
+              ->
+                proves direction true op left right
+                && edgeDominates func source yes label
+                || proves direction false op left right
+                   && edgeDominates func source no label
+            | _ -> false)
+        | _ -> false)
+      func.S.blocks
+  in
+  let params = List.map (fun (p : A.typedParam) -> p.A.id) func.S.typedParams in
+  let backedge label result args (block : S.block) =
+    match (block.S.terminator, List.rev block.S.operations) with
+    | S.Return value, (last, _) :: _
+      when last = result
+           && resolve value = A.Var result
+           && List.length params = List.length args ->
+        let actual = List.combine params args in
+        let* source = List.assoc_opt lookup.list actual in
+        let* next = List.assoc_opt lookup.index actual in
+        let* direction = step next in
+        if resolve source = list && guarded direction label then Some ()
+        else None
+    | _ -> None
+  in
+  let isPayload = function
+    | A.TypedAtom (A.Var source, typ) ->
+        lookup.payload = Nullable && source = lookup.result
+        && typ = lookup.element
+    | A.TupleGet (A.Var source, 1) ->
+        lookup.payload = Boxed && source = lookup.result
+    | _ -> false
+  in
+  let calls, valid, payloads =
+    S.LabelMap.fold
+      (fun label block state ->
+        List.fold_left
+          (fun (calls, valid, payloads) (result, operation) ->
+            match direct operation with
+            | Some (target, args) when target = func.S.id ->
+                ( calls + 1,
+                  valid && Option.is_some (backedge label result args block),
+                  payloads )
+            | _ -> (calls, valid, payloads + Bool.to_int (isPayload operation)))
+          state block.S.operations)
+      func.S.blocks (0, true, 0)
+  in
+  let uses = SSAOptimization.useCounts func in
+  let used id count = M.find_opt id uses = Some count in
+  if
+    calls = 0 || (not valid)
+    || (not (used lookup.condition 1))
+    || (not (used lookup.result (payloads + 1)))
+    || (lookup.payload = Boxed && not (used lookup.tested 1))
+    || S.LabelMap.exists
+         (fun _ block -> List.mem func.S.entry (successors block.S.terminator))
+         func.S.blocks
+  then None
+  else
+    let* lengthFn =
+      StringOrder.Map.find_opt "Darklang.Stdlib.List.__length_i64" registry
+    in
+    (* Non-Float slots are machine words. Borrowing the slot keeps the list
+       live through the payload's uses and retains it only if it escapes. *)
+    let borrow = lookup.element <> AST.TFloat64 in
+    let* read =
+      StringOrder.Map.find_opt
+        (if borrow then "Darklang.Stdlib.List.__digitsGetAt_i64"
+         else "Darklang.Stdlib.List.__digitsGetAt_f64")
+        registry
+    in
+    let fastName = func.S.name ^ "__scan_in_bounds" in
+    let slowName = func.S.name ^ "__scan_checked" in
+    if
+      StringOrder.Map.mem fastName registry
+      || StringOrder.Map.mem slowName registry
+    then None
+    else
+      let fast = AST.generatedFunctionId fastName
+      and slow = AST.generatedFunctionId slowName in
+      let bind op typ (gen, types) =
+        let id, gen = A.freshVar gen in
+        ((id, op), (gen, M.add id typ types))
+      in
+      let state = (S.freshValueGenerator func, func.S.freshValueTypes) in
+      let ((size, _) as lengthOp), state =
+        bind (A.Call (lengthFn, [ list ])) AST.TInt64 state
+      in
+      let fastTypes =
+        M.add lookup.result lookup.element
+          (M.add size AST.TInt64 func.S.freshValueTypes)
+      in
+      let fastBlocks =
+        S.LabelMap.mapi
+          (fun label block ->
+            if label = func.S.entry then
+              let read =
+                if borrow then A.BorrowedCall (read, [ list; index ])
+                else A.Call (read, [ list; index ])
+              in
+              {
+                block with
+                S.operations = [ (lookup.result, read) ];
+                terminator = S.Jump (lookup.found, []);
+              }
+            else
+              let operations =
+                List.map
+                  (fun (id, operation) ->
+                    let operation =
+                      match direct operation with
+                      | Some (target, args) when target = func.S.id ->
+                          A.Call (fast, args @ [ A.Var size ])
+                      | _ when lengthCall operation -> A.Atom (A.Var size)
+                      | _ when lookup.payload = Boxed && isPayload operation ->
+                          A.TypedAtom (A.Var lookup.result, lookup.element)
+                      | _ -> operation
+                    in
+                    (id, operation))
+                  block.S.operations
+              in
+              { block with S.operations })
+          func.S.blocks
+      in
+      let slowBlocks =
+        S.LabelMap.map
+          (fun block ->
+            {
+              block with
+              S.operations =
+                List.map
+                  (function
+                    | id, A.Call (target, args) when target = func.S.id ->
+                        (id, A.Call (slow, args))
+                    | operation -> operation)
+                  block.S.operations;
+            })
+          func.S.blocks
+      in
+      let ((low, _) as lower), state =
+        bind (A.Prim (A.Gte, index, int 0L)) AST.TBool state
+      in
+      let ((high, _) as upper), state =
+        bind (A.Prim (A.Lt, index, A.Var size)) AST.TBool state
+      in
+      let ((test, _) as guard), state =
+        bind (A.Prim (A.And, A.Var low, A.Var high)) AST.TBool state
+      in
+      let args = List.map (fun id -> A.Var id) params in
+      let ((good, _) as checked), state =
+        bind (A.Call (fast, args @ [ A.Var size ])) func.S.returnType state
+      in
+      let ((bad, _) as ordinary), (_, freshValueTypes) =
+        bind (A.Call (slow, args)) func.S.returnType state
+      in
+      let entry = S.Label 0 and valid = S.Label 1 and fallback = S.Label 2 in
+      let path label operations terminator : S.block =
+        { S.label; parameters = []; operations; terminator }
+      in
+      let blocks =
+        S.LabelMap.of_list
+          [
+            ( entry,
+              path entry
+                [ lengthOp; lower; upper; guard ]
+                (S.Branch (A.Var test, valid, fallback)) );
+            (valid, path valid [ checked ] (S.Return (A.Var good)));
+            (fallback, path fallback [ ordinary ] (S.Return (A.Var bad)));
+          ]
+      in
+      Some
+        ( { func with S.entry; blocks; freshValueTypes },
+          [
+            {
+              func with
+              S.id = fast;
+              name = fastName;
+              blocks = fastBlocks;
+              freshValueTypes = fastTypes;
+              typedParams =
+                func.S.typedParams @ [ { A.id = size; typ = AST.TInt64 } ];
+            };
+            { func with S.id = slow; name = slowName; blocks = slowBlocks };
+          ] )
+
+let split ~scanReads registry functionNames functionRegistry functions =
   let checked =
     List.fold_left
       (fun checked func ->
@@ -408,25 +760,38 @@ let split registry functionNames functionRegistry functions =
         | None -> checked)
       F.empty functions
   in
-  if F.isEmpty checked then (functions, [])
+  if F.isEmpty checked && not scanReads then (functions, [])
   else
     let supported =
-      F.toList functionRegistry
-      |> List.filter (fun (_, (name, _)) ->
-          family "Darklang.Stdlib.List.__length" name
-          || family "Darklang.Stdlib.List.__digitsGetAt" name
-          || family "Darklang.Stdlib.List.__setAtHelper" name)
+      lazy
+        (F.toList functionRegistry
+        |> List.filter (fun (_, (name, _)) ->
+            family "Darklang.Stdlib.List.__length" name
+            || family "Darklang.Stdlib.List.__digitsGetAt" name
+            || family "Darklang.Stdlib.List.__setAtHelper" name))
     in
     let resolveFunction prefix signature =
       List.find_map
         (fun (id, (name, typ)) ->
           if family prefix name && typ = signature then Some id else None)
-        supported
+        (Lazy.force supported)
     in
     let workers, functions =
       List.fold_left_map
         (fun workers func ->
-          match version registry resolveFunction checked func with
+          let result =
+            if scanReads && S.LabelMap.cardinal func.S.blocks <= 24 then
+              versionScan registry functionNames func
+            else None
+          in
+          let result =
+            match result with
+            | Some _ -> result
+            | None when not (F.isEmpty checked) ->
+                version registry resolveFunction checked func
+            | None -> None
+          in
+          match result with
           | Some (wrapper, seen) -> (List.rev_append seen workers, wrapper)
           | None -> (workers, func))
         [] functions

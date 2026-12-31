@@ -1,0 +1,45 @@
+// A checked first read can lead into a forward scan over the same list.
+let firstAbove (values: List<(Int64 * Float)>) (threshold: Float) (index: Int64) : Int64 =
+  match Stdlib.List.getAt(values, index) with
+  | None -> -1s64
+  | Some(item) ->
+    let (value, limit) = item in
+    if threshold < limit then value
+    else if index + 1s64 >= Stdlib.List.length(values) then value
+    else firstAbove(values, threshold, index + 1s64)
+
+let items = [(10s64, 0.25), (20s64, 0.75), (30s64, 1.0)] in (firstAbove(items, 0.5, 0s64), firstAbove(items, 1.5, 0s64), firstAbove(items, 0.0, 1s64), firstAbove(items, 0.0, -1s64), firstAbove(items, 0.0, 9223372036854775807s64), firstAbove([], 0.0, 0s64)) = (20s64, 30s64, 20s64, -1s64, -1s64, -1s64)
+
+// A descending step needs a lower-bound proof even after a successful read.
+let sumBack (values: List<Int64>) (index: Int64) (total: Int64) : Int64 =
+  match Stdlib.List.getAt(values, index) with
+  | None -> total - 10s64
+  | Some(value) ->
+    let next = index - 1s64 in
+    if next < 0s64 then total + value else sumBack(values, next, total + value)
+
+(sumBack([0s64, 2s64, 3s64], 2s64, 0s64), sumBack([0s64], 0s64, 2s64), sumBack([1s64], -9223372036854775808s64, 7s64)) = (5s64, 2s64, -3s64)
+
+// An alternative backedge can reach an out-of-bounds index through a different path.
+let scanPastEnd (values: List<Int64>) (index: Int64) (bypass: Bool) : Int64 =
+  match Stdlib.List.getAt(values, index) with
+  | None -> -1s64
+  | Some(value) ->
+    let next = index + 1s64 in
+    if bypass then scanPastEnd(values, next, false)
+    else if next < Stdlib.List.length(values) then scanPastEnd(values, next, false)
+    else value
+
+(scanPastEnd([4s64], 0s64, true), scanPastEnd([4s64], 0s64, false)) = (-1s64, 4s64)
+
+// Returning a managed payload keeps it alive after the source list is released.
+let findText (values: List<String>) (wanted: String) (index: Int64) : Stdlib.Option.Option<String> =
+  match Stdlib.List.getAt(values, index) with
+  | None -> None
+  | Some(value) ->
+    let next = index + 1s64 in
+    if value == wanted then Some(value)
+    else if next < Stdlib.List.length(values) then findText(values, wanted, next)
+    else None
+
+let count = Stdlib.List.length(Stdlib.List.range(1s64, 34s64)) in let text = Stdlib.Int64.toString(count) in (findText(["other", text], "34", 0s64), findText([text], "34", 1s64)) = (Some("34"), None)
