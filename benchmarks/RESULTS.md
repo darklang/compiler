@@ -15,7 +15,7 @@ of its audited Cachegrind instruction ratios. Lower is better. These ratios do n
 | ---------------------- | --------: | ------: | -------: |
 | Applications           |         1 | 88.246x | 110.198x |
 | Application components |         6 |  2.188x |   4.755x |
-| Benchmark games        |        13 |  3.925x |   6.447x |
+| Benchmark games        |        13 |  3.896x |   6.447x |
 | Microbenchmarks        |         9 |  0.344x |   0.560x |
 
 Application coverage includes `tinytemplate`.

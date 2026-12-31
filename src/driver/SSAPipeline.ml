@@ -153,7 +153,8 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   let ssaBeforeSpecialization, listBoundsWorkers =
     if options.disableSSAOpt then (ssaBeforeSpecialization, [])
     else
-      SSAListBounds.split registries.AST_to_SSA.functionIds
+      SSAListBounds.split ~scanReads:specializeInternalSignatures
+        registries.AST_to_SSA.functionIds
         registries.AST_to_SSA.functionNames preSpecializationContext.RcTypeFacts.funcReg
         ssaBeforeSpecialization
   in
