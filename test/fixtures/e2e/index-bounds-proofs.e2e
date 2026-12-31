@@ -1,0 +1,48 @@
+// A byte scan can use independent limits. A caller-supplied limit may exceed the buffer.
+let byteOrPenalty (s: String) (index: Int64) : Int64 =
+  match Stdlib.String.getByteAt(s, index) with
+  | Some(byte) -> Stdlib.Int64.fromUInt8(byte)
+  | None -> -7s64
+
+let compareBytes (left: String) (right: String) (n: Int64) (m: Int64) (i: Int64) (j: Int64) : Int64 =
+  if i >= n || j >= m then i - j
+  else if byteOrPenalty(left, i) == byteOrPenalty(right, j) then compareBytes(left, right, n, m, i + 1s64, j + 1s64)
+  else i + j
+
+(compareBytes("abc", "xabc", 3s64, 4s64, 0s64, 1s64), compareBytes("", "x", 1s64, 1s64, 0s64, 0s64), compareBytes("abc", "abc", 3s64, 3s64, -1s64, 1s64), compareBytes("", "", 0s64, 0s64, 0s64, 0s64)) = (-1s64, 0s64, 0s64, 0s64)
+
+// The unchecked byte path must use the byte length, even for multibyte text.
+(Stdlib.String.getByteAt("é", -9223372036854775808s64), Stdlib.String.getByteAt("é", 1s64), Stdlib.String.getByteAt("é", 2s64), Stdlib.String.getByteAt("", 0s64), Stdlib.String.getByteAt("é", 9223372036854775807s64)) = (None, Some(169u8), None, None, None)
+
+// A signed remainder has a negative result for some negative counters.
+let remainderSum (items: List<Int64>) (index: Int64) (limit: Int64) (total: Int64) : Int64 =
+  if index >= limit then total
+  else
+    let value = match Stdlib.List.getAt(items, index % 3s64) with | Some(value) -> value | None -> -7s64 in
+    remainderSum(items, index + 1s64, limit, total + value)
+
+(remainderSum([2s64, 3s64, 5s64], 0s64, 5s64, 0s64), remainderSum([2s64, 3s64], 0s64, 5s64, 0s64), remainderSum([2s64, 3s64, 5s64], -1s64, 3s64, 0s64), remainderSum([], 34s64, 33s64, 9s64)) = (15s64, 3s64, 3s64, 9s64)
+
+// A wider lookahead keeps the checked result when there is no room at the end.
+let lookaheadSum (s: String) (index: Int64) (limit: Int64) (total: Int64) : Int64 =
+  if index >= limit then total
+  else lookaheadSum(s, index + 1s64, limit, total + byteOrPenalty(s, index + 1s64))
+
+(lookaheadSum("abcd", 0s64, 3s64, 0s64), lookaheadSum("ab", 0s64, 3s64, 0s64), lookaheadSum("ab", -1s64, 1s64, 0s64), lookaheadSum("abc", 0s64, 0s64, 19s64)) = (297s64, 84s64, 195s64, 19s64)
+
+// Half the length is an index only on the edge that proves a positive length.
+let midpoint (items: List<Int64>) : Int64 =
+  let length = Stdlib.List.length(items) in
+  if length == 0s64 then -9s64
+  else match Stdlib.List.getAt(items, length / 2s64) with | Some(value) -> value | None -> -7s64
+
+(midpoint([]), midpoint([10s64]), midpoint([10s64, 20s64]), midpoint([10s64, 20s64, 30s64])) = (-9s64, 10s64, 20s64, 20s64)
+
+// A preserved buffer offset must not turn a wrapped integer into a valid byte index.
+let offsetTwo (s: String) (index: Int64) (limit: Int64) (total: Int64) : Int64 =
+  if index >= limit then total
+  else offsetTwo(s, index + 1s64, limit, total + byteOrPenalty(s, index + 2s64))
+
+(offsetTwo("abcd", 0s64, 2s64, 0s64), offsetTwo("abcd", 9223372036854775806s64, 9223372036854775807s64, 0s64)) = (199s64, -7s64)
+
+let bytes = Stdlib.Bytes.fromList([128u8, 255u8]) in (Stdlib.Bytes.getAt(bytes, 1s64), Stdlib.Bytes.getAt(bytes, 9223372036854775807s64)) = (Ok(255u8), Error(Stdlib.Bytes.ReadOutOfRange { offset = 9223372036854775807s64, width = 1s64, length = 2s64 }))

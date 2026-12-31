@@ -1,0 +1,74 @@
+// A recursive step returns both lists. A weighted sum observes field order.
+let replaceFirst (xs: List<Int64>) (v: Int64) : List<Int64> =
+  match Stdlib.List.setAt(xs, 0s64, v) with
+  | Ok(ys) -> ys
+  | Error(_) -> xs
+
+let sum (xs: List<Int64>) : Int64 =
+  Stdlib.List.fold(xs, 0s64, (fun acc x -> acc + x))
+
+let advance (xs: List<Int64>) (ys: List<Int64>) (n: Int64) : (List<Int64> * List<Int64> * Bool) =
+  if n <= 0s64 then (ys, xs, true)
+  else if n == 1s64 then (replaceFirst(xs, n), ys, false)
+  else advance(ys, (replaceFirst(xs, n)), (n - 1s64))
+
+let score (xs: List<Int64>) (ys: List<Int64>) (n: Int64) : Int64 =
+  let pair = advance(xs, ys, n) in
+  let right = Stdlib.Tuple3.second(pair) in
+  let left = Stdlib.Tuple3.first(pair) in
+  if Stdlib.Tuple3.third(pair) then sum(right) - sum(left)
+  else sum(left) * 100s64 + sum(right)
+
+score([10s64, 11s64], [20s64, 21s64], 0s64) = -20s64
+score([10s64, 11s64], [20s64, 21s64], 1s64) = 1241s64
+score([10s64, 11s64], [20s64, 21s64], 2s64) = 2213s64
+score([10s64, 11s64], [20s64, 21s64], 1001s64) = 1223s64
+let xs = Stdlib.List.range(10s64, 11s64) in let result = score(xs, xs, 2s64) in (result, sum(xs)) = (1213s64, 21s64)
+score([10s64, 11s64], [20s64, 21s64], 2s64) = 2213s64 disable_opt_inline=true
+score([], [20s64, 21s64], 1s64) = 41s64
+
+// Returning the pair of lists in another value keeps the tuple observable.
+let saved (xs: List<Int64>) (ys: List<Int64>) (n: Int64) : (Int64 * (List<Int64> * List<Int64> * Bool)) =
+  let pair = advance(xs, ys, n) in
+  let alias = pair in
+  let right = Stdlib.Tuple3.second(alias) in
+  let left = Stdlib.Tuple3.first(pair) in
+  let done = Stdlib.Tuple3.third(pair) in
+  if done then (sum(left), alias) else (sum(right), pair)
+
+saved([10s64], [20s64], 2s64) = (2s64, ([1s64], [2s64], false))
+saved([10s64], [20s64], 0s64) = (20s64, ([20s64], [10s64], true))
+
+// Two copies of the same field require independent ownership on the exit edge.
+let duplicate (xs: List<Int64>) (n: Int64) : (List<Int64> * List<Int64>) =
+  if n <= 0s64 then (xs, xs)
+  else duplicate((replaceFirst(xs, n)), (n - 1s64))
+
+let changeOne (xs: List<Int64>) (n: Int64) : (List<Int64> * List<Int64>) =
+  let pair = duplicate(xs, n) in
+  let left = Stdlib.Tuple2.first(pair) in
+  let right = Stdlib.Tuple2.second(pair) in
+  (replaceFirst(left, 99s64), right)
+
+changeOne([10s64, 11s64], 5s64) = ([99s64, 11s64], [1s64, 11s64])
+changeOne([10s64, 11s64], 5s64) = ([99s64, 11s64], [1s64, 11s64]) disable_opt_tco=true
+
+// A recursive call with more work on return must preserve every swap.
+let unwind (xs: List<Int64>) (ys: List<Int64>) (n: Int64) : (List<Int64> * List<Int64>) =
+  if n <= 0s64 then (xs, ys)
+  else
+    let pair = unwind(xs, ys, (n - 1s64)) in
+    (Stdlib.Tuple2.second(pair), Stdlib.Tuple2.first(pair))
+
+let pair = unwind([10s64], [20s64], 3s64) in sum((Stdlib.Tuple2.first(pair))) - sum((Stdlib.Tuple2.second(pair))) = 10s64
+
+// Both reads of the first field are live across the update.
+let reread (xs: List<Int64>) (ys: List<Int64>) (n: Int64) : (List<Int64> * List<Int64> * Int64) =
+  let pair = advance(xs, ys, n) in
+  let left = Stdlib.Tuple3.first(pair) in
+  let old = Stdlib.Tuple3.first(pair) in
+  let right = Stdlib.Tuple3.second(pair) in
+  let done = Stdlib.Tuple3.third(pair) in
+  (replaceFirst(left, 99s64), old, if done then 0s64 else sum(right))
+
+reread([10s64, 11s64], [20s64, 21s64], 2s64) = ([99s64, 21s64], [1s64, 21s64], 13s64)

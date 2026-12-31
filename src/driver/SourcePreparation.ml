@@ -36,11 +36,10 @@ let emptyRegistries moduleRegistry =
     inertFunctionScopes = F.empty;
     typeReg = M.empty;
     typeNames = TypeRegistries.emptyTypeNames;
-    recordFieldsReg = M.empty;
+    releaseTypes = MemoryPlanning.emptyReleaseTypes;
     recordTypeParamsReg = M.empty;
     variantLookup = M.empty;
     sumMetadata = { LoweringPrimitives.names = S.empty; cases = M.empty };
-    rcSumShapeReg = M.empty;
     funcReg = FunctionIdMap.empty;
     functionIds = M.empty;
     functionNames = FunctionIdMap.empty;
@@ -1400,13 +1399,13 @@ let lowerUserProgram ?work recorder plan =
       mainExpr;
       typeReg = registries.AST_to_SSA.typeReg;
       typeNames = registries.AST_to_SSA.typeNames;
-      recordFieldsReg = registries.AST_to_SSA.recordFieldsReg;
+      releaseTypes = registries.AST_to_SSA.releaseTypes;
       recordTypeParamsReg = registries.AST_to_SSA.recordTypeParamsReg;
       variantLookup = registries.AST_to_SSA.variantLookup;
       sumMetadata = registries.AST_to_SSA.sumMetadata;
-      localRecordFieldsReg = localRegistries.AST_to_SSA.recordFieldsReg;
+      localRecordFieldsReg =
+        localRegistries.AST_to_SSA.releaseTypes.MemoryPlanning.recordFields;
       localVariantLookup = localRegistries.AST_to_SSA.variantLookup;
-      rcSumShapeReg = registries.AST_to_SSA.rcSumShapeReg;
       funcReg = convertedFuncReg;
       functionIds = registries.AST_to_SSA.functionIds;
       functionNames = registries.AST_to_SSA.functionNames;

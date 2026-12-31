@@ -280,15 +280,7 @@ let substitutions boundaryId parameters modes arguments =
    cannot duplicate evaluation. Unsupported calls keep their scheduled ANF
    specialization and the ordinary persistent-list representation.
 *)
-let fuse functionNames plan functions =
-  let boundaryId =
-    Seq.find_map
-      (fun (id, name) ->
-        if name = "Darklang.Stdlib.List.__arrayOwnershipBoundary_i64" then
-          Some id
-        else None)
-      (F.toSeq functionNames)
-  in
+let fuse functionIds functionNames plan functions =
   let checkedById =
     F.ofList
       (List.map
@@ -358,7 +350,11 @@ let fuse functionNames plan functions =
                      && List.for_all isSafeArgument
                           (NonEmptyList.toList arguments) -> (
                   let boundaryId =
-                    match boundaryId with
+                    match
+                      StringOrder.Map.find_opt
+                        "Darklang.Stdlib.List.__arrayOwnershipBoundary_i64"
+                        functionIds
+                    with
                     | Some id -> id
                     | None ->
                         Crash.crash

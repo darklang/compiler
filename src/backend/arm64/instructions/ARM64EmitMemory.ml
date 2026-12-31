@@ -439,9 +439,7 @@ let emitRawSlotInit (ctx : codeGenContext) (ptr : LIR.reg)
                 | Some targets ->
                     LIR.SemanticTypeMap.find_opt valueType targets
                     |> Option.join
-                | None ->
-                    slotInitRootRetainTarget ctx.recordRegistry
-                      ctx.sumShapeRegistry valueType
+                | None -> slotInitRootRetainTarget ctx.releaseTypes valueType
               in
               let ownershipInc =
                 match retainTarget with

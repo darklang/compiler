@@ -14,63 +14,9 @@ let tests =
       testJoinCleanupPaths );
     ( "SSA construction rejects an undefined continuation",
       testJumpToMissingContinuation );
-    ( "RcShape supports structural construction and equality",
-      MemoryShapeTests.testRcShapeConstructionAndEquality );
-    ( "RcShape classifies primitives as immediate",
-      MemoryShapeTests.testRcShapeClassifiesPrimitivesAsImmediate );
-    ( "RcShape classifies managed integer buffers",
-      MemoryShapeTests.testRcShapeClassifiesManagedIntegerBuffers );
-    ( "RcShape classifies tuples and records as fixed blocks",
-      MemoryShapeTests.testRcShapeClassifiesTuplesAndRecordsAsFixedBlocks );
-    ( "RcShape classifies remaining runtime shapes",
-      MemoryShapeTests.testRcShapeClassifiesRemainingRuntimeShapes );
-    ( "RcShape classifies sums with variant metadata",
-      MemoryShapeTests.testRcShapeClassifiesSumsWithVariantMetadata );
-    ( "RcShape ownership helpers classify managed roots",
-      MemoryShapeTests.testRcShapeOwnershipHelpersClassifyManagedRoots );
-    ( "RcShape ownership helpers classify automatic binding decs",
-      MemoryShapeTests.testRcShapeOwnershipHelpersClassifyAutomaticBindingDecs
-    );
-    ( "RcShape ownership helpers classify borrowed retains",
-      MemoryShapeTests.testRcShapeOwnershipHelpersClassifyBorrowedRetains );
-    ( "RcShape ownership helpers select root dispatch",
-      MemoryShapeTests.testRcShapeOwnershipHelpersSelectRootDispatch );
-    ( "RcShape ownership helpers select retain/release operations",
-      MemoryShapeTests.testRcShapeOwnershipHelpersSelectRetainReleaseOperations
-    );
-    ( "RcShape ownership helpers classify storage",
-      MemoryShapeTests.testRcShapeOwnershipHelpersClassifyStorage );
-    ( "RcShape ownership helpers classify managed RC roots",
-      MemoryShapeTests.testRcShapeOwnershipHelpersClassifyRootManagement );
-    ( "RcShape ownership helpers classify ownership-transfer roots",
-      MemoryShapeTests.testRcShapeOwnershipHelpersClassifyOwnershipTransferRoots
-    );
-    ( "RcShape ownership helpers classify recursive release",
-      MemoryShapeTests.testRcShapeOwnershipHelpersClassifyRecursiveRelease );
-    ( "RcShape release plan classifies field cleanup",
-      MemoryShapeTests.testRcShapeReleasePlanClassifiesFieldCleanup );
-    ( "Rc source type fingerprints are structural and stable",
-      MemoryShapeTests.testRcSourceTypeFingerprintIsStructuralAndStable );
-    ( "Rc release-plan fingerprints are compositional and stable",
-      MemoryShapeTests.testRcReleasePlanFingerprintIsCompositionalAndStable );
-    ( "Rc release-plan type keys are compact only for large plans",
-      MemoryShapeTests.testRcReleasePlanTypeKeyOnlyFingerprintsLargePlans );
-    ( "RcReleasePlan of type uses record metadata",
-      MemoryShapeTests.testRcReleasePlanOfTypeUsesRecordMetadata );
-    ( "RcReleasePlan of type uses sum payload metadata",
-      MemoryShapeTests.testRcReleasePlanOfTypeUsesSumPayloadMetadata );
-    ( "RcReleasePlan of type with sums uses variant metadata",
-      MemoryShapeTests.testRcReleasePlanOfTypeWithSumsUsesVariantMetadata );
-    ( "recursive sum release plan uses typed back-edge",
-      MemoryShapeTests.testRecursiveSumReleasePlanUsesTypedBackEdge );
-    ( "recursive record release plan uses typed back-edge",
-      MemoryShapeTests.testRecursiveRecordReleasePlanUsesTypedBackEdge );
-    ( "RcReleasePlan of type classifies remaining root kinds",
-      MemoryShapeTests.testRcReleasePlanOfTypeClassifiesRemainingRootKinds );
-    ( "RcShape requires record metadata",
-      MemoryShapeTests.testRcShapeRequiresRecordMetadata );
-    ( "RcShape with sums requires sum metadata",
-      MemoryShapeTests.testRcShapeWithSumsRequiresSumMetadata );
+  ]
+  @ MemoryShapeTests.tests
+  @ [
     ( "inferCExprType Call returns function return type",
       RcTypeFactTests.testInferCallReturnsFunctionReturnType );
     ( "malformed raw_get intrinsic does not infer Int64",

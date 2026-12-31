@@ -37,6 +37,9 @@ class SuiteSelectionTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         for profile in ("full", "quick"):
             names = load_profile(root, profile)
+            self.assertNotIn("static_site", names)
+            directories = {path.name for path in (root / "problems").glob("*/*") if path.is_dir()}
+            names.extend(sorted(directories.difference(names)))
             selected = []
             for suite in ("apps", "components", "games", "micro"):
                 result = subprocess.check_output(
@@ -45,6 +48,13 @@ class SuiteSelectionTests(unittest.TestCase):
                 self.assertEqual(result, [n for n in names if (root / "problems" / suite / n).is_dir()])
                 selected.extend(result)
             self.assertCountEqual(selected, names)
+
+    def test_record_apps_requires_validated_application_counts(self) -> None:
+        runner = Path(__file__).resolve().parents[1] / "run_benchmarks.sh"
+        for options in (["--suite", "games"], ["--suite", "apps", "--skip-smoke"],
+                        ["--suite", "apps", "--hyperfine"]):
+            result = subprocess.run([runner, "--list", "--record-apps", *options], capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
 
     def test_single_suite_cannot_replace_or_verify_the_complete_snapshot(self) -> None:
         runner = Path(__file__).resolve().parents[1] / "run_benchmarks.sh"

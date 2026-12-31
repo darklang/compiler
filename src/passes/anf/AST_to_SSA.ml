@@ -15,13 +15,12 @@ type userOnlyResult = {
   mainExpr : LoweringCode.t * ANF.varGen;
   typeReg : TypeRegistries.typeRegistry;
   typeNames : TypeRegistries.typeNameRegistry;
-  recordFieldsReg : (string * AST.semanticType) list StringOrder.Map.t;
+  releaseTypes : MemoryPlanning.releaseTypes;
   recordTypeParamsReg : string list StringOrder.Map.t;
   variantLookup : LoweringPrimitives.variantLookup;
   sumMetadata : LoweringPrimitives.sumMetadata;
   localRecordFieldsReg : (string * AST.semanticType) list StringOrder.Map.t;
   localVariantLookup : LoweringPrimitives.variantLookup;
-  rcSumShapeReg : MemoryModel.rcSumShapeRegistry;
   funcReg : TypeRegistries.functionRegistry;
   functionIds : TypeRegistries.functionIdRegistry;
   functionNames : TypeRegistries.functionNameRegistry;
@@ -39,11 +38,10 @@ type registries = {
   inertFunctionScopes : SpecializationIdentity.FunctionSet.t;
   typeReg : TypeRegistries.typeRegistry;
   typeNames : TypeRegistries.typeNameRegistry;
-  recordFieldsReg : (string * AST.semanticType) list StringOrder.Map.t;
+  releaseTypes : MemoryPlanning.releaseTypes;
   recordTypeParamsReg : string list StringOrder.Map.t;
   variantLookup : LoweringPrimitives.variantLookup;
   sumMetadata : LoweringPrimitives.sumMetadata;
-  rcSumShapeReg : MemoryModel.rcSumShapeRegistry;
   funcReg : TypeRegistries.functionRegistry;
   functionIds : TypeRegistries.functionIdRegistry;
   functionNames : TypeRegistries.functionNameRegistry;
@@ -446,11 +444,13 @@ let buildRegistriesInternal ?overlayOf phaseRecorder symbols
        else localTypeNames);
     scopeContracts;
     inertFunctionScopes;
-    recordFieldsReg = R.recordFieldsRegistry registry;
+    releaseTypes =
+      MemoryPlanning.prepareReleaseTypes
+        (R.recordFieldsRegistry registry)
+        (R.rcSumShapeRegistryFromVariantLookup variants);
     recordTypeParamsReg = R.recordTypeParamsRegistry registry;
     variantLookup = variants;
     sumMetadata;
-    rcSumShapeReg = R.rcSumShapeRegistryFromVariantLookup variants;
     funcReg;
     functionIds;
     functionNames =
@@ -521,12 +521,13 @@ let mergeRegistriesWithTrace recorder (base : registries) (overlay : registries)
         scopeContracts;
         inertFunctionScopes =
           S.FunctionSet.union base.inertFunctionScopes localInert;
-        recordFieldsReg = merge base.recordFieldsReg overlay.recordFieldsReg;
+        releaseTypes =
+          MemoryPlanning.overlayReleaseTypes base.releaseTypes
+            overlay.releaseTypes;
         recordTypeParamsReg =
           merge base.recordTypeParamsReg overlay.recordTypeParamsReg;
         variantLookup = merge base.variantLookup overlay.variantLookup;
         sumMetadata = P.mergeSumMetadata base.sumMetadata overlay.sumMetadata;
-        rcSumShapeReg = merge base.rcSumShapeReg overlay.rcSumShapeReg;
         funcReg = FunctionIdMap.merge base.funcReg overlay.funcReg;
         functionIds;
         functionNames;
@@ -540,8 +541,9 @@ let mergeRegistries base overlay = mergeRegistriesWithTrace None base overlay
 
 let typeContext (registries : registries) =
   RcTypeFacts.create registries.typeReg registries.variantLookup
-    registries.rcSumShapeReg registries.funcReg registries.funcParams
-    registries.recordFieldsReg registries.recordTypeParamsReg
+    registries.releaseTypes.MemoryPlanning.sumShapes registries.funcReg
+    registries.funcParams registries.releaseTypes.MemoryPlanning.recordFields
+    registries.recordTypeParamsReg
 
 let convertFunctionsWithOwnershipWithTrace recorder symbols
     (registries : registries) gen functions =
@@ -564,11 +566,11 @@ let convertFunctionsWithOwnershipWithTrace recorder symbols
     {
       AnalyzeFunctionOwnership.typeReg = registries.typeReg;
       typeNames = registries.typeNames;
-      recordFieldsReg = registries.recordFieldsReg;
+      recordFieldsReg = registries.releaseTypes.MemoryPlanning.recordFields;
       recordTypeParamsReg = registries.recordTypeParamsReg;
       variantLookup = registries.variantLookup;
       sumMetadata = registries.sumMetadata;
-      rcSumShapeReg = registries.rcSumShapeReg;
+      rcSumShapeReg = registries.releaseTypes.MemoryPlanning.sumShapes;
       funcReg = registries.funcReg;
       functionNames = registries.functionNames;
       moduleRegistry = registries.moduleRegistry;
@@ -587,8 +589,8 @@ let convertFunctionsWithOwnershipWithTrace recorder symbols
   in
   let fusion =
     measure recorder "AST -> SSA detail: Ownership list-call fusion" (fun () ->
-        FuseOwnershipListCalls.fuse registries.functionNames materialization
-          functions)
+        FuseOwnershipListCalls.fuse registries.functionIds
+          registries.functionNames materialization functions)
   in
   let* fragments, nextGen =
     measure recorder "AST -> SSA detail: Checked function lowering" (fun () ->
@@ -669,11 +671,10 @@ let registriesOfUserOnly (user : userOnlyResult) : registries =
     inertFunctionScopes = user.inertFunctionScopes;
     typeReg = user.typeReg;
     typeNames = user.typeNames;
-    recordFieldsReg = user.recordFieldsReg;
+    releaseTypes = user.releaseTypes;
     recordTypeParamsReg = user.recordTypeParamsReg;
     variantLookup = user.variantLookup;
     sumMetadata = user.sumMetadata;
-    rcSumShapeReg = user.rcSumShapeReg;
     funcReg = user.funcReg;
     functionIds = user.functionIds;
     functionNames = user.functionNames;

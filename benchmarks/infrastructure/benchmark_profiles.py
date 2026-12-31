@@ -124,7 +124,11 @@ def main() -> int:
             print(problem_dir(benchmarks_dir, sys.argv[2]))
         elif len(sys.argv) == 4 and sys.argv[1] == "suite":
             profile, suite = sys.argv[2:]
-            groups = suite_groups(benchmarks_dir, runner_selection(benchmarks_dir, profile))
+            # Diagnostic suites can also run new pairs awaiting a parity audit.
+            names = runner_selection(benchmarks_dir, profile)
+            if profile in {"full", "quick"}:
+                names.extend(sorted(set(problem_dirs(benchmarks_dir)) - set(names)))
+            groups = suite_groups(benchmarks_dir, names)
             if suite not in groups:
                 raise ValueError(f"unknown or empty suite for {profile}: {suite}")
             print("\n".join(groups[suite]))

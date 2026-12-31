@@ -1,0 +1,56 @@
+{
+  "measured": "2026-12-31T21:03:37+00:00",
+  "cpu": 0,
+  "seconds": 15,
+  "loadgen_sha256": "1833954301d3f60d7f3169055705cf6a01df4a5f74475963ffdf1b97fe00da47",
+  "binaries": {
+    "dark": "529c84f725dde6f0e4539ca7f365d191f0353c56122b0bdc7e1b39a65be3746a",
+    "axum": "9084f661217dfd7b5592cbf93e70fa93b9acf7c1b519843cba5032bfd5eb81fc"
+  },
+  "workloads": {
+    "/plaintext": {
+      "connections": 256,
+      "pipeline": 16,
+      "dark": {
+        "rps": 19449.2,
+        "p50_ms": 47.96,
+        "p99_ms": 1887.95,
+        "rss_peak_mb": 53.2,
+        "errors": 0.0,
+        "requests": 291746.0,
+        "load1": 16.9306640625
+      },
+      "axum": {
+        "rps": 288402.6,
+        "p50_ms": 12.12,
+        "p99_ms": 32.24,
+        "rss_peak_mb": 9.1,
+        "errors": 0.0,
+        "requests": 4326488.0,
+        "load1": 15.93701171875
+      }
+    },
+    "/json": {
+      "connections": 16,
+      "pipeline": 1,
+      "dark": {
+        "rps": 17336.8,
+        "p50_ms": 0.73,
+        "p99_ms": 3.94,
+        "rss_peak_mb": 54.9,
+        "errors": 0.0,
+        "requests": 260059.0,
+        "load1": 14.7939453125
+      },
+      "axum": {
+        "rps": 41376.4,
+        "p50_ms": 0.29,
+        "p99_ms": 2.48,
+        "rss_peak_mb": 4.3,
+        "errors": 0.0,
+        "requests": 620648.0,
+        "load1": 14.35986328125
+      }
+    }
+  }
+}

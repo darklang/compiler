@@ -292,13 +292,12 @@ let generateDictRefCountDecHelper (helperLabel : string)
       Symbolic.CMP_reg (Symbolic.X12, Symbolic.X28);
       Symbolic.B_cond_label (Symbolic.GT, skipLabel);
       Symbolic.LDR (Symbolic.X15, Symbolic.X12, 0);
-      Symbolic.MOVZ (Symbolic.X13, 0xFFFF, 0);
-      Symbolic.MOVK (Symbolic.X13, 0xFFFF, 16);
-      Symbolic.MOVK (Symbolic.X13, 0xFFFF, 32);
-      Symbolic.MOVK (Symbolic.X13, 0x7FFF, 48);
-      Symbolic.CMP_reg (Symbolic.X15, Symbolic.X13);
-      Symbolic.B_cond_label (Symbolic.EQ, skipLabel);
     ]
+    @ ARM64Operands.loadImmediate Symbolic.X13 Int64.max_int
+    @ [
+        Symbolic.CMP_reg (Symbolic.X15, Symbolic.X13);
+        Symbolic.B_cond_label (Symbolic.EQ, skipLabel);
+      ]
     @ refcountUpdate
     @ [ Symbolic.Label skipLabel ]
   in
@@ -326,10 +325,9 @@ let generateDictRefCountDecHelper (helperLabel : string)
         Symbolic.CMP_reg (Symbolic.X12, Symbolic.X28);
         Symbolic.B_cond_label (Symbolic.GT, skipLabel);
         Symbolic.LDR (Symbolic.X15, Symbolic.X12, 0);
-        Symbolic.MOVZ (Symbolic.X13, 0xFFFF, 0);
-        Symbolic.MOVK (Symbolic.X13, 0xFFFF, 16);
-        Symbolic.MOVK (Symbolic.X13, 0xFFFF, 32);
-        Symbolic.MOVK (Symbolic.X13, 0x7FFF, 48);
+      ]
+    @ ARM64Operands.loadImmediate Symbolic.X13 Int64.max_int
+    @ [
         Symbolic.CMP_reg (Symbolic.X15, Symbolic.X13);
         Symbolic.B_cond_label (Symbolic.EQ, skipLabel);
       ]
@@ -719,13 +717,12 @@ let generateDictRefCountDecHelper (helperLabel : string)
         Symbolic.LDR (Symbolic.X12, Symbolic.X11, 0);
         Symbolic.CBZ (Symbolic.X12, tupleStringBufferDone);
         Symbolic.LDR (Symbolic.X15, Symbolic.X12, 0);
-        Symbolic.MOVZ (Symbolic.X13, 0xFFFF, 0);
-        Symbolic.MOVK (Symbolic.X13, 0xFFFF, 16);
-        Symbolic.MOVK (Symbolic.X13, 0xFFFF, 32);
-        Symbolic.MOVK (Symbolic.X13, 0x7FFF, 48);
-        Symbolic.CMP_reg (Symbolic.X15, Symbolic.X13);
-        Symbolic.B_cond_label (Symbolic.EQ, tupleStringBufferDone);
       ]
+      @ ARM64Operands.loadImmediate Symbolic.X13 Int64.max_int
+      @ [
+          Symbolic.CMP_reg (Symbolic.X15, Symbolic.X13);
+          Symbolic.B_cond_label (Symbolic.EQ, tupleStringBufferDone);
+        ]
       @ bufferRefcountUpdate
       @ [
           Symbolic.Label tupleStringBufferDone;
@@ -786,13 +783,12 @@ let generateDictRefCountDecHelper (helperLabel : string)
         Symbolic.LDR (Symbolic.X12, Symbolic.X11, 8);
         Symbolic.CBZ (Symbolic.X12, sumStringBufferDone);
         Symbolic.LDR (Symbolic.X15, Symbolic.X12, 0);
-        Symbolic.MOVZ (Symbolic.X13, 0xFFFF, 0);
-        Symbolic.MOVK (Symbolic.X13, 0xFFFF, 16);
-        Symbolic.MOVK (Symbolic.X13, 0xFFFF, 32);
-        Symbolic.MOVK (Symbolic.X13, 0x7FFF, 48);
-        Symbolic.CMP_reg (Symbolic.X15, Symbolic.X13);
-        Symbolic.B_cond_label (Symbolic.EQ, sumStringBufferDone);
       ]
+      @ ARM64Operands.loadImmediate Symbolic.X13 Int64.max_int
+      @ [
+          Symbolic.CMP_reg (Symbolic.X15, Symbolic.X13);
+          Symbolic.B_cond_label (Symbolic.EQ, sumStringBufferDone);
+        ]
       @ bufferRefcountUpdate
       @ [
           Symbolic.Label sumStringBufferDone;
@@ -815,102 +811,109 @@ let generateDictRefCountDecHelper (helperLabel : string)
         ]
     else []
   in
+  let payload =
+    releaseLeafKeyInstrs @ releaseLeafDynamicValueInstrs
+    @ releaseCollisionDynamicPayloadInstrs @ releaseCollisionKeyInstrs
+    @ releaseCollisionManagedRootValueInstrs
+    @ releaseCollisionGenericValueInstrs @ releaseLeafListValueInstrs
+    @ releaseLeafDictValueInstrs @ releaseLeafClosureValueInstrs
+    @ releaseLeafStreamValueInstrs @ releaseLeafGenericValueInstrs
+    @ releaseLeafTupleStringListValueInstrs @ releaseLeafSumStringValueInstrs
+  in
   let decrement addr offset =
     ARM64EmitReferenceCounts.decrementCount ~doneLabel:popOrRet ~addr
-      ~count:Symbolic.X7 offset
+      ~count:Symbolic.X14 offset
   in
-  [
-    Symbolic.Label helperLabel;
-    Symbolic.MOVZ (Symbolic.X1, 0, 0);
-    Symbolic.Label loopCheck;
-    Symbolic.CBZ (Symbolic.X0, popOrRet);
-    Symbolic.AND_imm (Symbolic.X2, Symbolic.X0, 3L);
-    Symbolic.CBZ (Symbolic.X2, popOrRet);
-    Symbolic.AND_imm (Symbolic.X3, Symbolic.X0, 0xFFFFFFFFFFFFFFF8L);
-    Symbolic.CMP_reg (Symbolic.X3, Symbolic.X27);
-    Symbolic.B_cond_label (Symbolic.LT, popOrRet);
-    Symbolic.CMP_reg (Symbolic.X3, Symbolic.X28);
-    Symbolic.B_cond_label (Symbolic.GE, popOrRet);
-    Symbolic.CMP_imm (Symbolic.X2, 1);
-    Symbolic.B_cond_label (Symbolic.EQ, internalTag);
-    (* A leaf has a fixed count word. Neither its size nor its payload
-       is needed while another dictionary still references it. *)
-    Symbolic.CMP_imm (Symbolic.X2, 2);
-    Symbolic.B_cond_label (Symbolic.NE, collisionTag);
-  ]
-  @ decrement Symbolic.X3 16
+  let { ARM64EmitReferenceCounts.tag; node; size; save; restore } =
+    ARM64EmitReferenceCounts.collectionTraversal payload
+  in
+  [ Symbolic.Label helperLabel ]
+  @ save
   @ [
-      Symbolic.MOVZ (Symbolic.X4, 16, 0);
+      Symbolic.MOVZ (Symbolic.X1, 0, 0);
+      Symbolic.CBZ (Symbolic.X0, popOrRet);
+      Symbolic.Label loopCheck;
+      Symbolic.AND_imm (tag, Symbolic.X0, 3L);
+      Symbolic.CBZ (tag, popOrRet);
+      Symbolic.AND_imm (node, Symbolic.X0, 0xFFFFFFFFFFFFFFF8L);
+      Symbolic.CMP_reg (node, Symbolic.X27);
+      Symbolic.B_cond_label (Symbolic.LT, popOrRet);
+      Symbolic.CMP_reg (node, Symbolic.X28);
+      Symbolic.B_cond_label (Symbolic.GE, popOrRet);
+      Symbolic.CMP_imm (tag, 1);
+      Symbolic.B_cond_label (Symbolic.EQ, internalTag);
+      (* A leaf has a fixed count word. Neither its size nor its payload
+       is needed while another dictionary still references it. *)
+      Symbolic.CMP_imm (tag, 2);
+      Symbolic.B_cond_label (Symbolic.NE, collisionTag);
+    ]
+  @ decrement node 16
+  @ [
+      Symbolic.MOVZ (size, 16, 0);
       Symbolic.B_label releasePayload;
       Symbolic.Label collisionTag;
-      Symbolic.LDR (Symbolic.X4, Symbolic.X3, 0);
-      Symbolic.ADD_shifted (Symbolic.X6, Symbolic.X3, Symbolic.X4, 4);
+      Symbolic.LDR (size, node, 0);
+      Symbolic.ADD_shifted (Symbolic.X13, node, size, 4);
     ]
-  @ decrement Symbolic.X6 8
+  @ decrement Symbolic.X13 8
   @ [
-      Symbolic.LSL_imm (Symbolic.X4, Symbolic.X4, 4);
-      Symbolic.ADD_imm (Symbolic.X4, Symbolic.X4, 8);
+      Symbolic.LSL_imm (size, size, 4);
+      Symbolic.ADD_imm (size, size, 8);
       Symbolic.Label releasePayload;
     ]
-  @ releaseLeafKeyInstrs @ releaseLeafDynamicValueInstrs
-  @ releaseCollisionDynamicPayloadInstrs @ releaseCollisionKeyInstrs
-  @ releaseCollisionManagedRootValueInstrs @ releaseCollisionGenericValueInstrs
-  @ releaseLeafListValueInstrs @ releaseLeafDictValueInstrs
-  @ releaseLeafClosureValueInstrs @ releaseLeafStreamValueInstrs
-  @ releaseLeafGenericValueInstrs @ releaseLeafTupleStringListValueInstrs
-  @ releaseLeafSumStringValueInstrs
+  @ payload
   @ [
       Symbolic.MOVZ (Symbolic.X0, 0, 0);
       Symbolic.B_label freeNode;
       (* Internal nodes own child references only. The bitmap determines
          both the count offset and the number of children to traverse. *)
       Symbolic.Label internalTag;
-      Symbolic.LDR (Symbolic.X6, Symbolic.X3, 0);
+      Symbolic.LDR (Symbolic.X13, node, 0);
     ]
-  @ ARM64EmitInteger.popCount64 Symbolic.X5 Symbolic.X6
-  @ [ Symbolic.ADD_shifted (Symbolic.X6, Symbolic.X3, Symbolic.X5, 3) ]
-  @ decrement Symbolic.X6 8
+  @ ARM64EmitInteger.popCount64 Symbolic.X12 Symbolic.X13
+  @ [ Symbolic.ADD_shifted (Symbolic.X13, node, Symbolic.X12, 3) ]
+  @ decrement Symbolic.X13 8
   @ [
-      Symbolic.LSL_imm (Symbolic.X4, Symbolic.X5, 3);
-      Symbolic.ADD_imm (Symbolic.X4, Symbolic.X4, 8);
+      Symbolic.LSL_imm (size, Symbolic.X12, 3);
+      Symbolic.ADD_imm (size, size, 8);
       Symbolic.MOVZ (Symbolic.X0, 0, 0);
-      Symbolic.ADD_imm (Symbolic.X7, Symbolic.X3, 8);
+      Symbolic.ADD_imm (Symbolic.X14, node, 8);
       Symbolic.Label collectLoop;
-      Symbolic.CBZ (Symbolic.X5, freeNode);
-      Symbolic.LDR (Symbolic.X8, Symbolic.X7, 0);
+      Symbolic.CBZ (Symbolic.X12, freeNode);
+      Symbolic.LDR (Symbolic.X8, Symbolic.X14, 0);
       Symbolic.CBZ (Symbolic.X8, nextChild);
       Symbolic.CBNZ (Symbolic.X0, pushChild);
       Symbolic.MOV_reg (Symbolic.X0, Symbolic.X8);
       Symbolic.B_label nextChild;
       Symbolic.Label pushChild;
-      Symbolic.SUB_imm (Symbolic.SP, Symbolic.SP, 16);
-      Symbolic.STR (Symbolic.X8, Symbolic.SP, 0);
-      Symbolic.ADD_imm (Symbolic.X1, Symbolic.X1, 1);
+    ]
+  @ ARM64EmitReferenceCounts.pushChild Symbolic.X8
+  @ [
       Symbolic.Label nextChild;
-      Symbolic.ADD_imm (Symbolic.X7, Symbolic.X7, 8);
-      Symbolic.SUB_imm (Symbolic.X5, Symbolic.X5, 1);
+      Symbolic.ADD_imm (Symbolic.X14, Symbolic.X14, 8);
+      Symbolic.SUB_imm (Symbolic.X12, Symbolic.X12, 1);
       Symbolic.B_label collectLoop;
       Symbolic.Label freeNode;
-      Symbolic.LSR_imm (Symbolic.X6, Symbolic.X4, 13);
-      Symbolic.CBNZ (Symbolic.X6, skipFreeList);
-      Symbolic.ADD_reg (Symbolic.X6, Symbolic.X27, Symbolic.X4);
-      Symbolic.LDR (Symbolic.X7, Symbolic.X6, 0);
-      Symbolic.STR (Symbolic.X7, Symbolic.X3, 0);
-      Symbolic.STR (Symbolic.X3, Symbolic.X6, 0);
+      Symbolic.LSR_imm (Symbolic.X13, size, 13);
+      Symbolic.CBNZ (Symbolic.X13, skipFreeList);
+      Symbolic.ADD_reg (Symbolic.X13, Symbolic.X27, size);
+      Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);
+      Symbolic.STR (Symbolic.X14, node, 0);
+      Symbolic.STR (node, Symbolic.X13, 0);
       Symbolic.Label skipFreeList;
     ]
   @ leakDec
   @ [
-      Symbolic.B_label loopCheck;
+      (* Only nonempty children are pushed. A missing first child can
+         fall through directly to the pending stack. *)
+      Symbolic.CBNZ (Symbolic.X0, loopCheck);
       Symbolic.Label popOrRet;
       Symbolic.CBZ (Symbolic.X1, helperRet);
-      Symbolic.LDR (Symbolic.X0, Symbolic.SP, 0);
-      Symbolic.ADD_imm (Symbolic.SP, Symbolic.SP, 16);
-      Symbolic.SUB_imm (Symbolic.X1, Symbolic.X1, 1);
+      ARM64EmitReferenceCounts.popChild;
       Symbolic.B_label loopCheck;
       Symbolic.Label helperRet;
-      Symbolic.RET;
     ]
+  @ restore @ [ Symbolic.RET ]
 
 let generatePlannedDictRefCountDecHelper (helperLabel : string)
     (releasePlan : MemoryModel.rcReleasePlan) (ctx : codeGenContext) :

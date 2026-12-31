@@ -19,6 +19,22 @@ val rcShapeOfType : recordRegistry -> AST.semanticType -> MemoryModel.rcShape
 val inferredRecordTypeParamsRegistry :
   recordRegistry -> string list StringOrder.Map.t
 
+(* Keep field order and the parameters inferred from it together, including
+   when a local declaration replaces a library record. *)
+type releaseTypes = private {
+  recordFields : recordRegistry;
+  inferredParams : string list StringOrder.Map.t;
+  sumShapes : MemoryModel.rcSumShapeRegistry;
+}
+
+val prepareReleaseTypes :
+  recordRegistry -> MemoryModel.rcSumShapeRegistry -> releaseTypes
+
+val emptyReleaseTypes : releaseTypes
+val overlayReleaseTypes : releaseTypes -> releaseTypes -> releaseTypes
+val releaseShape : releaseTypes -> AST.semanticType -> MemoryModel.rcShape
+val releasePlan : releaseTypes -> AST.semanticType -> MemoryModel.rcReleasePlan
+
 val rcShapeOfTypeWithSums :
   recordRegistry ->
   string list StringOrder.Map.t ->

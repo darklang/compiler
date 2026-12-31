@@ -455,6 +455,14 @@
       "dark_public_list_set_at_sha256": "56509dc4dd3f60e5b25e8fee064d30d87be7e95dba1c58f3693dcb6d75dd6a2c",
       "dark_list_swaps_and_folds_sha256": "b319feb22315addebae93398c27bd073bba505d0c0f39aa6d53c1e0ec7e61ca9"
     },
+    "static_site": {
+      "status": "comparable",
+      "dark_sha256": "7b07e192aa2bc4767b29374e773127831297e8c8c6a5ff080bd9a4862e8722ac",
+      "rust_sha256": "def13aafe0653c3311ae8ac41ca72de33f4f9cef2ac12619a72c15a844e6c33d",
+      "quick": {
+        "status": "comparable"
+      }
+    },
     "string_equality": {
       "status": "comparable",
       "dark_sha256": "a9f7fc297c6f8068d890b9bfe50f8e2ab5918bba8ec4956bc44dc20d1e9bc09d",

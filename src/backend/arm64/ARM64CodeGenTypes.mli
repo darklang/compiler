@@ -11,8 +11,7 @@ type lirOpExpansionRecorder = string -> string -> string -> int -> int64 -> unit
 type codeGenContext = {
   target : ARM64.targetConfig;
   options : codeGenOptions;
-  sumShapeRegistry : MemoryModel.rcSumShapeRegistry;
-  recordRegistry : LIR.recordRegistry;
+  releaseTypes : MemoryPlanning.releaseTypes;
   rawSlotInitRetainTargets :
     LIR.arm64SlotInitRootRetainTarget option LIR.SemanticTypeMap.t option;
   closureCaptureTypes : AST.semanticType list StringOrder.Map.t;
@@ -107,8 +106,12 @@ type arm64ProgramMetadata = {
   rcHelperRequirements : rcHelperRequirements;
 }
 
+val tryRcReleasePlanOfType :
+  MemoryPlanning.releaseTypes ->
+  AST.semanticType ->
+  MemoryModel.rcReleasePlan option
+
 val slotInitRootRetainTarget :
-  LIR.recordRegistry ->
-  MemoryModel.rcSumShapeRegistry ->
+  MemoryPlanning.releaseTypes ->
   AST.semanticType ->
   LIR.arm64SlotInitRootRetainTarget option

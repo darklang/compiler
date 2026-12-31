@@ -1,11 +1,5 @@
 val generateClosureRefCountIncHelper : unit -> Symbolic.instr list
 
-val tryRcReleasePlanOfType :
-  LIR.recordRegistry ->
-  MemoryModel.rcSumShapeRegistry ->
-  AST.semanticType ->
-  MemoryModel.rcReleasePlan option
-
 val rcMetadataReleasePlan :
   MemoryModel.rcMetadata option -> MemoryModel.rcReleasePlan option
 

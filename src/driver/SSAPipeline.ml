@@ -74,9 +74,10 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   in
   let anfOptimizeContext =
     {
-      ANFConstants.typeReg = registries.AST_to_SSA.recordFieldsReg;
+      ANFConstants.typeReg =
+        registries.AST_to_SSA.releaseTypes.MemoryPlanning.recordFields;
       recordTypeParams = registries.AST_to_SSA.recordTypeParamsReg;
-      sumShapeReg = registries.AST_to_SSA.rcSumShapeReg;
+      sumShapeReg = registries.AST_to_SSA.releaseTypes.MemoryPlanning.sumShapes;
       functionNames = registries.AST_to_SSA.functionNames;
       functionIds = registries.AST_to_SSA.functionIds;
     }
@@ -238,8 +239,18 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
     if options.disableInlining then ssaBeforeSpecialization
     else
       SSAInlining.inlineProgramWithExternalCandidatesAndExclusions
+        ~inlineTupleLoops:
+          (specializeInternalSignatures
+          && not (options.disableSSAOpt || options.disableTCO))
         inliningConfig externals nonInlineableFunctionNames initialSSA
         ssaBeforeSpecialization
+  in
+  let ssaInlined =
+    if options.disableSSAOpt || not specializeInternalSignatures then ssaInlined
+    else
+      SSAIndexBounds.apply anfOptimizeContext anfOptions
+        ~functionRegistry:preSpecializationContext.RcTypeFacts.funcReg
+        ~version:(not options.disableTCO) ssaInlined
   in
   let inlineElapsed = elapsed () -. inlineStart in
   recordPassTiming passTimingRecorder "SSA Inlining" inlineElapsed;
@@ -335,7 +346,7 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
         if options.disableSSAOpt then ssa
         else
           SSAEscapeAnalysis.optimizeFunction registries.AST_to_SSA.typeReg
-            registries.AST_to_SSA.rcSumShapeReg ssa)
+            registries.AST_to_SSA.releaseTypes.MemoryPlanning.sumShapes ssa)
       escapeCandidates
   in
   let escapeElapsed = elapsed () -. escapeStart in

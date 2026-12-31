@@ -10,9 +10,14 @@ selection criteria behind full-application workloads.
 
 The [workload directories](problems/README.md) define four suites. The
 [main comparison](RESULTS.md) leads with applications and reports application
-components, benchmark games and microbenchmarks separately. The scored application
-profile measures TinyTemplate inventory rendering. The complete application pool
-also includes document comparison, JSON queries and Markdown rendering.
+components, benchmark games and microbenchmarks separately. The application
+suite runs TinyTemplate inventory rendering, static site generation, document
+comparison, JSON queries and Markdown rendering. TinyTemplate and Static Site have an
+audited Dark/Rust ratio.
+The regression profile keeps its existing 29 workloads, including TinyTemplate.
+
+The [HTTP server benchmarks](server/README.md) include TechEmpower Plaintext
+and JSON. Run them separately to measure throughput, latency and memory.
 
 ```bash
 ./benchmarks/run_benchmarks.sh --suite apps full
@@ -22,8 +27,22 @@ also includes document comparison, JSON queries and Markdown rendering.
 ./benchmarks/run_benchmarks.sh --suite micro full
 ```
 
-A single suite or a `quick` run through this runner writes diagnostic results
-only. The default `--suite all full` measures every canonical workload and can
+By default, single suites and quick runs write local results only. The apps
+suite shows compatible stored Rust measurements. To measure both languages,
+validate their output and publish a complete pair to the local reports, run
+
+```bash
+for manifest in benchmarks/problems/apps/*/rust/Cargo.toml; do
+  cargo fetch --locked --manifest-path "$manifest"
+done
+./benchmarks/run_benchmarks.sh --suite apps --record-apps full
+./benchmarks/run_benchmarks.sh --suite apps --record-apps quick
+```
+
+These runs save `references/<track>/applications.json` independently of
+regression snapshots. Each row tracks the source and input hashes. A full
+suite average requires human review of every pair. The default
+`--suite all full` measures every canonical workload and can
 advance the full snapshot. Verification, reset and refresh require the complete
 full profile. Use `quick_check.sh` for quick snapshot comparisons and recording.
 
@@ -36,10 +55,11 @@ checks two smaller inputs without changing a snapshot.
 ### Diagnostic comparisons
 
 Use `./benchmarks/bench diagnostics` to compare Dark, Rust and Roc on the 11
-unscored workloads. The default uses full inputs. Add `--profile quick` for
+unscored workloads with all three implementations. The default uses full inputs. Add `--profile quick` for
 smaller inputs. Select Roc with `--roc-compiler /path/to/roc` or put `roc` on
 `PATH`. Without Roc, a read-only run compares Dark and Rust and marks Roc
-as missing. Recording requires Roc for every workload with a Roc source.
+as missing. Recording requires Roc. The separate applications report also includes
+the Dark/Rust static site generator.
 
 The command builds the native Dark compiler and uses the same Rust and Roc
 build settings as reference refreshes. Populate the Cargo cache first with
@@ -624,8 +644,7 @@ After running benchmarks, you'll see output like:
 3. Add quick and full arguments and expected stdout under `workloads` in
    `profiles.json`. Record source hashes and comparison status in `PARITY.json`.
    New workloads run by name and through `all`. The `./benchmarks/bench diagnostics`
-   command measures unscored Dark/Rust pairs and their Roc implementations
-   where available. Adding a workload to the scored
+   command measures unscored workloads with Dark, Rust and Roc sources. Adding a workload to the scored
    profile lists also requires parity review and compatible snapshots.
 
 4. Run: `./benchmarks/run_benchmarks.sh new_bench`

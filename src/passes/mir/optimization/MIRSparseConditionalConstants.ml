@@ -181,14 +181,15 @@ let tryFoldFloatBinOp op left right =
   | Gte, FloatSymbol a, FloatSymbol b -> Some (BoolConst (a >= b))
   | _ -> None
 
-let tryRangeComparison op left right =
+let tryRangeComparison typ op left right =
   let bounds = function
     | Constant (Int64Const value) -> Some (value, value)
     | IntegerRange (lo, hi) -> Some (lo, hi)
     | _ -> None
   in
   match (bounds left, bounds right) with
-  | Some (a, b), Some (c, d) -> (
+  | Some (a, b), Some (c, d)
+    when typ <> AST.TUInt64 || (a >= 0L && c >= 0L) -> (
       match op with
       | Eq when b < c || d < a -> Some (BoolConst false)
       | Eq when a = b && a = c && c = d -> Some (BoolConst true)
@@ -267,7 +268,7 @@ let knownBooleanValue state facts operand =
               | Some (BinOp (_, op, left, right, typ)) when isPathRangeType typ
                 -> (
                   match
-                    tryRangeComparison op
+                    tryRangeComparison typ op
                       (pathOperandValue state facts left)
                       (pathOperandValue state facts right)
                   with
@@ -423,7 +424,7 @@ let instructionValue state blockLabel instr =
         | _ -> (
             match K.tryFoldBinOp op left right typ with
             | Some result -> Some result
-            | None -> tryRangeComparison op leftValue rightValue)
+            | None -> tryRangeComparison typ op leftValue rightValue)
       in
       Some (dest, operationValue values [ leftValue; rightValue ] folded)
   | UnaryOp (dest, op, source) ->

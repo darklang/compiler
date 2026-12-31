@@ -19,7 +19,7 @@ let helperLabelsForFunctions functions =
     StringOrder.Set.empty functions
 
 (* Attach each function’s helper requirements before register allocation. *)
-let planCodegenFacts recordRegistry sumShapeRegistry functions =
+let planCodegenFacts releaseTypes functions =
   List.map
     (fun (func : LIR.functionDef) ->
       let facts =
@@ -31,7 +31,7 @@ let planCodegenFacts recordRegistry sumShapeRegistry functions =
              ^ func.LIR.name ^ "'")
       in
       let plannedSlotInitFacts =
-        planRawSlotInitRetainTargets recordRegistry sumShapeRegistry facts
+        planRawSlotInitRetainTargets releaseTypes facts
       in
       let functionRequirements =
         planFunctionArm64RcRequirements plannedSlotInitFacts
@@ -46,7 +46,7 @@ let planCodegenFacts recordRegistry sumShapeRegistry functions =
     functions
 
 let attachARM64CodegenFactsToFunctions functions =
-  planCodegenFacts StringOrder.Map.empty StringOrder.Map.empty functions
+  planCodegenFacts MemoryPlanning.emptyReleaseTypes functions
   |> List.map (fun (func : LIR.functionDef) ->
       let facts =
         Option.map
@@ -133,8 +133,7 @@ let outlineFunction (func : LIR.functionDef) =
 (* Plan ARM64 helpers from finalized symbolic LIR, then expose expensive
    generic releases as ordinary calls before register allocation. Attached
    facts still describe the original release effects and survive allocation. *)
-let prepareForAllocation phaseRecorder recordRegistry sumShapeRegistry functions
-    =
+let prepareForAllocation phaseRecorder releaseTypes functions =
   let recordPhase name started =
     match phaseRecorder with
     | Some record ->
@@ -143,9 +142,7 @@ let prepareForAllocation phaseRecorder recordRegistry sumShapeRegistry functions
     | None -> ()
   in
   let factsTimer = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
-  let functionsWithFacts =
-    planCodegenFacts recordRegistry sumShapeRegistry functions
-  in
+  let functionsWithFacts = planCodegenFacts releaseTypes functions in
   recordPhase "ARM64 Function Facts Planning" factsTimer;
   let outliningTimer = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
   let outlinedFunctions = List.map outlineFunction functionsWithFacts in
@@ -158,9 +155,12 @@ let prepareARM64FunctionsForAllocation functions =
 (* Explicit preparation entry point for tools that construct LIR directly.
    Production performs the same preparation before register allocation. *)
 let prepareARM64Program (LIR.Program (functions, variants, records)) =
-  let sumShapeRegistry = rcSumShapeRegistryFromVariantRegistry variants in
+  let releaseTypes =
+    MemoryPlanning.prepareReleaseTypes records
+      (rcSumShapeRegistryFromVariantRegistry variants)
+  in
   let functionsWithFacts =
-    prepareForAllocation None records sumShapeRegistry
+    prepareForAllocation None releaseTypes
       (List.map
          (fun (func : LIR.functionDef) ->
            match func.LIR.codegenFacts with

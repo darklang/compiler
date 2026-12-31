@@ -87,8 +87,7 @@ def generate_summary(results: dict, output_dir: Path, quiet: bool = False):
         # Sort by instruction count
         sorted_results = sorted(benchmark_results, key=lambda x: x.get("instructions", 0))
 
-        # Only an audited Rust row is a comparison baseline. Reduced and
-        # Dark-only diagnostics intentionally have no relative ratio.
+        # Mark pending pairs separately from audited Rust baselines.
         baseline = None
         for r in sorted_results:
             if r.get("language", "").lower() == "rust":
@@ -96,6 +95,8 @@ def generate_summary(results: dict, output_dir: Path, quiet: bool = False):
                 break
         baseline_instrs = baseline.get("instructions", 1) if baseline else None
 
+        if baseline and baseline.get("informational"):
+            lines.extend(["Informational comparison pending parity review.", ""])
         headers = ["Language", "Instructions", "vs Rust"]
         rows = []
 
@@ -174,6 +175,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("results_dir")
     parser.add_argument("--use-baseline", action="store_true")
+    parser.add_argument("--apps", action="store_true")
+    parser.add_argument("--record-apps", action="store_true")
     parser.add_argument("--profile", choices=("full", "quick"), default="full")
     parser.add_argument(
         "--quiet",
@@ -191,6 +194,9 @@ def main():
     benchmarks_dir = results_dir.parent.parent
 
     results = load_results(results_dir)
+    if args.record_apps:
+        from reference_cli import record_applications
+        record_applications(benchmarks_dir, results_dir, args.profile)
     if not results:
         print("No cachegrind results found.")
         sys.exit(0)
@@ -204,6 +210,17 @@ def main():
             results = merge_with_baselines(
                 results, baselines, load_parity_statuses(benchmarks_dir)
             )
+
+    if args.apps or args.record_apps:
+        from benchmark_baseline import machine_architecture
+        from benchmark_reports import application_counts
+        from reference_snapshots import audited
+        track = f"{machine_architecture()}-{args.profile}-cachegrind"
+        for name, count in application_counts(benchmarks_dir, track).get("rust", {}).items():
+            if name in results:
+                results[name] = [row for row in results[name] if row["language"] != "rust"]
+                results[name].append({"language": "rust", "instructions": count,
+                                      "informational": not audited(benchmarks_dir, name, "dark", args.profile)})
 
     generate_summary(results, results_dir, quiet=args.quiet)
     # bench report owns current-state reports; this file writes run-local summaries.

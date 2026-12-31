@@ -51,6 +51,7 @@
     "raytracer": {"full": {"args": ["126", "1"], "expected_stdout": "492914596\n"}, "quick": {"args": ["24", "1"], "expected_stdout": "13555545\n"}},
     "regex_lite": {"full": {"args": ["3", "1"], "expected_stdout": "15018106\n"}, "quick": {"args": ["1", "1"], "expected_stdout": "5000717\n"}},
     "spectral_norm": {"full": {"args": ["100", "10"], "expected_stdout": "1274219991\n"}, "quick": {"args": ["10", "1"], "expected_stdout": "1271768151\n"}},
+    "static_site": {"full": {"args": ["512"], "expected_stdout": "252056152203\n"}, "quick": {"args": ["8"], "expected_stdout": "4250606140\n"}},
     "string_equality": {"full": {"args": ["2000", "314159"], "expected_stdout": "198000\n"}, "quick": {"args": ["1000", "314159"], "expected_stdout": "99000\n"}},
     "sum_to_n": {"full": {"args": ["100", "10000"], "expected_stdout": "50005000\n"}, "quick": {"args": ["10", "10000"], "expected_stdout": "50005000\n"}},
     "tak": {"full": {"args": ["10", "24", "16", "8"], "expected_stdout": "9\n"}, "quick": {"args": ["1", "24", "16", "8"], "expected_stdout": "9\n"}},

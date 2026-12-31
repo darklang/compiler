@@ -151,10 +151,11 @@ def row_status(root: Path, document: dict, row: dict, profile: str) -> str:
     return "current"
 
 
-def audited(root: Path, name: str, language: str) -> bool:
+def audited(root: Path, name: str, language: str, profile: str = "full") -> bool:
     if language in {"dark", "rust"}:
         entry = load_contract(root).get(name)
         return bool(entry and entry.get("status") == "comparable"
+                    and (profile != "quick" or entry.get("quick", {}).get("status") == "comparable")
                     and not validate_entry(root, name, entry))
     path = root / "REFERENCE-PARITY.json"
     if not path.is_file():
@@ -168,11 +169,15 @@ def audited(root: Path, name: str, language: str) -> bool:
                 and entry.get("rust_sha256") == source_digest(root, name, "rust"))
 
 
+def applications(root: Path) -> list[str]:
+    return sorted(name for name, path in problem_dirs(root).items() if path.parent.name == "apps")
+
+
 def measured_reference(root: Path, language: str, profile: str, architecture: str,
                        version: str, generated_at: str, rows: list[dict],
                        build_flags: list[str], runtime_flags: list[str],
-                       tools: dict[str, str]) -> dict:
-    names = load_profile(root, profile)
+                       tools: dict[str, str], *, apps: bool = False) -> dict:
+    names = applications(root) if apps else load_profile(root, profile)
     expected = {name for name in names if source_digest(root, name, language) is not None}
     measured = [row.get("name") for row in rows]
     if len(measured) != len(set(measured)) or set(measured) != expected:

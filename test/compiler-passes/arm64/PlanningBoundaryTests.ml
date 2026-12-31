@@ -29,8 +29,7 @@ let testLirOpExpansionRecorderAttributesGeneratedInstructions () =
     {
       ARM64CodeGenTypes.target;
       options = ARM64CodeGenTypes.defaultOptions;
-      sumShapeRegistry = StringOrder.Map.empty;
-      recordRegistry = StringOrder.Map.empty;
+      releaseTypes = MemoryPlanning.emptyReleaseTypes;
       rawSlotInitRetainTargets = None;
       closureCaptureTypes = StringOrder.Map.empty;
       functionNames = FunctionIdMap.empty;

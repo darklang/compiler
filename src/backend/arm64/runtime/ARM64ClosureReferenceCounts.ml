@@ -109,17 +109,6 @@ let generateClosureRefCountIncHelper () : Symbolic.instr list =
       Symbolic.RET;
     ]
 
-let tryRcReleasePlanOfType (recordRegistry : LIR.recordRegistry)
-    (sumShapeRegistry : MemoryModel.rcSumShapeRegistry) (typ : AST.semanticType)
-    : MemoryModel.rcReleasePlan option =
-  match typ with
-  | AST.TRecord (name, _) when not (StringOrder.Map.mem name recordRegistry) ->
-      None
-  | _ ->
-      Some
-        (MemoryPlanning.rcReleasePlanOfTypeWithSums recordRegistry
-           sumShapeRegistry typ)
-
 let rcMetadataReleasePlan (metadata : MemoryModel.rcMetadata option) :
     MemoryModel.rcReleasePlan option =
   Option.bind metadata (fun m -> m.MemoryModel.releasePlan)
@@ -139,10 +128,7 @@ let generateRecursiveNominalRefCountDecHelper
     =
   let helperLabel = recursiveNominalRefCountDecHelperLabel sourceType in
   let label suffix = Printf.sprintf "%s_%s" helperLabel suffix in
-  let releasePlan =
-    MemoryPlanning.rcReleasePlanOfTypeWithSums ctx.recordRegistry
-      ctx.sumShapeRegistry sourceType
-  in
+  let releasePlan = MemoryPlanning.releasePlan ctx.releaseTypes sourceType in
   let rec releaseFromX0 (path : string) (plan : MemoryModel.rcReleasePlan) :
       Symbolic.instr list =
     match plan with
@@ -618,10 +604,7 @@ let generateClosureRefCountDecHelper
                   releaseDynamicCapture true fieldOffset
                     (Printf.sprintf "captures_%d_%d" index captureIndex)
               | _ -> (
-                  match
-                    tryRcReleasePlanOfType ctx.recordRegistry
-                      ctx.sumShapeRegistry captureType
-                  with
+                  match tryRcReleasePlanOfType ctx.releaseTypes captureType with
                   | Some (MemoryModel.DynamicBufferRelease operation) ->
                       releaseDynamicCapture
                         (operation = MemoryModel.DynamicIntBuffer)

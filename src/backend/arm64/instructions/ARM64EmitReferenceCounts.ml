@@ -19,6 +19,56 @@ open ARM64ReleaseSelection
 open LeakAccounting
 open ARM64Operands
 
+(* X0 carries the root and X1 the number of pending children. The helper
+   preserves X2-X7, so this call has the same cost for every element type. *)
+let callCollectionRelease helperLabel addr =
+  let open Symbolic in
+  let call =
+    [ STP_pre (X0, X1, SP, -16) ]
+    @ (if addr = X0 then [] else [ MOV_reg (X0, addr) ])
+    @ [ BL helperLabel; LDP_post (X0, X1, SP, 16) ]
+  in
+  CBZ_offset (addr, List.length call + 1) :: call
+
+type collectionTraversal = {
+  tag : Symbolic.reg;
+  node : Symbolic.reg;
+  size : Symbolic.reg;
+  save : Symbolic.instr list;
+  restore : Symbolic.instr list;
+}
+
+(* Without payload destructors the entire traversal fits in X0, X1 and
+   reserved scratch registers. Nested destructors use X2-X4 for the current
+   node and can call helpers that also overwrite X5-X7. Save these once
+   outside the traversal, below the pending-child stack. *)
+let collectionTraversal payload =
+  let open Symbolic in
+  match payload with
+  | [] -> { tag = X9; node = X10; size = X15; save = []; restore = [] }
+  | _ ->
+      {
+        tag = X2;
+        node = X3;
+        size = X4;
+        save =
+          [
+            STP_pre (X2, X3, SP, -48); STP (X4, X5, SP, 16); STP (X6, X7, SP, 32);
+          ];
+        restore =
+          [
+            LDP (X6, X7, SP, 32); LDP (X4, X5, SP, 16); LDP_post (X2, X3, SP, 48);
+          ];
+      }
+
+(* The spare half of each aligned work-stack entry holds the old depth.
+   A paired load restores it along with the next root. *)
+let pushChild child =
+  let open Symbolic in
+  [ STP_pre (child, X1, SP, -16); ADD_imm (X1, X1, 1) ]
+
+let popChild = Symbolic.LDP_post (Symbolic.X0, Symbolic.X1, Symbolic.SP, 16)
+
 (* Fall through to destruction only when the last owner releases the node. *)
 let decrementCount ~doneLabel ~addr ~count offset =
   let open Symbolic in
@@ -556,50 +606,14 @@ let emitRefCountDecWithMode destroyOnly (ctx : codeGenContext) (addr : LIR.reg)
                 plannedListDecHelperLabelForReleasePlan elementRelease
             | _ -> listDecHelperForReleasePlan releasePlan
           in
-          let listDecCall =
-            [
-              Symbolic.STP_pre (Symbolic.X0, Symbolic.X1, Symbolic.SP, -80);
-              Symbolic.STP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
-              Symbolic.STP (Symbolic.X4, Symbolic.X5, Symbolic.SP, 32);
-              Symbolic.STP (Symbolic.X6, Symbolic.X7, Symbolic.SP, 48);
-              Symbolic.STP (Symbolic.X8, Symbolic.X9, Symbolic.SP, 64);
-              Symbolic.MOV_reg (Symbolic.X0, addrReg);
-              Symbolic.BL helperLabel;
-              Symbolic.LDP (Symbolic.X8, Symbolic.X9, Symbolic.SP, 64);
-              Symbolic.LDP (Symbolic.X6, Symbolic.X7, Symbolic.SP, 48);
-              Symbolic.LDP (Symbolic.X4, Symbolic.X5, Symbolic.SP, 32);
-              Symbolic.LDP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
-              Symbolic.LDP_post (Symbolic.X0, Symbolic.X1, Symbolic.SP, 80);
-            ]
-          in
-          let listCallLen = List.length listDecCall in
-          [ Symbolic.CBZ_offset (addrReg, listCallLen + 1) ] @ listDecCall
+          callCollectionRelease helperLabel addrReg
       | LIR.DictHeap ->
           let helperLabel =
             metadata
             |> requiredRcMetadataReleasePlan "DictHeap RefCountDec"
             |> dictDecHelperForReleasePlan
           in
-          let dictDecCall =
-            [
-              Symbolic.STP_pre (Symbolic.X0, Symbolic.X1, Symbolic.SP, -96);
-              Symbolic.STP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
-              Symbolic.STP (Symbolic.X4, Symbolic.X5, Symbolic.SP, 32);
-              Symbolic.STP (Symbolic.X6, Symbolic.X7, Symbolic.SP, 48);
-              Symbolic.STP (Symbolic.X8, Symbolic.X9, Symbolic.SP, 64);
-              Symbolic.STP (Symbolic.X10, Symbolic.X11, Symbolic.SP, 80);
-              Symbolic.MOV_reg (Symbolic.X0, addrReg);
-              Symbolic.BL helperLabel;
-              Symbolic.LDP (Symbolic.X10, Symbolic.X11, Symbolic.SP, 80);
-              Symbolic.LDP (Symbolic.X8, Symbolic.X9, Symbolic.SP, 64);
-              Symbolic.LDP (Symbolic.X6, Symbolic.X7, Symbolic.SP, 48);
-              Symbolic.LDP (Symbolic.X4, Symbolic.X5, Symbolic.SP, 32);
-              Symbolic.LDP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
-              Symbolic.LDP_post (Symbolic.X0, Symbolic.X1, Symbolic.SP, 96);
-            ]
-          in
-          [ Symbolic.CBZ_offset (addrReg, List.length dictDecCall + 1) ]
-          @ dictDecCall
+          callCollectionRelease helperLabel addrReg
       | LIR.ClosureHeap ->
           let closureDecCall =
             [

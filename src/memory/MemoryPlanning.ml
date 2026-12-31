@@ -188,6 +188,29 @@ let inferredRecordTypeParamsRegistry registry =
       List.rev values)
     registry
 
+(* Native release planning uses the order of first occurrence in fields,
+   which can differ from the declared order used during typed lowering.
+   Derive it with the fields so a new declaration only adds its own entry. *)
+type releaseTypes = {
+  recordFields : recordRegistry;
+  inferredParams : string list M.t;
+  sumShapes : rcSumShapeRegistry;
+}
+
+let prepareReleaseTypes recordFields sumShapes =
+  let inferredParams = inferredRecordTypeParamsRegistry recordFields in
+  { recordFields; inferredParams; sumShapes }
+
+let emptyReleaseTypes = prepareReleaseTypes M.empty M.empty
+
+let overlayReleaseTypes base overlay =
+  let merge original additions = M.fold M.add additions original in
+  {
+    recordFields = merge base.recordFields overlay.recordFields;
+    inferredParams = merge base.inferredParams overlay.inferredParams;
+    sumShapes = merge base.sumShapes overlay.sumShapes;
+  }
+
 let rec applyRcShapeTypeSubstitution subst typ =
   match typ with
   | TVar name | TInferenceVar (_, name) ->
@@ -631,14 +654,14 @@ let rec rcShapeReleasePlan shape =
 let rcReleasePlanOfType registry typ =
   rcShapeReleasePlan (rcShapeOfType registry typ)
 
-(*
-   Release plan for a source type using record and named-sum metadata.
-*)
+let releaseShape types typ =
+  rcShapeOfTypeWithSums types.recordFields types.inferredParams types.sumShapes
+    typ
+
+let releasePlan types typ = rcShapeReleasePlan (releaseShape types typ)
+
 let rcReleasePlanOfTypeWithSums registry sums typ =
-  rcShapeReleasePlan
-    (rcShapeOfTypeWithSums registry
-       (inferredRecordTypeParamsRegistry registry)
-       sums typ)
+  releasePlan (prepareReleaseTypes registry sums) typ
 
 (*
    Collect the concrete recursive nominal roots referenced by a finite release plan.

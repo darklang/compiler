@@ -13,15 +13,15 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 
-from benchmark_baseline import CACHEGRIND_POLICY, atomic_write_json, machine_architecture
+from benchmark_baseline import CACHEGRIND_POLICY, atomic_write_json, load_dark_counts, machine_architecture
 from benchmark_parity import load_contract, validate_entry
 from benchmark_profiles import load_invocation, load_profile
-from benchmark_reports import diagnostic_table, documents, generate_reports
+from benchmark_reports import application_counts, diagnostic_table, documents, generate_reports, server_table
 from diagnostic_references import command_version, implementation_version, measure_one, parse_instruction_count
 from native_references import COMPILERS, build_flags, measure_native, roc_mode, version_command
 from reference_snapshots import (
-    LANGUAGES, REFERENCE_LANGUAGES, diagnostic_inputs, measured_reference, read_json, reference_path,
-    row_status, save_reference, source_path, source_digest, workload_digest,
+    LANGUAGES, REFERENCE_LANGUAGES, applications, diagnostic_inputs, measured_reference, read_json, reference_path,
+    row_status, save_reference, source_path, source_digest, validate_reference, workload_digest,
 )
 
 
@@ -81,15 +81,14 @@ def diagnostics(root: Path, profile: str, timeout: int, record: bool,
         "benchmarks": {},
     }
     roc = str(roc_compiler.resolve()) if roc_compiler else shutil.which("roc")
-    if any("roc_sha256" in hashes for hashes in inputs.values()):
-        if roc is None:
-            if record:
-                raise ValueError("recording these diagnostics requires Roc on PATH or --roc-compiler")
-            print("Roc unavailable. Measuring Dark and Rust only.", file=sys.stderr)
-        else:
-            mode = roc_mode(roc)
-            snapshot["roc_version"] = command_version(version_command("roc", roc, mode))
-            snapshot["roc_build_flags"] = build_flags("roc", mode)
+    if roc is None:
+        if record:
+            raise ValueError("recording these diagnostics requires Roc on PATH or --roc-compiler")
+        print("Roc unavailable. Measuring Dark and Rust only.", file=sys.stderr)
+    else:
+        mode = roc_mode(roc)
+        snapshot["roc_version"] = command_version(version_command("roc", roc, mode))
+        snapshot["roc_build_flags"] = build_flags("roc", mode)
     subprocess.run([str(root.parent / "build"), "--ai"], cwd=root.parent, check=True, timeout=timeout)
     with tempfile.TemporaryDirectory() as temporary:
         directory = Path(temporary)
@@ -100,7 +99,7 @@ def diagnostics(root: Path, profile: str, timeout: int, record: bool,
             dark_row = measure_binary(root, dark / name / "dark/main", name, profile, timeout, "Dark")
             rust_row = measure_rust(root, directory, name, profile, timeout)
             row = {**hashes, "dark": dark_row["instructions"], "rust": rust_row["instructions"]}
-            if roc and "roc_sha256" in hashes:
+            if roc:
                 roc_row = measure_native(root, directory, name, "roc", profile, roc, mode, timeout)
                 row["roc"] = roc_row["instructions"]
             snapshot["benchmarks"][name] = row
@@ -111,6 +110,29 @@ def diagnostics(root: Path, profile: str, timeout: int, record: bool,
     if record:
         atomic_write_json(root / "diagnostics" / f"{track}.json", snapshot)
         generate_reports(root)
+
+
+def record_applications(root: Path, directory: Path, profile: str) -> None:
+    """Save both sides together only after a complete output-checked suite run."""
+    names = applications(root)
+    dark = [{"name": row.name, "instructions": row.instructions, "output_valid": True}
+            for row in load_dark_counts(directory, names)]
+    arch = machine_architecture()
+    timestamp = (directory / "run_timestamp.txt").read_text().strip()
+    commit = (directory / "compiler_version.txt").read_text().splitlines()[0]
+    tools = {"valgrind": command_version(["valgrind", "--version"]), "machine": platform.platform()}
+    with tempfile.TemporaryDirectory() as work:
+        rust = [measure_rust(root, Path(work), name, profile, 600) for name in names]
+    pair = {
+        "dark": measured_reference(root, "dark", profile, arch, commit, timestamp,
+                                   dark, ["--allow-internal"], [], tools, apps=True),
+        "rust": measured_reference(root, "rust", profile, arch, command_version(VERSIONS["rust"]),
+                                   timestamp, rust, BUILD_FLAGS["rust"], [], tools, apps=True),
+    }
+    for document in pair.values():
+        validate_reference(document)
+    atomic_write_json(reference_path(root, f"{arch}-{profile}-cachegrind", "applications"), pair)
+    generate_reports(root)
 
 
 def preflight(root: Path, language: str, profile: str, args=None) -> tuple[str, dict[str, str]]:
@@ -296,6 +318,11 @@ def status(root: Path, profile: str) -> None:
     stored = documents(root, track)
     names = load_profile(root, profile)
     print(f"Track: {track}")
+    counts = application_counts(root, track)
+    if counts:
+        for name in applications(root):
+            current = [language for language in counts if name in counts[language]]
+            print(f"Application {name}: current measurements for {', '.join(current) or 'neither language'}")
     for language in LANGUAGES:
         document = stored.get(language)
         rows = document["benchmarks"] if document else []
@@ -315,7 +342,8 @@ def status(root: Path, profile: str) -> None:
         snapshot = read_json(path)
         if snapshot.get("track") != track:
             raise ValueError(f"{path}: diagnostic track mismatch")
-        print(f"Diagnostic comparisons measured at {snapshot['compiler']} with {snapshot['rustc']}")
+        print(f"Diagnostic comparisons measured at {snapshot['compiler']} with {snapshot['rustc']} "
+              f"and {snapshot.get('roc_version', 'Roc unavailable')}")
         print("\n".join(diagnostic_table(root, snapshot)))
 
 
@@ -336,6 +364,13 @@ def main() -> int:
     diagnostic_parser.add_argument("--roc-compiler", type=Path, help="path to Roc (default: roc on PATH)")
     diagnostic_parser.add_argument("--timeout", type=int, default=3600)
     diagnostic_parser.add_argument("--record", action="store_true", help="save a complete measurement and regenerate reports")
+    server = commands.add_parser("server", help="compare Dark with the upstream Rust Axum TFB server on Linux")
+    server.add_argument("--dark", type=Path, required=True, help="compiled benchmarks/server/server.dark")
+    server.add_argument("--axum", type=Path, required=True, help="upstream TFB release binary")
+    server.add_argument("--seconds", type=int, default=15, help="time per server and workload")
+    server.add_argument("--plaintext-connections", type=int, default=256)
+    server.add_argument("--json-connections", type=int, default=16)
+    server.add_argument("--record", action="store_true", help="save the measured pair and regenerate reports")
     report_parser = commands.add_parser("report", help="regenerate reports without running benchmarks")
     report_parser.add_argument("--check", action="store_true", help="check consistency without writing files")
     status_parser = commands.add_parser("status", help="show stored versions and coverage without executing toolchains")
@@ -364,6 +399,13 @@ def main() -> int:
             if args.timeout <= 0:
                 parser.error("--timeout must be positive")
             diagnostics(root, args.profile, args.timeout, args.record, args.roc_compiler)
+        elif args.command == "server":
+            from server.run import compare
+            result = compare(args.dark, args.axum, args.seconds, args.plaintext_connections, args.json_connections)
+            print("\n".join(server_table(result)))
+            if args.record:
+                atomic_write_json(root / "server" / f"results-{machine_architecture()}.json", result)
+                generate_reports(root)
         elif args.command == "report":
             changed = generate_reports(root, check=args.check)
             for path in changed:
@@ -380,7 +422,7 @@ def main() -> int:
                 command.extend(("--parent", args.parent))
             return subprocess.run([*command, args.profile], cwd=root.parent).returncode
         return 0
-    except (OSError, ValueError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         detail = error.stderr[-2000:] if isinstance(error, subprocess.CalledProcessError) and error.stderr else str(error)
         print(f"Benchmark maintenance failed: {detail}", file=sys.stderr)
         return 1

@@ -8,3 +8,5 @@ val optimizeFunctions :
   SSAANF.functionDef list
 
 val predecessorCounts : SSAANF.functionDef -> int SSAANF.LabelMap.t
+
+val dominanceIntervals : SSAANF.functionDef -> (int * int) SSAANF.LabelMap.t

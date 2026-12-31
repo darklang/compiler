@@ -461,14 +461,14 @@ let planFunctionArm64RcRequirements (facts : LIR.functionCodegenFacts) =
       collectPrecomputedRefCountIncRequirement requirements kind)
     facts.refCountIncRequirements requirements
 
-let planRawSlotInitRetainTargets recordRegistry sumShapeRegistry
-    (facts : LIR.functionCodegenFacts) =
+let planRawSlotInitRetainTargets releaseTypes (facts : LIR.functionCodegenFacts)
+    =
   let targets =
     MemoryPlanning.SemanticTypeSet.elements facts.rawSlotInitTypes
     |> List.fold_left
          (fun map valueType ->
            LIR.SemanticTypeMap.add valueType
-             (slotInitRootRetainTarget recordRegistry sumShapeRegistry valueType)
+             (slotInitRootRetainTarget releaseTypes valueType)
              map)
          LIR.SemanticTypeMap.empty
   in
