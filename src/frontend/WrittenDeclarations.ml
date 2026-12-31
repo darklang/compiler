@@ -543,15 +543,9 @@ let checkFunction (checkExpression : expressionChecker) globals symbols path
                           let state =
                             WrittenCheckingState.create owner symbols
                           in
-                          let hint =
-                            if signature.return = AST.TString && actual <> AST.TString
-                            then ". Try wrapping it with `Stdlib.display`."
-                            else ""
-                          in
                           Error
-                            (name ^ "'s return value expects "
-                             ^ typeText signature.return ^ ", but got "
-                             ^ typeText actual ^ diagnosticValue state value ^ hint)
+                            (CheckingDiagnostics.returnMismatch name
+                               signature.return actual (diagnosticValue state value))
                       | _ -> original)
                 in
                 map

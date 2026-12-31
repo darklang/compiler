@@ -11,4 +11,4 @@ trait MethodValueOnlyInt<'a> =
   let renderInt (value: 'a) : String
 impl MethodValueOnlyInt for Int64 =
   let renderInt (value: Int64) : String = Stdlib.display(value)
-Stdlib.List.map([true], MethodValueOnlyInt.renderInt) = compileerror="No implementation of trait"
+Stdlib.List.map([true], MethodValueOnlyInt.renderInt) = compileerror="has no implementation of"

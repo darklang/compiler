@@ -53,6 +53,6 @@ trait ImplicitRepeated<'self> =
 impl ImplicitRepeated for ('a * 'a) =
   let repeated (value: ('a * 'a)) : Bool = true
 ImplicitRepeated.repeated((42s64, "text"))
-) = compileerror="No implementation of trait 'ImplicitRepeated'"
+) = compileerror="has no implementation of ImplicitRepeated"
 
-ImplicitMixed.describe(("missing bound", 42s64)) = compileerror="No implementation of trait 'ImplicitMixed'"
+ImplicitMixed.describe(("missing bound", 42s64)) = compileerror="has no implementation of ImplicitMixed"

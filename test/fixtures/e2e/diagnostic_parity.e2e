@@ -37,14 +37,14 @@ match Choice.A with | A(_) -> 1s64 | B(_) -> 2s64 = compileerror="expects 0 fiel
 [1s64, true] = compileerror="index 1"
 Dict { 1s64: "one", 2s64: false } = compileerror="value at index 1"
 (1s64, true).0 = compileerror="tuple elements are numbered from .1"
-let (x, _) = (1s64, 2s64, 3s64) in x = compileerror="tuple pattern expects 2 elements, but got 3"
+let (x, _) = (1s64, 2s64, 3s64) in x = compileerror="(1, 2, 3) does not match the pattern (x, _)"
 if () then "msg" = compileerror="A condition must be a Bool"
 if true then "msg" = compileerror="An if without else requires a Unit result"
 if true then () = ()
 if true then 1s64 else "wrong" = compileerror="Conditional branches have incompatible types: Int64 and String"
 (1s64; ()) = compileerror="A statement before the last must return Unit"
 
-let f(v: Int64): Stdlib.Option.Option<Int64> = Some(v?); f(4s64) = compileerror="Postfix ? requires an Option or Result operand"
+let f(v: Int64): Stdlib.Option.Option<Int64> = Some(v?); f(4s64) = compileerror="`?` needs an Option or Result"
 let f(v: Stdlib.Result.Result<Int64, String>): Stdlib.Option.Option<Int64> = Some(v?); f(Ok(1s64)) = compileerror="Stdlib.Result.toOption"
 missingDiagnosticTarget(1s64) = compileerror="There is no variable named `missingDiagnosticTarget`"
 1s64 % 2.0 = compileerror="Cannot perform numeric operation on Int64 and Float64"

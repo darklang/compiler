@@ -1,7 +1,10 @@
 // Invalid propagation is rejected ahead of time, even on a successful operand.
-let f (v: Int64) : Stdlib.Option.Option<Int64> = Some(v?); f(4s64) = compileerror="Postfix ? requires an Option or Result operand, but got Int64"
-let f (v: Stdlib.Result.Result<Int64, String>) : Stdlib.Option.Option<Int64> = Some(v?); f (Ok(1s64)) = compileerror="Convert it with Stdlib.Result.toOption"
-let f (v: Stdlib.Option.Option<Int64>) : Stdlib.Result.Result<Int64, String> = Ok(v?); f (Some(1s64)) = compileerror="Convert it with Stdlib.Option.toResult"
+let f (v: Int64) : Stdlib.Option.Option<Int64> = Some(v?); f(4s64) = compileerror="`?` needs an Option or Result, but got an Int64"
+let f (v: Stdlib.Result.Result<Int64, String>) : Stdlib.Option.Option<Int64> = Some(v?); f (Ok(1s64)) = compileerror="convert it first with Stdlib.Result.toOption"
+let f (v: Stdlib.Option.Option<Int64>) : Stdlib.Result.Result<Int64, String> = Ok(v?); f (Some(1s64)) = compileerror="convert it first with Stdlib.Option.toResult"
 let f (v: Stdlib.Result.Result<Int64, String>) : Stdlib.Result.Result<Int64, Bool> = Ok(v?); f (Error("e")) = compileerror="propagates a Result error of type String"
 let f (v: Stdlib.Option.Option<Int64>) : Int64 = v?; f (Some(1s64)) = compileerror="matching Option or Result return type"
 Some(1s64?) = compileerror="requires an enclosing function or lambda"
+
+// An operand that always aborts has no value for `?` to inspect.
+let abortingOperand () : Stdlib.Option.Option<Int64> = Some((Builtin.crash("before propagation"))?); abortingOperand() = error="before propagation"

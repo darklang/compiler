@@ -167,34 +167,34 @@ type OrderedPresentation = { z: Int64, a: String }
 OrderedPresentation { z = 2s64, a = "first" } = stdout="OrderedPresentation { z: 2, a: \"first\" }\n" stderr=""
 
 type DuplicateConstruction = { value: Int64 }
-DuplicateConstruction { value = 1s64, value = 2s64 } = compileerror="Duplicate record field 'value'"
+DuplicateConstruction { value = 1s64, value = 2s64 } = compileerror="Duplicate field `value`"
 
 type MissingConstruction = { first: Int64, second: Int64 }
 MissingConstruction { first = 1s64 } = compileerror="Missing field `second` in record MissingConstruction"
 
 type UnknownConstruction = { value: Int64 }
-UnknownConstruction { value = 1s64, other = 2s64 } = compileerror="Unknown field 'other' on UnknownConstruction"
+UnknownConstruction { value = 1s64, other = 2s64 } = compileerror="No field named `other`"
 
 type EmptyConstructionKey = { value: Int64 }
-EmptyConstructionKey { ___ = 1s64 } = compileerror="Unknown field '' on EmptyConstructionKey"
+EmptyConstructionKey { ___ = 1s64 } = compileerror="Empty key in record creation"
 
 type ExplicitArity<'a> = { value: a }
 ExplicitArity<Int64, String> { value = 1s64 } = compileerror="Type 'ExplicitArity' expects 1 arguments, got 2"
 
 type UpdateLastWins = { value: Int64, untouched: String }
-let original = UpdateLastWins { value = 1s64, untouched = "kept" } in let updated = { original with value = 2s64, value = 3s64 } in updated.value = compileerror="Duplicate record field 'value'"
+let original = UpdateLastWins { value = 1s64, untouched = "kept" } in let updated = { original with value = 2s64, value = 3s64 } in updated.value = compileerror="Duplicate field `value`"
 
 type InvalidUpdateField = { value: Int64 }
-let original = InvalidUpdateField { value = 1s64 } in { original with other = 2s64 } = compileerror="Unknown field 'other' on InvalidUpdateField"
+let original = InvalidUpdateField { value = 1s64 } in { original with other = 2s64 } = compileerror="No field named `other`"
 
 type InvalidUpdateKey = { value: Int64 }
-let original = InvalidUpdateKey { value = 1s64 } in { original with ___ = 2s64 } = compileerror="Unknown field '' on InvalidUpdateKey"
+let original = InvalidUpdateKey { value = 1s64 } in { original with ___ = 2s64 } = compileerror="Empty key in record update"
 
 type EmptyAccessDiagnostic = { value: Int64 }
-let record = EmptyAccessDiagnostic { value = 1s64 } in record.___ = compileerror="Unknown field '' on EmptyAccessDiagnostic"
+let record = EmptyAccessDiagnostic { value = 1s64 } in record.___ = compileerror="Field name is empty"
 
 type MissingAccessDiagnostic = { value: Int64 }
-let record = MissingAccessDiagnostic { value = 1s64 } in record.other = compileerror="Unknown field 'other' on MissingAccessDiagnostic"
+let record = MissingAccessDiagnostic { value = 1s64 } in record.other = compileerror="Tried to access field `other`"
 
 let nonRecord = 1s64 in nonRecord.value = compileerror="Cannot read a field of an Int64"
 

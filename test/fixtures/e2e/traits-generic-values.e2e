@@ -11,4 +11,4 @@ trait MissingValueShow<'a> =
   let missingShow (value: 'a) : String
 let renderMissingValue<'a: MissingValueShow> (value: 'a) : String = MissingValueShow.missingShow(value)
 let render = renderMissingValue<Int64> in render(42s64)
-) = compileerror="No implementation of trait 'MissingValueShow'"
+) = compileerror="has no implementation of MissingValueShow"

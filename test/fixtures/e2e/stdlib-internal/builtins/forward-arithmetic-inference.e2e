@@ -7,10 +7,10 @@ Stdlib.Result.map2((Stdlib.Result.Result.Error("a")), (Stdlib.Result.Result.Erro
 Stdlib.List.map2Shortest([], [], (fun a b -> a - b)) = []
 Stdlib.Option.map3(Stdlib.Option.Option.None, Stdlib.Option.Option.None, (Stdlib.Option.Option.Some(2s64)), (fun a b c -> let difference = a - b in difference - c)) = Stdlib.Option.Option.None
 Stdlib.Option.map3(Stdlib.Option.Option.None, Stdlib.Option.Option.None, (Stdlib.Option.Option.Some(2s64)), (fun a b c -> a - b < c)) = Stdlib.Option.Option.None
-Stdlib.Option.map3(Stdlib.Option.Option.None, Stdlib.Option.Option.None, (Stdlib.Option.Option.Some("bad")), (fun a b c -> a - b - c)) = compileerror="No implementation of trait 'Darklang.Stdlib.Subtract' for String"
+Stdlib.Option.map3(Stdlib.Option.Option.None, Stdlib.Option.Option.None, (Stdlib.Option.Option.Some("bad")), (fun a b c -> a - b - c)) = compileerror="String has no implementation of Darklang.Stdlib.Subtract"
 Stdlib.Option.map3(Stdlib.Option.Option.None, Stdlib.Option.Option.None, (Stdlib.Option.Option.Some(2s64)), (fun a b c -> (a - b - c, a - 1s32))) = compileerror="Cannot perform numeric operation on Int64 and Int32"
 let subtract = fun a b -> a - b in subtract(9s64, 4s64) = 5s64
 let subtract = fun a b -> a - b in subtract(9.0, 4.0) = 5.0
-let subtract = fun a b -> a - b in subtract("a", "b") = compileerror="No implementation of trait 'Darklang.Stdlib.Subtract' for String"
+let subtract = fun a b -> a - b in subtract("a", "b") = compileerror="String has no implementation of Darklang.Stdlib.Subtract"
 let unused = fun a b -> a - b in 7s64 = 7s64
 Stdlib.Option.map2(Stdlib.Option.Option.None, Stdlib.Option.Option.None, (let callback = Builtin.crash("callback evaluated") in callback)) = error="callback evaluated"

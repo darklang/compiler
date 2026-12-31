@@ -74,6 +74,11 @@ there is no `Bytes` type or function namespace.
 by equality, and renders without forcing. Equality and inequality compare
 handle identity; ordering is rejected during AOT type checking.
 
+Equality checks compatible operand types before native lowering. For example,
+`[1] == [1s32]` infers the first element as `Int32`, while `[1] == ["a"]`
+reports `List<Int64>` and `List<String>` at compile time. The same rules apply
+to `Stdlib.equals` and `Stdlib.notEquals`.
+
 ## Type Registries
 
 The type checker maintains several registries:

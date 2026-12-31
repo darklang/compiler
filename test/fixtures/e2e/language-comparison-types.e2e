@@ -1,0 +1,6 @@
+// Equality requires compatible types throughout composite operands.
+[1] == ["a"] = compileerror="Cannot perform equality check on List<Int64> and List<String>"
+(1, "a") != ("a", 1) = compileerror="Cannot perform equality check on (Int64 * String) and (String * Int64)"
+[1] != [1s32] = false
+(1u8, "a") == (1, "a") = true
+Stdlib.equals([1], ["a"]) = compileerror="Cannot perform equality check on List<Int64> and List<String>"

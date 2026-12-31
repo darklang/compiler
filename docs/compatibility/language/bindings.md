@@ -36,6 +36,11 @@ mismatch directly to the runtime-error continuation. This ordering also gives
 reference-count insertion one guarded ownership transition on both success and
 failure.
 
+A statically invalid tuple binding fails at compilation. For example,
+`let (a, _) = (1, 2, 3) in a` reports that `(1, 2, 3)` does not match
+`(a, _)`. For a computed initializer the diagnostic describes the type or
+arity the checker can determine.
+
 ## Calls and return annotations
 
 `f(x, y)` and `f (x, y)` pass two arguments. `f((x, y))` passes one

@@ -17,7 +17,7 @@ type Person = { name: String }
 type PersonAlias = Person
 let asPerson(value: 'a): PersonAlias = value
 asPerson(Person { name = "Ada" }).name = "Ada"
-asPerson(5) = compileerror="Expected Person, got Int64 in function 'asPerson_"
+asPerson(5) = compileerror="asPerson's return value expects Person, but got Int64"
 
 let requireIntOption(f: Int64 -> Option.Option<Int64>): Int64 =
   match f(0) with

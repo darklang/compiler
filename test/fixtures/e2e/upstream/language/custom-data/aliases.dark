@@ -4,7 +4,7 @@ type Id = String
 type Something = { ID: Id, Data: String }
 
 // CELANUP: would be better if this noted that `Id` is an alias for `String`
-#compileerror="Expected String for field `ID` of Something, but got Int64 (2)"
+#compileerror="Failed to create record. Expected String for field `ID`, but got 2 (an Int64)"
 Something { ID = 2s64, Data = "test" } = error="Failed to create record. Expected String for field `ID`, but got 2 (an Int64)"
 
 module NestedAlias =
@@ -26,10 +26,10 @@ module RecordWithTypeArgs =
   // OK that's probably fine, but something to circle back to (CLEANUP) once we're over to the new parser.
   // Inner<String, Int64> { a = "test"; b = 5L } = Inner { a = "test"; b = 5L }
   // Inner<String, Int64> { a = "test"; b = "five" } = error="TODO: error message"
-  #compileerror="Expected String for field `a` of RecordWithTypeArgs.Outer2, but got Int64 (5)"
+  #compileerror="Failed to create record. Expected String for field `a`, but got 5 (an Int64)"
   Outer2 { a = 5s64, b = 6s64 } = error="Failed to create record. Expected String for field `a`, but got 5 (an Int64)"
 
-  #compileerror="Expected Int64 for field `b` of RecordWithTypeArgs.Outer1, but got String (\"b\")"
+  #compileerror="Failed to create record. Expected Int64 for field `b`, but got \"b\" (a String)"
   Outer1 { a = "a", b = "b" } = error="Failed to create record. Expected Int64 for field `b`, but got \"b\" (a String)"
 
 module RecordWithTypeArgsDifferentName =
@@ -39,10 +39,10 @@ module RecordWithTypeArgsDifferentName =
   type Outest<'y> = Outer<'y> // { a: 'y; b: Int64 }
   type MostOutest = Outest<String> // { a: Int64; b: String }
 
-  #compileerror="Expected Int64 for field `a` of RecordWithTypeArgs.Inner, but got String (\"not allowed\")"
+  #compileerror="Failed to create record. Expected Int64 for field `a`, but got \"not allo...\" (a String)"
   MostOutest { a = "not allowed", b = "string" } = error="Failed to create record. Expected Int64 for field `a`, but got \"not allow... (a String)"
 
-  #compileerror="Expected String for field `b` of RecordWithTypeArgs.Inner, but got Int64 (6)"
+  #compileerror="Failed to create record. Expected String for field `b`, but got 6 (an Int64)"
   MostOutest { a = 5s64, b = 6s64 } = error="Failed to create record. Expected String for field `b`, but got 6 (an Int64)"
 
 module EnumWithTypeArgs =

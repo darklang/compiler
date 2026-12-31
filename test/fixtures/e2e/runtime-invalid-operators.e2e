@@ -1,6 +1,6 @@
 // Operators unavailable for Float must fail before native execution.
-7.5 % 2.0 = compileerror="No implementation of trait 'Darklang.Stdlib.Modulo' for Float64"
-let remainder<'a> (a: 'a) (b: 'a) : 'a = a % b; remainder(7.5, 2.0) = compileerror="No implementation of trait 'Darklang.Stdlib.Modulo' for Float64"
+7.5 % 2.0 = compileerror="Float64 has no implementation of Darklang.Stdlib.Modulo"
+let remainder<'a> (a: 'a) (b: 'a) : 'a = a % b; remainder(7.5, 2.0) = compileerror="Float64 has no implementation of Darklang.Stdlib.Modulo"
 let remainder<'a> (a: 'a) (b: 'a) : 'a = a % b; remainder(7s64, 3s64) = 1s64
 7s64 % 3s64 = 1s64
 7.5 / 2.0 = 3.75

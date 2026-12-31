@@ -64,7 +64,16 @@ let inferTupleType arity unknown symbols =
     (fun symbols -> (WrittenCheckingState.resolve symbols unknown, symbols))
     (WrittenCheckingState.constrain unknown typ symbols)
 
-let rec checkLetPattern pattern typ symbols =
+let rec letPatternText = function
+  | WT.LPUnit _ -> "()"
+  | WT.LPWildcard _ -> "_"
+  | WT.LPVariable (_, name) -> name
+  | WT.LPTuple (_, first, _, second, rest, _, _) ->
+      "("
+      ^ String.concat ", " (List.map letPatternText (first :: second :: List.map snd rest))
+      ^ ")"
+
+let rec checkLetPattern ?value pattern typ symbols =
   match pattern with
   | WT.LPUnit _ ->
       map
@@ -87,6 +96,12 @@ let rec checkLetPattern pattern typ symbols =
               (inferTupleType (List.length patterns) unknown symbols)
               ~default:(unknown, symbols)
         | resolved -> (resolved, symbols)
+      in
+      let mismatch fallback =
+        match Option.bind value (diagnosticLiteral symbols) with
+        | Some literal ->
+            Error (literal ^ " does not match the pattern " ^ letPatternText pattern)
+        | None -> Error fallback
       in
       match typ with
       | AST.TTuple types when List.length patterns = List.length types ->
@@ -119,13 +134,13 @@ let rec checkLetPattern pattern typ symbols =
                   Ok (C.LPTuple (first, second, rest), locals, symbols)
               | _ -> Error "Tuple pattern requires at least two elements")
       | AST.TTuple types ->
-          Error
+          mismatch
             (Printf.sprintf "The tuple pattern expects %d elements, but got %d"
                (List.length patterns) (List.length types))
       | _ ->
           let symbols = WrittenCheckingState.defaultRelatedIntegers [ typ ] symbols in
           let typ = WrittenCheckingState.resolve symbols typ in
-          Error ("Cannot destructure " ^ withArticle typ ^ " with a tuple pattern"))
+          mismatch ("Cannot destructure " ^ withArticle typ ^ " with a tuple pattern"))
 [@@warning "-4"]
 
 let mergePatternBindings left right =

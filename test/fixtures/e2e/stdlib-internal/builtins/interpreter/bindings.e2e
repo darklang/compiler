@@ -16,7 +16,7 @@
 (let (_, _) = (Builtin.crash("first"), Builtin.crash("second"))
  0s64) = error="first"
 (let (a, b) = (1s64, 2s64, 3s64)
- Builtin.crash("continuation")) = compileerror="tuple pattern expects 2 elements, but got 3"
+ Builtin.crash("continuation")) = compileerror="(1, 2, 3) does not match the pattern (a, b)"
 
 // Wildcards may repeat and nested binders shadow outer bindings.
 (let (_, _) = (1s64, 2s64) in 3s64) = 3s64

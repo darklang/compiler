@@ -2,6 +2,7 @@
 val floatLiteral : bool -> string -> string -> float option
 
 val checkLetPattern :
+  ?value:CheckedAST.expr ->
   WrittenTypes.letPattern ->
   AST.semanticType ->
   WrittenCheckingState.t ->

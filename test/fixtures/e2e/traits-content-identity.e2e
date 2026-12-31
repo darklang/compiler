@@ -14,11 +14,11 @@ SharedDisplay.display(42s64) = "42"
 trait OrderedIdentity<'a> =
   let renderIdentity (value: 'a) : String
   let otherIdentity (value: 'a) : String
-OrderedIdentity.renderIdentity(42s64) = compileerror="No implementation of trait"
+OrderedIdentity.renderIdentity(42s64) = compileerror="has no implementation of"
 
 trait DifferentBinderIdentity<'b> =
   let renderIdentity (value: 'b) : String
-DifferentBinderIdentity.renderIdentity(42s64) = compileerror="No implementation of trait"
+DifferentBinderIdentity.renderIdentity(42s64) = compileerror="has no implementation of"
 
 (
 impl AliasIdentity for Int64 =

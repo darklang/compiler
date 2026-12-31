@@ -7,49 +7,49 @@ type AnEnum = | A | B | C
 Cols2 { col1 = 2s64, col2 = Builtin.testRuntimeError("test") } = error="Uncaught exception: test"
 
 module InvalidCols =
-  #compileerror="Duplicate record field 'col1'"
+  #compileerror="Duplicate field `col1`"
   Cols1 { col1 = 1s64, col1 = 2s64 } = error="Duplicate field `col1`"
 
-  #compileerror="Unknown field '' on Cols2"
+  #compileerror="Empty key in record creation"
   Cols2 { col1 = 2s64, ___ = 3s64 } = error="Empty key in record creation"
 
   #compileerror="Missing field `col2` in record Cols2"
   Cols2 { col1 = 2s64 } = error="Missing field `col2`"
 
-  #compileerror="Unknown field 'other' on Cols2"
+  #compileerror="No field named `other`"
   Cols2 { col1 = 2s64, other = 3s64 } = error="No field named `other`"
 
-  #compileerror="Unknown field 'col3' on Cols2"
+  #compileerror="No field named `col3`"
   Cols2 { col1 = 2s64, col2 = 3s64, col3 = 4s64 } = error="No field named `col3`"
 
-  #compileerror="Expected Int64 for field `col1` of Cols1, but got String (\"\")"
+  #compileerror="Failed to create record. Expected Int64 for field `col1`, but got \"\" (a String)"
   Cols1 { col1 = "" } = error="Failed to create record. Expected Int64 for field `col1`, but got \"\" (a String)"
 
 module InvalidType =
   #compileerror="Unknown type 'MyNonExistantType'"
   (MyNonExistantType { col1 = 2s64 }) = error="MyNonExistantType not found"
 
-  #compileerror="Expected a record type"
+  #compileerror="Expected a record, but AnEnum is not one"
   AnEnum { col1 = 2s64 } = error="Expected a record, but AnEnum is not one"
 
 module Update =
   type RecordForUpdate = { x: Int64, y: Int64 }
   type RecordForUpdateMultiple = { x: Int64, y: Int64, z: Int64 }
 
-  #compileerror="Duplicate record field 'y'"
+  #compileerror="Duplicate field `y`"
   (let myRec = RecordForUpdate { x = 4s64, y = 1s64 }
    { myRec with y = 22s64, y = 42s64 }) =
     RecordForUpdate { x = 4s64, y = 42s64 }
 
   module Invalid =
-    #compileerror="Unknown field 'p' on Update.RecordForUpdateMultiple"
+    #compileerror="No field named `p`"
     (let myRec = RecordForUpdateMultiple { x = 4s64, y = 1s64, z = 0s64 }
      { myRec with z = 3s64, x = 42s64, y = 11s64, p = 10s64 }) = error="No field named `p`"
 
-    #compileerror="Unknown field 'other' on Update.RecordForUpdate"
+    #compileerror="No field named `other`"
     (let myRec = RecordForUpdate { x = 4s64, y = 1s64 }
      { myRec with other = 2s64 }) = error="No field named `other`"
 
-    #compileerror="Expected Int64 for field `y` of Update.RecordForUpdate, but got String (\"2\")"
+    #compileerror="Failed to create updated record. Expected Int64 for field `y`, but got \"2\" (a String)"
     (let myRec = RecordForUpdate { x = 4s64, y = 1s64 }
      { myRec with y = "2" }) = error="Failed to create updated record. Expected Int64 for field `y`, but got \"2\" (a String)"

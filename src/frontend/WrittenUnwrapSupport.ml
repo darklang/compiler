@@ -38,108 +38,117 @@ let check checkExpression globals locals state expected operand =
         | Error message -> Error message
         | Ok checked -> Ok (checked, None)
       in
-      let* owner, payload, error =
-        match State.resolve state operandType with
-        | AST.TSum (name, [ value ]) when name = optionName ->
-            Ok (name, value, None)
-        | AST.TSum (name, [ value; error ]) when name = resultName ->
-            Ok (name, value, Some error)
-        | actual ->
-            Error
-              ("Postfix ? requires an Option or Result operand, but got "
-             ^ typeText actual)
-      in
-      let successType, state =
-        State.freshenType S.empty
-          (AST.TInferenceVar ("?success", "?success"))
-          state
-      in
-      let returnArgs =
-        match error with
-        | None -> [ successType ]
-        | Some e -> [ successType; e ]
-      in
-      let* state =
-        match State.constrain returned (AST.TSum (owner, returnArgs)) state with
-        | Ok state -> (
-            match contextualError with
-            | None -> Ok state
-            | Some error -> Error error)
-        | Error _ -> (
-            match returnedType with
-            | AST.TSum (name, _) when name = optionName && owner = resultName ->
-                Error
-                  "`?` got a Result, but the enclosing function or lambda \
-                   returns an Option. Convert it with Stdlib.Result.toOption."
-            | AST.TSum (name, _) when name = resultName && owner = optionName ->
-                Error
-                  "`?` got an Option, but the enclosing function or lambda \
-                   returns a Result. Convert it with Stdlib.Option.toResult."
-            | AST.TSum (name, [ _; expectedError ]) when name = resultName ->
-                let actual = Option.fold ~none:"_" ~some:typeText error in
-                Error
-                  ("`?` propagates a Result error of type " ^ actual
-                 ^ ", but the enclosing function or lambda returns a Result \
-                    with error type " ^ typeText expectedError)
-            | _ ->
-                Error
-                  ("Postfix ? requires a matching Option or Result return \
-                    type, but the enclosing function or lambda returns "
-                 ^ typeText returnedType))
-      in
-      let returnedArgs =
-        match State.resolve state returned with
-        | AST.TSum (_, args) -> args
-        | _ -> Crash.crash "Checked propagation return type is not a container"
-      in
-      let successName, failureName =
-        if owner = optionName then ("Some", "None") else ("Ok", "Error")
-      in
-      let constructor name ordinal state =
-        State.internConstructor owner name
-          (caseTag globals.collidingCases globals.types owner name ordinal)
-          state
-      in
-      let successId, state = constructor successName 0 state in
-      let failureId, state = constructor failureName 1 state in
-      let typeId, state = State.internType owner state in
-      let valueId, state = State.allocateBinding "?value" state in
-      let failureFields, failureValues, state =
-        match error with
-        | None -> ([], [], state)
-        | Some _ ->
-            let id, state = State.allocateBinding "?error" state in
-            ([ C.PVariable id ], [ C.Local id ], state)
-      in
-      let failure =
-        C.Constructor
-          ( {
-              C.typeId;
-              constructorId = failureId;
-              typeArgs = List.map C.checkedType returnedArgs;
-            },
-            failureValues )
-      in
-      let arm pattern body =
-        { C.patterns = NonEmptyList.singleton pattern; guard = None; body }
-      in
-      let expression =
-        C.Match
-          ( operand,
-            NonEmptyList.appendList
-              (NonEmptyList.singleton
-                 (arm
-                    (C.PConstructor (successId, [ C.PVariable valueId ]))
-                    (C.Local valueId)))
-              [
-                arm
-                  (C.PConstructor (failureId, failureFields))
-                  (C.EarlyReturn (target, failure));
-              ] )
-      in
-      checkedLiteral expected
-        (State.markEarlyReturn target state)
-        payload expression
+      if State.resolve state operandType = AST.TNever then
+        checkedLiteral expected state AST.TNever operand
+      else
+        let* owner, payload, error =
+          match State.resolve state operandType with
+          | AST.TSum (name, [ value ]) when name = optionName ->
+              Ok (name, value, None)
+          | AST.TSum (name, [ value; error ]) when name = resultName ->
+              Ok (name, value, Some error)
+          | actual ->
+              let state = State.defaultRelatedIntegers [ actual ] state in
+              let actual = withArticle (State.resolve state actual) in
+              let actual =
+                match diagnosticLiteral state operand with
+                | None -> actual
+                | Some value -> value ^ " (" ^ actual ^ ")"
+              in
+              Error ("`?` needs an Option or Result, but got " ^ actual)
+        in
+        let successType, state =
+          State.freshenType S.empty
+            (AST.TInferenceVar ("?success", "?success"))
+            state
+        in
+        let returnArgs =
+          match error with
+          | None -> [ successType ]
+          | Some e -> [ successType; e ]
+        in
+        let* state =
+          match State.constrain returned (AST.TSum (owner, returnArgs)) state with
+          | Ok state -> (
+              match contextualError with
+              | None -> Ok state
+              | Some error -> Error error)
+          | Error _ -> (
+              let operandValue = diagnosticValue state operand in
+              match returnedType with
+              | AST.TSum (name, _) when name = optionName && owner = resultName ->
+                  Error
+                    ("`?` got a Result" ^ operandValue
+                     ^ ", but the enclosing function or lambda returns an Option; convert it first with Stdlib.Result.toOption")
+              | AST.TSum (name, _) when name = resultName && owner = optionName ->
+                  Error
+                    ("`?` got an Option" ^ operandValue
+                     ^ ", but the enclosing function or lambda returns a Result; convert it first with Stdlib.Option.toResult")
+              | AST.TSum (name, [ _; expectedError ]) when name = resultName ->
+                  let actual = Option.fold ~none:"_" ~some:typeText error in
+                  Error
+                    ("`?` propagates a Result error of type " ^ actual
+                   ^ ", but the enclosing function or lambda returns a Result \
+                      with error type " ^ typeText expectedError)
+              | _ ->
+                  Error
+                    ("Postfix ? requires a matching Option or Result return \
+                      type, but the enclosing function or lambda returns "
+                   ^ typeText returnedType))
+        in
+        let returnedArgs =
+          match State.resolve state returned with
+          | AST.TSum (_, args) -> args
+          | _ -> Crash.crash "Checked propagation return type is not a container"
+        in
+        let successName, failureName =
+          if owner = optionName then ("Some", "None") else ("Ok", "Error")
+        in
+        let constructor name ordinal state =
+          State.internConstructor owner name
+            (caseTag globals.collidingCases globals.types owner name ordinal)
+            state
+        in
+        let successId, state = constructor successName 0 state in
+        let failureId, state = constructor failureName 1 state in
+        let typeId, state = State.internType owner state in
+        let valueId, state = State.allocateBinding "?value" state in
+        let failureFields, failureValues, state =
+          match error with
+          | None -> ([], [], state)
+          | Some _ ->
+              let id, state = State.allocateBinding "?error" state in
+              ([ C.PVariable id ], [ C.Local id ], state)
+        in
+        let failure =
+          C.Constructor
+            ( {
+                C.typeId;
+                constructorId = failureId;
+                typeArgs = List.map C.checkedType returnedArgs;
+              },
+              failureValues )
+        in
+        let arm pattern body =
+          { C.patterns = NonEmptyList.singleton pattern; guard = None; body }
+        in
+        let expression =
+          C.Match
+            ( operand,
+              NonEmptyList.appendList
+                (NonEmptyList.singleton
+                   (arm
+                      (C.PConstructor (successId, [ C.PVariable valueId ]))
+                      (C.Local valueId)))
+                [
+                  arm
+                    (C.PConstructor (failureId, failureFields))
+                    (C.EarlyReturn (target, failure));
+                ] )
+        in
+        checkedLiteral expected
+          (State.markEarlyReturn target state)
+          payload expression
 
 (* Recover the outer result shape before retrying a lambda whose ? operand is
    still unknown. Full checking remains authoritative for every payload type. *)

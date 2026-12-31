@@ -1157,7 +1157,12 @@ let receiverMethod (globals : globals) symbols typ methodName =
   match applicable with
   | [] -> Ok None
   | [ name ] -> Ok (Some name)
-  | _ -> Error ("Ambiguous receiver method '" ^ methodName ^ "'")
+  | _ ->
+      Error
+        (typeText typ ^ " has more than one `" ^ methodName ^ "`: "
+         ^ string_of_int (List.length applicable)
+         ^ " traits declare it. Say which one you mean, as `SomeTrait."
+         ^ methodName ^ "(value)`")
 
 let proofAvailable (globals : globals) symbols traitName typ =
   Result.is_ok

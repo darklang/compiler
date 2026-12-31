@@ -27,5 +27,5 @@ UpstreamTraitShapes.display([1z, 2z, 3z]) = "value: [1, 2, 3]"
 UpstreamTraitShapes.Show.show([[true], []]) = "[[yes], []]"
 ([1z, 2z] |> Stdlib.List.map(UpstreamTraitShapes.Show.show)) = ["1", "2"]
 (UpstreamTraitShapes.Point { x = 1z, y = 2z }).show = "(1, 2)"
-UpstreamTraitShapes.Show.show(3.5) = compileerror="No implementation of trait"
+UpstreamTraitShapes.Show.show(3.5) = compileerror="has no implementation of"
 Stdlib.Int64.Display.display(42s64) = "42"

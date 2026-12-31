@@ -73,9 +73,18 @@ let list checkExpression literal globals locals symbols expected contents =
         | Some _ as typ -> typ
         | None -> List.find_map infer bare)
   in
-  let rec elements index symbols inferred reversed = function
+  let rec elements ~diagnoseFromPrefix index symbols inferred reversed = function
     | [] -> Ok (List.rev reversed, inferred, symbols)
     | (item, _) :: tail ->
+        let symbols, inferred =
+          match inferred with
+          | Some typ when diagnoseFromPrefix ->
+              let symbols =
+                WrittenCheckingState.defaultRelatedIntegers [ typ ] symbols
+              in
+              (symbols, Some (WrittenCheckingState.resolve symbols typ))
+          | _ -> (symbols, inferred)
+        in
         let expected = siblingExpected inferred item in
         let mismatch wanted actual value =
           Printf.sprintf "Cannot add %s%s to a list of %s. Failed at index %d."
@@ -84,25 +93,41 @@ let list checkExpression literal globals locals symbols expected contents =
             (WrittenTypeSupport.typeText wanted)
             index
         in
-        bind
-          (WrittenTypeSupport.explainMismatch check symbols expected item
-             (check symbols expected item)
-             mismatch)
-          (fun (typ, expr, symbols) ->
+        let checked =
+          WrittenTypeSupport.explainMismatch check symbols expected item
+            (check symbols expected item) mismatch
+        in
+        match checked with
+        | Error error -> Error (index, error)
+        | Ok (typ, expr, symbols) -> (
+            let next typ =
+              elements ~diagnoseFromPrefix (index + 1) symbols (Some typ)
+                (expr :: reversed) tail
+            in
             match inferred with
-            | None ->
-                elements (index + 1) symbols (Some typ) (expr :: reversed) tail
+            | None -> next typ
             | Some current -> (
                 match Unification.reconcileTypes None current typ with
                 | None ->
                     Error
-                      (mismatch current typ
-                         (WrittenTypeSupport.diagnosticValue symbols expr))
-                | Some typ ->
-                    elements (index + 1) symbols (Some typ) (expr :: reversed)
-                      tail))
+                      ( index,
+                        mismatch current typ
+                          (WrittenTypeSupport.diagnosticValue symbols expr) )
+                | Some typ -> next typ))
   in
-  bind (elements 0 symbols initial [] contents)
+  let checked =
+    match elements ~diagnoseFromPrefix:false 0 symbols initial [] contents with
+    | Ok _ as result -> result
+    | Error (index, _) as original ->
+        (* Forward context still drives successful inference. On a conflict, an
+           unconstrained list's first element determines the diagnostic type. *)
+        if Option.is_some elementExpected || Option.is_none initial then original
+        else
+          match elements ~diagnoseFromPrefix:true 0 symbols None [] contents with
+          | Error (later, _) as result when later > index -> result
+          | Ok _ | Error _ -> original
+  in
+  bind (Result.map_error snd checked)
     (fun (elements, inferred, symbols) ->
       match orElse inferred elementExpected with
       | None ->

@@ -10,4 +10,4 @@ impl ReceiverB for Int64 =
   let show (value: Int64) : String = "b"
   let short (value: Int64) : String = "b"
 42s64.show
-) = compileerror="Ambiguous receiver method 'show'"
+) = compileerror="has more than one `show`"

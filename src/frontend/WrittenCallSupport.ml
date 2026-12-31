@@ -247,8 +247,8 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
         | _ -> args
       in
       let isStdlibEquality =
-        match qualifiedFnName name with
-        | [ "Stdlib"; "equals" ] | [ "Stdlib"; "notEquals" ] -> true
+        match calledName with
+        | "Darklang.Stdlib.equals" | "Darklang.Stdlib.notEquals" -> true
         | _ -> false
       in
       let isDictKeyOperation =
@@ -445,6 +445,19 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
               bind
                 (Result.map_error snd (checkArguments givenTypeArgs))
                 (fun (checkedArgs, symbols) ->
+                  let checkedArgs, symbols =
+                    match checkedArgs with
+                    | [ (leftType, left); (rightType, right) ] when isStdlibEquality ->
+                        let symbols =
+                          constrainEqualityIntegers leftType rightType symbols
+                        in
+                        ( [
+                            (WrittenCheckingState.resolve symbols leftType, left);
+                            (WrittenCheckingState.resolve symbols rightType, right);
+                          ],
+                          symbols )
+                    | _ -> (checkedArgs, symbols)
+                  in
                   match firstAbortingOperand checkedArgs with
                   | Some abort ->
                       checkedLiteral expected symbols AST.TNever abort
@@ -470,12 +483,23 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                             dictType :: keyType :: rest
                         | types -> types
                       in
+                      let equalityError =
+                        match checkedArgs with
+                        | [ (left, _); (right, _) ]
+                          when isStdlibEquality && not (structuralEqualityCompatible globals left right) ->
+                            Some
+                              (if mixedCharString then "Cannot compare Char and String"
+                               else
+                                 "Cannot perform equality check on " ^ typeText left
+                                 ^ " and " ^ typeText right)
+                        | _ -> None
+                      in
                       let inferred =
-                        if isStdlibEquality && mixedCharString then
-                          Error "Cannot compare Char and String"
-                        else if signature.typeParams = [] then Ok []
-                        else if givenTypeArgs <> [] then Ok givenTypeArgs
-                        else
+                        match equalityError with
+                        | Some error -> Error error
+                        | None when signature.typeParams = [] -> Ok []
+                        | None when givenTypeArgs <> [] -> Ok givenTypeArgs
+                        | None ->
                           let infer expected =
                             Unification.inferTypeArgs signature.typeParams
                               suppliedParameters inferenceTypes
@@ -557,7 +581,7 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                               when givenTypeArgs = []
                                    && List.for_all (( = ) AST.TUnit) signature.parameters
                                    && List.exists Unification.containsTVar inferredTypeArgs
-                                   && String.starts_with ~prefix:"No implementation of trait " error ->
+                                   && Text.contains error (" has no implementation of " ^ trait ^ ".") ->
                                 let trait =
                                   match List.rev (String.split_on_char '.' trait) with
                                   | name :: _ -> name

@@ -39,22 +39,32 @@ let rec declarationFieldsForInference globals (entry : typeEntry) =
           | _ -> Error "Expected a record type")
   | _ -> Error "Expected a record type"
 
-let checkField check symbols canonical fieldName typ value =
+let checkField ~update check symbols fieldName typ value =
   let expected = Some typ in
-  explainMismatch check symbols expected value (check symbols expected value)
+  let renderValue symbols = function
+    | C.StringLiteral value -> quoteDiagnosticLiteral ~limit:8 '"' value
+    | value -> Option.value ~default:"" (diagnosticLiteral symbols value)
+  in
+  explainMismatch ~renderValue check symbols expected value
+    (check symbols expected value)
     (fun wanted actual value ->
-      "Expected " ^ typeText wanted ^ " for field `" ^ fieldName ^ "` of "
-      ^ canonical ^ ", but got " ^ typeText actual ^ value)
+      let actual = withArticle actual in
+      let actual = if value = "" then actual else value ^ " (" ^ actual ^ ")" in
+      (if update then "Failed to create updated record." else "Failed to create record.")
+      ^ " Expected " ^ typeText wanted ^ " for field `" ^ fieldName
+      ^ "`, but got " ^ actual)
 
-let checkFields check globals locals symbols canonical declared fields =
+let checkFields ~update check globals locals symbols canonical declared fields =
   List.fold_left
     (fun result (fieldName, value) ->
       bind result (fun (reversed, seen, symbols) ->
-          if S.mem fieldName seen then
-            Error ("Duplicate record field '" ^ fieldName ^ "'")
+          if fieldName = "" then
+            Error (if update then "Empty key in record update" else "Empty key in record creation")
+          else if S.mem fieldName seen then
+            Error ("Duplicate field `" ^ fieldName ^ "`")
           else
             match M.find_opt fieldName declared with
-            | None -> Error ("Unknown field '" ^ fieldName ^ "' on " ^ canonical)
+            | None -> Error ("No field named `" ^ fieldName ^ "` in " ^ canonical)
             | Some (index, typ) ->
                 map
                   (fun (typ, value, symbols) ->
@@ -63,7 +73,7 @@ let checkFields check globals locals symbols canonical declared fields =
                         symbols
                     in
                     ((id, (typ, value)) :: reversed, S.add fieldName seen, symbols))
-                  (checkField (check globals locals) symbols canonical fieldName
+                  (checkField ~update (check globals locals) symbols fieldName
                      typ value)))
     (Ok ([], S.empty, symbols))
     fields
@@ -91,9 +101,8 @@ let record check literal globals locals symbols expected
                     bind result (fun (patterns, actuals, symbols) ->
                         match M.find_opt fieldName byName with
                         | None ->
-                            Error
-                              ("Unknown field '" ^ fieldName ^ "' on "
-                             ^ canonical)
+                            if fieldName = "" then Error "Empty key in record creation"
+                            else Error ("No field named `" ^ fieldName ^ "` in " ^ canonical)
                         | Some pattern ->
                             let context, symbols =
                               WrittenCheckingState.freshenType S.empty pattern
@@ -102,8 +111,8 @@ let record check literal globals locals symbols expected
                             map
                               (fun (actual, _, symbols) ->
                                 (pattern :: patterns, actual :: actuals, symbols))
-                              (checkField (check globals locals) symbols
-                                 canonical fieldName context value)))
+                              (checkField ~update:false (check globals locals) symbols
+                                 fieldName context value)))
                   (Ok ([], [], symbols))
                   fields
               in
@@ -126,8 +135,12 @@ let record check literal globals locals symbols expected
     (fun (inferred, symbols) ->
       bind (resolveNamedType globals expected name inferred)
         (fun (canonical, entry, args) ->
-          bind (recordFields globals.internalAccess globals.types entry args)
-            (fun declarations ->
+          let declarations =
+            match entry.kind with
+            | SumKind -> Error ("Expected a record, but " ^ canonical ^ " is not one")
+            | _ -> recordFields globals.internalAccess globals.types entry args
+          in
+          bind declarations (fun declarations ->
               let declared =
                 M.of_list
                   (List.mapi
@@ -138,7 +151,7 @@ let record check literal globals locals symbols expected
                 WrittenCheckingState.internType canonical symbols
               in
               bind
-                (checkFields check globals locals symbols canonical declared
+                (checkFields ~update:false check globals locals symbols canonical declared
                    (List.map
                       (fun (_, (_, name), value) -> (name, value))
                       fields))
@@ -195,7 +208,16 @@ let unresolvedReceiver = "Field access requires a record value"
 
 let access check literal globals locals symbols expected record fieldName =
   bind (check globals locals symbols None record) (fun (typ, record, symbols) ->
+      let symbols =
+        if WrittenCheckingState.hasPendingInteger symbols typ then
+          WrittenCheckingState.defaultRelatedIntegers [ typ ] symbols
+        else symbols
+      in
       let typ = WrittenCheckingState.resolve symbols typ in
+      let actualType () =
+        let symbols = WrittenCheckingState.defaultRelatedIntegers [ typ ] symbols in
+        WrittenCheckingState.resolve symbols typ
+      in
       bind
         (match typ with
         | AST.TInferenceVar _ -> (
@@ -209,6 +231,7 @@ let access check literal globals locals symbols expected record fieldName =
       @@ fun (typ, symbols) ->
       match typ with
       | AST.TNever -> literal expected symbols AST.TNever record
+      | _ when fieldName = "" -> Error "Field name is empty"
       | AST.TTuple fields -> (
           match int_of_string_opt fieldName with
           | Some index
@@ -222,9 +245,9 @@ let access check literal globals locals symbols expected record fieldName =
               | None -> Crash.crash "Validated tuple index has no field")
           | _ ->
               Error
-                ("Tuple index '" ^ fieldName
-               ^ "' is out of bounds; tuple elements are numbered from .1 to ."
-                ^ string_of_int (List.length fields)))
+                (Printf.sprintf
+                   "Tried to access element .%s of a tuple with %d elements; tuple elements are numbered from .1"
+                   fieldName (List.length fields)))
       | AST.TRecord (canonical, args) -> (
           match M.find_opt canonical globals.types with
           | None -> Error ("Unknown record type '" ^ canonical ^ "'")
@@ -237,7 +260,7 @@ let access check literal globals locals symbols expected record fieldName =
                       (List.mapi (fun index value -> (index, value)) fields)
                   with
                   | None ->
-                      Error ("Unknown field '" ^ fieldName ^ "' on " ^ canonical)
+                      Error ("Tried to access field `" ^ fieldName ^ "`, but it doesn't exist on " ^ canonical)
                   | Some (index, (_, typ)) ->
                       let id, symbols =
                         WrittenCheckingState.internField canonical fieldName
@@ -247,9 +270,17 @@ let access check literal globals locals symbols expected record fieldName =
           )
       | AST.TInferenceVar _ | AST.TVar _ -> Error unresolvedReceiver
       | _ ->
+          let actual = actualType () in
+          let hint =
+            match actual with
+            | AST.TString -> ". Use a function from `Stdlib.String` instead, such as `Stdlib.String.length(s)`"
+            | AST.TList _ -> ". Use a function from `Stdlib.List` instead, such as `Stdlib.List.map(xs, f)`"
+            | AST.TDict _ -> ". Use a function from `Stdlib.Dict` instead, such as `Stdlib.Dict.get(d, key)`"
+            | _ -> ""
+          in
           Error
-            ("Cannot read a field of " ^ withArticle typ
-           ^ "; only records and tuples have fields"))
+            ("Cannot read a field of " ^ withArticle actual
+             ^ "; only records and tuples have fields" ^ hint))
 
 let update check literal globals locals symbols expected record updates =
   bind (check globals locals symbols None record) (fun (typ, record, symbols) ->
@@ -267,7 +298,7 @@ let update check literal globals locals symbols expected record updates =
                          fields)
                   in
                   bind
-                    (checkFields check globals locals symbols canonical declared
+                    (checkFields ~update:true check globals locals symbols canonical declared
                        (List.map
                           (fun ((_, name), _, value) -> (name, value))
                           updates))
@@ -284,6 +315,7 @@ let update check literal globals locals symbols expected record updates =
                                  List.map (fun (id, (_, value)) -> (id, value))
                                    evaluated )))))
       | _ ->
+          let symbols = WrittenCheckingState.defaultRelatedIntegers [ typ ] symbols in
           Error
-            ("Cannot update " ^ withArticle typ
-           ^ "; record update requires a record"))
+            ("Only a record can be updated with `{ ... with ... }`, but this is "
+             ^ withArticle (WrittenCheckingState.resolve symbols typ)))

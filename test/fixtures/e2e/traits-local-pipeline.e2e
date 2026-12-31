@@ -5,4 +5,4 @@
 (let fn = (fun a b -> Stdlib.max(a, b)) in "a" |> fn("z")) = "z"
 (let fn = (fun a b -> Stdlib.max(a, b)) in 3s64 |> fn("z")) = compileerror="parameter `b` expects Int64, but got String"
 (let render = (fun value -> Stdlib.display(value)) in 42s64 |> render) = "42"
-(let choose = (fun a b -> Stdlib.max(a, b)) in true |> choose(false)) = compileerror="No implementation of trait"
+(let choose = (fun a b -> Stdlib.max(a, b)) in true |> choose(false)) = compileerror="has no implementation of"

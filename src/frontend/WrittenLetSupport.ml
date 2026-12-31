@@ -466,8 +466,8 @@ let check checkExpression (globals : globals) locals symbols expected
               WrittenCheckingState.freshenType globals.typeParams used symbols)
     | _ -> None
   in
-  let checkBody symbols valueType =
-    bind (WrittenPatternSupport.checkLetPattern pattern valueType symbols)
+  let checkBody ?value symbols valueType =
+    bind (WrittenPatternSupport.checkLetPattern ?value pattern valueType symbols)
       (fun (pattern, bindings, symbols) ->
         map
           (fun (typ, checked, symbols) -> (typ, pattern, checked, symbols))
@@ -503,7 +503,9 @@ let check checkExpression (globals : globals) locals symbols expected
          && keywordFun.start = keywordFun.end_
          && referencesSelf name lambdaBody
          && Option.is_some (resolveFunction globals [ name ]) ->
-      Error ("Nested function name '" ^ name ^ "' is ambiguous")
+      Error
+        ("Nested function name `" ^ name
+       ^ "` (a function or value with this name already exists in scope) is not           a valid name")
   | ( WT.LPVariable (_, name),
       WT.ELambda (_, parameters, lambdaBody, keywordFun, _) )
     when (not (M.mem name locals))
@@ -617,7 +619,7 @@ let check checkExpression (globals : globals) locals symbols expected
           map
             (fun (typ, pattern, body, symbols) ->
               (typ, C.Let (pattern, checkedValue, body), symbols))
-            (checkBody afterValue valueType))
+            (checkBody ~value:checkedValue afterValue valueType))
       |> function
       | Error _ as failed when Option.is_some annotation -> failed
       | Error _ as failed -> (
