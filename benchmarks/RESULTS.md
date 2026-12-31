@@ -27,4 +27,24 @@ See the [suite definitions](problems/README.md) and individual results below.
 - [x86_64-full-cachegrind](reports/x86_64-full-cachegrind.md)
 - [x86_64-quick-qemu](reports/x86_64-quick-qemu.md)
 
+## Diagnostic comparisons · [arm64-full-cachegrind](diagnostics/arm64-full-cachegrind.json)
+
+Each count includes startup, input preparation and one execution. The runner checks the measured stdout.
+These ratios stay outside the scored averages. The Dark apps cover the input features used here. The Rust crates support additional features.
+See [workload details and comparison limits](IMPLEMENTATIONS.md#diagnostic-workloads).
+
+| Suite                  | Workload       |        Dark |       Rust | Dark / Rust |
+| ---------------------- | -------------- | ----------: | ---------: | ----------: |
+| Applications           | dissimilar     |   8,696,313 |  1,428,552 |      6.088× |
+| Applications           | jql            |  14,902,967 | 12,298,197 |      1.212× |
+| Applications           | pulldown_cmark |  22,550,134 |  1,564,387 |     14.415× |
+| Application components | astar          |  13,095,357 |  1,778,372 |      7.364× |
+| Application components | constant_fold  |   3,948,512 | 15,892,303 |      0.248× |
+| Application components | lru            | 250,973,989 |  8,547,846 |     29.361× |
+| Application components | words_trie     |  30,399,921 |  1,912,200 |     15.898× |
+| Benchmark games        | deriv          |  15,295,608 | 38,082,726 |      0.402× |
+| Microbenchmarks        | base64_decode  |   1,898,521 |    368,799 |      5.148× |
+| Microbenchmarks        | base64_encode  |   1,447,673 |    345,579 |      4.189× |
+| Microbenchmarks        | json_decode    |  14,424,791 |    346,354 |     41.648× |
+
 Run `./benchmarks/bench status` for coverage and stale measurements.

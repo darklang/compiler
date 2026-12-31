@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "track": "arm64-full-cachegrind",
+  "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs",
+  "generated_at": "2026-12-31T20:54:31.103956+00:00",
+  "compiler": "e1e19f73778a9267bc3faf533fdffd7124b4f507",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "rust_build_flags": [
+    "rustc -C opt-level=3; Cargo --release --locked --offline"
+  ],
+  "valgrind": "valgrind-3.26.0",
+  "benchmarks": {
+    "astar": {
+      "workload_sha256": "6804e3780d48858480dd909295d0e76c31e350be405f71d56897bae9999104dc",
+      "dark_sha256": "92772e2f2557ae74dfecb4731e9ff246182b9d4ed2c37ef6de1ccd1f8e40c4a6",
+      "rust_sha256": "4876b3f9298747bde9d2f86448faaf2dee076ce056ea8c1f4abd0cfeb3fb0b31",
+      "dark": 13095357,
+      "rust": 1778372
+    },
+    "base64_decode": {
+      "workload_sha256": "5820b835b3a50f70feeb952286e4fe5c11fa0df7cbabc9c3d3ffe2c49e979094",
+      "dark_sha256": "127280a91e53f0d65ab70d6e67748647e5479c1a37a78d2739f7ec6697dec8fe",
+      "rust_sha256": "1171261e10afd7c2d789a8f5cc1c2e1414a6fa3cd88d3f71855bbf5957b8d9d6",
+      "dark": 1898521,
+      "rust": 368799
+    },
+    "base64_encode": {
+      "workload_sha256": "c61d1ea89f330dece4609b45cfa1fe2c81664cd23ca952c760a9b9cdde824c66",
+      "dark_sha256": "8987a794ecb1e4b224e908fa3d8df9d9eff98139007c7a87e4faddcde6cb14cc",
+      "rust_sha256": "935dcf0e5932868d7d130f799cb4a036d8d9e11efa09d2acff2d4083a04e0eed",
+      "dark": 1447673,
+      "rust": 345579
+    },
+    "constant_fold": {
+      "workload_sha256": "02ffdc15b68681fa7aaa7bbc0c00a9da1d86ac744341036ffb53af3aeb807307",
+      "dark_sha256": "856b9510db5db2bfd5a9c8ac92a787beb91a566589576e9a4c941b0677a82d2d",
+      "rust_sha256": "7f4467dfc873c2639aceda5766d807732f1a82fed2f69084da62ac1ec096db43",
+      "dark": 3948512,
+      "rust": 15892303
+    },
+    "deriv": {
+      "workload_sha256": "5afb9213ac36e67f74b271365c381a405270de58eb9bdf7709a40fbe6a6e0ced",
+      "dark_sha256": "bed8783e47963ed5ed163a1f8926e04f30ab85bafe6a021df94bd0bdef6eb661",
+      "rust_sha256": "7a7f5d20285708224ccc29ec4b10f2646f12f4bd844e7b1b948db77025244e74",
+      "dark": 15295608,
+      "rust": 38082726
+    },
+    "dissimilar": {
+      "workload_sha256": "a8dc451c5f3414d83aaf7e9f5257d7b6f53b7a1cbfe7052974265d4f915d290a",
+      "dark_sha256": "6cba50925762801da50d7ad42bb3bf09c0e3f90f94884d9fda9a7e0633d59aaa",
+      "rust_sha256": "e917a30f71bf996c0273f99ed36d5920d708657a569f7c0f511a23b1ffa6e27a",
+      "dark": 8696313,
+      "rust": 1428552
+    },
+    "jql": {
+      "workload_sha256": "12f97b73c10418201175349e72211f0945c08a806d704cb965fb994acbe042f5",
+      "dark_sha256": "66909d4f78fbeae272e8466c933dd9f36005a44d9063c0554c288a693abc2151",
+      "rust_sha256": "c5468e62eeba94e05db08dcc2ea013e9ed44d7bc53c702d2b67080eb36dceb03",
+      "dark": 14902967,
+      "rust": 12298197
+    },
+    "json_decode": {
+      "workload_sha256": "f052a4abdcb27fd13811f5b897c0a3d69b70a9f4b31fb695f8233ce6cea83375",
+      "dark_sha256": "1b014a02d438df038168f7136e193c745832f10598599b1cbab8fc9b28c396fc",
+      "rust_sha256": "f6fc2429737ac43a53ad3b1a8d3d192edc9a616aece377965929baff9f5a0f44",
+      "dark": 14424791,
+      "rust": 346354
+    },
+    "lru": {
+      "workload_sha256": "7cffcfa09badd791d133f22cfb037c88ee498773affe905c7b8fb52de862ad82",
+      "dark_sha256": "12315a3e163743cf209320942c51edcc9781db710d627331a9fe92481e08e9db",
+      "rust_sha256": "c2baeb397f1a27862e69fb86a4634e6c85c9eb7412e1f00e478a103553571b23",
+      "dark": 250973989,
+      "rust": 8547846
+    },
+    "pulldown_cmark": {
+      "workload_sha256": "d8c03af76c7c2fb350d7af16dff4330cf0a8c7e4b2107be91a3f5e57f29c03e3",
+      "dark_sha256": "e7648c6a20860413a4f3fd64737067ed20211caa51beb4b1fcb5f4227c46521b",
+      "rust_sha256": "23d6b1b95d295aa1e44bde0e030d1d4b23bbc0fd95fe5d6fd4fab2320f2e498f",
+      "dark": 22550134,
+      "rust": 1564387
+    },
+    "words_trie": {
+      "workload_sha256": "ab7bbe3c50d057bc9682d8fab3ca86d7277ffd9782667174e497ac5ab2b95d35",
+      "dark_sha256": "86920120985c41033c9161c7a913b0b384ea9dfa04126b1179e0b07275375aae",
+      "rust_sha256": "e9be24023cd480afafd668b2cc6df8e112d2f21778968fa640c89f913be22671",
+      "dark": 30399921,
+      "rust": 1912200
+    }
+  }
+}
