@@ -26,7 +26,7 @@ module Errors =
     (match MyEnum.C("test") with | C(v) -> v | _ -> "unmatched") = "test"
     (match MyEnum.C("test") with | 5z -> "unmatched because it's not an int" | C(v) -> v) = compileerror="Expected BigInt, got Errors.User.MyEnum"
     (match MyEnum.C("test") with | C -> "unmatched because we didn't provide a space for the field") = compileerror="Constructor pattern 'Errors.User.MyEnum.C' expects 1 field, but got 0"
-    (match MyEnum.C("test") with | D -> "unmatched because case name does not exist" | C(_) -> 2z) = compileerror="There is no case named `D` in Errors.User.MyEnum in pattern"
+    (match MyEnum.C("test") with | D -> "unmatched because case name does not exist" | C(_) -> 2z) = compileerror="Unknown constructor 'Errors.User.MyEnum.D' in pattern"
 
     (MyEnum.C(5s64)) = compileerror="Failed to create enum. Expected String for field 0 in `C`, but got Int64 (5)"
 module Simple =
