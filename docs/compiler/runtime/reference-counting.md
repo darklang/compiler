@@ -72,9 +72,17 @@ expression predicates still decide whether a binding is owned or borrowed.
 ## Known reference counts
 
 After MIR constant propagation, `MIRKnownCounts` tracks owners of fresh
-fixed blocks and concatenated strings. It also recognizes fresh results from
-already compiled callees. A borrowed argument can have other owners, and a
-constant string can be immortal. Neither starts with an assumed count of one.
+fixed blocks and concatenated strings. A callee can promise a fresh result
+when every exit returns an unexposed allocation of the same kind and size.
+Prepared libraries carry that fact in the versioned function summary.
+A borrowed argument can have other owners, and a constant string can be
+immortal. Neither starts with an assumed count of one.
+
+For example, the ray tracer's intersection function returns a fresh
+`Option<Float>` on every path. The caller can recycle the box directly at
+its last release. This requires an exact count of one and a release plan
+with no managed fields on any variant. An alternative carrying a string
+still requires the ordinary variant cleanup.
 
 The pass combines changes up to the first use that could observe the count
 or the end of the basic block. For example, putting the same fresh string in
@@ -87,9 +95,14 @@ For private fixed blocks the pass also follows owning fields through the
 release plan. If a triple holds the same point three times, dropping it
 consumes three edges to one allocation. The compiler can omit both trailing
 count words and recycle each allocation once, using its actual size class.
-Scalar readers can borrow these blocks, including mutually recursive readers
-whose whole group passes the read-only check. Escaping pointers, unsupported
-cleanup, or inconsistent incoming ownership graphs keep the ordinary layout.
+The compiler checks individual record and tuple arguments for uses that
+could expose the root or a projected pointer. It follows copies, field loads
+and loop inputs backwards, rechecking callers when a recursive group's
+borrowed parameters change. A function can read a ray while allocating a
+separate hit result. A fresh vector returned by another function can belong
+to that private ray, keeping its original count word and allocation size.
+Escaping pointers, unsupported cleanup, or inconsistent incoming ownership
+graphs keep the ordinary layout.
 
 A private block can also hold shared strings, byte buffers and large integers.
 The pass records the stored value at each offset and releases each managed

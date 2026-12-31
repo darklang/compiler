@@ -72,3 +72,35 @@ let b = Stdlib.Bytes.fromList([42u8]) in let v = Stdlib.Power.power(2z, 100z) in
 // A literal stored directly in a record may allocate its own buffer.
 let literalFields (x: Int64) : Int64 = let t = CountLabel { tag = x, left = "", right = "label" } in readTag(t, 2s64)
 literalFields(9s64) = 9s64 // leak_check
+
+// A function can allocate a result and borrow a parameter at the same time.
+// Both exits return a fresh scalar box. The point needs no count word.
+let lookupX (p: CountPoint) (n: Int64) : Stdlib.Option.Option<Int64> = if n == 0s64 then (if p.x < 0s64 then None else Some(p.x + p.y)) else lookupX(p, n - 1s64)
+let measureLookup (x: Int64) : Int64 = let before = __raw_alloc(8s64) in let p = CountPoint { x = x, y = 7s64 } in let result = lookupX(p, 2s64) in let after = __raw_alloc(8s64) in let bytes = __rawptr_to_word(after) - __rawptr_to_word(before) in let _ = __raw_free(after) in let _ = __raw_free(before) in bytes + (match result with | None -> 0s64 | Some(v) -> v)
+measureLookup(3s64) = stdout="58\n" stderr="" isolated=true disable_opt_inline=true
+measureLookup(-1s64) = stdout="48\n" stderr="" isolated=true disable_opt_inline=true
+
+// The second parameter can escape even though the first is only read.
+let choosePoint (p: CountPoint) (q: CountPoint) (n: Int64) : CountPoint = if n == 0s64 then (if p.x > 0s64 then q else CountPoint { x = p.y, y = q.x }) else choosePoint(p, q, n - 1s64)
+let keepPoint (x: Int64) : CountPoint = let p = CountPoint { x = x, y = 7s64 } in let q = CountPoint { x = x + 1s64, y = 8s64 } in choosePoint(p, q, 2s64)
+let r = keepPoint(3s64) in let s = keepPoint(-1s64) in r.x + r.y + s.x + s.y = stdout="19\n" stderr="" disable_opt_inline=true
+let aliasPoint (x: Int64) : CountPoint = let p = CountPoint { x = x, y = 7s64 } in choosePoint(p, p, 2s64)
+let r = aliasPoint(3s64) in let s = aliasPoint(8s64) in r.x + s.x = stdout="11\n" stderr="" disable_opt_inline=true
+
+// A fresh box with a managed alternative must still release its payload.
+type CountChoice = CountValue of Int64 | CountName of String
+let boxChoice (s: String) (useName: Bool) (n: Int64) : CountChoice = if n == 0s64 then (if useName then CountName(s) else CountValue(5s64)) else boxChoice(s, useName, n - 1s64)
+let useChoice (s: String) (useName: Bool) : Int64 = match boxChoice(s, useName, 2s64) with | CountName(name) -> textCount(name) | CountValue(n) -> n
+let s = freshText("a") in let n = useChoice(s, true) in n * 10s64 + textCount(s) = stdout="21\n" stderr="" disable_opt_inline=true
+let s = freshText("a") in let n = useChoice(s, false) in n * 10s64 + textCount(s) = stdout="51\n" stderr="" disable_opt_inline=true
+
+// A returned point already has a count word, while its parent can omit one.
+let newPoint (x: Int64) (n: Int64) : CountPoint = if n == 0s64 then CountPoint { x = x, y = 7s64 } else newPoint(x, n - 1s64)
+let measureReturned (x: Int64) : Int64 = let before = __raw_alloc(8s64) in let p = newPoint(x, 2s64) in let t = CountTriple { a = p, b = p, c = p } in let v = readTriple(t, 2s64) in let after = __raw_alloc(8s64) in let bytes = __rawptr_to_word(after) - __rawptr_to_word(before) in let _ = __raw_free(after) in let _ = __raw_free(before) in bytes + v
+measureReturned(3s64) = stdout="69\n" stderr="" isolated=true disable_opt_inline=true
+
+// A function from the prepared standard library returns a fresh tuple.
+type CountSum = { pair: (Float * Float), tag: Int64 }
+let readSum (s: CountSum) (n: Int64) : Int64 = if n == 0s64 then s.tag else readSum(s, n - 1s64)
+let measureSum (x: Float) : Int64 = let before = __raw_alloc(8s64) in let p = Stdlib.Float64.__twoSum(x, 1.0) in let t = CountSum { pair = p, tag = 5s64 } in let v = readSum(t, 2s64) in let after = __raw_alloc(8s64) in let bytes = __rawptr_to_word(after) - __rawptr_to_word(before) in let _ = __raw_free(after) in let _ = __raw_free(before) in bytes + v
+measureSum(2.0) = stdout="53\n" stderr="" isolated=true disable_opt_inline=true

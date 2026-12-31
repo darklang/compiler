@@ -350,7 +350,6 @@ let lowerToAllocatedLirWithKnownGroups ?contracts ?afterTailCalls
       in
       let scheduleStart = elapsed () in
       let components = CallGraphSchedule.calleeFirst mirFuncs in
-      let countSummaries = MIRKnownCounts.readers components in
       let expectedNodes = I.of_list (List.init (List.length mirFuncs) Fun.id) in
       let scheduledNodes =
         List.concat_map
@@ -708,6 +707,10 @@ let lowerToAllocatedLirWithKnownGroups ?contracts ?afterTailCalls
                               (FunctionIdMap.tryFind callee knownTypedConstants)
                               summary.C.constantReturn
                           in
+                          let freshMatches =
+                            MIRKnownCounts.freshStorage countSummaries callee
+                            = summary.C.freshResult
+                          in
                           let writesMatch =
                             Option.value ~default:allWrites
                               (FunctionIdMap.tryFind callee knownWrites)
@@ -715,16 +718,19 @@ let lowerToAllocatedLirWithKnownGroups ?contracts ?afterTailCalls
                                 (targetWrites summary)
                           in
                           if
-                            not (purityMatches && constantMatches && writesMatch)
+                            not
+                              (purityMatches && constantMatches && freshMatches
+                             && writesMatch)
                           then
                             Crash.crash
                               (Printf.sprintf
                                  "Call graph facts for %s's callee %s disagree \
                                   with its saved summary (purity=%s, \
-                                  constant=%s, writes=%s)"
+                                  constant=%s, fresh=%s, writes=%s)"
                                  func.MIR.name (functionIdString callee)
                                  (string_of_bool purityMatches)
                                  (string_of_bool constantMatches)
+                                 (string_of_bool freshMatches)
                                  (string_of_bool writesMatch))))
                       (CallGraphSchedule.directCallees func))
                   scc)
@@ -821,6 +827,8 @@ let lowerToAllocatedLirWithKnownGroups ?contracts ?afterTailCalls
                       purity;
                       constantReturn =
                         FunctionIdMap.tryFind func.LIR.id typedConstants;
+                      freshResult =
+                        MIRKnownCounts.freshStorage countSummaries func.LIR.id;
                       arm64Writes =
                         (match arch with
                         | Platform.ARM64 -> writes
@@ -859,6 +867,13 @@ let lowerToAllocatedLirWithKnownGroups ?contracts ?afterTailCalls
             Option.map (fun value -> (id, value)) summary.C.constantReturn)
         |> FunctionIdMap.ofList
       in
+      let initialFresh =
+        FunctionIdMap.toList externalSummaries
+        |> List.filter_map (fun (id, (summary : C.functionSummary)) ->
+            Option.map (fun storage -> (id, storage)) summary.C.freshResult)
+        |> FunctionIdMap.ofList
+      in
+      let countSummaries = MIRKnownCounts.initialize initialFresh components in
       let initialWrites =
         FunctionIdMap.toList externalSummaries
         |> List.filter_map (fun (id, summary) ->
