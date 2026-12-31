@@ -505,7 +505,8 @@ let check checkExpression (globals : globals) locals symbols expected
          && Option.is_some (resolveFunction globals [ name ]) ->
       Error
         ("Nested function name `" ^ name
-       ^ "` (a function or value with this name already exists in scope) is not           a valid name")
+       ^ "` (a function or value with this name already exists in scope) is not "
+       ^ "a valid name")
   | ( WT.LPVariable (_, name),
       WT.ELambda (_, parameters, lambdaBody, keywordFun, _) )
     when (not (M.mem name locals))

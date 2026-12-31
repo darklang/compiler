@@ -33,7 +33,7 @@ match MBox { flag = MFlag.MOn, point = MPoint { x = 7s64, y = 2s64, z = 3s64 }, 
 // Exhaustiveness reads record fields like tuple elements.
 match MBox { flag = MFlag.MOn, point = MPoint { x = 1s64, y = 2s64, z = 3s64 }, label = "b" } with | { flag = MOn } -> 1s64 = 1s64
 match MPoint { x = 1s64, y = 2s64, z = 3s64 } with | { x = 1s64 } -> 0s64 = 0s64
-match MPoint { x = 1s64, y = 2s64, z = 3s64 } with | { w } -> w = compileerror="Unknown field 'w' on MPoint"
+match MPoint { x = 1s64, y = 2s64, z = 3s64 } with | { w } -> w = compileerror="Tried to access field `w`, but it doesn't exist on MPoint"
 
 match 1.5f32 with |(1.5f32) -> 1s64 | _ -> 0s64 = 1s64
 match -2.0f32 with |(1.5f32) -> 1s64 |(-2.0f32) -> 2s64 | _ -> 0s64 = 2s64

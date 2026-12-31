@@ -313,7 +313,7 @@ let[@warning "-4"] rec diagnosticLiteral symbols =
   | C.PendingIntegerLiteral (value, _) | C.Int64Literal value ->
       Some (Int64.to_string value)
   | C.Int32Literal value -> Some (Int32.to_string value ^ "s32")
-  | C.BigIntLiteral value -> Some (Z.to_string value ^ "z")
+  | C.BigIntLiteral value -> Some (Z.to_string value)
   | C.BoolLiteral value -> Some (string_of_bool value)
   | C.StringLiteral value -> Some (quoteDiagnosticLiteral '"' value)
   | C.CharLiteral value -> Some (quoteDiagnosticLiteral '\'' value)

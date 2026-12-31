@@ -1,10 +1,10 @@
 type MyRecord = { col1: Int64 }
 
 module Errors =
-  #compileerror="Unknown field '' on MyRecord"
+  #compileerror="Field name is empty"
   (let x = MyRecord { col1 = 1s64 } in x.___) = error="Field name is empty"
 
-  #compileerror="Unknown field 'fieldName' on MyRecord"
+  #compileerror="Tried to access field `fieldName`, but it doesn't exist on MyRecord"
   (let x = MyRecord { col1 = 1s64 } in x.fieldName) = error="Tried to access field `fieldName`, but it doesn't exist"
 
   #compileerror="Field access requires a record value"

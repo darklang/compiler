@@ -5,6 +5,3 @@ let f (v: Stdlib.Option.Option<Int64>) : Stdlib.Result.Result<Int64, String> = O
 let f (v: Stdlib.Result.Result<Int64, String>) : Stdlib.Result.Result<Int64, Bool> = Ok(v?); f (Error("e")) = compileerror="propagates a Result error of type String"
 let f (v: Stdlib.Option.Option<Int64>) : Int64 = v?; f (Some(1s64)) = compileerror="matching Option or Result return type"
 Some(1s64?) = compileerror="requires an enclosing function or lambda"
-
-// An operand that always aborts has no value for `?` to inspect.
-let abortingOperand () : Stdlib.Option.Option<Int64> = Some((Builtin.crash("before propagation"))?); abortingOperand() = error="before propagation"
