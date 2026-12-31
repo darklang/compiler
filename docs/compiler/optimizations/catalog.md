@@ -285,6 +285,13 @@ together. Dictionary leaves use offset 16. Internal dictionary nodes derive
 the offset from the bitmap and only visit children when the count reaches
 zero. Shared nodes need no size calculation for recycling.
 
+The ARM64 release helper uses the element, key and value release plans to
+choose registers. For example, dropping a `List<Int64>` needs only the root,
+the pending child count and scratch registers. A `List<String>` also needs
+to release its strings, so the helper saves the additional registers once
+for the entire traversal. Each pending child shares a stack entry with the
+previous depth, which a single paired load restores with the child.
+
 `src/passes/lir/LIR_Peephole.ml`, `src/passes/lir/RegisterAllocation.ml`, and the native
 backends own:
 
