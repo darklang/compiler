@@ -28,18 +28,33 @@ let apply (cfg : cfg) =
              known block.instrs)
          cfg.blocks VRegMap.empty)
   in
-  let strings = lazy (F.stringPointerRegisters cfg) in
+  let buffers =
+    lazy
+      (LabelMap.fold
+         (fun _ block pointers ->
+           List.fold_left
+             (fun pointers -> function
+               | StringToRawPtr (dest, _) | BlobToRawPtr (dest, _) ->
+                   VRegSet.add dest pointers
+               | _ -> pointers)
+             pointers block.instrs)
+         cfg.blocks VRegSet.empty)
+  in
   let nonnegative = function
     | Int64Const value -> value >= 0L
-    | Register reg ->
-        Option.exists
-          (F.isStringLengthRead (Lazy.force strings))
-          (VRegMap.find_opt reg (Lazy.force definitions))
+    | Register reg -> (
+        (* The two managed buffers share a nonnegative byte count at offset 8. *)
+        match VRegMap.find_opt reg (Lazy.force definitions) with
+        | Some (RawGet (_, Register ptr, Int64Const 8L, Some AST.TInt64)) ->
+            VRegSet.mem ptr (Lazy.force buffers)
+        | _ -> false)
     | _ -> false
   in
   let relation truth = function
     | Register reg ->
-        Option.bind (VRegMap.find_opt reg (Lazy.force definitions)) (ordered truth)
+        Option.bind
+          (VRegMap.find_opt reg (Lazy.force definitions))
+          (ordered truth)
     | _ -> None
   in
   (* A negative signed index exceeds every nonnegative Int64 length when
@@ -50,7 +65,9 @@ let apply (cfg : cfg) =
     | Some (Int64Const 0L, index, false), Some (other, length, true)
     | Some (other, length, true), Some (Int64Const 0L, index, false)
       when index = other && nonnegative length ->
-        Some (BinOp (dest, (if inBounds then Lt else Gte), index, length, AST.TUInt64))
+        Some
+          (BinOp
+             (dest, (if inBounds then Lt else Gte), index, length, AST.TUInt64))
     | _ -> None
   in
   let blocks, changed =

@@ -15,12 +15,11 @@ val bind :
   (ANF.tempId * ANF.cExpr)
   * (ANF.varGen * AST.semanticType ANFConstants.TempMap.t)
 
-val versionedEntry :
+val guardedEntry :
   SSAANF.functionDef ->
   AST.functionId ->
   AST.functionId ->
   ANF.atom list ->
-  (ANF.tempId * ANF.cExpr) list ->
-  ANF.tempId ->
+  ((ANF.tempId * ANF.cExpr) list * ANF.tempId) list ->
   ANF.varGen * AST.semanticType ANFConstants.TempMap.t ->
   SSAANF.functionDef

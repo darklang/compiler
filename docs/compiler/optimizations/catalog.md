@@ -200,6 +200,25 @@ check selects a worker that reads the payload directly and carries the list
 length. Every recursive step must keep the same list and prove its next
 index in bounds. An invalid starting index enters the original checked scan.
 
+## Index bounds proofs
+
+After inlining, SSA reuses ordered comparisons from dominating branch edges.
+Length calls and header loads can describe the same immutable buffer. A
+positive list length proves that its midpoint is an in-bounds index, so a
+matched `List.getAt` can read the element directly.
+
+For a monotone scan with one induction index, SSA can check each input
+length at entry and select an unchecked worker. The proof covers consecutive indices, nonnegative
+constant offsets, and signed remainders with a positive constant divisor.
+Offsets compare the loop limit with the available space before doing index
+arithmetic. Failed entry guards select the checked worker. Dead length calls
+are removed with the checks they served.
+
+MIR combines the lower and upper comparisons into one unsigned comparison
+when the extent is known nonnegative. Native String and Bytes lengths are
+stored in their buffer headers and satisfy this condition. LICM moves
+header length reads out of loops when the buffer is invariant.
+
 ## MIR optimization
 
 `src/passes/mir/MIR_Optimize.ml` and `test/fixtures/optimization/mir.opt` own:

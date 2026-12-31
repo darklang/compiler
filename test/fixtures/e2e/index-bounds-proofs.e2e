@@ -37,3 +37,12 @@ let midpoint (items: List<Int64>) : Int64 =
   else match Stdlib.List.getAt(items, length / 2s64) with | Some(value) -> value | None -> -7s64
 
 (midpoint([]), midpoint([10s64]), midpoint([10s64, 20s64]), midpoint([10s64, 20s64, 30s64])) = (-9s64, 10s64, 20s64, 20s64)
+
+// A preserved buffer offset must not turn a wrapped integer into a valid byte index.
+let offsetTwo (s: String) (index: Int64) (limit: Int64) (total: Int64) : Int64 =
+  if index >= limit then total
+  else offsetTwo(s, index + 1s64, limit, total + byteOrPenalty(s, index + 2s64))
+
+(offsetTwo("abcd", 0s64, 2s64, 0s64), offsetTwo("abcd", 9223372036854775806s64, 9223372036854775807s64, 0s64)) = (199s64, -7s64)
+
+let bytes = Stdlib.Bytes.fromList([128u8, 255u8]) in (Stdlib.Bytes.getAt(bytes, 1s64), Stdlib.Bytes.getAt(bytes, 9223372036854775807s64)) = (Ok(255u8), Error(Stdlib.Bytes.ReadOutOfRange { offset = 9223372036854775807s64, width = 1s64, length = 2s64 }))

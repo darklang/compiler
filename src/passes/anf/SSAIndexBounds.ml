@@ -34,14 +34,14 @@ let order op index limit =
   | A.Lte -> Some { index = limit; limit = index; below = false }
   | _ -> None
 
-let hasLength names stringLength = function
+let hasLength names stringLength blobLength = function
   | A.Call (callee, [ _ ]) | A.BorrowedCall (callee, [ _ ]) ->
       F.containsKey callee names
   | A.RawGet (_, A.IntLiteral (A.Int64 8L), Some AST.TInt64) ->
-      Option.is_some stringLength
+      Option.is_some stringLength || Option.is_some blobLength
   | _ -> false
 
-let analyze names stringLength (func : S.functionDef) =
+let analyze names stringLength blobLength (func : S.functionDef) =
   let definitions =
     S.LabelMap.fold
       (fun _ block defs ->
@@ -67,10 +67,15 @@ let analyze names stringLength (func : S.functionDef) =
       when F.containsKey length names ->
         Some { receiver = resolve receiver; length }
     | Some (A.RawGet (ptr, A.IntLiteral (A.Int64 8L), Some AST.TInt64)) -> (
-        let* length = stringLength in
         match definition ptr with
         | Some (A.StringToRawPtr receiver) ->
-            Some { receiver = resolve receiver; length }
+            Option.map
+              (fun length -> { receiver = resolve receiver; length })
+              stringLength
+        | Some (A.BlobToRawPtr receiver) ->
+            Option.map
+              (fun length -> { receiver = resolve receiver; length })
+              blobLength
         | _ -> None)
     | _ -> None
   in
@@ -143,19 +148,20 @@ let analyze names stringLength (func : S.functionDef) =
   in
   (resolve, definition, extent, parameters, comparison, facts, same)
 
-let optimize names stringLength listReads version (func : S.functionDef) =
+let optimize names stringLength blobLength listReads version
+    (func : S.functionDef) =
   if
     not
       (S.LabelMap.exists
          (fun _ block ->
            List.exists
-             (fun (_, expr) -> hasLength names stringLength expr)
+             (fun (_, expr) -> hasLength names stringLength blobLength expr)
              block.S.operations)
          func.S.blocks)
   then None
   else
     let resolve, definition, extent, parameters, comparison, facts, same =
-      analyze names stringLength func
+      analyze names stringLength blobLength func
     in
     let intervals = lazy (SSAOptimization.dominanceIntervals func) in
     let incoming = lazy (SSAOptimization.predecessorCounts func) in
@@ -261,57 +267,82 @@ let optimize names stringLength listReads version (func : S.functionDef) =
       let rewrite label block state =
         let blocks, types, count = state in
         let adapted =
-          match (List.rev block.S.operations, block.S.terminator) with
-          | ( ( condition,
-                A.Prim
-                  ( ((A.Eq | A.Neq) as op),
-                    A.Var tag,
-                    A.IntLiteral (A.Int64 case) ) )
-              :: (tagId, A.TupleGet (A.Var option, 0))
-              :: (result, A.Call (target, [ receiver; index ]))
-              :: prefix,
-              S.Branch (A.Var tested, yes, no) )
-            when condition = tested && tag = tagId && option = result
-                 && (case = 0L || case = 1L) -> (
-              let* read, element = F.tryFind target listReads in
-              let* size, source = quotient index in
-              let picked = if op = A.Eq = (case = 0L) then yes else no in
-              let* found = S.LabelMap.find_opt picked blocks in
-              if
-                source.receiver <> resolve receiver
-                || (not (positive (premises label) size))
-                || not
-                     (knownEdge picked && used result 2 && used tag 1
-                    && used condition 1)
-              then None
-              else
-                match found.S.operations with
-                | (payload, A.TupleGet (A.Var option, 1)) :: rest
-                  when option = result && found.S.parameters = [] ->
-                    let block =
-                      {
-                        block with
-                        S.operations =
-                          List.rev
-                            ((result, A.Call (read, [ receiver; index ]))
-                            :: prefix);
-                        terminator = S.Jump (picked, []);
-                      }
-                    in
-                    let found =
-                      {
-                        found with
-                        S.operations =
-                          (payload, A.TypedAtom (A.Var result, element)) :: rest;
-                      }
-                    in
-                    Some
-                      ( S.LabelMap.add picked found
-                          (S.LabelMap.add label block blocks),
-                        M.add result element types,
-                        count + 1 )
-                | _ -> None)
-          | _ -> None
+          let* condition, yes, no =
+            match block.S.terminator with
+            | S.Branch (condition, yes, no) when yes <> no ->
+                Some (resolve condition, yes, no)
+            | _ -> None
+          in
+          let* tag, case, equal =
+            match definition condition with
+            | Some
+                (A.Prim
+                   (((A.Eq | A.Neq) as op), tag, A.IntLiteral (A.Int64 case)))
+            | Some
+                (A.Prim
+                   (((A.Eq | A.Neq) as op), A.IntLiteral (A.Int64 case), tag))
+              ->
+                Some (resolve tag, case, op = A.Eq)
+            | _ -> None
+          in
+          let* condition, tag, result =
+            match (condition, tag, definition tag) with
+            | A.Var condition, A.Var tag, Some (A.TupleGet (A.Var result, 0))
+              when (case = 0L || case = 1L)
+                   && used result 2 && used tag 1 && used condition 1 ->
+                Some (condition, tag, result)
+            | _ -> None
+          in
+          let* receiver, index, read, element =
+            match List.assoc_opt result block.S.operations with
+            | Some (A.Call (target, [ receiver; index ])) ->
+                Option.map
+                  (fun (read, element) -> (receiver, index, read, element))
+                  (F.tryFind target listReads)
+            | _ -> None
+          in
+          let* size, source = quotient index in
+          let picked = if equal = (case = 0L) then yes else no in
+          let* found = S.LabelMap.find_opt picked blocks in
+          if
+            source.receiver <> resolve receiver
+            || (not (positive (premises label) size))
+            || (not (knownEdge picked))
+            || found.S.parameters <> []
+          then None
+          else
+            let replaced, operations =
+              List.fold_left_map
+                (fun replaced (id, expr) ->
+                  match expr with
+                  | A.TupleGet (A.Var option, 1) when option = result ->
+                      (true, (id, A.TypedAtom (A.Var result, element)))
+                  | _ -> (replaced, (id, expr)))
+                false found.S.operations
+            in
+            if not replaced then None
+            else
+              let prefix =
+                List.filter_map
+                  (fun (id, expr) ->
+                    if id = result then
+                      Some (id, A.Call (read, [ receiver; index ]))
+                    else if id = tag || id = condition then None
+                    else Some (id, expr))
+                  block.S.operations
+              in
+              let block =
+                {
+                  block with
+                  S.operations = prefix;
+                  terminator = S.Jump (picked, []);
+                }
+              in
+              let found = { found with S.operations } in
+              Some
+                ( S.LabelMap.add picked found (S.LabelMap.add label block blocks),
+                  M.add result element types,
+                  count + 1 )
         in
         Option.value ~default:state adapted
       in
@@ -456,25 +487,34 @@ let optimize names stringLength listReads version (func : S.functionDef) =
                   func.S.blocks []
                 |> List.sort_uniq compare
               in
-              if requirements = [] then None
-              else
-                let prove label rel =
-                  if
-                    dominates target label
-                    && List.exists
-                         (fun proof ->
-                           rel.limit = zero
-                           && (same proof.access rel.index
-                              || proof.counter = rel.index)
-                           || same proof.access rel.index
-                              && extent rel.limit = Some proof.extent)
-                         requirements
-                  then
-                    Some (if rel.limit = zero then not rel.below else rel.below)
-                  else None
-                in
-                let fastBlocks, _ = rewriteBlocks prove in
-                Some (fastBlocks, requirements)
+              (* A short scan with separate counters pays for multiple dynamic
+                 entry guards on every invocation. Keep those loops intact so
+                 MIR can hoist the stable length reads without a dispatch. *)
+              let counters =
+                List.map (fun proof -> proof.counter) requirements
+                |> List.sort_uniq compare
+              in
+              match counters with
+              | [ counter ] ->
+                  let prove label rel =
+                    if
+                      dominates target label
+                      && List.exists
+                           (fun proof ->
+                             rel.limit = zero
+                             && (same proof.access rel.index
+                                || proof.counter = rel.index)
+                             || same proof.access rel.index
+                                && extent rel.limit = Some proof.extent)
+                           requirements
+                    then
+                      Some
+                        (if rel.limit = zero then not rel.below else rel.below)
+                    else None
+                  in
+                  let fastBlocks, _ = rewriteBlocks prove in
+                  Some (fastBlocks, counter, requirements)
+              | _ -> None
         in
         List.find_map (fun (target, facts) -> worker target facts) edges
     in
@@ -484,7 +524,7 @@ let optimize names stringLength listReads version (func : S.functionDef) =
     with
     | None when localCount = 0 -> None
     | None -> Some [ { func with S.blocks = local; freshValueTypes = types } ]
-    | Some (fastBlocks, requirements) -> (
+    | Some (fastBlocks, counter, requirements) ->
         let fastName = func.S.name ^ "__index_in_bounds" in
         let slowName = func.S.name ^ "__index_checked" in
         let fast = AST.generatedFunctionId fastName
@@ -516,54 +556,54 @@ let optimize names stringLength listReads version (func : S.functionDef) =
           in
           (A.Var id, (operation :: operations, state))
         in
-        let guard, (operations, state) =
-          List.fold_left
-            (fun (prior, state) proof ->
-              let size, state =
-                add
-                  (A.Call (proof.extent.length, [ proof.extent.receiver ]))
-                  AST.TInt64 state
-              in
-              let low, state =
-                add (A.Prim (A.Gte, proof.counter, zero)) AST.TBool state
-              in
-              let high, state =
-                match proof.upper with
-                | Count count ->
-                    add (A.Prim (A.Gte, size, int count)) AST.TBool state
-                | Before (limit, 0L) ->
-                    add (A.Prim (A.Lte, limit, size)) AST.TBool state
-                | Before (limit, offset) ->
-                    (* The stored length and offset are nonnegative. Subtracting
-                       before comparing avoids evaluating an overflowing index. *)
-                    let room, state =
-                      add (A.Prim (A.Sub, size, int offset)) AST.TInt64 state
-                    in
-                    add (A.Prim (A.Lte, limit, room)) AST.TBool state
-              in
-              let check, state =
-                add (A.Prim (A.And, low, high)) AST.TBool state
-              in
-              match prior with
-              | None -> (Some check, state)
-              | Some prior ->
-                  let guard, state =
-                    add (A.Prim (A.And, prior, check)) AST.TBool state
-                  in
-                  (Some guard, state))
-            (None, ([], initial))
-            requirements
+        let finish expression (operations, state) =
+          let ((test, _) as guard), state =
+            SSAListBounds.bind expression AST.TBool state
+          in
+          (state, (List.rev (guard :: operations), test))
         in
-        match guard with
-        | Some (A.Var guard) ->
-            Some
-              [
-                SSAListBounds.versionedEntry func fast slow []
-                  (List.rev operations) guard state;
-                rehome fast fastName fastBlocks func.S.freshValueTypes;
-                rehome slow slowName local types;
-              ]
-        | _ -> Crash.crash "SSA bounds: missing version guard")
+        let state, lower =
+          finish (A.Prim (A.Gte, counter, zero)) ([], initial)
+        in
+        let state, upper =
+          List.fold_left_map
+            (fun state proof ->
+              let field, setup =
+                if Some proof.extent.length = stringLength then
+                  let pointer, setup =
+                    add (A.StringToRawPtr proof.extent.receiver)
+                      AST.TInternalRawPtr ([], state)
+                  in
+                  (A.RawGet (pointer, int 8L, Some AST.TInt64), setup)
+                else if Some proof.extent.length = blobLength then
+                  let pointer, setup =
+                    add (A.BlobToRawPtr proof.extent.receiver)
+                      AST.TInternalRawPtr ([], state)
+                  in
+                  (A.RawGet (pointer, int 8L, Some AST.TInt64), setup)
+                else
+                  ( A.Call (proof.extent.length, [ proof.extent.receiver ]),
+                    ([], state) )
+              in
+              let size, setup = add field AST.TInt64 setup in
+              match proof.upper with
+              | Count count -> finish (A.Prim (A.Gte, size, int count)) setup
+              | Before (limit, 0L) -> finish (A.Prim (A.Lte, limit, size)) setup
+              | Before (limit, offset) ->
+                  (* Both operands are nonnegative. Subtracting before the
+                     comparison avoids evaluating an overflowing index. *)
+                  let room, setup =
+                    add (A.Prim (A.Sub, size, int offset)) AST.TInt64 setup
+                  in
+                  finish (A.Prim (A.Lte, limit, room)) setup)
+            state requirements
+        in
+        Some
+          [
+            SSAListBounds.guardedEntry func fast slow [] (lower :: upper) state;
+            rehome fast fastName fastBlocks func.S.freshValueTypes;
+            rehome slow slowName local types;
+          ]
 
 let apply (context : ANFConstants.optimizeContext) options ~functionRegistry
     ~version functions =
@@ -572,6 +612,7 @@ let apply (context : ANFConstants.optimizeContext) options ~functionRegistry
       (fun name id names ->
         if
           name = "Darklang.Stdlib.String.__byteLength"
+          || name = "Darklang.Stdlib.__Bytes.__byteLength"
           || family "Darklang.Stdlib.List.__length" name
           || family "Darklang.Stdlib.List.length" name
         then F.add id () names
@@ -580,6 +621,10 @@ let apply (context : ANFConstants.optimizeContext) options ~functionRegistry
   in
   let stringLength =
     StringOrder.Map.find_opt "Darklang.Stdlib.String.__byteLength"
+      context.ANFConstants.functionIds
+  in
+  let blobLength =
+    StringOrder.Map.find_opt "Darklang.Stdlib.__Bytes.__byteLength"
       context.ANFConstants.functionIds
   in
   let listReads =
@@ -621,10 +666,32 @@ let apply (context : ANFConstants.optimizeContext) options ~functionRegistry
         match lookup with Some read -> F.add id read reads | None -> reads)
       context.ANFConstants.functionIds F.empty
   in
+  let discardUnusedLengths (func : S.functionDef) =
+    let used = SSAOptimization.useCounts func in
+    let blocks =
+      S.LabelMap.map
+        (fun block ->
+          let operations =
+            List.filter
+              (function
+                | id, (A.Call (length, [ _ ]) | A.BorrowedCall (length, [ _ ]))
+                  when F.containsKey length names ->
+                    M.mem id used
+                | _ -> true)
+              block.S.operations
+          in
+          { block with S.operations })
+        func.S.blocks
+    in
+    { func with S.blocks }
+  in
   List.concat_map
     (fun func ->
-      match optimize names stringLength listReads version func with
+      match optimize names stringLength blobLength listReads version func with
       | Some functions ->
+          (* Once folding removes a check, its typed extent call has no effects
+             to preserve. Keep the general rule for arbitrary SSA calls. *)
           SSAOptimization.optimizeFunctions context options functions
+          |> List.map discardUnusedLengths
       | None -> [ func ])
     functions
