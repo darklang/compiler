@@ -72,14 +72,22 @@ val orderImportedFile : batchSize:int -> e2eTest array -> e2eTest array
 module PreambleContextMap : Map.S with type key = preambleContextKey
 
 type suiteContext = {
+  sharedLibrary : CompilationContexts.stdlibResult;
   preambleContexts :
     (CompilationContexts.stdlibResult * CompilationContexts.preambleContext)
     PreambleContextMap.t;
 }
 
-val buildSuiteContexts :
+type filePlan
+
+val planFile :
   CompilationContexts.stdlibResult ->
   e2eTest array ->
+  CompilerOptions.passTimingRecorder option ->
+  (filePlan, string) result
+
+val compileFile :
+  filePlan ->
   CompilerOptions.passTimingRecorder option ->
   (suiteContext, string) result
 

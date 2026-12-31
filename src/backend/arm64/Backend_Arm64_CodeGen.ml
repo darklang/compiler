@@ -14,7 +14,7 @@ open Peephole
 open ReleasePlanSummary
 
 type assembled = {
-  source : LIR.functionDef;
+  final : ARM64CalleeClobbers.prepared;
   symbols : (AST.functionId * string) list;
   instructions : Symbolic.instr list;
   template : ARM64_Encoding.preparedChunk;
@@ -199,22 +199,25 @@ let functionContext target options sumShapeRegistry recordRegistry
     recordLirOpExpansion = lirOpExpansionRecorder;
   }
 
-(* Only use bodies unchanged by final save/restore refinement. The facts on
-   these bodies already contain their layout-dependent retain targets. Closure
+(* Finalize save/restore before translating bodies with known retain targets. Closure
    and recursive release helpers are generated for each executable below. *)
 let prepareLibrary target options sums records graph writes functions work =
+  let work =
+    Option.map (fun t -> CompilationWork.start t CompilationWork.NativeLibrary) work
+  in
   let ctx =
     functionContext target options sums records StringOrder.Map.empty None
       functions
   in
   let trap = preparedHeapOverflowTrapBody target in
-  let refined = ARM64CalleeClobbers.refineWithKnown (Some writes) functions in
-  let add objects (source : LIR.functionDef) refined =
+  let prepared = ARM64CalleeClobbers.prepare writes functions in
+  let add objects final =
+    let source = ARM64CalleeClobbers.body final in
     match
       (source.LIR.codegenFacts, FunctionIdMap.tryFind source.LIR.id graph)
     with
     | Some { LIR.arm64RawSlotInitRetainTargets = Some _; _ }, Some references
-      when source == refined && source.LIR.name <> "_start" -> (
+      when source.LIR.name <> "_start" -> (
         let symbols =
           SpecializationIdentity.FunctionSet.elements references
           |> List.filter_map (fun id ->
@@ -234,20 +237,21 @@ let prepareLibrary target options sums records graph writes functions work =
               let template = ARM64_Encoding.prepareSymbolicChunk instructions in
               Option.iter
                 (fun report ->
-                  CompilationWork.native report "suite library" options source)
+                  CompilationWork.native CompilationWork.LibraryBody report
+                    options source)
                 work;
               FunctionIdMap.add source.LIR.id
-                { source; symbols; instructions; template }
+                { final; symbols; instructions; template }
                 objects)
     | _ -> objects
   in
   {
     architecture = target;
     flags = options;
-    objects = List.fold_left2 add FunctionIdMap.empty functions refined;
+    objects = List.fold_left add FunctionIdMap.empty prepared;
   }
 
-let generatePrepared libraries work target options preparedSumShapeRegistry
+let generatePrepared shared work target options preparedSumShapeRegistry
     profile phaseRecorder
     (LIR.Program (functions, variantRegistry, recordRegistry)) =
   let lirOpExpansionRecorder = Option.map CodegenProfile.recordOp profile in
@@ -595,20 +599,10 @@ let generatePrepared libraries work target options preparedSumShapeRegistry
       plannedDictDecHelpers recursiveReleaseSummaries
   in
   recordPhase "ARM64 Codegen Metadata" metadataTimer;
-  let shared =
-    if Option.is_some profile || Option.is_some options.profileDirectory then
-      None
-    else
-      List.find_opt
-        (fun library ->
-          library.architecture = target && library.flags = options)
-        libraries
-  in
-  let translate (func : LIR.functionDef) =
+  let translate reason (func : LIR.functionDef) =
     let run () =
       Option.iter
-        (fun (report, origin) ->
-          CompilationWork.native report origin options func)
+        (fun report -> CompilationWork.native reason report options func)
         work;
       convertFunction heapOverflowTrapBody ctx func
       |> Result.map peepholeOptimize
@@ -625,23 +619,25 @@ let generatePrepared libraries work target options preparedSumShapeRegistry
   in
   let convert (func : LIR.functionDef) =
     Option.iter
-      (fun (report, origin) ->
-        CompilationWork.nativeLink report origin options func)
+      (fun report -> CompilationWork.nativeLink report options func)
       work;
     (* Two versions with one ID can coexist in one program. Check the
        actual occurrence after refinement, including its symbol bindings. *)
-    match
-      Option.bind shared (fun library ->
-          FunctionIdMap.tryFind func.LIR.id library.objects)
-    with
-    | Some body
-      when body.source == func
-           && List.for_all
-                (fun (id, name) ->
-                  FunctionIdMap.tryFind id functionNames = Some name)
-                body.symbols ->
-        Ok (Library body)
-    | _ -> Result.map (fun code -> Local code) (translate func)
+    let local why = Result.map (fun code -> Local code) (translate why func) in
+    match shared with
+    | None -> local CompilationWork.NoMatchingLibrary
+    | Some library -> (
+        match FunctionIdMap.tryFind func.LIR.id library.objects with
+        | None -> local CompilationWork.MissingBody
+        | Some body when ARM64CalleeClobbers.body body.final != func ->
+            local CompilationWork.DifferentBody
+        | Some body ->
+            if List.for_all
+                 (fun (id, name) ->
+                   FunctionIdMap.tryFind id functionNames = Some name)
+                 body.symbols
+            then Ok (Library body)
+            else local CompilationWork.DifferentSymbols)
   in
   let functionTimer = startPhase () in
   let convertedFunctionChunks = ResultList.mapResults convert sortedFunctions in
@@ -1169,8 +1165,22 @@ let generatePrepared libraries work target options preparedSumShapeRegistry
 let generateWithPlan ?(libraries = []) ?work target options
     preparedSumShapeRegistry knownCalleeWrites profile phaseRecorder
     (LIR.Program (functions, variants, records)) =
+  let shared =
+    if Option.is_some profile || Option.is_some options.profileDirectory then
+      None
+    else
+      List.find_opt
+        (fun library ->
+          library.architecture = target && library.flags = options)
+        libraries
+  in
+  let prepared =
+    Option.map (fun library id ->
+      Option.map (fun assembled -> assembled.final)
+        (FunctionIdMap.tryFind id library.objects)) shared
+  in
   let refinedFunctions =
-    ARM64CalleeClobbers.refineWithKnown knownCalleeWrites functions
+    ARM64CalleeClobbers.refineWithKnown ?prepared knownCalleeWrites functions
   in
   let refinedProgram = LIR.Program (refinedFunctions, variants, records) in
   let missingFacts =
@@ -1191,7 +1201,7 @@ let generateWithPlan ?(libraries = []) ?work target options
   match missingFacts with
   | Some error -> Error error
   | None ->
-      generatePrepared libraries work target options preparedSumShapeRegistry
+      generatePrepared shared work target options preparedSumShapeRegistry
         profile phaseRecorder refinedProgram
 
 let generateARM64WithOptions target options program =

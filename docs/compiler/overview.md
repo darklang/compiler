@@ -147,15 +147,24 @@ excludes test declarations and trait implementations, so an imported
 `Show` implementation cannot affect a local trait with the same signature.
 
 The CLI checks its application scope separately with test sources excluded.
-Each test file checks its preambles before compiling the corresponding
-batches. A preamble can request a library specialization for a local type.
-The runner adds the generated function names and IDs to the checked preamble
-and uses the local specializations it already computed.
-Lowering produces direct-call facts for later callers. On ARM64 the test
-runner prepares relocatable instructions for shared output routines and
-their dependencies. Each executable selects its reachable functions. It can
-use a prepared body when the target, options, final body and symbol bindings
-agree. Two versions with the same ID can therefore appear in one executable.
+The runner checks and plans the preambles of one file at a time. It keeps
+the concrete bodies discovered while following local generics. A request
+such as `List.setAt` on integers can extend the shared library for later
+files in the same visibility scope. When a preamble declares its own types,
+its extension stays private. Two files can each define `Item` with different
+fields. After each file the runner releases the checked preambles.
+
+Test expressions can introduce additional requests through their values,
+JSON operations or diagnostic renderers. Planning follows those steps and
+precedes lowering. The test library supplies existing equality helpers,
+structural renderers and the failure reporter for named package tests.
+
+On ARM64 the runner prepares relocatable instructions for shared output
+routines and their dependencies. Preparation uses the registers written by
+each direct callee to finalize caller saves. Each executable selects its
+reachable functions and checks the allocated body, callee writes, target,
+options and symbol bindings before using prepared code. Two versions with
+the same ID can therefore appear in one executable.
 Each executable still plans its runtime helpers, pools and final addresses.
 
 The host suite builds its library in the test process and runs unit tests and

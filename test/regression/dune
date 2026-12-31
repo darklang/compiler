@@ -3,10 +3,12 @@
 
 (tests
  (names
+  arm64_library_regression
   busy_executable_regression
   function_summary_regression
   declaration_identity_regression
   compiler_annotations_regression
+  compilation_work_regression
   component_regression
   executable_note_regression
   host_text_regression

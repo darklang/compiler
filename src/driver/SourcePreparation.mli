@@ -93,12 +93,20 @@ val convertTypedDeclarations :
   CheckedAST.program ->
   (declarationConversion, string) result
 
-val convertTypedProgramToUserOnlyWithMode :
+type userPlan
+
+val planUserProgram :
   CompilationContexts.pipelineContext ->
   monomorphizationMode ->
   Types.typeCheckEnv ->
   CompilerOptions.passTimingRecorder option ->
   CheckedAST.program ->
+  (userPlan, string) result
+
+val lowerUserProgram :
+  ?work:CompilationWork.producer ->
+  CompilerOptions.passTimingRecorder option ->
+  userPlan ->
   (AST_to_SSA.userOnlyResult, string) result
 
 val convertTypedProgramToUserOnly :

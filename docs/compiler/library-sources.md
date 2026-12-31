@@ -329,4 +329,5 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/json.dark` | `Darklang.Stdlib.Json`  | `packages/darklang/stdlib/json.dark` |
 | `packages/darklang/stdlib/test.dark` | `Darklang.Stdlib.Test` | Native runtime-error and equality assertions with statically generated value diagnostics; original Result, pass, fail, expect and all come from the imported source |
 | `packages/darklang/tests/__nativeClock.dark` | `Builtin` | Real-clock adapter included in the package-test library |
+| `packages/darklang/tests/__reportResult.dark` | `Darklang.Stdlib.Test` | Shared failure reporting for named package tests |
 | `packages/darklang/stdlib/__builtin/__stdlib.dark` | `Builtin` | Interpreter builtin declarations backed by compiler implementations. `Builtin.listSetAt` returns the original list when the index is out of bounds. |

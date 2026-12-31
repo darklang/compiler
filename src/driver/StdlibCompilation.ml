@@ -184,10 +184,6 @@ let prepareChecked ~progress kind recorder darkInternals
   in
   let ssaMap = if testParts then ssaMap else M.empty in
   let definitionNames = definitionNames typed in
-  let typed =
-    if testParts then typed
-    else CheckedAST.programFromCheckedParts (CheckedAST.emptySymbols (), [])
-  in
   let inline =
     SSAInlining.externalCandidates InliningCommon.defaultConfig functions
   in
@@ -214,8 +210,7 @@ let prepareChecked ~progress kind recorder darkInternals
     in
     Ok
       {
-        X.typedAST = typed;
-        context;
+        X.context;
         allocatedFunctions = allocated;
         work = None;
         nativeLibraries = [];
@@ -274,10 +269,28 @@ let forLocalTests (library : X.stdlibResult) =
       in
       Ok { library with X.context }
 
-(* Build stdlib specializations for a spec set and merge them into the stdlib result. *)
-let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
-    externalVariants externalSymbols recorder =
+(* A specialization compiled against the library alone can serve later
+   files. Never publish a caller's type metadata or trait implementations. *)
+type specializationScope =
+  | Library
+  | Preamble of CheckedAST.program * CheckedAST.symbols
+
+let specialize ~sourceFile (stdlib : X.stdlibResult) scope specs
+    recorder =
   let available = stdlib.X.context.X.specRegistry in
+  let work =
+    if Specs.is_empty specs then None
+    else
+      Option.map
+        (fun report ->
+          let producer =
+            CompilationWork.start report
+              (CompilationWork.Specialization sourceFile)
+          in
+          CompilationWork.requests producer available specs;
+          producer)
+        stdlib.X.work
+  in
   let specs =
     Specs.filter
       (fun key -> not (SpecializationIdentity.SpecMap.mem key available))
@@ -285,6 +298,26 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
   in
   if Specs.is_empty specs then Ok stdlib
   else
+    let externalTypes, externalVariants =
+      match scope with
+      | Library -> (M.empty, M.empty)
+      | Preamble (program, _) -> (
+          match AST_to_SSA.splitDeclarations program with
+          | Error _ ->
+              (* Preserve the declaration-only diagnostic in preamble lowering. *)
+              (M.empty, M.empty)
+          | Ok (declarations, functions) ->
+              let aliases = AST_to_SSA.buildAliasRegistry declarations in
+              let functions =
+                AST_to_SSA.resolveAliasesInFunctions aliases functions
+              in
+              let layouts =
+                AST_to_SSA.buildRegistries
+                  (CheckedAST.programSymbols program)
+                  M.empty declarations aliases functions
+              in
+              (layouts.AST_to_SSA.typeReg, layouts.AST_to_SSA.variantLookup))
+    in
     let base = stdlib.X.context in
     let env = base.X.typeCheckEnv in
     let variants = M.fold M.add externalVariants env.Types.variantLookup in
@@ -295,19 +328,24 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
     in
     let types = M.fold M.add indexed env.Types.indexedTypeReg in
     let symbols =
-      CheckedAST.includeTypeMetadata externalSymbols base.X.symbols
+      match scope with
+      | Library -> base.X.symbols
+      | Preamble (_, symbols) ->
+          CheckedAST.includeTypeMetadata symbols base.X.symbols
     in
     let symbols =
-      M.fold
-        (fun name (info : Types.sumTypeInfo) symbols ->
-          List.fold_left
-            (fun symbols (variant : Types.sumVariantInfo) ->
-              snd
-                (CheckedAST.internConstructor name variant.Types.name
-                   variant.Types.tag symbols))
-            symbols info.Types.variants)
-        (Types.indexSumTypeRegistry variants)
-        symbols
+      if M.is_empty externalVariants then symbols
+      else
+        M.fold
+          (fun name (info : Types.sumTypeInfo) symbols ->
+            List.fold_left
+              (fun symbols (variant : Types.sumVariantInfo) ->
+                snd
+                  (CheckedAST.internConstructor name variant.Types.name
+                     variant.Types.tag symbols))
+              symbols info.Types.variants)
+          (Types.indexSumTypeRegistry variants)
+          symbols
     in
     let* specialization =
       Monomorphization.specializeFromSpecs ~available symbols
@@ -324,38 +362,24 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
     if newFunctions = [] then
       Ok { stdlib with X.context = { base with X.specRegistry = initialSpecs } }
     else
-      let* typeDefs, _ = AST_to_SSA.splitDeclarations stdlib.X.typedAST in
       let symbols, functions =
         SpecializationIdentity.importSpecializedFunctions
           specialization.SpecializationIdentity.symbols newFunctions
       in
-      let symbols, checkedDefs =
-        List.fold_left
-          (fun (symbols, defs) typeDef ->
-            let name =
-              match typeDef with
-              | AST.RecordDef (name, _, _)
-              | AST.SumTypeDef (name, _, _)
-              | AST.TypeAlias (name, _, _) ->
-                  name
-            in
-            let id, symbols = CheckedAST.internType name symbols in
-            ( symbols,
-              CheckedAST.TypeDef (id, CheckedAST.checkedTypeDef typeDef) :: defs
-            ))
-          (symbols, []) typeDefs
-      in
+      (* The base already owns its layouts, constructor tags and aliases.
+         A concrete extension introduces functions only. Replaying all the
+         type declarations here also forces lambda lifting to rebuild them. *)
       let program =
         CheckedAST.programFromCheckedParts
-          ( symbols,
-            List.rev checkedDefs
-            @ List.map (fun func -> CheckedAST.FunctionDef func) functions )
+          (symbols, List.map (fun func -> CheckedAST.FunctionDef func) functions)
       in
       let renderingEnv =
         {
           env with
           Types.indexedTypeReg = types;
-          indexedSumTypeReg = Types.indexSumTypeRegistry variants;
+          indexedSumTypeReg =
+            (if M.is_empty externalVariants then env.Types.indexedSumTypeReg
+             else Types.indexSumTypeRegistry variants);
           variantLookup = variants;
         }
       in
@@ -371,6 +395,9 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
           recorder program
       in
       let* typeDefs, functions = AST_to_SSA.splitDeclarations prepared in
+      let functions =
+        AST_to_SSA.resolveAliasesInFunctions env.Types.aliasReg functions
+      in
       let symbols = CheckedAST.programSymbols prepared in
       let registries, local, functions =
         P.buildRegistriesForProgram recorder (Some base.X.symbols) symbols true
@@ -432,9 +459,9 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
       in
       Option.iter
         (fun work ->
-          CompilationWork.ssa work "specialization" preparedSSA;
-          CompilationWork.allocated work "specialization" allocated)
-        stdlib.X.work;
+          CompilationWork.ssa work preparedSSA;
+          CompilationWork.allocated work allocated)
+        work;
       let allLir = stdlib.X.allocatedFunctions @ allocated in
       let typeMap = ANF.TypeMap.merge stdlib.X.stdlibTypeMap typeMap in
       let ssaMap = M.fold M.add newMap stdlib.X.stdlibSsaFunctions in
@@ -464,8 +491,11 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
           base.X.baseFuncNames optimized
       in
       let lambdaTypes, lambdaVariants =
-        LiftFunctions.prepareLambdaLiftBaseTypes registries.AST_to_SSA.typeReg
-          registries.AST_to_SSA.variantLookup
+        if M.is_empty externalTypes && M.is_empty externalVariants then
+          (base.X.lambdaLiftTypeReg, base.X.lambdaLiftVariantLookup)
+        else
+          LiftFunctions.prepareLambdaLiftBaseTypes registries.AST_to_SSA.typeReg
+            registries.AST_to_SSA.variantLookup
       in
       let context =
         {
@@ -512,3 +542,33 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
             FunctionIdMap.merge stdlib.X.stdlibSsaCallGraph ssaGraph;
           stdlibTypeMap = typeMap;
         }
+
+(* Only the library checker and its layouts can contribute to subsequent
+   files. A checked unit may define e.g. its own Item with a different
+   representation from another file's Item. Keep that extension private. *)
+type preambleLibraries = { shared : X.stdlibResult; current : X.stdlibResult }
+
+let buildStdlibSpecializations ~sourceFile library program plan recorder =
+  let specs = plan.Monomorphization.inherited in
+  if Specs.is_empty specs then Ok { shared = library; current = library }
+  else
+    let hasLocalTypes =
+      List.exists
+        (function CheckedAST.TypeDef _ -> true | _ -> false)
+        (CheckedAST.programTopLevels program)
+    in
+    let open SpecializationIdentity in
+    let scope =
+      if
+        hasLocalTypes
+        || Specs.exists
+             (fun (_, args) -> List.exists containsTypeVar args)
+             specs
+      then Preamble (program, plan.Monomorphization.local.symbols)
+      else Library
+    in
+    let* current = specialize ~sourceFile library scope specs recorder in
+    let shared =
+      match scope with Library -> current | Preamble _ -> library
+    in
+    Ok { shared; current }

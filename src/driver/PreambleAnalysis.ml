@@ -12,20 +12,10 @@ let analyzeSources allowInternal (stdlib : CompilationContexts.stdlibResult)
           stdlib.CompilationContexts.context.CompilationContexts.checkedValues
           typedAST
       in
-      let typeCheckEnv =
-        Types.mergeTypeCheckEnv
-          stdlib.CompilationContexts.context.CompilationContexts.typeCheckEnv
-          (WrittenChecking.typeCheckEnvironment typedAST)
-      in
       let genericFuncDefs =
         SpecializationIdentity.extractGenericFuncDefs typedAST
       in
-      {
-        CompilationContexts.typedAST;
-        typeCheckEnv;
-        writtenEnvironment = Some writtenEnvironment;
-        genericFuncDefs;
-      })
+      { CompilationContexts.typedAST; writtenEnvironment; genericFuncDefs })
 
 let analyzePreamble allowInternal stdlib preamble =
   WrittenParsing.parse Validation.Script preamble

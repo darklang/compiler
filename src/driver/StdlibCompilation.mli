@@ -10,7 +10,7 @@ val buildCheckedStdlib :
 
 (* Select and optimize once. Each call to the returned function lowers the
    same SSA for one target. Tests include upstream helpers and retain the
-   typed AST, optimized bodies and type map used by the runner. *)
+   SSA bodies and type map used by the runner. *)
 val prepareStdlib :
   ?progress:(string -> unit) ->
   kind ->
@@ -25,11 +25,16 @@ val forLocalTests :
   CompilationContexts.stdlibResult ->
   (CompilationContexts.stdlibResult, string) result
 
+(* The current preamble may also need private, file-specific layouts. *)
+type preambleLibraries = {
+  shared : CompilationContexts.stdlibResult;
+  current : CompilationContexts.stdlibResult;
+}
+
 val buildStdlibSpecializations :
+  sourceFile:string ->
   CompilationContexts.stdlibResult ->
-  SpecializationIdentity.SpecSet.t ->
-  TypeRegistries.typeRegistry ->
-  LoweringPrimitives.variantLookup ->
-  CheckedAST.symbols ->
+  CheckedAST.program ->
+  Monomorphization.dependencyPlan ->
   CompilerOptions.passTimingRecorder option ->
-  (CompilationContexts.stdlibResult, string) result
+  (preambleLibraries, string) result

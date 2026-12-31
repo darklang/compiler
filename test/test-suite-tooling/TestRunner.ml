@@ -987,13 +987,15 @@ let runTestsWithProgressReporter completedTestReporter args =
       let module X = CompilationContexts in
       Option.iter
         (fun (report, _) ->
-          let origin =
-            if Option.is_none input then "library" else "prepared input"
+          let producer =
+            CompilationWork.start report
+              (if Option.is_none input then CompilationWork.Library
+               else CompilationWork.PreparedInput)
           in
-          CompilationWork.ssa report origin
+          CompilationWork.ssa producer
             (StringOrder.Map.bindings importedStdlib.X.stdlibSsaFunctions
             |> List.map snd);
-          CompilationWork.allocated report origin
+          CompilationWork.allocated producer
             importedStdlib.X.allocatedFunctions)
         work;
       { importedStdlib with X.work = Option.map fst work }
@@ -1047,19 +1049,12 @@ let runTestsWithProgressReporter completedTestReporter args =
         errors
     in
 
-    let runE2EFile baseStdlib suiteName progressLabel testsArray =
+    let runE2EFile suiteName progressLabel testsArray contexts =
       let numTests = Array.length testsArray in
       if numTests > 0 then begin
         let codegenProfile =
           Option.map (fun _ -> CodegenProfile.create ()) codegenProfileJsonPath
         in
-        let before = passTimingTotal () and start = now () in
-        let contexts =
-          R.buildSuiteContexts baseStdlib testsArray (Some recordPassTiming)
-        in
-        recordPhaseOverhead
-          (suiteName ^ " Suite Context Overhead")
-          (elapsed start) before (passTimingTotal ());
         let results = Array.make numTests None in
         let progress = ProgressBar.create progressLabel numTests in
         ProgressBar.update progress;
@@ -1470,14 +1465,31 @@ let runTestsWithProgressReporter completedTestReporter args =
       recordNonPassTiming "Suite Native Library" (elapsed start);
       let stdlib = { stdlib with X.nativeLibraries } in
       let importedStdlib = { importedStdlib with X.nativeLibraries } in
-      (* Each file has its own preambles. Only upstream files can name the
-         upstream helpers in the shared library. *)
-      R.sourceFileGroups testsArray
-      |> List.iter (fun tests ->
-          if Array.exists isImportedTest tests then
-            runE2EFile importedStdlib suiteName progressLabel
-              (R.orderImportedFile ~batchSize:e2eBatchSize tests)
-          else runE2EFile stdlib suiteName progressLabel tests)
+      (* Consume the checked plan before looking at another file. Carry
+         only library-owned results forward, preserving both lookup views. *)
+      let runFile library tests =
+        let before = passTimingTotal () and start = now () in
+        let contexts =
+          Result.bind (R.planFile library tests (Some recordPassTiming))
+            (fun plan -> R.compileFile plan (Some recordPassTiming))
+        in
+        recordPhaseOverhead
+          (suiteName ^ " Suite Context Overhead")
+          (elapsed start) before (passTimingTotal ());
+        runE2EFile suiteName progressLabel tests contexts;
+        match contexts with
+        | Error _ -> library
+        | Ok compiled -> compiled.R.sharedLibrary
+      in
+      let rec run local imported = function
+        | [] -> ()
+        | tests :: rest ->
+            if Array.exists isImportedTest tests then
+              let ordered = R.orderImportedFile ~batchSize:e2eBatchSize tests in
+              run local (runFile imported ordered) rest
+            else run (runFile local tests) imported rest
+      in
+      run stdlib importedStdlib (R.sourceFileGroups testsArray)
     in
 
     let runPassTestFile load run path = Result.map run (load path) in

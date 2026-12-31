@@ -19,7 +19,7 @@ val generatedProgramInstructions : generatedProgram -> Symbolic.instr list
 
 val generateWithPlan :
   ?libraries:library list ->
-  ?work:CompilationWork.t * string ->
+  ?work:CompilationWork.producer ->
   ARM64.targetConfig ->
   ARM64CodeGenTypes.codeGenOptions ->
   MemoryModel.rcSumShapeRegistry option ->

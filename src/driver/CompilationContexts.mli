@@ -84,8 +84,7 @@ type preambleContext = {
 
 type preambleAnalysis = {
   typedAST : CheckedAST.program;
-  typeCheckEnv : Types.typeCheckEnv;
-  writtenEnvironment : WrittenChecking.environment option;
+  writtenEnvironment : WrittenChecking.environment;
   genericFuncDefs : SpecializationIdentity.genericFuncDefs;
 }
 
@@ -96,7 +95,6 @@ type launchInitializer = {
 }
 
 type stdlibResult = {
-  typedAST : CheckedAST.program;
   context : pipelineContext;
   allocatedFunctions : LIR.functionDef list;
   allocatedNames : StringOrder.Set.t;

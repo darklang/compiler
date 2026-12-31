@@ -296,44 +296,87 @@ let pruneBlock callees (block : LIR.basicBlock) =
    a unique saved summary. Analyze just those bodies, using the
    finalized summaries for every other callee.
 *)
-let refineWithKnown knownWrites functions =
-  let callees =
-    match knownWrites with
-    | None -> summaries functions
-    | Some known ->
-        let missing =
-          List.filter
-            (fun (func : LIR.functionDef) ->
-              not (FunctionIdMap.containsKey func.LIR.id known))
-            functions
-        in
-        FunctionIdMap.fold
-          (fun writes id value -> FunctionIdMap.add id value writes)
-          known
-          (summariesWithKnown known missing)
-  in
-  List.map
-    (fun (func : LIR.functionDef) ->
-      let hasSaves =
-        LIR.LabelMap.exists
-          (fun _ (block : LIR.basicBlock) ->
-            List.exists
-              (function LIR.SaveRegs _ -> true | _ -> false)
-              block.LIR.instrs)
-          func.LIR.cfg.LIR.blocks
+let resolveWrites knownWrites functions =
+  match knownWrites with
+  | None -> summaries functions
+  | Some known ->
+      let missing =
+        List.filter
+          (fun (func : LIR.functionDef) ->
+            not (FunctionIdMap.containsKey func.LIR.id known))
+          functions
       in
-      if not hasSaves then func
-      else
-          let blocks =
-            LIR.LabelMap.map (pruneBlock callees) func.LIR.cfg.LIR.blocks
-          in
-          (* compare skips shared instruction values in unchanged blocks. *)
-          if
-            LIR.LabelMap.equal
-              (fun left right -> compare left right = 0)
-              blocks func.LIR.cfg.LIR.blocks
-          then func
-          else { func with LIR.cfg = { func.LIR.cfg with LIR.blocks } })
+      FunctionIdMap.fold
+        (fun writes id value -> FunctionIdMap.add id value writes)
+        known
+        (summariesWithKnown known missing)
+
+let refineFunction callees (func : LIR.functionDef) =
+  let hasSaves =
+    LIR.LabelMap.exists
+      (fun _ (block : LIR.basicBlock) ->
+        List.exists
+          (function LIR.SaveRegs _ -> true | _ -> false)
+          block.LIR.instrs)
+      func.LIR.cfg.LIR.blocks
+  in
+  if not hasSaves then func
+  else
+    let blocks =
+      LIR.LabelMap.map (pruneBlock callees) func.LIR.cfg.LIR.blocks
+    in
+    (* compare skips shared instruction values in unchanged blocks. *)
+    if
+      LIR.LabelMap.equal
+        (fun left right -> compare left right = 0)
+        blocks func.LIR.cfg.LIR.blocks
+    then func
+    else { func with LIR.cfg = { func.LIR.cfg with LIR.blocks } }
+
+(* Save pruning depends on the allocated instructions and the register
+   writes of direct calls in their save envelopes. Keep these inputs with
+   the final body so an executable that replaces a callee can re-refine. *)
+type prepared = {
+  source : LIR.functionDef;
+  body : LIR.functionDef;
+  inputs : (AST.functionId * writes option) list;
+}
+
+let prepare writes functions =
+  let callees = resolveWrites (Some writes) functions in
+  List.map
+    (fun (source : LIR.functionDef) ->
+      let body = refineFunction callees source in
+      let inputs =
+        LIR.LabelMap.fold
+          (fun _ (block : LIR.basicBlock) ids ->
+            List.fold_left
+              (fun ids -> function
+                | LIR.Call (_, id, _) ->
+                    SpecializationIdentity.FunctionSet.add id ids
+                | _ -> ids)
+              ids block.LIR.instrs)
+          source.LIR.cfg.LIR.blocks SpecializationIdentity.FunctionSet.empty
+        |> SpecializationIdentity.FunctionSet.elements
+        |> List.map (fun id -> (id, FunctionIdMap.tryFind id callees))
+      in
+      { source; body; inputs })
     functions
+
+let body prepared = prepared.body
+
+let refineWithKnown ?prepared knownWrites functions =
+  let callees = resolveWrites knownWrites functions in
+  let refine (func : LIR.functionDef) =
+    match Option.bind prepared (fun lookup -> lookup func.LIR.id) with
+    | Some final
+      when final.source == func
+           && List.for_all
+                (fun (id, writes) -> FunctionIdMap.tryFind id callees = writes)
+                final.inputs ->
+        final.body
+    | _ -> refineFunction callees func
+  in
+  List.map refine functions
 
 let refine functions = refineWithKnown None functions

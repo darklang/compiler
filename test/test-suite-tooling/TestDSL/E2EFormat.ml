@@ -1737,15 +1737,9 @@ let parseCanonicalE2ETestFile path raw (inventory : SourceInventory.source) =
                      ^ String.concat "\n"
                          (List.map (( ^ ) "  ")
                             (String.split_on_char '\n' declaration)))
-                  ^ "\n" ^ "match "
+                  ^ "\nStdlib.Test.__reportResult(\"Imported test failed\", "
                   ^ String.concat "." (scope @ [ name ])
-                  ^ " () with\n" ^ "| Pass -> true\n" ^ "| Fail(messages) ->\n"
-                  ^ "  let _ = Stdlib.printLine(\"Imported test failed\") in\n"
-                  ^ "  let _ = Stdlib.List.iter(messages, Stdlib.printLine) in\n"
-                  ^ "  false\n" ^ "| other ->\n"
-                  ^ "  if Stdlib.Test.passed(other) then true\n" ^ "  else\n"
-                  ^ "    let _ = Stdlib.printLine(\"Imported test failed\") in\n"
-                  ^ "    false",
+                  ^ " ())",
                   "true" )
           in
           make node test.W.keywordTest.T.start source expectation []

@@ -14,15 +14,21 @@ let preambleError error =
         (String.length error - String.length prefix)
   else "Preamble " ^ error
 
+(* The checked AST already contains the results of type checking. Build the
+   merged lookup tables only while compiling this file, so planning the
+   suite does not keep a copy of every file's resolution tables alive. *)
+let loweringEnvironment (stdlib : X.stdlibResult) (analysis : X.preambleAnalysis) =
+  Types.mergeTypeCheckEnv stdlib.X.context.X.typeCheckEnv
+    (WrittenChecking.typeCheckEnvironment analysis.X.typedAST)
+
 (* Build preamble with stdlib as base, returning extended context for test compilation.
    Preamble functions go through the full pipeline (parse → typecheck → mono → inline → lift → ANF → RC → TCO).
    The result is built once per file and reused for all tests in that file. *)
 let buildCheckedContext (stdlib : X.stdlibResult)
     (analysis : X.preambleAnalysis) recorder =
   let typed = analysis.X.typedAST in
-  let env = analysis.X.typeCheckEnv in
-  (* Extract generic function definitions from preamble. *)
-  let generic = SpecializationIdentity.extractGenericFuncDefs typed in
+  let env = loweringEnvironment stdlib analysis in
+  let generic = analysis.X.genericFuncDefs in
   (* Merge stdlib generics with preamble generics. *)
   let merged = M.fold M.add generic stdlib.X.context.X.genericFuncDefs in
   (* Convert preamble to ANF (mono → inline → lift → ANF). *)
@@ -62,9 +68,9 @@ let buildCheckedContext (stdlib : X.stdlibResult)
     {
       context with
       X.writtenEnvironment =
-        Option.map
-          (WrittenChecking.includeAllocatedFunctions conversion.P.symbols)
-          analysis.X.writtenEnvironment;
+        Some
+          (WrittenChecking.includeAllocatedFunctions conversion.P.symbols
+             analysis.X.writtenEnvironment);
     }
   in
   let* functions, ssa, typeMap, (), (workers, contracts) =
@@ -85,8 +91,9 @@ let buildCheckedContext (stdlib : X.stdlibResult)
   in
   Option.iter
     (fun work ->
-      CompilationWork.ssa work "preamble" conversion.P.functions;
-      CompilationWork.allocated work "preamble" allocated)
+      let producer = CompilationWork.start work CompilationWork.Package in
+      CompilationWork.ssa producer conversion.P.functions;
+      CompilationWork.allocated producer allocated)
     stdlib.X.work;
   let stdlibNames = stdlib.X.allocatedNames in
   let symbolic =
@@ -116,9 +123,10 @@ let buildPackageContext stdlib sources =
   buildCheckedContext stdlib analysis None
 
 (* Build preamble context from a typed preamble analysis and precomputed specializations. *)
-let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
+let buildPreambleContextFromAnalysis ~sourceFile (stdlib : X.stdlibResult)
     (analysis : X.preambleAnalysis)
     (specialization : SpecializationIdentity.specializationResult) recorder =
+  let env = loweringEnvironment stdlib analysis in
   let specs =
     P.mergeSpecRegistries stdlib.X.context.X.specRegistry
       specialization.SpecializationIdentity.specRegistry
@@ -137,21 +145,22 @@ let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
   in
   let* () =
     DictionaryFunctionKeys.check stdlib.X.context.X.keyFunctions symbols
-      analysis.X.typeCheckEnv.Types.aliasReg
-      analysis.X.typeCheckEnv.Types.indexedTypeReg
-      analysis.X.typeCheckEnv.Types.indexedSumTypeReg tops
+      env.Types.aliasReg
+      env.Types.indexedTypeReg
+      env.Types.indexedSumTypeReg tops
   in
   let symbols, tops =
     CheckedMaterializeHelpers.materializeEqHelpersInTopLevelsWithIndexedSums
-      symbols analysis.X.typeCheckEnv.Types.aliasReg
-      analysis.X.typeCheckEnv.Types.indexedTypeReg
-      analysis.X.typeCheckEnv.Types.variantLookup
-      analysis.X.typeCheckEnv.Types.indexedSumTypeReg tops
+      ~isCompiled:(fun name -> S.mem name stdlib.X.context.X.baseFuncNames)
+      symbols env.Types.aliasReg
+      env.Types.indexedTypeReg
+      env.Types.variantLookup
+      env.Types.indexedSumTypeReg tops
   in
   let program = CheckedAST.programFromCheckedParts (symbols, tops) in
   let* conversion =
     P.convertTypedDeclarationsWithTrace recorder (Some stdlib.X.context)
-      (P.ReplaceTypeApps specs) analysis.X.typeCheckEnv program
+      (P.ReplaceTypeApps specs) env program
   in
   let registries = conversion.P.registries in
   let options = CompilerOptions.defaultOptions in
@@ -177,7 +186,7 @@ let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
     X.buildContext
       ~parent:
         (stdlib.X.context, conversion.P.localReturnTypes, conversion.P.functions)
-      stdlib.X.context.X.target conversion.P.symbols analysis.X.typeCheckEnv
+      stdlib.X.context.X.target conversion.P.symbols env
       values generic conversion.P.specRegistry registries names returns
   in
   let context =
@@ -196,9 +205,9 @@ let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
                 functions)
           stdlib.X.context.X.keyFunctions items;
       X.writtenEnvironment =
-        Option.map
-          (WrittenChecking.includeAllocatedFunctions conversion.P.symbols)
-          analysis.X.writtenEnvironment;
+        Some
+          (WrittenChecking.includeAllocatedFunctions conversion.P.symbols
+             analysis.X.writtenEnvironment);
     }
   in
   let* functions, ssa, typeMap, (), (workers, contracts) =
@@ -219,8 +228,11 @@ let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
   in
   Option.iter
     (fun work ->
-      CompilationWork.ssa work "preamble" conversion.P.functions;
-      CompilationWork.allocated work "preamble" allocated)
+      let producer =
+        CompilationWork.start work (CompilationWork.Preamble sourceFile)
+      in
+      CompilationWork.ssa producer conversion.P.functions;
+      CompilationWork.allocated producer allocated)
     stdlib.X.work;
   let stdlibNames = stdlib.X.allocatedNames in
   let symbolic =
