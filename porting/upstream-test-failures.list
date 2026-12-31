@@ -871,9 +871,7 @@ Darklang.Language.Tests.Aliases.RecordWithTypeArgsDifferentName.wrongFieldBRaise
 Darklang.Language.Tests.Aliases.ReflectedTypeNames.enumSourceIsTheAlias
 Darklang.Language.Tests.Aliases.ReflectedTypeNames.recordSourceIsTheAlias
 Darklang.Language.Tests.Aliases.simpleAliasWrongTypeRaises
-Darklang.Language.Tests.Apply.InvalidFnCalls.wrongReturnTypeRaises
 Darklang.Language.Tests.Apply.InvalidFnCalls.wrongTypedReturnRaises
-Darklang.Language.Tests.Apply.NamedCallbacks.returnChecked
 Darklang.Language.Tests.Apply.TypedFnValues.argsCheckedAgainstTheTypeArgs
 Darklang.Language.Tests.Apply.TypedFnValues.typeArgsCannotBeGivenTwice
 Darklang.Language.Tests.Collections.mixedListRaises
@@ -895,12 +893,8 @@ Darklang.Language.Tests.Enums.TuplesVsNonTuples.twoFieldsForTupleRaises
 Darklang.Language.Tests.Enums.laterFieldFillsInPartialTypeArg
 Darklang.Language.Tests.Equality.listsOfDifferentTypesRaise
 Darklang.Language.Tests.Equality.tuplesOfDifferentTypesRaise
-Darklang.Language.Tests.ErrorPropagation.ErrorPropagation.fieldAccessTarget
-Darklang.Language.Tests.ErrorPropagation.ErrorPropagation.listElementCall
-Darklang.Language.Tests.ErrorPropagation.ErrorPropagation.recordFirstFieldErrorFirst
 Darklang.Language.Tests.ErrorPropagation.ErrorPropagation.stringAddOperand
 Darklang.Language.Tests.ErrorPropagation.earlierErrorFirst
-Darklang.Language.Tests.ErrorPropagation.fieldAccessOnRaise
 Darklang.Language.Tests.ErrorTypeNames.AmbiguousHash.intReturnRaises
 Darklang.Language.Tests.ErrorTypeNames.RecordAndEnumFields.enumRaises
 Darklang.Language.Tests.ErrorTypeNames.RecordAndEnumFields.intRecordRaises
