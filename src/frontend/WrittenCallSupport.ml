@@ -280,6 +280,7 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
         in
         let nonReturning =
           remainingParameters = []
+          && Option.is_none signature.traitMethod
           && SpecializationIdentity.FunctionSet.mem signature.id
                globals.nonReturningFunctions
         in

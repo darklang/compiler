@@ -3,6 +3,10 @@ type environment
 
 val includeAllocatedFunctions : CheckedAST.symbols -> environment -> environment
 
+(* Preserve checker errors for selected test declarations that failed to import. *)
+val rememberUnavailableDeclarations :
+  string StringOrder.Map.t -> environment -> environment
+
 val contractTypes :
   environment -> WrittenTypeSupport.typeInventory * StringOrder.Set.t
 

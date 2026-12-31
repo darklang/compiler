@@ -871,8 +871,6 @@ Darklang.Language.Tests.Aliases.RecordWithTypeArgsDifferentName.wrongFieldBRaise
 Darklang.Language.Tests.Aliases.ReflectedTypeNames.enumSourceIsTheAlias
 Darklang.Language.Tests.Aliases.ReflectedTypeNames.recordSourceIsTheAlias
 Darklang.Language.Tests.Aliases.simpleAliasWrongTypeRaises
-Darklang.Language.Tests.Apply.InferFromParts.aMismatchAfterAMatchRaises
-Darklang.Language.Tests.Apply.InferFromParts.aRecordMismatchRaises
 Darklang.Language.Tests.Apply.InvalidFnCalls.wrongReturnTypeRaises
 Darklang.Language.Tests.Apply.InvalidFnCalls.wrongTypedReturnRaises
 Darklang.Language.Tests.Apply.NamedCallbacks.returnChecked
@@ -1624,8 +1622,6 @@ Darklang.Stdlib.Dict.Tests.literalRejectsMixedValueTypes
 Darklang.Stdlib.Dict.Tests.literalRejectsValueOfAnotherType
 Darklang.Stdlib.Dict.Tests.nonStringKeysContainsKeyRejectsLambdaKey
 Darklang.Stdlib.Dict.Tests.nonStringKeysDifferentShapesCannotBeCompared
-Darklang.Stdlib.Dict.Tests.nonStringKeysFromEntriesInfersKeyType
-Darklang.Stdlib.Dict.Tests.nonStringKeysFromEntriesUniqueInfersKeyType
 Darklang.Stdlib.Dict.Tests.nonStringKeysGetRejectsLambdaKey
 Darklang.Stdlib.Dict.Tests.nonStringKeysLiteralRejectsLambdaKey
 Darklang.Stdlib.Dict.Tests.nonStringKeysLiteralRejectsMixedKeyTypes

@@ -66,6 +66,7 @@ type globals = {
   implementations : traitImplementation list;
   functions : functionSignature StringOrder.Map.t;
   nonReturningFunctions : SpecializationIdentity.FunctionSet.t;
+  unavailableDeclarations : string StringOrder.Map.t;
   values : locals;
   types : typeInventory;
   collidingCases : StringOrder.Set.t;
@@ -95,6 +96,8 @@ val hiddenBuiltin : internalAccess -> WrittenTypes.qualifiedFnIdentifier -> bool
 val hiddenInternal : internalAccess -> string list -> string option -> bool
 val constructorCandidates : globals -> string -> (string * typeEntry) list
 val internalNameError : string list -> string
+val unavailableDeclaration : globals -> string list -> string option
+
 val functionName : globals -> string list -> string option
 val resolveFunction : globals -> string list -> functionSignature option
 val valueName : globals -> string list -> string option

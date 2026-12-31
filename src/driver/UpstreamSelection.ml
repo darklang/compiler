@@ -315,7 +315,10 @@ let check ~graph ~roots ~supplements sources =
     in
     annotate decisions
   in
-  let chosen =
-    List.filter (fun (n : S.node) -> not (M.mem n.name failed)) selected.chosen
+  let testHelpers = testHelpers selected.chosen in
+  let environment =
+    WrittenChecking.rememberUnavailableDeclarations
+      (M.filter (fun name _ -> Names.mem name testHelpers) errors)
+      environment
   in
-  Ok ({ program; environment; testHelpers = testHelpers chosen }, report)
+  Ok ({ program; environment; testHelpers }, report)

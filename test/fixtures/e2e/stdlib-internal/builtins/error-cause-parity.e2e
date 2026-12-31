@@ -13,6 +13,10 @@ let fail(message: String): 'a = Builtin.crash(message)
 (fail("generic receiver error")).value = exit=1 stderr="generic receiver error"
 Pair { first = fail("first helper"), second = Stdlib.List.head(fail("second helper")) } = exit=1 stderr="first helper"
 
+let forward(message: String): 'a = failLater(message)
+let failLater(message: String): 'a = Builtin.crash(message)
+(forward("forwarded receiver error")).value = exit=1 stderr="forwarded receiver error"
+
 type Box<'a> = { value: 'a }
 let sameAsBoxed(box: Box<'a>, value: 'a): 'a = value
 sameAsBoxed(Box { value = 1 }, 2s32) = 2s32
