@@ -53,12 +53,15 @@ type cursor = {
   remaining : A.tempId;
 }
 
-type plan = {
-  walk : S.functionDef;
-  vector : S.functionDef list;
-  reverse : (S.functionDef * S.functionDef list) option;
-  slow : S.functionDef;
+type cursorEntry = {
   entry : S.functionDef;
+  workers : S.functionDef list;
+  vectorDispatch : AST.functionId option;
+}
+
+type plan = {
+  forward : cursorEntry;
+  reverse : cursorEntry option;
   cursors : cursor list;
 }
 
@@ -614,6 +617,19 @@ let makeEntry ids cursors backwards ~reverseOrdinary id name fast slow
   in
   Some { func with S.id; name; entry; blocks; freshValueTypes = state.types }
 
+let cursorEntry ids cursors backwards id name fast slow otherWorkers func =
+  let fallback, reverseOrdinary, vectorWorkers, vectorDispatch =
+    match vectorFallback ids cursors backwards fast slow with
+    | Some (dispatch, worker) ->
+        (dispatch, false, [ dispatch; worker ], Some dispatch.S.id)
+    | None -> (slow, backwards, [], None)
+  in
+  let* entry =
+    makeEntry ids cursors backwards ~reverseOrdinary id name fast fallback func
+  in
+  Some
+    { entry; workers = (fast :: otherWorkers) @ vectorWorkers; vectorDispatch }
+
 let plan ids names (func : S.functionDef) =
   if
     String.starts_with ~prefix:"Darklang.Stdlib." func.S.name
@@ -707,14 +723,9 @@ let plan ids names (func : S.functionDef) =
               func.S.blocks;
         }
       in
-      let forwardFallback, vector =
-        match vectorFallback ids cursors false walk slow with
-        | Some (dispatch, worker) -> (dispatch, [ dispatch; worker ])
-        | None -> (slow, [])
-      in
-      let* entry =
-        makeEntry ids cursors false ~reverseOrdinary:false func.S.id func.S.name
-          walk forwardFallback func
+      let* forward =
+        cursorEntry ids cursors false func.S.id func.S.name walk slow [ slow ]
+          func
       in
       let reverse =
         if
@@ -728,20 +739,11 @@ let plan ids names (func : S.functionDef) =
             rewriteWorker names defs cursors state true backwardId backwardName
               func
           in
-          let fallback, reverseOrdinary, workers =
-            match vectorFallback ids cursors true backward slow with
-            | Some (dispatch, worker) ->
-                (dispatch, false, [ backward; dispatch; worker ])
-            | None -> (slow, true, [ backward ])
-          in
-          let* reverseEntry =
-            makeEntry ids cursors true ~reverseOrdinary reverseId reverseName
-              backward fallback func
-          in
-          Some (reverseEntry, workers)
+          cursorEntry ids cursors true reverseId reverseName backward slow []
+            func
         else None
       in
-      Some { walk; vector; reverse; slow; entry; cursors }
+      Some { forward; reverse; cursors }
 
 let fuseReversals names plans (func : S.functionDef) =
   let uses = lazy (SSAOptimization.useCounts func) in
@@ -754,7 +756,7 @@ let fuseReversals names plans (func : S.functionDef) =
           match
             Option.bind (F.tryFind target plans) (fun plan ->
                 Option.map
-                  (fun (entry, _) -> (plan.cursors, entry))
+                  (fun reverse -> (plan.cursors, reverse.entry))
                   plan.reverse)
           with
           | Some (cursors, entry) ->
@@ -822,26 +824,40 @@ let lower ids names functions =
         | None -> plans)
       F.empty functions
   in
-  if F.isEmpty plans then (functions, [])
+  let module Exclusions = SpecializationIdentity.FunctionSet in
+  if F.isEmpty plans then (functions, [], Exclusions.empty)
   else
     let functions =
       List.map
         (fun (func : S.functionDef) ->
           match F.tryFind func.S.id plans with
-          | Some plan -> plan.entry
+          | Some plan -> plan.forward.entry
           | None -> fuseReversals names plans func)
         functions
     in
     let referenced = SSACallGraph.referencesFromFunctions functions in
-    let workers =
-      F.values plans |> List.of_seq
-      |> List.concat_map (fun p ->
-          [ p.walk; p.slow ] @ p.vector
-          @
-          match p.reverse with
-          | Some (entry, workers)
-            when SpecializationIdentity.FunctionSet.mem entry.S.id referenced ->
-              entry :: workers
-          | _ -> [])
+    let workers, exclusions =
+      let add entry (workers, exclusions) =
+        (* The dispatch runs only after the length test fails. Keep its
+           register pressure out of the short-list entry. *)
+        let exclusions =
+          match entry.vectorDispatch with
+          | Some id -> Exclusions.add id exclusions
+          | None -> exclusions
+        in
+        (entry.workers @ workers, exclusions)
+      in
+      List.fold_right
+        (fun plan result ->
+          let result =
+            match plan.reverse with
+            | Some reverse when Exclusions.mem reverse.entry.S.id referenced ->
+                let workers, exclusions = add reverse result in
+                (reverse.entry :: workers, exclusions)
+            | _ -> result
+          in
+          add plan.forward result)
+        (List.of_seq (F.values plans))
+        ([], Exclusions.empty)
     in
-    (functions, workers)
+    (functions, workers, exclusions)
