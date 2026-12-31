@@ -1,0 +1,30 @@
+// A vector slice begins at an absolute slot that need not be leaf-aligned.
+let weighted (items: List<Int64>) (weight: Int64) (total: Int64) : Int64 =
+  match items with
+  | [] -> total
+  | value :: rest -> weighted(rest, weight + 1s64, total + value * weight)
+
+let items = Stdlib.List.range(1s64, 1058s64) in let slice = Stdlib.List.drop(items, 33s64) in (weighted(slice, 1s64, 0s64), Stdlib.List.head(items), Stdlib.List.head(slice)) = (376841250s64, Some(1s64), Some(34s64))
+let slice = Stdlib.List.drop(Stdlib.List.range(1s64, 1088s64), 33s64) in weighted(slice, 1s64, 0s64) = 410352800s64
+
+let sumUntil (items: List<Int64>) (stop: Int64) (total: Int64) : Int64 =
+  match items with
+  | [] -> total
+  | value :: rest -> if value == stop then total else sumUntil(rest, stop, total + value)
+
+let slice = Stdlib.List.drop(Stdlib.List.range(1s64, 1088s64), 33s64) in (sumUntil(slice, 34s64, 0s64), sumUntil(slice, 65s64, 0s64)) = (0s64, 1519s64)
+
+// A skew digit in front of a vector must still expose the entire list.
+let slice = Stdlib.List.drop(Stdlib.List.range(1s64, 1058s64), 33s64) in weighted(Stdlib.List.prepend(slice, 99s64), 1s64, 0s64) = 377400999s64
+
+let sumFloat (items: List<Float>) (total: Float) : Float =
+  match items with
+  | [] -> total
+  | value :: rest -> sumFloat(rest, total + value)
+
+let items = Stdlib.List.reverse(Stdlib.List.repeat(1089s64, 0.5)) in let slice = Stdlib.List.drop(items, 33s64) in (sumFloat(slice, 0.0), sumFloat([], 1.0), Stdlib.List.length(items)) = (528.0, 1.0, 1089s64)
+
+let weightedBack (items: List<Int64>) : Int64 =
+  weighted(Stdlib.List.reverse(items), 1s64, 0s64)
+
+let slice = Stdlib.List.drop(Stdlib.List.range(1s64, 1088s64), 33s64) in (weightedBack(slice), weightedBack(Stdlib.List.prepend(slice, 99s64))) = (214646080s64, 214750624s64)

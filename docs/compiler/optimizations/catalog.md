@@ -81,13 +81,15 @@ use a checked defaulted lookup for keys that need no structural validation
 or diagnostic renderer. The helper shares its bitmap membership and packed
 index calculation and carries the remaining hash through each edge.
 
-`SSAListCursors` replaces non-escaping tails in bounded recursive cons
-walks with an index and an element count. A worker retains access to the
-original list while reading its elements. A single-use reverse feeding such
-an integer-list worker can start its cursor at the far end, independently for
-each input of a zip. Large inputs and escaping tails retain the ordinary
-traversal. The short-left path in `List.concat` also traverses the left
-side backwards without constructing an intermediate list.
+`SSAListCursors` replaces non-escaping tails in recursive cons walks with
+an index and an element count. A worker retains access to the original
+list while reading its elements. A single-use reverse feeding an integer
+worker starts its cursor at the far end, independently for each input of
+a zip. A long scan of one integer or Float64 vector keeps a borrowed leaf
+across adjacent reads and descends again at the leaf boundary. Fused
+integer reversals can walk the same leaves backwards. Other long inputs
+and escaping tails use the persistent traversal. The short-left path in
+`List.concat` traverses the left side backwards directly.
 
 Source-based high-level fixtures in `test/fixtures/optimization/ssa.opt` also
 run the production SSA pipeline, including ownership insertion, with inlining

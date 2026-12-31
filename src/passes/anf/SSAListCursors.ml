@@ -1,4 +1,4 @@
-(* SSAListCursors.ml - Virtualize successive list tails in bounded recursive walks. *)
+(* SSAListCursors.ml - Virtualize successive list tails in recursive walks. *)
 [@@@warning "-4"]
 
 module A = ANF
@@ -53,11 +53,15 @@ type cursor = {
   remaining : A.tempId;
 }
 
-type plan = {
-  walk : S.functionDef;
-  reverse : (S.functionDef * S.functionDef) option;
-  slow : S.functionDef;
+type cursorEntry = {
   entry : S.functionDef;
+  workers : S.functionDef list;
+  vectorDispatch : AST.functionId option;
+}
+
+type plan = {
+  forward : cursorEntry;
+  reverse : cursorEntry option;
   cursors : cursor list;
 }
 
@@ -261,13 +265,260 @@ let rewriteWorker names defs cursors state backwards id name
       freshValueTypes = state.types;
     }
 
-(* Beyond a small fixed bound, keep the original persistent traversal rather
-   than paying for indexed tree descent on every element of an arbitrary list. *)
-let makeEntry ids cursors backwards id name fast slow (func : S.functionDef) =
+let path label operations terminator : S.block =
+  { S.label; parameters = []; operations; terminator }
+
+(* Match the vector root layout in Stdlib.List.__vectorRoot. One descent
+   supplies the raw leaf for up to 32 adjacent slots. The worker keeps the
+   original list as a borrowed parameter across every backedge. *)
+let vectorLeaf leafAt root slot state =
+  let ((tree, _) as treeOp), state =
+    bind (A.RawGet (root, word 16L, None)) AST.TInt64 state
+  in
+  let ((node, _) as nodeOp), state =
+    bind (A.ListToRawPtr (var tree)) AST.TInternalRawPtr state
+  in
+  let ((shift, _) as shiftOp), state =
+    bind (A.RawGet (root, word 24L, Some AST.TInt64)) AST.TInt64 state
+  in
+  let ((leaf, _) as leafOp), state =
+    bind
+      (A.Call (leafAt, [ var node; var shift; slot ]))
+      AST.TInternalRawPtr state
+  in
+  (leaf, [ treeOp; nodeOp; shiftOp; leafOp ], state)
+
+let vectorWorker leafAt cursor element backwards id name (walk : S.functionDef)
+    =
+  let leaf, state = fresh AST.TInternalRawPtr (builder walk) in
+  let rewrite state ((result, operation) as binding) =
+    match operation with
+    | A.Call (target, [ source; index ])
+    | A.BorrowedCall (target, [ source; index ])
+      when target = cursor.read
+           && source = var cursor.source
+           && index = var cursor.index ->
+        let ((lane, _) as laneOp), state =
+          bind (A.Prim (A.BitAnd, index, word 31L)) AST.TInt64 state
+        in
+        let ((offset, _) as offsetOp), state =
+          bind (A.Prim (A.Mul, var lane, word 8L)) AST.TInt64 state
+        in
+        let ((address, _) as addressOp), state =
+          bind (A.Prim (A.Add, var offset, word 8L)) AST.TInt64 state
+        in
+        ( state,
+          [
+            laneOp;
+            offsetOp;
+            addressOp;
+            (result, A.RawGet (var leaf, var address, Some element));
+          ] )
+    | _ -> (state, [ binding ])
+  in
+  let recursive (_, operation) =
+    match operation with A.Call (target, _) -> target = walk.S.id | _ -> false
+  in
+  let firstNewLabel =
+    match S.LabelMap.max_binding_opt walk.S.blocks with
+    | Some (S.Label id, _) -> id + 1
+    | None -> Crash.crash "Vector cursor has no entry block"
+  in
+  let* blocks, state, _ =
+    S.LabelMap.fold
+      (fun label block current ->
+        let* blocks, state, next = current in
+        let state, operations =
+          List.fold_left_map rewrite state block.S.operations
+        in
+        let operations = List.concat operations in
+        match List.rev operations with
+        | (result, A.Call (target, args)) :: rest
+          when target = walk.S.id && block.S.terminator = S.Return (var result)
+          -> (
+            match List.rev args with
+            | remaining :: slot :: _ when not (List.exists recursive rest) ->
+                let ((lane, _) as laneOp), state =
+                  bind (A.Prim (A.BitAnd, slot, word 31L)) AST.TInt64 state
+                in
+                let ((boundary, _) as boundaryOp), state =
+                  let firstLane = if backwards then 31L else 0L in
+                  bind (A.Prim (A.Eq, var lane, word firstLane)) AST.TBool state
+                in
+                let ((nonempty, _) as nonemptyOp), state =
+                  bind (A.Prim (A.Neq, remaining, word 0L)) AST.TBool state
+                in
+                let ((reload, _) as reloadOp), state =
+                  bind
+                    (A.Prim (A.And, var boundary, var nonempty))
+                    AST.TBool state
+                in
+                let ((root, _) as rootOp), state =
+                  bind
+                    (A.ListToRawPtr (var cursor.source))
+                    AST.TInternalRawPtr state
+                in
+                let newLeaf, loads, state =
+                  vectorLeaf leafAt (var root) slot state
+                in
+                let nextLeaf, state = fresh AST.TInternalRawPtr state in
+                let refresh = S.Label next
+                and reuse = S.Label (next + 1)
+                and invoke = S.Label (next + 2) in
+                let blocks =
+                  blocks
+                  |> S.LabelMap.add label
+                       {
+                         block with
+                         S.operations =
+                           List.rev rest
+                           @ [ laneOp; boundaryOp; nonemptyOp; reloadOp ];
+                         terminator = S.Branch (var reload, refresh, reuse);
+                       }
+                  |> S.LabelMap.add refresh
+                       (path refresh (rootOp :: loads)
+                          (S.Jump (invoke, [ var newLeaf ])))
+                  |> S.LabelMap.add reuse
+                       (path reuse [] (S.Jump (invoke, [ var leaf ])))
+                  |> S.LabelMap.add invoke
+                       {
+                         S.label = invoke;
+                         parameters =
+                           [ { A.id = nextLeaf; typ = AST.TInternalRawPtr } ];
+                         operations =
+                           [ (result, A.Call (id, args @ [ var nextLeaf ])) ];
+                         terminator = S.Return (var result);
+                       }
+                in
+                Some (blocks, state, next + 3)
+            | _ -> None)
+        | _ when not (List.exists recursive operations) ->
+            Some
+              ( S.LabelMap.add label { block with S.operations } blocks,
+                state,
+                next )
+        | _ -> None)
+      walk.S.blocks
+      (Some (S.LabelMap.empty, state, firstNewLabel))
+  in
+  Some
+    {
+      walk with
+      S.id;
+      name;
+      blocks;
+      freshValueTypes = state.types;
+      typedParams =
+        walk.S.typedParams @ [ { A.id = leaf; typ = AST.TInternalRawPtr } ];
+    }
+
+(* Keep the bounded worker's entry unchanged. Only its long-input fallback
+   checks the representation. A skew digit may still have a vector suffix. *)
+let vectorFallback ids cursors backwards (walk : S.functionDef)
+    (slow : S.functionDef) =
+  let* cursor = match cursors with [ cursor ] -> Some cursor | _ -> None in
+  let* element =
+    match M.find_opt cursor.source walk.S.freshValueTypes with
+    | Some (AST.TList ((AST.TInt64 | AST.TFloat64) as element)) -> Some element
+    | _ -> None
+  in
+  let* leafAt = resolve ids "Darklang.Stdlib.List.__vectorLeafAt" in
+  let* reverse =
+    if backwards then
+      Option.map Option.some (resolve ids "Darklang.Stdlib.List.reverse_i64")
+    else Some None
+  in
+  let workerName = walk.S.name ^ "_vector" in
+  let name = workerName ^ "_entry" in
+  if StringOrder.Map.mem name ids || StringOrder.Map.mem workerName ids then
+    None
+  else
+    let id = AST.generatedFunctionId name in
+    let workerId = AST.generatedFunctionId workerName in
+    let* worker =
+      vectorWorker leafAt cursor element backwards workerId workerName walk
+    in
+    let source = var cursor.source in
+    let state = builder slow in
+    let ((tag, _) as tagOp), state =
+      bind (A.Prim (A.BitAnd, source, word 7L)) AST.TInt64 state
+    in
+    let ((guard, _) as guardOp), state =
+      bind (A.Prim (A.Eq, var tag, word 4L)) AST.TBool state
+    in
+    let ((root, _) as rootOp), state =
+      bind (A.ListToRawPtr source) AST.TInternalRawPtr state
+    in
+    let ((start, _) as startOp), state =
+      bind (A.RawGet (var root, word 0L, Some AST.TInt64)) AST.TInt64 state
+    in
+    let ((length, _) as lengthOp), state =
+      bind (A.RawGet (var root, word 8L, Some AST.TInt64)) AST.TInt64 state
+    in
+    let index, indexOps, state =
+      if backwards then
+        let ((offset, _) as offsetOp), state =
+          bind (A.Prim (A.Sub, var length, word 1L)) AST.TInt64 state
+        in
+        let ((last, _) as lastOp), state =
+          bind (A.Prim (A.Add, var start, var offset)) AST.TInt64 state
+        in
+        (last, [ offsetOp; lastOp ], state)
+      else (start, [], state)
+    in
+    let leaf, reads, state = vectorLeaf leafAt (var root) (var index) state in
+    let args =
+      List.map (fun (p : A.typedParam) -> var p.A.id) slow.S.typedParams
+    in
+    let ((fast, _) as fastOp), state =
+      bind
+        (A.Call (workerId, args @ [ var index; var length; var leaf ]))
+        slow.S.returnType state
+    in
+    let slowArgs, slowOps, state =
+      match reverse with
+      | None -> (args, [], state)
+      | Some target ->
+          let ((result, _) as operation), state =
+            bind (A.Call (target, [ source ])) (AST.TList element) state
+          in
+          ( List.mapi
+              (fun n arg -> if n = cursor.argument then var result else arg)
+              args,
+            [ operation ],
+            state )
+    in
+    let ((fallback, _) as fallbackOp), state =
+      bind (A.Call (slow.S.id, slowArgs)) slow.S.returnType state
+    in
+    let entry = S.Label 0 and vector = S.Label 1 and ordinary = S.Label 2 in
+    let blocks =
+      S.LabelMap.of_list
+        [
+          ( entry,
+            path entry [ tagOp; guardOp ]
+              (S.Branch (var guard, vector, ordinary)) );
+          ( vector,
+            path vector
+              ([ rootOp; startOp; lengthOp ] @ indexOps @ reads @ [ fastOp ])
+              (S.Return (var fast)) );
+          ( ordinary,
+            path ordinary (slowOps @ [ fallbackOp ]) (S.Return (var fallback))
+          );
+        ]
+    in
+    Some
+      ( { slow with S.id; name; entry; blocks; freshValueTypes = state.types },
+        worker )
+
+(* Keep arbitrary long lists off the indexed worker, which descends from the
+   root on every element. *)
+let makeEntry ids cursors backwards ~reverseOrdinary id name fast slow
+    (func : S.functionDef) =
   let ( let* ) = Option.bind in
   let* length = resolve ids "Darklang.Stdlib.List.__length_i64" in
   let* reverse =
-    if backwards then
+    if reverseOrdinary then
       Option.map Option.some (resolve ids "Darklang.Stdlib.List.reverse_i64")
     else Some None
   in
@@ -366,6 +617,19 @@ let makeEntry ids cursors backwards id name fast slow (func : S.functionDef) =
   in
   Some { func with S.id; name; entry; blocks; freshValueTypes = state.types }
 
+let cursorEntry ids cursors backwards id name fast slow otherWorkers func =
+  let fallback, reverseOrdinary, vectorWorkers, vectorDispatch =
+    match vectorFallback ids cursors backwards fast slow with
+    | Some (dispatch, worker) ->
+        (dispatch, false, [ dispatch; worker ], Some dispatch.S.id)
+    | None -> (slow, backwards, [], None)
+  in
+  let* entry =
+    makeEntry ids cursors backwards ~reverseOrdinary id name fast fallback func
+  in
+  Some
+    { entry; workers = (fast :: otherWorkers) @ vectorWorkers; vectorDispatch }
+
 let plan ids names (func : S.functionDef) =
   if
     String.starts_with ~prefix:"Darklang.Stdlib." func.S.name
@@ -459,8 +723,9 @@ let plan ids names (func : S.functionDef) =
               func.S.blocks;
         }
       in
-      let* entry =
-        makeEntry ids cursors false func.S.id func.S.name walk slow func
+      let* forward =
+        cursorEntry ids cursors false func.S.id func.S.name walk slow [ slow ]
+          func
       in
       let reverse =
         if
@@ -474,13 +739,11 @@ let plan ids names (func : S.functionDef) =
             rewriteWorker names defs cursors state true backwardId backwardName
               func
           in
-          let* reverseEntry =
-            makeEntry ids cursors true reverseId reverseName backward slow func
-          in
-          Some (reverseEntry, backward)
+          cursorEntry ids cursors true reverseId reverseName backward slow []
+            func
         else None
       in
-      Some { walk; reverse; slow; entry; cursors }
+      Some { forward; reverse; cursors }
 
 let fuseReversals names plans (func : S.functionDef) =
   let uses = lazy (SSAOptimization.useCounts func) in
@@ -493,7 +756,7 @@ let fuseReversals names plans (func : S.functionDef) =
           match
             Option.bind (F.tryFind target plans) (fun plan ->
                 Option.map
-                  (fun (entry, _) -> (plan.cursors, entry))
+                  (fun reverse -> (plan.cursors, reverse.entry))
                   plan.reverse)
           with
           | Some (cursors, entry) ->
@@ -561,26 +824,40 @@ let lower ids names functions =
         | None -> plans)
       F.empty functions
   in
-  if F.isEmpty plans then (functions, [])
+  let module Exclusions = SpecializationIdentity.FunctionSet in
+  if F.isEmpty plans then (functions, [], Exclusions.empty)
   else
     let functions =
       List.map
         (fun (func : S.functionDef) ->
           match F.tryFind func.S.id plans with
-          | Some plan -> plan.entry
+          | Some plan -> plan.forward.entry
           | None -> fuseReversals names plans func)
         functions
     in
     let referenced = SSACallGraph.referencesFromFunctions functions in
-    let workers =
-      F.values plans |> List.of_seq
-      |> List.concat_map (fun p ->
-          p.walk :: p.slow
-          ::
-          (match p.reverse with
-          | Some (entry, worker)
-            when SpecializationIdentity.FunctionSet.mem entry.S.id referenced ->
-              [ entry; worker ]
-          | _ -> []))
+    let workers, exclusions =
+      let add entry (workers, exclusions) =
+        (* The dispatch runs only after the length test fails. Keep its
+           register pressure out of the short-list entry. *)
+        let exclusions =
+          match entry.vectorDispatch with
+          | Some id -> Exclusions.add id exclusions
+          | None -> exclusions
+        in
+        (entry.workers @ workers, exclusions)
+      in
+      List.fold_right
+        (fun plan result ->
+          let result =
+            match plan.reverse with
+            | Some reverse when Exclusions.mem reverse.entry.S.id referenced ->
+                let workers, exclusions = add reverse result in
+                (reverse.entry :: workers, exclusions)
+            | _ -> result
+          in
+          add plan.forward result)
+        (List.of_seq (F.values plans))
+        ([], Exclusions.empty)
     in
-    (functions, workers)
+    (functions, workers, exclusions)
