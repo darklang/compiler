@@ -18,7 +18,7 @@ if [ -z "$BENCHMARK" ] || [ -z "$OUTPUT_DIR" ]; then
     exit 1
 fi
 
-PROBLEM_DIR="$BENCHMARKS_DIR/problems/$BENCHMARK"
+PROBLEM_DIR=$(python3 "$SCRIPT_DIR/benchmark_profiles.py" directory "$BENCHMARK") || exit 1
 DARK_BINARY="${DARK_BINARY:-$PROBLEM_DIR/dark/main}"
 mapfile -t BENCHMARK_ARGUMENTS < <(python3 "$SCRIPT_DIR/benchmark_profiles.py" arguments "$PROFILE" "$BENCHMARK")
 

@@ -5,9 +5,9 @@ This policy applies to all agents when they verify a proposed commit, change, fi
 Verification means both, for the active development target:
 
 - All tests pass.
-- The full benchmark suite passes its aggregate and individual regression gates.
+- Each [benchmark suite](../../benchmarks/problems/README.md) passes its regression gate and each full-profile workload stays below the individual loss threshold.
 
-CircleCI compares `benchmarks/problems/*/dark/` with the PR base before
+CircleCI compares `benchmarks/problems/*/*/dark/` with the PR base before
 building. An intentional change to a canonical Darklang workload or its inputs
 requires explicit maintainer review of the exact change. Reference implementations,
 benchmark infrastructure, profiles, and generated results can change through
@@ -63,7 +63,7 @@ runner and checks the exit status, stdout and stderr declared in the fixture.
 Rosetta runs the x86-64 executable.
 
 The benchmark command compares the retained measurements with the snapshot
-stored by the task branch's upstream merge-base and reports the aggregate
+stored by the task branch's upstream merge-base and reports each suite and the combined
 `current/parent` ratio. Its default parent is
 `git merge-base HEAD @{upstream}`. For a branch tracking its published topic
 branch, pass `--parent "$(git merge-base HEAD origin/main)"` explicitly.
@@ -83,7 +83,7 @@ The report also appears in the benchmark step's log and is available from
 `test-x64` when selected. Rows with more instructions appear first. For example,
 a workload rising from 1,000 to 1,001 instructions is marked **Blocking
 regression** even if the suite improved overall. A rise from 2,000 to 2,001
-is marked **Slowdown** and can pass when the aggregate is equal or improved.
+is marked **Slowdown** and can pass when every suite is equal or improved.
 
 `./benchmarks/run_benchmarks.sh --verify full` instead compares with the
 best-known compatible canonical snapshot. It is not the task-readiness gate and
@@ -161,10 +161,10 @@ run is required only when ARM64 is also declared in scope.
 
 Verification mode compares the full run with the compatible
 architecture-specific canonical Dark snapshot, not `RESULTS.md`. It compares
-products of positive instruction counts for the aggregate and exact integer
+products of positive instruction counts separately for each suite and exact integer
 counts for each benchmark. An individual loss of 0.1% or more fails even when
 the equal-weight geometric `current/baseline` ratio is below 1. A smaller loss
-can pass only with an equal or improved aggregate; the task agent must establish
+can pass only when every suite is equal or improved. The task agent must establish
 that such a loss cannot be avoided before handoff. Read-only verification does
 not modify tracked benchmark files.
 
@@ -172,7 +172,7 @@ When a compiler change improves aggregate full-profile performance, run
 `./benchmarks/run_benchmarks.sh full` in recording mode and commit the updated
 Dark snapshot and generated `benchmarks/RESULTS.md`; commit all reports changed by `./benchmarks/bench report`. Rust refreshes store
 independent reference JSON; `BASELINES.md` is now a generated reference index. Recording advances
-only on aggregate improvement without a blocking individual regression and
+only on aggregate improvement without a suite or blocking individual regression and
 leaves the stronger snapshot/results on regression.
 Generated reports (`RESULTS.md`, `BASELINES.md`, and `reports/*.md`) are
 presentation artifacts. After resolving source and snapshot conflicts, run

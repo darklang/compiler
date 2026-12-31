@@ -62,6 +62,16 @@ class BenchmarkSourceGateTests(unittest.TestCase):
 
         self.assertEqual(changed_benchmark_sources(self.repo, self.base), ())
 
+    def test_rejects_edits_inside_a_suite(self) -> None:
+        path = self.repo / "benchmarks/problems/apps/example/dark/main.dark"
+        path.parent.mkdir(parents=True)
+        path.write_text("1\n")
+        self.commit("store a categorized benchmark")
+        path.write_text("2\n")
+        self.commit("change a categorized benchmark")
+        self.assertEqual(changed_benchmark_sources(self.repo, "HEAD^"),
+                         ("benchmarks/problems/apps/example/dark/main.dark",))
+
     def test_rejects_modified_benchmark_source(self) -> None:
         path = self.repo / "benchmarks/problems/example/dark/main.dark"
         path.write_text("2\n", encoding="utf-8")

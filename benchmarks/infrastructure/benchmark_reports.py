@@ -6,17 +6,10 @@ import math
 from pathlib import Path
 
 from benchmark_baseline import TRACKS, atomic_write_text, contract_digest
-from benchmark_profiles import load_profile
+from benchmark_profiles import SUITES, load_profile, suite_groups
 from reference_snapshots import (
     LANGUAGES, audited, read_json, reference_path, row_status, source_path, validate_reference,
 )
-
-
-ORIGINAL_WORKLOADS = frozenset({
-    "ackermann", "binary_trees", "collatz", "edigits", "factorial", "fannkuch", "fasta",
-    "fib", "leibniz", "mandelbrot", "matmul", "merkletrees", "nbody", "nqueen", "nsieve",
-    "pisum", "primes", "quicksort", "spectral_norm", "sum_to_n", "tak",
-})
 
 
 def markdown(value: object) -> str:
@@ -75,7 +68,12 @@ def documents(root: Path, track: str) -> dict[str, dict]:
     return result
 
 
-def report_for_track(root: Path, track_id: str) -> str:
+def multiplier(counts: dict[str, int], rust: dict[str, int], names: list[str]) -> str:
+    ratio = math.exp(math.fsum(math.log(counts[name] / rust[name]) for name in names) / len(names))
+    return f"{ratio:.3f}x"
+
+
+def report_for_track(root: Path, track_id: str) -> tuple[str, dict[str, str]]:
     track = TRACKS[track_id]
     names = load_profile(root, track.profile)
     stored = documents(root, track_id)
@@ -104,8 +102,20 @@ def report_for_track(root: Path, track_id: str) -> str:
              f"Measurement policy: `{track.measurement_policy}`.", "",
              f"Current workload contract: `{contract_digest(root, track.profile)}`.", "",
              "Instruction counts include runtime and startup work; they are not elapsed-time speed ratios.", "",
-             "Snapshots are independent. Stale values are retained for provenance and excluded from ratios.", "",
-             "## Stored versions and coverage", ""]
+             "Snapshots are independent. Stale values are retained for provenance and excluded from ratios.", ""]
+    groups = suite_groups(root, names)
+    headline = {}
+    for suite, group in groups.items():
+        complete = all(name in values[language] and audited(root, name, language)
+                       for name in group for language in ("dark", "rust"))
+        headline[suite] = multiplier(values["dark"], values["rust"], group) if complete else "unavailable"
+    lines.extend(["## Darklang instructions relative to Rust", "",
+                  "Applications are the primary comparison. Each row uses the geometric mean of audited ratios.", ""])
+    lines.extend(table(["Suite", "Workloads", "Darklang / Rust", "Included programs"], [
+        [SUITES[suite], len(group), headline[suite], ", ".join(f"`{name}`" for name in group)]
+        for suite, group in groups.items()
+    ], (1, 2)))
+    lines.extend(["", "## Stored versions and coverage", ""])
     metadata = []
     for language in languages:
         document = stored.get(language, {})
@@ -143,13 +153,12 @@ def report_for_track(root: Path, track_id: str) -> str:
     lines.extend(["", "## Instructions relative to Rust", "",
                   "Ratios for unaudited implementations are informational comparisons of validated output.", ""])
     lines.extend(table(headers, ratios, tuple(range(1, len(headers)))))
-    original = [name for name in names if name in ORIGINAL_WORKLOADS]
-    groups = [(f"Original {len(original)} workloads", original),
-              (f"All {len(names)} workloads", names)]
+    comparisons = [(SUITES[suite], group) for suite, group in groups.items()]
+    comparisons.append((f"All {len(names)} workloads (historical comparison)", names))
     lines.extend(["", "## Aggregate comparisons", "",
                   "Fixed workload sets keep averages comparable as language coverage grows.",
                   "Geometric means are informational unless every included row is audited.", ""])
-    for label, group in groups:
+    for label, group in comparisons:
         if not group:
             continue
         lines.extend([f"### {label}", "",
@@ -160,9 +169,7 @@ def report_for_track(root: Path, track_id: str) -> str:
             coverage = sum(name in values[language] for name in group)
             complete = rust_complete and coverage == len(group)
             if complete:
-                ratio = math.exp(math.fsum(math.log(values[language][name] / values["rust"][name])
-                                          for name in group) / len(group))
-                ratio_text = f"{ratio:.3f}x"
+                ratio_text = multiplier(values[language], values["rust"], group)
                 instruction_text = f"{sum(values[language][name] for name in group):,}"
                 parity = "audited" if all(audited(root, name, language) for name in group) else "unaudited"
             else:
@@ -171,7 +178,7 @@ def report_for_track(root: Path, track_id: str) -> str:
                             f"{coverage}/{len(group)}", parity])
         lines.extend(table(["Language", "Instructions / Rust", "Total instructions", "Current rows", "Parity"], summary, (1, 2, 3)))
         lines.append("")
-    return "\n".join(lines).rstrip() + "\n"
+    return "\n".join(lines).rstrip() + "\n", headline
 
 
 def report_outputs(root: Path) -> dict[Path, str]:
@@ -186,14 +193,31 @@ def report_outputs(root: Path) -> dict[Path, str]:
              "Each report compares Darklang with Rust, Haskell, Python, Node, Roc, OCaml 5, Koka, and the Darklang interpreter.", "",
              "Reference upgrades do not change Darklang's regression baselines.", ""]
     baseline_index = ["# Benchmark References", "", "Independent stored reference measurements, including version and workload provenance.", ""]
+    full_results = {}
+    links = []
     for track in sorted(tracks):
         path = root / "reports" / f"{track}.md"
-        output[path] = report_for_track(root, track)
-        index.append(f"- [{track}](reports/{track}.md)")
+        output[path], headline = report_for_track(root, track)
+        if TRACKS[track].profile == "full":
+            full_results[TRACKS[track].architecture] = headline
+        links.append(f"- [{track}](reports/{track}.md)")
         for language in LANGUAGES:
             reference = reference_path(root, track, language)
             if reference.is_file():
                 baseline_index.append(f"- [{LANGUAGES[language]} / {track}]({reference.relative_to(root).as_posix()})")
+    if full_results:
+        groups = suite_groups(root, load_profile(root, "full"))
+        index.extend(["## Darklang instructions relative to Rust", "",
+                      "The primary comparison uses full-profile applications. Each suite shows the geometric mean",
+                      "of its audited Cachegrind instruction ratios. Lower is better. These ratios do not measure elapsed time.", ""])
+        index.extend(table(["Suite", "Workloads", *full_results], [
+            [SUITES[suite], len(group), *(values[suite] for values in full_results.values())]
+            for suite, group in groups.items()
+        ], tuple(range(1, len(full_results) + 2))))
+        if "apps" in groups:
+            index.extend(["", "Application coverage includes " + ", ".join(f"`{name}`" for name in groups["apps"]) + "."])
+        index.extend(["", "See the [suite definitions](problems/README.md) and individual results below.", ""])
+    index.extend(links)
     index.extend(["", "Run `./benchmarks/bench status` for coverage and stale measurements."])
     output[root / "RESULTS.md"] = "\n".join(index) + "\n"
     output[root / "BASELINES.md"] = "\n".join(baseline_index) + "\n"

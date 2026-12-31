@@ -7,6 +7,47 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
+SUITES = {
+    "apps": "Applications",
+    "components": "Application components",
+    "games": "Benchmark games",
+    "micro": "Microbenchmarks",
+}
+
+
+def problem_dirs(root: Path) -> dict[str, Path]:
+    """The directory is the only declaration of a workload's suite."""
+    paths = {}
+    for suite in (root / "problems").iterdir():
+        if not suite.is_dir():
+            continue
+        if suite.name not in SUITES:
+            raise ValueError(f"unknown benchmark suite: {suite.name}")
+        for path in suite.iterdir():
+            if path.is_dir():
+                if path.name in paths:
+                    raise ValueError(f"duplicate benchmark: {paths[path.name]} and {path}")
+                paths[path.name] = path
+    return paths
+
+
+def problem_dir(root: Path, name: str) -> Path:
+    paths = problem_dirs(root)
+    if name not in paths:
+        raise ValueError(f"unknown benchmark: {name}")
+    return paths[name]
+
+
+def suite_groups(root: Path, names: list[str]) -> dict[str, list[str]]:
+    paths = problem_dirs(root)
+    groups = {suite: [] for suite in SUITES}
+    for name in names:
+        if name not in paths:
+            raise ValueError(f"unknown benchmark: {name}")
+        groups[paths[name].parent.name].append(name)
+    return {suite: group for suite, group in groups.items() if group}
+
+
 @dataclass(frozen=True)
 class BenchmarkInvocation:
     name: str
@@ -56,8 +97,8 @@ def load_profile(benchmarks_dir: Path, name: str) -> list[str]:
     if len(benchmarks) != len(set(benchmarks)):
         raise ValueError(f"benchmark profile contains duplicates: {name}")
 
-    problems_dir = benchmarks_dir / "problems"
-    missing = [benchmark for benchmark in benchmarks if not (problems_dir / benchmark).is_dir()]
+    paths = problem_dirs(benchmarks_dir)
+    missing = [benchmark for benchmark in benchmarks if benchmark not in paths]
     if missing:
         raise ValueError(
             f"benchmark profile {name} contains unknown benchmarks: {', '.join(missing)}"
@@ -68,14 +109,21 @@ def load_profile(benchmarks_dir: Path, name: str) -> list[str]:
 
 
 def main() -> int:
-    if len(sys.argv) not in {2, 4}:
-        print("Usage: python3 benchmark_profiles.py <profile> | arguments|expected <profile> <benchmark>")
-        return 1
     benchmarks_dir = Path(__file__).resolve().parent.parent
     try:
         if len(sys.argv) == 2:
-            print("\n".join(load_profile(benchmarks_dir, sys.argv[1])))
-        else:
+            profile = sys.argv[1]
+            names = sorted(problem_dirs(benchmarks_dir)) if profile == "all" else load_profile(benchmarks_dir, profile)
+            print("\n".join(names))
+        elif len(sys.argv) == 3 and sys.argv[1] == "directory":
+            print(problem_dir(benchmarks_dir, sys.argv[2]))
+        elif len(sys.argv) == 4 and sys.argv[1] == "suite":
+            profile, suite = sys.argv[2:]
+            groups = suite_groups(benchmarks_dir, load_profile(benchmarks_dir, profile))
+            if suite not in groups:
+                raise ValueError(f"unknown or empty suite for {profile}: {suite}")
+            print("\n".join(groups[suite]))
+        elif len(sys.argv) == 4:
             invocation = load_invocation(benchmarks_dir, sys.argv[2], sys.argv[3])
             if sys.argv[1] == "arguments":
                 print("\n".join(invocation.args))
@@ -83,6 +131,8 @@ def main() -> int:
                 print(invocation.expected_stdout, end="")
             else:
                 raise ValueError(f"unknown operation: {sys.argv[1]}")
+        else:
+            raise ValueError("expected PROFILE, directory NAME, or suite|arguments|expected PROFILE NAME")
     except (OSError, ValueError, json.JSONDecodeError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1

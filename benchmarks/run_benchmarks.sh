@@ -1,6 +1,6 @@
 #!/bin/bash
 # Main entry point for running benchmarks
-# Usage: ./benchmarks/run_benchmarks.sh [--hyperfine] [--verify|--verify-parent|--verify-fresh] [--parent REVISION] [--quiet|--verbose] [--skip-smoke] [--reset-dark-baseline] [--refresh-baseline=rust] [--jobs[=N]] [full|benchmark_name|all]
+# Usage: ./benchmarks/run_benchmarks.sh [--hyperfine] [--verify|--verify-parent|--verify-fresh] [--parent REVISION] [--quiet|--verbose] [--skip-smoke] [--reset-dark-baseline] [--refresh-baseline=rust] [--jobs[=N]] [--suite NAME] [full|quick|benchmark_name|all]
 #
 # Options:
 #   --help                   Show this help message and exit
@@ -16,6 +16,8 @@
 #   --reset-dark-baseline    Replace Dark full snapshot from one complete successful run
 #   --refresh-baseline=rust  Independently refresh audited Rust reference rows
 #   --jobs, --jobs=N         Build and measure up to N benchmarks in parallel (default: 1)
+#   --suite NAME             Select apps, components, games, micro, or all (default)
+#                            Single suites and quick inputs never record a snapshot
 #   --list                   Print the benchmarks that would run and exit
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -44,6 +46,7 @@ show_help() {
 USE_CACHEGRIND=true
 REFRESH_BASELINE=false
 BENCHMARK="full"
+SUITE="all"
 BUILD_FAILURES=()
 RUN_FAILURES=()
 PROCESS_FAILURES=()
@@ -128,6 +131,18 @@ while [[ $# -gt 0 ]]; do
             JOB_COUNT="${1#*=}"
             shift
             ;;
+        --suite=*)
+            SUITE="${1#*=}"
+            shift
+            ;;
+        --suite)
+            if [[ -z "${2:-}" || "$2" == -* ]]; then
+                pretty_fail "--suite requires a name"
+                exit 1
+            fi
+            SUITE="$2"
+            shift 2
+            ;;
         --list)
             LIST_ONLY=true
             shift
@@ -140,7 +155,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 QUIET_MODE=false
-if [ "$OUTPUT_MODE" = "quiet" ] || { [ "$OUTPUT_MODE" = "default" ] && [ "$VERIFY_RESULTS" = true ]; }; then
+if [ "$LIST_ONLY" = true ] || [ "$OUTPUT_MODE" = "quiet" ] || { [ "$OUTPUT_MODE" = "default" ] && [ "$VERIFY_RESULTS" = true ]; }; then
     QUIET_MODE=true
 fi
 
@@ -202,16 +217,22 @@ if [ "$USE_CACHEGRIND" = true ] && [ "$REFRESH_BASELINE" != "false" ] && [ "$BEN
     exit 1
 fi
 
-# Get list of benchmarks to run
-if [ "$BENCHMARK" = "full" ]; then
-    PROFILE="full"
-    if ! BENCHMARKS=$(python3 "$SCRIPT_DIR/infrastructure/benchmark_profiles.py" "$PROFILE"); then
+PROFILES="$SCRIPT_DIR/infrastructure/benchmark_profiles.py"
+if [ "$SUITE" != all ]; then
+    if [[ "$BENCHMARK" != full && "$BENCHMARK" != quick ]] ||
+       [[ "$VERIFY_RESULTS" == true || "$RESET_DARK_BASELINE" == true || "$REFRESH_BASELINE" != false ]]; then
+        pretty_fail "Select a suite with full or quick. Verification and recording need all suites."
         exit 1
     fi
-elif [ "$BENCHMARK" = "all" ]; then
-    BENCHMARKS=$(ls -d "$SCRIPT_DIR/problems"/*/ 2>/dev/null | xargs -n1 basename)
+    BENCHMARKS=$(python3 "$PROFILES" suite "$BENCHMARK" "$SUITE") || exit 1
+elif [[ "$BENCHMARK" == full || "$BENCHMARK" == all || "$BENCHMARK" == quick ]]; then
+    BENCHMARKS=$(python3 "$PROFILES" "$BENCHMARK") || exit 1
 else
     BENCHMARKS="$BENCHMARK"
+fi
+
+if [[ "$BENCHMARK" == full || "$BENCHMARK" == quick ]]; then
+    PROFILE="$BENCHMARK"
 fi
 
 if [ -n "$PROFILE" ]; then
@@ -228,7 +249,7 @@ else
     fi
 fi
 
-if [ "$PROFILE" = "full" ] && [ "$USE_CACHEGRIND" = true ] && [ "$RESET_DARK_BASELINE" = false ] && [ "$LIST_ONLY" = false ]; then
+if [ "$PROFILE" = "full" ] && [ "$SUITE" = all ] && [ "$USE_CACHEGRIND" = true ] && [ "$RESET_DARK_BASELINE" = false ] && [ "$LIST_ONLY" = false ]; then
     BASELINE_RELATIVE="benchmarks/baselines/dark-${FULL_TRACK}.json"
     if [ "$VERIFY_RESULTS" = false ] && git -C "$PROJECT_ROOT" ls-files -u -- "$BASELINE_RELATIVE" | grep -q .; then
         SNAPSHOT_OVERRIDE="$(mktemp "${TMPDIR:-/tmp}/dark-benchmark-baseline.XXXXXX.json")"
@@ -368,9 +389,13 @@ run_benchmark_job() {
     local bench="$1"
     local status_file="$STATUS_DIR/${bench}.status"
     local parity_status
+    local parity_args=()
+    if [ "$PROFILE" == quick ]; then
+        parity_args+=(quick)
+    fi
     local dark_binary="$OUTPUT_DIR/binaries/$bench/dark/main"
     local measurement_log="$LOG_DIR/measurement/${bench}.log"
-    if ! parity_status=$(python3 "$SCRIPT_DIR/infrastructure/benchmark_parity.py" status "$bench"); then
+    if ! parity_status=$(python3 "$SCRIPT_DIR/infrastructure/benchmark_parity.py" status "$bench" "${parity_args[@]}"); then
         echo "RUN_FAIL" >> "$status_file"
         pretty_warn "Parity status unavailable for $bench"
         return
@@ -382,21 +407,21 @@ run_benchmark_job() {
 
     if [ "$USE_CACHEGRIND" = true ]; then
         if [ "$QUIET_MODE" = true ]; then
-            if ! "$SCRIPT_DIR/infrastructure/cachegrind_runner.sh" "$bench" "$OUTPUT_DIR" "$parity_status" "$REFRESH_BASELINE" "$dark_binary" full >"$measurement_log" 2>&1; then
+            if ! "$SCRIPT_DIR/infrastructure/cachegrind_runner.sh" "$bench" "$OUTPUT_DIR" "$parity_status" "$REFRESH_BASELINE" "$dark_binary" "${PROFILE:-full}" >"$measurement_log" 2>&1; then
                 echo "RUN_FAIL" >> "$status_file"
                 pretty_warn "Cachegrind failed for $bench (log: $measurement_log)"
             fi
-        elif ! "$SCRIPT_DIR/infrastructure/cachegrind_runner.sh" "$bench" "$OUTPUT_DIR" "$parity_status" "$REFRESH_BASELINE" "$dark_binary" full; then
+        elif ! "$SCRIPT_DIR/infrastructure/cachegrind_runner.sh" "$bench" "$OUTPUT_DIR" "$parity_status" "$REFRESH_BASELINE" "$dark_binary" "${PROFILE:-full}"; then
             echo "RUN_FAIL" >> "$status_file"
             pretty_warn "Cachegrind failed for $bench (continuing)"
         fi
     else
         if [ "$QUIET_MODE" = true ]; then
-            if ! "$SCRIPT_DIR/infrastructure/hyperfine_runner.sh" "$bench" "$OUTPUT_DIR" "$parity_status" "$dark_binary" full >"$measurement_log" 2>&1; then
+            if ! "$SCRIPT_DIR/infrastructure/hyperfine_runner.sh" "$bench" "$OUTPUT_DIR" "$parity_status" "$dark_binary" "${PROFILE:-full}" >"$measurement_log" 2>&1; then
                 echo "RUN_FAIL" >> "$status_file"
                 pretty_warn "Hyperfine failed for $bench (log: $measurement_log)"
             fi
-        elif ! "$SCRIPT_DIR/infrastructure/hyperfine_runner.sh" "$bench" "$OUTPUT_DIR" "$parity_status" "$dark_binary" full; then
+        elif ! "$SCRIPT_DIR/infrastructure/hyperfine_runner.sh" "$bench" "$OUTPUT_DIR" "$parity_status" "$dark_binary" "${PROFILE:-full}"; then
             echo "RUN_FAIL" >> "$status_file"
             pretty_warn "Hyperfine failed for $bench (continuing)"
         fi
@@ -462,7 +487,7 @@ fi
 if [ "$SKIP_SMOKE" != true ]; then
     SMOKE_BENCHMARKS=$(IFS=,; echo "${FILTERED_BENCHMARKS[*]}")
     if ! "$SCRIPT_DIR/quick_check.sh" --smoke --quiet \
-        --benchmarks="$SMOKE_BENCHMARKS" --prebuilt-dir="$OUTPUT_DIR/binaries"; then
+        --profile="${PROFILE:-full}" --benchmarks="$SMOKE_BENCHMARKS" --prebuilt-dir="$OUTPUT_DIR/binaries"; then
         pretty_fail "Canonical smoke gate failed; Cachegrind was not started"
         exit 1
     fi
@@ -540,7 +565,7 @@ fi
                     pretty_warn "benchmark verification failed"
                 fi
             fi
-        elif [ "$PROFILE" = "full" ]; then
+        elif [ "$PROFILE" = "full" ] && [ "$SUITE" = all ]; then
             # Only a successful full run updates canonical current-state files.
             HISTORY_REFRESH_ARGS=()
             if [ "$REFRESH_BASELINE" != "false" ]; then

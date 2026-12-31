@@ -39,8 +39,21 @@ def materialize_parent_sources(
     names: list[str],
     exported: Path | None = None,
 ) -> None:
+    # The parent can predate the suite directories. Read its own tree even
+    # when CI exports the files separately, then check every exported blob.
+    tree = git(repo, "ls-tree", "-r", "--name-only", f"{parent}:benchmarks/problems")
+    sources = {}
+    for entry in tree.splitlines():
+        path = Path(entry)
+        if path.parts[-2:] == ("dark", "main.dark") and len(path.parts) in (3, 4):
+            name = path.parts[-3]
+            if name in sources:
+                raise BaselineError(f"Duplicate parent benchmark: {name}")
+            sources[name] = path
     for name in names:
-        source = Path(name) / "dark/main.dark"
+        if name not in sources:
+            raise BaselineError(f"Missing parent benchmark: {name}")
+        source = sources[name]
         reference = f"{parent}:benchmarks/problems/{source.as_posix()}"
         if exported is None:
             contents = subprocess.check_output(["git", "-C", repo, "show", reference])
@@ -52,7 +65,7 @@ def materialize_parent_sources(
             ).decode().strip()
             if actual != expected:
                 raise BaselineError(f"Exported source does not match {reference}")
-        target = problems / source
+        target = problems / source if len(source.parts) == 4 else problems / "parent" / source
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(contents)
 
@@ -108,6 +121,10 @@ def render_report(
         f"{shared_count}/{workload_count} shared a measurement for byte-identical executables.",
         "",
     ]
+    lines.extend(["| Suite | Workloads | Candidate / parent | Decision |", "| --- | ---: | ---: | --- |"])
+    for suite, result in comparison.suites.items():
+        lines.append(f"| {suite} | {len(result.rows)} | {result.ratio:.6f} | {result.decision} |")
+    lines.append("")
     if not changed:
         lines.append("All workload instruction counts matched.")
     else:
@@ -168,7 +185,7 @@ def verify(
     compiler = CompilerAttribution(parent, git(PROJECT, "log", "-1", "--format=%s", parent))
     snapshot = create_snapshot(BENCHMARKS, "dark", track, parent_counts,
                                datetime.now(timezone.utc).isoformat(), compiler)
-    comparison = compare_dark_performance(load_dark_counts(candidate, names), parent_counts)
+    comparison = compare_dark_performance(BENCHMARKS, load_dark_counts(candidate, names), parent_counts)
     decision = comparison_dict(comparison, "full", snapshot, "live-parent")
     decision["candidate_commit"] = head
     decision["shared_executables"] = shared

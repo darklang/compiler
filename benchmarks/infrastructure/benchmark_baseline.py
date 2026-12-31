@@ -10,13 +10,13 @@ import math
 import os
 import platform
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Iterable
 
 from benchmark_parity import DARK_EQUIVALENT_SOURCE_HASHES
-from benchmark_profiles import load_invocation, load_profile
+from benchmark_profiles import load_invocation, load_profile, suite_groups
 
 
 SCHEMA_VERSION = 2
@@ -114,6 +114,7 @@ class SuiteComparison:
     decision: str
     ratio: float
     rows: tuple[BenchmarkDelta, ...]
+    suites: dict[str, SuiteComparison] = field(default_factory=dict)
 
 
 def normalize_architecture(value: str) -> str:
@@ -585,12 +586,29 @@ def blocking_regressions(comparison: SuiteComparison) -> tuple[BenchmarkDelta, .
 
 
 def compare_dark_performance(
-    current: Iterable[BenchmarkCount], baseline: Iterable[BenchmarkCount]
+    benchmarks_dir: Path,
+    current: Iterable[BenchmarkCount],
+    baseline: Iterable[BenchmarkCount],
+    *,
+    full: bool = True,
 ) -> SuiteComparison:
-    comparison = compare_suites(current, baseline)
-    if blocking_regressions(comparison):
-        return SuiteComparison("regressed", comparison.ratio, comparison.rows)
-    return comparison
+    """Compare the same selection in both snapshots, gating each suite independently."""
+    current, baseline = tuple(current), tuple(baseline)
+    overall = compare_suites(current, baseline)
+    groups = suite_groups(benchmarks_dir, [row.name for row in current])
+    suites = {}
+    for suite, names in groups.items():
+        result = compare_suites(project_counts(current, names), project_counts(baseline, names))
+        if full and blocking_regressions(result):
+            result = replace(result, decision="regressed")
+        suites[suite] = result
+    failed = any(result.decision == "regressed" for result in suites.values())
+    return replace(overall, decision="regressed" if failed else overall.decision, suites=suites)
+
+
+def print_suite_results(comparison: SuiteComparison) -> None:
+    for suite, result in comparison.suites.items():
+        print(f"  {suite}: {result.decision}, ratio {result.ratio:.6f}, workloads={len(result.rows)}")
 
 
 def compare_implementations(dark: Snapshot, rust: Snapshot) -> SuiteComparison:
@@ -601,6 +619,14 @@ def compare_implementations(dark: Snapshot, rust: Snapshot) -> SuiteComparison:
     if dark.contract_sha256 != rust.contract_sha256:
         raise BaselineError("implementation snapshots use different workload contracts")
     return compare_suites(dark.benchmarks, rust.benchmarks)
+
+
+def suite_decisions(comparison: SuiteComparison) -> dict[str, dict[str, object]]:
+    return {
+        suite: {"decision": result.decision, "current_baseline_ratio": result.ratio,
+                "benchmarks": [row.name for row in result.rows]}
+        for suite, result in comparison.suites.items()
+    }
 
 
 def comparison_dict(
@@ -621,6 +647,7 @@ def comparison_dict(
         "decision": comparison.decision,
         "current_baseline_ratio": comparison.ratio,
         "snapshot_action": snapshot_action,
+        "suites": suite_decisions(comparison),
         "benchmarks": [
             {
                 "name": row.name,
@@ -654,7 +681,8 @@ def print_comparison(
         f"Dark {summary_name}: {comparison.decision}; current/baseline geometric ratio "
         f"{comparison.ratio:.6f}"
     )
-    if comparison.decision == "regressed":
+    print_suite_results(comparison)
+    if comparison.decision == "regressed" and baseline.track.profile == "full":
         for row in blocking_regressions(comparison):
             print(
                 f"  blocking regression: {row.name}, current {row.current:,}, "
@@ -755,7 +783,7 @@ def _quick_command(args: argparse.Namespace) -> int:
 
     baseline = load_snapshot(baseline_path, benchmarks_dir, "dark", track)
     baseline_counts = project_counts(baseline.benchmarks, selected_names)
-    comparison = compare_suites(counts, baseline_counts)
+    comparison = compare_dark_performance(benchmarks_dir, counts, baseline_counts, full=False)
     if selection:
         action = "targeted-only"
     elif args.fast:
@@ -776,13 +804,7 @@ def _quick_command(args: argparse.Namespace) -> int:
     else:
         action = "preserved-stronger-baseline"
     summary_name = "targeted selection" if selection else "suite"
-    if args.quiet:
-        print(
-            f"Dark {summary_name}: {comparison.decision}; current/baseline geometric ratio "
-            f"{comparison.ratio:.6f}"
-        )
-    else:
-        print_comparison(comparison, baseline, summary_name)
+    print_comparison(comparison, baseline, summary_name, details=not args.quiet)
     if selection:
         print("Dark quick snapshot: preserved (targeted-only)")
     else:

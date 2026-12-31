@@ -84,6 +84,8 @@ class X86_64DecisionTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory()
         self.root = Path(self.temporary.name)
+        (self.root / "problems/apps/alpha").mkdir(parents=True)
+        (self.root / "problems/micro/beta").mkdir(parents=True)
 
     def tearDown(self) -> None:
         self.temporary.cleanup()
@@ -142,12 +144,21 @@ class X86_64DecisionTests(unittest.TestCase):
         candidate = self.write_measurement("c", (90, 360), dark_complete=True)
         decision = self.root / "decision.json"
 
-        self.assertEqual(compare(baseline, candidate, decision), 0)
+        self.assertEqual(compare(self.root, baseline, candidate, decision), 0)
         payload = json.loads(decision.read_text())
 
         self.assertEqual(payload["decision"], "improved")
         self.assertAlmostEqual(payload["current_baseline_ratio"], 0.9)
         self.assertAlmostEqual(payload["candidate_dark_rust_ratio"], 2.545584412271571)
+
+    def test_suite_loss_blocks_a_combined_improvement(self) -> None:
+        baseline = self.write_measurement("b", (100, 400), dark_complete=True, rust=(50, 100))
+        candidate = self.write_measurement("c", (101, 200), dark_complete=True)
+        decision = self.root / "decision.json"
+        self.assertEqual(compare(self.root, baseline, candidate, decision), 1)
+        payload = json.loads(decision.read_text())
+        self.assertLess(payload["current_baseline_ratio"], 1)
+        self.assertEqual(payload["suites"]["apps"]["decision"], "regressed")
 
     def test_incomplete_coverage_cannot_be_reported_as_a_win(self) -> None:
         baseline = self.write_measurement(
@@ -156,7 +167,7 @@ class X86_64DecisionTests(unittest.TestCase):
         candidate = self.write_measurement("c", (90, 360), dark_complete=True)
         decision = self.root / "decision.json"
 
-        self.assertEqual(compare(baseline, candidate, decision), 0)
+        self.assertEqual(compare(self.root, baseline, candidate, decision), 0)
         payload = json.loads(decision.read_text())
 
         self.assertEqual(payload["decision"], "partial-improved")

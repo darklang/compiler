@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import tempfile
 import unittest
 from argparse import Namespace
@@ -26,7 +27,28 @@ from benchmark_baseline import (
     write_snapshot,
     _quick_command,
 )
-from benchmark_profiles import load_invocation
+from benchmark_profiles import load_invocation, load_profile
+
+
+class SuiteSelectionTests(unittest.TestCase):
+    def test_runner_selects_each_workload_once_in_profile_order(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        for profile in ("full", "quick"):
+            names = load_profile(root, profile)
+            selected = []
+            for suite in ("apps", "components", "games", "micro"):
+                result = subprocess.check_output(
+                    [root / "run_benchmarks.sh", "--list", "--suite", suite, profile], text=True
+                ).splitlines()
+                self.assertEqual(result, [n for n in names if (root / "problems" / suite / n).is_dir()])
+                selected.extend(result)
+            self.assertCountEqual(selected, names)
+
+    def test_single_suite_cannot_replace_or_verify_the_complete_snapshot(self) -> None:
+        runner = Path(__file__).resolve().parents[1] / "run_benchmarks.sh"
+        for option in ("--reset-dark-baseline", "--verify-parent", "--refresh-baseline=rust"):
+            result = subprocess.run([runner, "--list", "--suite", "apps", option], capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
 
 
 class BenchmarkTrackTests(unittest.TestCase):
@@ -51,7 +73,7 @@ class BenchmarkTrackTests(unittest.TestCase):
             )
         )
         for name in ("alpha", "beta"):
-            (self.benchmarks / "problems" / name).mkdir(parents=True)
+            (self.benchmarks / "problems" / "micro" / name).mkdir(parents=True)
         (self.benchmarks / "PARITY.json").write_text(
             json.dumps(
                 {
@@ -124,8 +146,28 @@ class BenchmarkTrackTests(unittest.TestCase):
         comparison = compare_implementations(dark, rust)
         self.assertAlmostEqual(comparison.ratio, 2.8284271247461903)
 
+    def test_duplicate_workload_names_across_suites_are_invalid(self) -> None:
+        (self.benchmarks / "problems/apps/alpha").mkdir(parents=True)
+        with self.assertRaisesRegex(ValueError, "duplicate benchmark"):
+            load_profile(self.benchmarks, "quick")
+
+    def test_small_suite_loss_blocks_a_larger_gain_elsewhere(self) -> None:
+        problems = self.benchmarks / "problems"
+        (problems / "apps").mkdir()
+        (problems / "micro/alpha").rename(problems / "apps/alpha")
+        comparison = compare_dark_performance(
+            self.benchmarks,
+            (BenchmarkCount("alpha", 10001), BenchmarkCount("beta", 5000)),
+            (BenchmarkCount("alpha", 10000), BenchmarkCount("beta", 10000)),
+        )
+        self.assertLess(comparison.ratio, 1)
+        self.assertEqual(comparison.decision, "regressed")
+        self.assertEqual(comparison.suites["apps"].decision, "regressed")
+        self.assertEqual(comparison.suites["micro"].decision, "improved")
+
     def test_individual_regression_overrides_aggregate_improvement(self) -> None:
         comparison = compare_dark_performance(
+            self.benchmarks,
             (BenchmarkCount("alpha", 1002), BenchmarkCount("beta", 800)),
             (BenchmarkCount("alpha", 1000), BenchmarkCount("beta", 1000)),
         )
@@ -138,10 +180,12 @@ class BenchmarkTrackTests(unittest.TestCase):
             BenchmarkCount("beta", 1_000_000),
         )
         below = compare_dark_performance(
+            self.benchmarks,
             (BenchmarkCount("alpha", 1_000_999), BenchmarkCount("beta", 900_000)),
             baseline,
         )
         at = compare_dark_performance(
+            self.benchmarks,
             (BenchmarkCount("alpha", 1_001_000), BenchmarkCount("beta", 900_000)),
             baseline,
         )

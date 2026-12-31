@@ -8,7 +8,7 @@ from pathlib import Path
 
 from benchmark_baseline import CACHEGRIND_POLICY, TRACKS, atomic_write_json, contract_digest
 from benchmark_parity import load_contract, source_hash, source_tree_hash, validate_entry
-from benchmark_profiles import load_invocation, load_profile
+from benchmark_profiles import load_invocation, load_profile, problem_dir
 
 
 LANGUAGES = {
@@ -49,7 +49,7 @@ def read_json(path: Path) -> dict:
 
 def source_path(root: Path, name: str, language: str) -> Path:
     directory = "dark" if language == "darklang-interpreter" else language
-    return root / "problems" / name / directory / f"main.{EXTENSIONS[language]}"
+    return problem_dir(root, name) / directory / f"main.{EXTENSIONS[language]}"
 
 
 def source_digest(root: Path, name: str, language: str) -> str | None:

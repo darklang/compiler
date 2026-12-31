@@ -6,7 +6,7 @@ expected stdout; sources are shared between quick and full profiles.
 
 Existing implementations were used where available. The table records direct
 upstream adaptations; other ports translate the existing Rust/Python/OCaml
-implementations in `problems/<workload>/`, including their algorithms, constants,
+implementations in `problems/<suite>/<workload>/`, including their algorithms, constants,
 checksums, and repetition counts. These are adaptations to our workload, not
 reproductions of the Benchmarks Game's complete execution protocol.
 

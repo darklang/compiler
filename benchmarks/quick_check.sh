@@ -230,7 +230,7 @@ concise_failure() {
 if [ "$SMOKE_MODE" = true ]; then
     PASSED=0
     for bench in $BENCHMARKS; do
-        PROBLEM_DIR="$SCRIPT_DIR/problems/$bench"
+        PROBLEM_DIR=$(python3 "$SCRIPT_DIR/infrastructure/benchmark_profiles.py" directory "$bench")
         MAIN_SOURCE="$PROBLEM_DIR/dark/main.dark"
         if [ -n "$PREBUILT_DIR" ]; then
             MAIN_BINARY="$PREBUILT_DIR/$bench/dark/main"
@@ -299,7 +299,7 @@ if [ "$QUIET_MODE" != true ]; then
 fi
 
 for bench in $BENCHMARKS; do
-    PROBLEM_DIR="$SCRIPT_DIR/problems/$bench"
+    PROBLEM_DIR=$(python3 "$SCRIPT_DIR/infrastructure/benchmark_profiles.py" directory "$bench")
     QUICK_DARK="$PROBLEM_DIR/dark/main.dark"
     QUICK_BIN="$PROBLEM_DIR/dark/quick"
     QUICK_RUST="$PROBLEM_DIR/rust/main.rs"

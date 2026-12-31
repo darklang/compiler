@@ -51,7 +51,7 @@ def main() -> int:
             track,
         )
         current = load_dark_counts(results_dir, profile)
-        comparison = compare_dark_performance(current, baseline.benchmarks)
+        comparison = compare_dark_performance(benchmarks_dir, current, baseline.benchmarks)
     except (BaselineError, OSError, ValueError) as error:
         print(f"Dark benchmark verification requires a baseline reset: {error}")
         print(

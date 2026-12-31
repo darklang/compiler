@@ -19,6 +19,7 @@ from benchmark_baseline import (  # noqa: E402
     load_dark_counts,
     load_snapshot,
     machine_architecture,
+    print_suite_results,
 )
 from benchmark_profiles import load_profile  # noqa: E402
 
@@ -65,7 +66,7 @@ def compare_with_parent(
         )
 
     current = load_dark_counts(results_dir, profile)
-    comparison = compare_dark_performance(current, snapshot.benchmarks)
+    comparison = compare_dark_performance(benchmarks_dir, current, snapshot.benchmarks)
     if not quiet:
         print(f"Task parent: {parent}")
         print(
@@ -82,6 +83,7 @@ def compare_with_parent(
         f"Dark candidate/parent: {comparison.decision}; current/parent geometric "
         f"ratio {comparison.ratio:.6f}"
     )
+    print_suite_results(comparison)
     blocking = {row.name for row in blocking_regressions(comparison)}
     for row in sorted(comparison.rows, key=lambda row: (-row.percentage_delta, row.name)):
         if row.name in blocking:

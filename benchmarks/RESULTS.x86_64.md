@@ -6,6 +6,8 @@ Canonical quick-profile guest instruction counts under pinned QEMU.
 **Generated:** 2026-12-26T18:56:52.808746+00:00
 **Track:** `x86_64-quick-qemu`
 **Measurement policy:** `qemu-tcg-plugin-guest-insns-v1:qemu-11.2.0:rustc-1.100.1`
+See the [suite comparisons](reports/x86_64-quick-qemu.md) for the application result.
+
 **Overall Dark/Rust:** `1.078395x`
 
 | Benchmark       | Dark instructions | Rust instructions | Dark/Rust |

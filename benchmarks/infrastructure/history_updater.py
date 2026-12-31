@@ -120,7 +120,7 @@ def main() -> int:
         else:
             snapshot_source = Path(args.snapshot_override) if args.snapshot_override else canonical
             previous = load_snapshot(snapshot_source, benchmarks_dir, "dark", track)
-            comparison = compare_dark_performance(current, previous.benchmarks)
+            comparison = compare_dark_performance(benchmarks_dir, current, previous.benchmarks)
             print_comparison(comparison, previous)
             decision = comparison.decision
             action = "advanced" if decision == "improved" else "unchanged-equal" if decision == "equal" else "preserved-stronger-baseline"

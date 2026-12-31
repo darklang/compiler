@@ -33,7 +33,9 @@ REVIEWED_LIST_SET_AT_DIFF = "c92e8601138ca3f71e992b1fa7be65d6a28fc1be42c96d8321e
 REVIEWED_LIST_SWAPS_AND_FOLDS_DIFF = "bcce2296f341db0a0a01132d6aae338646282a7d785db42a946e6cf221bb123c"
 # The reviewed rollback of Fannkuch prefix swaps to the original list traversal.
 REVIEWED_FANNKUCH_PREFIX_RESTORE_DIFF = "d5cdf52db97770e467d402272f3fb6b7cf6a95873720377b33bce15ff34fef3a"
-DARK_WORKLOAD_PATHSPEC = ":(glob)benchmarks/problems/*/dark/**"
+# The exact relocation of the 29 unchanged Dark sources into suite directories.
+REVIEWED_SUITE_DIRECTORIES_DIFF = "83b5026f4dba0f820326d8c7113bcad89c3cbad4b030531a63c0221b923949cd"
+DARK_WORKLOAD_PATHSPEC = ":(glob)benchmarks/problems/**/dark/**"
 
 
 class SourceGateError(ValueError):
@@ -101,7 +103,7 @@ def changed_benchmark_sources(repo: Path, base: str) -> tuple[str, ...]:
         REVIEWED_SHARED_STDLIB_NAMES_DIFF,
         REVIEWED_SHARED_STDLIB_TRAITS_DIFF, REVIEWED_REBASED_STDLIB_TRAITS_DIFF,
         REVIEWED_LIST_SET_AT_DIFF, REVIEWED_LIST_SWAPS_AND_FOLDS_DIFF,
-        REVIEWED_FANNKUCH_PREFIX_RESTORE_DIFF,
+        REVIEWED_FANNKUCH_PREFIX_RESTORE_DIFF, REVIEWED_SUITE_DIRECTORIES_DIFF,
     ):
         return ()
     # With rename detection disabled, raw diff records alternate metadata and path.
