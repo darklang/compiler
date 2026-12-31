@@ -10,127 +10,127 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-31T20:59:35+00:00",
+  "generated_at": "2026-12-31T21:40:01+00:00",
   "compiler": {
-    "commit": "3a10cd66a278150bac7d0920e64692c202d0ca2d",
-    "subject": "Reuse known initial counts and specialize ARM64 collection retain and release"
+    "commit": "165c64b3026d0ec23b09bd4274d24fe2642a2542",
+    "subject": "Keep length hoists out of loops with clobbers"
   },
   "benchmarks": [
     {
       "name": "ackermann",
-      "instructions": 122786116
+      "instructions": 122786112
     },
     {
       "name": "binary_trees",
-      "instructions": 10324460
+      "instructions": 10324456
     },
     {
       "name": "collatz",
-      "instructions": 52265353
+      "instructions": 52265349
     },
     {
       "name": "edigits",
-      "instructions": 11317336
+      "instructions": 11317332
     },
     {
       "name": "factorial",
-      "instructions": 3363
+      "instructions": 3359
     },
     {
       "name": "fannkuch",
-      "instructions": 72177486
+      "instructions": 72158974
     },
     {
       "name": "fasta",
-      "instructions": 4422416
+      "instructions": 4350438
     },
     {
       "name": "fft",
-      "instructions": 673278
+      "instructions": 673274
     },
     {
       "name": "fib",
-      "instructions": 7629055
+      "instructions": 7629051
     },
     {
       "name": "huffman",
-      "instructions": 23600357
+      "instructions": 23520128
     },
     {
       "name": "leibniz",
-      "instructions": 17001994
+      "instructions": 17001990
     },
     {
       "name": "mandelbrot",
-      "instructions": 15140363
+      "instructions": 15140359
     },
     {
       "name": "matmul",
-      "instructions": 8217694
+      "instructions": 8217690
     },
     {
       "name": "merkletrees",
-      "instructions": 3869310
+      "instructions": 3869306
     },
     {
       "name": "myers_diff",
-      "instructions": 1025353
+      "instructions": 1014713
     },
     {
       "name": "nbody",
-      "instructions": 10392725
+      "instructions": 10392721
     },
     {
       "name": "nqueen",
-      "instructions": 6923993
+      "instructions": 6923989
     },
     {
       "name": "nsieve",
-      "instructions": 8627777
+      "instructions": 8627773
     },
     {
       "name": "pisum",
-      "instructions": 803430
+      "instructions": 803426
     },
     {
       "name": "primes",
-      "instructions": 1074311
+      "instructions": 1074307
     },
     {
       "name": "quicksort",
-      "instructions": 34527897
+      "instructions": 34489577
     },
     {
       "name": "raytracer",
-      "instructions": 15975248
+      "instructions": 15975244
     },
     {
       "name": "regex_lite",
-      "instructions": 348670
+      "instructions": 344847
     },
     {
       "name": "spectral_norm",
-      "instructions": 28590084
+      "instructions": 28574080
     },
     {
       "name": "string_equality",
-      "instructions": 1168006
+      "instructions": 1167998
     },
     {
       "name": "sum_to_n",
-      "instructions": 52994
+      "instructions": 52990
     },
     {
       "name": "tak",
-      "instructions": 48001588
+      "instructions": 48001584
     },
     {
       "name": "tinytemplate",
-      "instructions": 35446676
+      "instructions": 35314114
     },
     {
       "name": "warden",
-      "instructions": 274628
+      "instructions": 273496
     }
   ]
 }
