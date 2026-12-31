@@ -144,7 +144,13 @@ the input alive and must also include its original sum of 524,800.
 `update-exclusive-skew` starts with 1,024 copies of 2 and chooses between
 two updates on each iteration. Its final sum is 1,898.
 
-On ARM64 Linux, use `--profile-updates` to compile the eighteen update cases
+`update-scalar` folds the final list inside the loop and returns the
+checksum 480,250. Its shared counterpart `update-scalar-shared` also
+reads the original range and must return 1,005,050. `update-scalar-strings`
+replaces one of 1,024 shared strings and folds the list to 2,047. It
+measures moving the list while retaining normal element cleanup.
+
+On ARM64 Linux, use `--profile-updates` to compile the update cases
 separately with allocation accounting at 0, 1, and 100 iterations. Subtracting
 the zero-iteration run isolates the first update. The difference between the
 other two runs covers the next 99 updates (149 for `update-join`). These

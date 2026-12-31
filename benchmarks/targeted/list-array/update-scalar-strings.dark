@@ -1,0 +1,16 @@
+// A scalar exit can consume a list whose elements still require normal releases.
+let updateSlot (xs: List<String>) (word: String) : List<String> =
+  match Stdlib.List.setAt(xs, 1s64, word) with
+  | Ok(ys) -> ys
+  | Error(_) -> xs
+
+let updateLoop (n: Int64) (xs: List<String>) : Int64 =
+  if n <= 0s64 then
+    Stdlib.List.fold(xs, 0s64, (fun acc word -> acc + (if word == "new" then 1s64 else 2s64)))
+  else updateLoop((n - 1s64), (updateSlot(xs, "new")))
+
+let checkUpdates (size: Int64) (n: Int64) : Int64 =
+  let xs = Stdlib.List.repeat(size, (Stdlib.display(size))) in
+  updateLoop(n, xs)
+
+checkUpdates(1024s64, 100s64)
