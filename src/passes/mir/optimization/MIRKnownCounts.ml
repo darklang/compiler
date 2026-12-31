@@ -9,9 +9,15 @@ module F = SpecializationIdentity.FunctionSet
 module Facts = MIROptimizationFacts
 module Memory = MemoryModel
 module Offsets = Map.Make (Int)
+module Positions = Set.Make (Int)
 
 type storage = Buffer | Fixed of int
-type summaries = { readers : F.t; fresh : storage FunctionIdMap.t }
+
+type summaries = {
+  readers : F.t;
+  borrowed : Positions.t FunctionIdMap.t;
+  fresh : storage FunctionIdMap.t;
+}
 
 let foldInstructions f initial cfg =
   LabelMap.fold
@@ -77,7 +83,110 @@ let freshResult fresh func =
       Some storage
   | _ -> None
 
-let readers components =
+(* A function can borrow one parameter while retaining another, or allocate
+   an unrelated result. Track parameter positions, including repeated arguments
+   to the same call. This proof covers the root and all its projections. *)
+let foldExposedArguments summaries id args f initial =
+  if F.mem id summaries.readers then initial
+  else
+    let safe =
+      Option.value ~default:Positions.empty
+        (FunctionIdMap.tryFind id summaries.borrowed)
+    in
+    let rec visit state index = function
+      | [] -> state
+      | arg :: rest ->
+          let state =
+            match arg with
+            | Register reg when not (Positions.mem index safe) -> f state reg
+            | _ -> state
+          in
+          visit state (index + 1) rest
+    in
+    visit initial 0 args
+
+(* Work backwards from uses that could observe a header, publish a pointer
+   or change ownership. Following phi inputs also handles loop-carried aliases.
+   A scalar load ends a pointer path. Untyped projections must be followed. *)
+let exposedValues summaries cfg =
+  let add set reg = S.add reg set in
+  let inspect (uses, sources) instr =
+    match instr with
+    | (HeapLoad (_, _, _, Some typ) | BinOp (_, _, _, _, typ))
+      when EscapeAnalysisFacts.isScalarType typ ->
+        (uses, sources)
+    | HeapLoad (dest, _, _, _) | Mov (dest, _, _) | Phi (dest, _, _) ->
+        (uses, R.add dest instr sources)
+    | Call (_, id, args, _, _) | TailCall (id, args, _, _) ->
+        (foldExposedArguments summaries id args add uses, sources)
+    | _ -> (Facts.foldInstrUses add uses instr, sources)
+  in
+  let uses, sources =
+    LabelMap.fold
+      (fun _ block (uses, sources) ->
+        let uses = Facts.foldTerminatorUses add uses block.terminator in
+        List.fold_left inspect (uses, sources) block.instrs)
+      cfg.blocks (S.empty, R.empty)
+  in
+  let rec propagate seen = function
+    | [] -> seen
+    | reg :: rest when S.mem reg seen -> propagate seen rest
+    | reg :: rest ->
+        let work =
+          match R.find_opt reg sources with
+          | None -> rest
+          | Some instr ->
+              Facts.foldInstrUses (fun pending reg -> reg :: pending) rest instr
+        in
+        propagate (S.add reg seen) work
+  in
+  propagate S.empty (S.elements uses)
+
+(* Start recursive groups with every record and tuple parameter eligible.
+   Removing a position can expose arguments in callers, so repeat to stability. *)
+let inferBorrows summaries functions =
+  let eligible func =
+    let params =
+      List.mapi (fun i param -> (i, param)) func.typedParams
+      |> List.filter_map (fun (i, (param : typedMIRParam)) ->
+          match param.typ with
+          | AST.TRecord _ | AST.TTuple _ -> Some (i, param.reg)
+          | _ -> None)
+    in
+    if params = [] then None else Some (func, params)
+  in
+  let candidates = List.filter_map eligible functions in
+  let put map id params =
+    FunctionIdMap.add id (Positions.of_list (List.map fst params)) map
+  in
+  let borrowed =
+    List.fold_left
+      (fun map (func, params) -> put map func.id params)
+      summaries.borrowed candidates
+  in
+  let rec refine summaries candidates =
+    let check (borrowed, remaining, changed) (func, params) =
+      let excluded = exposedValues summaries func.cfg in
+      let kept =
+        List.filter (fun (_, reg) -> not (S.mem reg excluded)) params
+      in
+      let remaining =
+        if kept = [] then remaining else (func, kept) :: remaining
+      in
+      if List.length kept = List.length params then
+        (borrowed, remaining, changed)
+      else (put borrowed func.id kept, remaining, true)
+    in
+    let borrowed, remaining, changed =
+      List.fold_left check (summaries.borrowed, [], false) candidates
+    in
+    if changed then refine { summaries with borrowed } remaining else summaries
+  in
+  refine { summaries with borrowed } candidates
+
+let freshStorage summaries id = FunctionIdMap.tryFind id summaries.fresh
+
+let initialize fresh components =
   let group known functions =
     let targets =
       List.fold_left (fun ids func -> F.add func.id ids) known functions
@@ -90,18 +199,29 @@ let readers components =
         List.fold_left group known component.CallGraphSchedule.sccs)
       F.empty components
   in
-  { readers; fresh = FunctionIdMap.empty }
+  { readers; borrowed = FunctionIdMap.empty; fresh }
 
 (* A private graph is closed under stores. A pointer used outside the graph
    requires its ordinary layout, as do the children its destroyer will read. *)
-let privateCandidates readers cfg =
-  let collect roots = function
+let privateCandidates summaries cfg =
+  (* A fresh call result already has a count word. Track it in the graph
+     only when it is stored as a child. Other results go through defer. *)
+  let collect ((local, returned, stored) as state) = function
     | HeapAlloc (reg, Memory.Counted (bytes, 1))
       when bytes >= 8 && bytes <= 8192 && bytes mod 8 = 0 ->
-        S.add reg roots
-    | _ -> roots
+        (S.add reg local, returned, stored)
+    | Call (reg, id, _, _, (AST.TRecord _ | AST.TTuple _)) -> (
+        match FunctionIdMap.tryFind id summaries.fresh with
+        | Some (Fixed bytes) when bytes <= 8192 ->
+            (local, S.add reg returned, stored)
+        | _ -> state)
+    | HeapStore (_, _, Register reg, _) -> (local, returned, S.add reg stored)
+    | _ -> state
   in
-  let roots = foldInstructions collect S.empty cfg in
+  let local, returned, stored =
+    foldInstructions collect (S.empty, S.empty, S.empty) cfg
+  in
+  let roots = S.union local (S.inter returned stored) in
   if S.is_empty roots then roots
   else
     let reject set reg = S.remove reg set in
@@ -113,7 +233,8 @@ let privateCandidates readers cfg =
       | RefCountInc (_, _, GenericHeap, _)
       | RefCountDec (_, _, GenericHeap, _) ->
           (roots, children)
-      | Call (_, target, _, _, _) when F.mem target readers -> (roots, children)
+      | Call (_, target, args, _, _) ->
+          (foldExposedArguments summaries target args reject roots, children)
       | instr -> (Facts.foldInstrUses reject roots instr, children)
     in
     let candidates, children =
@@ -146,7 +267,24 @@ let privateCandidates readers cfg =
     in
     exclude candidates outside
 
-type blockState = { bytes : int; owners : int; fields : vReg Offsets.t }
+type field = Private of vReg | Stored of operand
+type payload = Local of field Offsets.t | Returned
+type blockState = { bytes : int; owners : int; payload : payload }
+
+(* A private parent can still own ordinary, externally shared buffers. Use
+   the original SSA register at the same destruction point. A StringSymbol
+   stored directly can materialize a new buffer, so its release must still
+   read the field through the ordinary parent release plan. *)
+let releaseBuffer value plan (live, emitted) =
+  let release instr = Ok (live, instr :: emitted) in
+  match (plan, value) with
+  | Memory.DynamicBufferRelease Memory.DynamicStringBuffer, Register _ ->
+      release (RefCountDecString value)
+  | Memory.DynamicBufferRelease Memory.DynamicBlobBuffer, Register _ ->
+      release (RefCountDecBlob value)
+  | Memory.DynamicBufferRelease Memory.DynamicIntBuffer, Register _ ->
+      release (RefCountDecInt value)
+  | _ -> Error ()
 
 (* Execute each physical edge, including repeated fields. No dynamic drop is
    suppressed unless the complete release plan matches known private storage. *)
@@ -156,30 +294,89 @@ let rec drop reg plan (live, emitted) =
       Memory.RootRelease
         (bytes, Memory.GenericHeap, Memory.FixedBlockPayloadRelease (_, fields))
     )
-    when root.bytes = bytes ->
+    when root.bytes = bytes -> (
       if root.owners > 1 then
         Ok (R.add reg { root with owners = root.owners - 1 } live, emitted)
-      else if List.length fields <> Offsets.cardinal root.fields then Error ()
       else
-        let release state (Memory.FieldRelease (offset, plan)) =
-          match (state, Offsets.find_opt offset root.fields) with
-          | Ok state, Some child -> drop child plan state
-          | _ -> Error ()
+        let rec release remaining state = function
+          | [] ->
+              (* The plan omits scalar fields, but must consume every private
+                 edge exactly once, including duplicate child pointers. *)
+              if
+                Offsets.exists
+                  (fun _ -> function Private _ -> true | Stored _ -> false)
+                  remaining
+              then Error ()
+              else Ok state
+          | Memory.FieldRelease (offset, plan) :: rest ->
+              let result =
+                match Offsets.find_opt offset remaining with
+                | Some (Private child) -> drop child plan state
+                | Some (Stored value) -> releaseBuffer value plan state
+                | None -> Error ()
+              in
+              Result.bind result (fun next ->
+                  release (Offsets.remove offset remaining) next rest)
         in
-        let state =
-          List.fold_left release (Ok (R.remove reg live, emitted)) fields
+        let recycle layout (live, emitted) =
+          ( live,
+            RecycleFixedBlock (reg, Memory.allocationClass layout) :: emitted )
         in
-        Result.map
-          (fun (live, emitted) ->
-            ( live,
-              RecycleFixedBlock
-                (reg, Memory.allocationClass (Memory.Uncounted bytes))
-              :: emitted ))
-          state
+        let state = (R.remove reg live, emitted) in
+        match root.payload with
+        | Local stored ->
+            Result.map
+              (recycle (Memory.Uncounted bytes))
+              (release stored state fields)
+        | Returned when fields = [] ->
+            Ok (recycle (Memory.singleOwner bytes) state)
+        | Returned -> Error ())
   | _ -> Error ()
 
-let privateGraph readers cfg =
-  let candidates = privateCandidates readers cfg in
+(* Each retain adds one guaranteed owner even for a borrowed buffer whose
+   initial count is unknown. A matching release cannot be final if every
+   intervening release was also matched. Treat possible observers as barriers
+   for ALL registers since two different arguments may alias. Leave unmatched
+   operations in place, including the last release of a fresh buffer. *)
+let cancelBufferPairs readers privateRoot instrs =
+  let rec scan pending removed index = function
+    | [] -> removed
+    | instr :: rest -> (
+        let next pending = scan pending removed (index + 1) rest in
+        let retain reg kind =
+          let earlier = Option.value ~default:[] (R.find_opt reg pending) in
+          next (R.add reg ((kind, index) :: earlier) pending)
+        in
+        let release reg kind =
+          match R.find_opt reg pending with
+          | Some ((stored, first) :: earlier) when stored = kind ->
+              let removed = Positions.add index (Positions.add first removed) in
+              scan (R.add reg earlier pending) removed (index + 1) rest
+          | _ -> next R.empty
+        in
+        match instr with
+        | RefCountIncString (Register reg) ->
+            retain reg Memory.DynamicStringBuffer
+        | RefCountDecString (Register reg) ->
+            release reg Memory.DynamicStringBuffer
+        | RefCountIncBlob (Register reg) -> retain reg Memory.DynamicBlobBuffer
+        | RefCountDecBlob (Register reg) -> release reg Memory.DynamicBlobBuffer
+        | RefCountIncInt (Register reg) -> retain reg Memory.DynamicIntBuffer
+        | RefCountDecInt (Register reg) -> release reg Memory.DynamicIntBuffer
+        | HeapStore (parent, _, _, _) when privateRoot parent -> next pending
+        | Call (_, id, _, _, _) when F.mem id readers -> next pending
+        | Mov _ | BinOp _ | UnaryOp _ | HeapLoad _ | HeapAlloc _
+        | RecycleFixedBlock _ | RawAlloc _ | RawFree _ ->
+            next pending
+        | _ -> next R.empty)
+  in
+  let removed = scan R.empty Positions.empty 0 instrs in
+  if Positions.is_empty removed then instrs
+  else List.filteri (fun i _ -> not (Positions.mem i removed)) instrs
+
+let privateGraph summaries cfg =
+  let candidates = privateCandidates summaries cfg in
+  let exposed = lazy (exposedValues summaries cfg) in
   let privateRoot reg = S.mem reg candidates in
   let step (live, emitted) instr =
     let keep live = Ok (live, instr :: emitted) in
@@ -187,36 +384,47 @@ let privateGraph readers cfg =
     | HeapAlloc (reg, Memory.Counted (bytes, 1)) when privateRoot reg ->
         if R.mem reg live then Error ()
         else
-          let root = { bytes; owners = 1; fields = Offsets.empty } in
+          let root = { bytes; owners = 1; payload = Local Offsets.empty } in
           Ok
             ( R.add reg root live,
               HeapAlloc (reg, Memory.Uncounted bytes) :: emitted )
+    | Call (reg, id, _, _, _) when privateRoot reg -> (
+        match FunctionIdMap.tryFind id summaries.fresh with
+        | Some (Fixed bytes) when not (R.mem reg live) ->
+            keep (R.add reg { bytes; owners = 1; payload = Returned } live)
+        | _ -> Error ())
     | RefCountInc (reg, size, GenericHeap, _) when privateRoot reg -> (
         match R.find_opt reg live with
         | Some root when size = root.bytes ->
             Ok (R.add reg { root with owners = root.owners + 1 } live, emitted)
         | _ -> Error ())
-    | HeapLoad (_, parent, offset, _) when privateRoot parent -> (
+    | HeapLoad (dest, parent, offset, _) when privateRoot parent -> (
         (* A projection of another private allocation would introduce a new
            alias. Only allow reads that cannot expose one. *)
         match R.find_opt parent live with
-        | Some root
-          when offset >= 0 && offset < root.bytes
-               && not (Offsets.mem offset root.fields) ->
-            keep live
-        | _ -> Error ())
+        | Some { payload = Local fields; _ } -> (
+            match Offsets.find_opt offset fields with
+            | Some (Stored _) -> keep live
+            | Some (Private _) when not (S.mem dest (Lazy.force exposed)) ->
+                keep live
+            | Some (Private _) | None -> Error ())
+        | Some { payload = Returned; _ } -> keep live
+        | None -> Error ())
     | HeapStore (parent, offset, src, _) when privateRoot parent -> (
         match R.find_opt parent live with
-        | Some root
-          when offset >= 0 && offset < root.bytes
-               && not (Offsets.mem offset root.fields) -> (
+        | Some ({ payload = Local fields; _ } as root)
+          when offset >= 0
+               && offset mod 8 = 0
+               && offset < root.bytes
+               && not (Offsets.mem offset fields) -> (
+            let store field =
+              let fields = Offsets.add offset field fields in
+              keep (R.add parent { root with payload = Local fields } live)
+            in
             match src with
             | Register child when privateRoot child ->
-                if not (R.mem child live) then Error ()
-                else
-                  let fields = Offsets.add offset child root.fields in
-                  keep (R.add parent { root with fields } live)
-            | _ -> keep live)
+                if R.mem child live then store (Private child) else Error ()
+            | _ -> store (Stored src))
         | _ -> Error ())
     | RefCountDec (reg, _, GenericHeap, metadata) when privateRoot reg -> (
         match Option.bind metadata (fun m -> m.Memory.releasePlan) with
@@ -226,7 +434,11 @@ let privateGraph readers cfg =
   in
   let equal a b =
     a.bytes = b.bytes && a.owners = b.owners
-    && Offsets.equal ( = ) a.fields b.fields
+    &&
+    match (a.payload, b.payload) with
+    | Local x, Local y -> Offsets.equal ( = ) x y
+    | Returned, Returned -> true
+    | _ -> false
   in
   (* Identical incoming counts and edges form a loop invariant. A disagreement
      invalidates the entire layout decision, including earlier predecessors. *)
@@ -262,11 +474,13 @@ let privateGraph readers cfg =
                       (fun work next -> (next, after) :: work)
                       rest successors
                   in
+                  let instrs =
+                    cancelBufferPairs summaries.readers privateRoot
+                      (List.rev reversed)
+                  in
                   walk
                     (LabelMap.add label live visited)
-                    (LabelMap.add label
-                       { block with instrs = List.rev reversed }
-                       blocks)
+                    (LabelMap.add label { block with instrs } blocks)
                     pending))
   in
   if S.is_empty candidates then cfg
@@ -337,6 +551,14 @@ let finish output =
   if R.is_empty output.initialCounts then List.rev output.reversed
   else List.rev_map initialize output.reversed
 
+(* Every variant must be free of managed edges, even when only one tag
+   reaches a particular decrement. *)
+let emptyPayload = function
+  | Memory.FixedBlockPayloadRelease (_, []) -> true
+  | Memory.BoxedSumPayloadRelease (_, [], variants) ->
+      List.for_all (fun variant -> variant.Memory.fieldReleases = []) variants
+  | _ -> false
+
 let trivialDrop = function
   | RefCountDec
       ( reg,
@@ -345,14 +567,10 @@ let trivialDrop = function
         Some
           {
             Memory.releasePlan =
-              Some
-                (Memory.RootRelease
-                   ( bytes,
-                     Memory.GenericHeap,
-                     Memory.FixedBlockPayloadRelease (_, []) ));
+              Some (Memory.RootRelease (bytes, Memory.GenericHeap, payload));
             _;
           } )
-    when size = bytes ->
+    when size = bytes && emptyPayload payload ->
       Some reg
   | _ -> None
 
@@ -391,7 +609,8 @@ let defer summaries cfg =
             (R.empty, R.fold publish roots output)
         | HeapStore (_, _, Register child, _) -> expose state child
         | HeapStore _ | HeapLoad _ -> state
-        | Call (_, id, _, _, _) when F.mem id summaries.readers -> state
+        | Call (_, id, args, _, _) ->
+            foldExposedArguments summaries id args expose state
         | _ -> Facts.foldInstrUses expose state instr
       in
       let known =
@@ -482,7 +701,7 @@ let defer summaries cfg =
       [ (cfg.entry, R.empty) ]
 
 let optimize summaries func =
-  let cfg = privateGraph summaries.readers func.cfg in
+  let cfg = privateGraph summaries func.cfg in
   let cfg = defer summaries cfg in
   { func with cfg }
 
@@ -490,11 +709,12 @@ let optimize summaries func =
    fold to literals may return an immortal symbol instead of a fresh buffer.
    Functions in the same batch call only earlier batches or their SCC peers. *)
 let optimizeBatch summaries functions =
+  let summaries = inferBorrows summaries functions in
   let fresh =
     List.fold_left
       (fun facts func ->
         match func.returnType with
-        | AST.TString | AST.TTuple _ | AST.TRecord _ -> (
+        | AST.TString | AST.TTuple _ | AST.TRecord _ | AST.TSum _ -> (
             match freshResult summaries.fresh func with
             | Some storage -> FunctionIdMap.add func.id storage facts
             | None -> facts)

@@ -19,6 +19,10 @@ let fitsWord allocation offset =
 
 let forwardValue stored loadType =
   match (stored.storedType, loadType, stored.value) with
+  (* Tuple and record projections use None for a whole general-purpose
+     register. Forwarding the original register retains allocation identity
+     for ownership analysis, even for a pointer stored in several fields. *)
+  | None, None, Register _ -> Some stored.value
   | ( Some AST.TFloat64,
       Some AST.TFloat64,
       ((Register _ | FloatSymbol _) as value) ) ->

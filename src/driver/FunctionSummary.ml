@@ -99,6 +99,7 @@ type functionSummary = {
   version : functionVersion option;
   purity : MIROptimizationFacts.puritySummary;
   constantReturn : (AST.semanticType * MIR.operand) option;
+  freshResult : MIRKnownCounts.storage option;
   arm64Writes : ARM64CalleeClobbers.writes option;
   x64Writes : X64CalleeClobbers.writes option;
 }
@@ -116,6 +117,7 @@ let unknownSummary : functionSummary =
         mayDiverge = true;
       };
     constantReturn = None;
+    freshResult = None;
     arm64Writes = None;
     x64Writes = None;
   }
@@ -132,6 +134,7 @@ let equalConstant (leftType, left) (rightType, right) =
 let equalFacts (left : functionSummary) (right : functionSummary) =
   left.purity = right.purity
   && optionEqual equalConstant left.constantReturn right.constantReturn
+  && left.freshResult = right.freshResult
   && left.arm64Writes = right.arm64Writes
   && left.x64Writes = right.x64Writes
 
