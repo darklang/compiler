@@ -55,11 +55,11 @@ checks two smaller inputs without changing a snapshot.
 ### Diagnostic comparisons
 
 Use `./benchmarks/bench diagnostics` to compare Dark, Rust and Roc on the 11
-unscored workloads with all three implementations. The default uses full inputs. Add `--profile quick` for
-smaller inputs. Select Roc with `--roc-compiler /path/to/roc` or put `roc` on
-`PATH`. Without Roc, a read-only run compares Dark and Rust and marks Roc
-as missing. Recording requires Roc. The separate applications report also includes
-the Dark/Rust static site generator.
+unscored workloads with all three implementations. The default uses full inputs.
+Add `--profile quick` for smaller inputs. Select Roc with `--roc-compiler /path/to/roc`
+or put `roc` on `PATH`. Without Roc, a read-only run compares Dark and Rust
+and marks Roc as missing. Recording requires Roc. The separate applications
+report also includes the Dark/Rust static site generator.
 
 The command builds the native Dark compiler and uses the same Rust and Roc
 build settings as reference refreshes. Populate the Cargo cache first with
@@ -605,6 +605,7 @@ benchmarks/
       fib/                   # Each benchmark has its own directory
         dark/main.dark       # Parameterized Dark implementation
         rust/main.rs         # Parameterized Rust implementation or Cargo driver
+        roc/main.roc         # Roc implementation
         python/main.py       # Python implementation
 
   results/                   # Benchmark results by timestamp
@@ -632,20 +633,22 @@ After running benchmarks, you'll see output like:
 1. Choose a [suite](problems/README.md) and create the workload directory.
 
    ```bash
-   mkdir -p benchmarks/problems/games/new_bench/{dark,rust,python}
+   mkdir -p benchmarks/problems/games/new_bench/{dark,rust,roc,python}
    ```
 
 2. Implement in each language:
 
    - `dark/main.dark` - Dark implementation
    - `rust/main.rs` - Rust implementation
-   - `python/main.py` - Python implementation
+   - `roc/main.roc` - Roc implementation for the three-language comparison
+   - `python/main.py` - Python output check
 
 3. Add quick and full arguments and expected stdout under `workloads` in
    `profiles.json`. Record source hashes and comparison status in `PARITY.json`.
    New workloads run by name and through `all`. The `./benchmarks/bench diagnostics`
-   command measures unscored workloads with Dark, Rust and Roc sources. Adding a workload to the scored
-   profile lists also requires parity review and compatible snapshots.
+   command measures unscored workloads with Dark, Rust and Roc sources. Adding
+   a workload to the scored profiles also requires parity review and compatible
+   snapshots.
 
 4. Run: `./benchmarks/run_benchmarks.sh new_bench`
 
