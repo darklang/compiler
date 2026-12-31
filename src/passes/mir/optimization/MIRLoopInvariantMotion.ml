@@ -55,6 +55,19 @@ let loopPreservesMemory purity cfg blocks =
 let nextInt value = Int32.to_int (Int32.add (Int32.of_int value) 1l)
 let compareLabel (Label a) (Label b) = StringOrder.compare a b
 
+let loopKeepsLengthsInRegisters cfg blocks =
+  LabelSet.for_all
+    (fun label ->
+      match LabelMap.find_opt label cfg.blocks with
+      | Some block ->
+          List.for_all
+            (function
+              | RuntimeError _ | RuntimeErrorString _ -> true
+              | instr -> not (F.hasSideEffects instr))
+            block.instrs
+      | None -> Crash.crash "LICM loop contains a missing block")
+    blocks
+
 let distinctLabels labels =
   let _, result =
     List.fold_left
@@ -141,6 +154,7 @@ let canonicalizeLoopPreheaders hoistable (topology : T.loopTopology) (cfg : cfg)
               else nested)
             loops LabelSet.empty
         in
+        let hoistable = hoistable (lazy (loopKeepsLengthsInRegisters cfg blocks)) in
         let hasInvariant =
           LabelSet.exists
             (fun label ->
@@ -359,12 +373,14 @@ let hoistSpeculatableInstructions purity (topology : T.loopTopology) (cfg : cfg)
              pointers block.instrs)
          cfg.blocks VRegSet.empty)
   in
-  let hoistable = function
+  let hoistable keepLengths = function
     | RawGet (_, Register ptr, Int64Const 8L, Some AST.TInt64)
     | StringToRawPtr (ptr, _) | BlobToRawPtr (ptr, _) ->
         (* The header of a live String or Bytes value is always readable,
            including for an empty buffer. Its extent never changes. *)
-        VRegSet.mem ptr (Lazy.force lengthPointers)
+        (* Longer live ranges across calls and ownership effects can spill.
+           Leave these cheap reloads in loops with such clobbers. *)
+        VRegSet.mem ptr (Lazy.force lengthPointers) && Lazy.force keepLengths
     | instruction -> isHoistableInstr purity instruction
   in
   let cfg, canonicalized = canonicalizeLoopPreheaders hoistable topology cfg in
@@ -468,6 +484,7 @@ let hoistSpeculatableInstructions purity (topology : T.loopTopology) (cfg : cfg)
               | _ -> instr
             in
             let stableMemory = lazy (loopPreservesMemory purity cfg blocks) in
+            let hoistable = hoistable (lazy (loopKeepsLengthsInRegisters cfg blocks)) in
             let rec findHoistable invariants hoists =
               let invariants, hoists, changed =
                 List.fold_left

@@ -217,7 +217,7 @@ are removed with the checks they served.
 MIR combines the lower and upper comparisons into one unsigned comparison
 when the extent is known nonnegative. Native String and Bytes lengths are
 stored in their buffer headers and satisfy this condition. LICM moves
-header length reads out of loops when the buffer is invariant.
+header length reads out of read-only loops when the buffer is invariant.
 
 ## MIR optimization
 
