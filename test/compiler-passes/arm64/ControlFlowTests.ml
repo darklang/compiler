@@ -113,7 +113,10 @@ let testBranchFalseEdgeFallsThrough () =
       [
         (entry, block entry [] (L.Branch (L.Physical L.X0, yes, no)));
         (yes, block yes [] L.Ret);
-        (no, block no [ L.HeapAlloc (L.Physical L.X1, 8) ] L.Ret);
+        ( no,
+          block no
+            [ L.HeapAlloc (L.Physical L.X1, MemoryModel.singleOwner 8) ]
+            L.Ret );
       ]
       0
   in

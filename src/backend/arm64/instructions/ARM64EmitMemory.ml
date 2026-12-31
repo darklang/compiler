@@ -20,7 +20,8 @@ let countAlloc ctx bytes =
 
 (* X27 holds free-list heads indexed by payload size. Load the head straight
    into the result and share initialization with the checked bump path. *)
-let emitHeapAlloc (ctx : codeGenContext) (dest : LIR.reg) (sizeBytes : int) =
+let emitHeapAlloc (ctx : codeGenContext) (dest : LIR.reg) allocation =
+  let sizeBytes = MemoryModel.allocationClass allocation in
   lirRegToARM64Reg dest
   |> Result.map (fun destReg ->
       let totalSize = add (add sizeBytes 8) 7 land lnot 7 in
@@ -55,10 +56,11 @@ let emitHeapAlloc (ctx : codeGenContext) (dest : LIR.reg) (sizeBytes : int) =
           @ bumpAlloc
       in
       allocate
-      @ [
-          Symbolic.MOVZ (Symbolic.X15, 1, 0);
-          Symbolic.STR (Symbolic.X15, destReg, offset);
-        ]
+      @ (match allocation with
+        | MemoryModel.Uncounted _ -> []
+        | MemoryModel.Counted (_, count) ->
+            loadImmediate Symbolic.X15 (Int64.of_int count)
+            @ [ Symbolic.STR (Symbolic.X15, destReg, offset) ])
       @ generateLeakCounterInc ctx @ countAlloc ctx totalSize)
 
 (*

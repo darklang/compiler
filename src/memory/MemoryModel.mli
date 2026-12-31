@@ -7,6 +7,13 @@ type canonicalBufferKind =
 
 type rcKind = GenericHeap | StreamHeap | TaggedList | DictHeap | ClosureHeap
 
+(* The free-list class is the total allocation size minus one word. A
+   private payload occupies that last word itself. *)
+type fixedAllocation = Counted of int * int | Uncounted of int
+
+val singleOwner : int -> fixedAllocation
+val allocationClass : fixedAllocation -> int
+
 type rcShape =
   | Immediate
   | FixedBlock of int * rcShape list

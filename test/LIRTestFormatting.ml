@@ -440,8 +440,12 @@ and instr (value : LIR.instr) =
       union "Instr" "GpToFp" [ fReg field0; reg field1 ]
   | LIR.FpToGp (field0, field1) ->
       union "Instr" "FpToGp" [ reg field0; fReg field1 ]
-  | LIR.HeapAlloc (field0, field1) ->
-      union "Instr" "HeapAlloc" [ reg field0; int32 field1 ]
+  | LIR.HeapAlloc (dest, MemoryModel.Counted (size, 1)) ->
+      union "Instr" "HeapAlloc" [ reg dest; int32 size ]
+  | LIR.HeapAlloc (dest, MemoryModel.Counted (size, count)) ->
+      union "Instr" "HeapAlloc" [ reg dest; int32 size; int32 count ]
+  | LIR.HeapAlloc (dest, MemoryModel.Uncounted size) ->
+      union "Instr" "UncountedAlloc" [ reg dest; int32 size ]
   | LIR.HeapStore (field0, field1, field2, field3) ->
       union "Instr" "HeapStore"
         [

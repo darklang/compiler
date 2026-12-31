@@ -280,7 +280,11 @@ let rec buildInto typed target state =
   | TupleValue _ | RecordValue _ ->
       buildFields typed.children 0
         (append
-           [ L.HeapAlloc (physical target, List.length typed.children * 8) ]
+           [
+             L.HeapAlloc
+               ( physical target,
+                 MemoryModel.singleOwner (List.length typed.children * 8) );
+           ]
            state)
   | SumValue _ -> (
       match typed.children with
@@ -288,7 +292,7 @@ let rec buildInto typed target state =
           buildAndStoreField 8 payload
             (append
                [
-                 L.HeapAlloc (physical target, 16);
+                 L.HeapAlloc (physical target, MemoryModel.singleOwner 16);
                  L.HeapStore (physical target, 0, L.Imm 0L, None);
                ]
                state)
@@ -298,7 +302,9 @@ let rec buildInto typed target state =
       | [ element ] ->
           let* built =
             buildAndStoreField 0 element
-              (append [ L.HeapAlloc (physical target, 8) ] state)
+              (append
+                 [ L.HeapAlloc (physical target, MemoryModel.singleOwner 8) ]
+                 state)
           in
           tagPointer built
       | _ ->
@@ -308,7 +314,9 @@ let rec buildInto typed target state =
       | [ key; value ] ->
           let* built =
             buildAndStoreField 0 key
-              (append [ L.HeapAlloc (physical target, 16) ] state)
+              (append
+                 [ L.HeapAlloc (physical target, MemoryModel.singleOwner 16) ]
+                 state)
           in
           let* built = buildAndStoreField 8 value built in
           tagPointer built
@@ -327,7 +335,8 @@ let rec buildInto typed target state =
       let closure = physical target in
       let withClosure =
         append
-          (L.HeapAlloc (closure, 8 * (List.length operands + 1))
+          (L.HeapAlloc
+             (closure, MemoryModel.singleOwner (8 * (List.length operands + 1)))
           :: L.HeapStore
                (closure, 0, L.FuncAddr (closureId name built.functionIds), None)
           :: List.mapi

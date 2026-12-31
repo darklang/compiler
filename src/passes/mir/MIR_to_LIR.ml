@@ -877,7 +877,7 @@ let selectIndirectTailCall func args state =
 let selectClosureAlloc dest name captures state =
   let reg = vregToLIRReg dest in
   let size = mulInt (addInt 1 (List.length captures)) 8 in
-  let alloc = L.HeapAlloc (reg, size) in
+  let alloc = L.HeapAlloc (reg, MemoryModel.singleOwner size) in
   let store = L.HeapStore (reg, 0, L.FuncAddr name, None) in
   let stores =
     List.mapi
@@ -1347,7 +1347,9 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
       selectClosureCall dest closure args argTypes ret state
   | M.ClosureTailCall (closure, args, argTypes) ->
       selectClosureTailCall closure args argTypes state
-  | M.HeapAlloc (dest, size) -> pure (L.HeapAlloc (vregToLIRReg dest, size))
+  | M.HeapAlloc (dest, layout) -> pure (L.HeapAlloc (vregToLIRReg dest, layout))
+  | M.RecycleFixedBlock (reg, size) ->
+      pure (L.RecycleFixedBlock (vregToLIRReg reg, size))
   | M.HeapStore (addr, offset, src, valueType) -> (
       let addr = vregToLIRReg addr in
       match (src, valueType) with
@@ -1427,7 +1429,9 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
      the last word of the otherwise uninitialized block. *)
   | M.RawAlloc (dest, M.Int64Const size)
     when size >= 16L && size <= 8192L && Int64.rem size 8L = 0L ->
-      pure (L.HeapAlloc (vregToLIRReg dest, Int64.to_int size - 8))
+      pure
+        (L.HeapAlloc
+           (vregToLIRReg dest, MemoryModel.singleOwner (Int64.to_int size - 8)))
   | M.RawAlloc (dest, size) ->
       integerUnary (fun reg -> L.RawAlloc (vregToLIRReg dest, reg)) size
   | M.MappedAlloc (dest, size) ->
@@ -1675,7 +1679,8 @@ let maxVRegIdFromInstr instr currentMax =
       |> maxVRegIdsFromOperands args
   | MIR.ClosureTailCall (closure, args, _) ->
       currentMax |> maxVRegIdFromOperand closure |> maxVRegIdsFromOperands args
-  | MIR.HeapAlloc (dest, _) -> maxVRegId dest currentMax
+  | MIR.HeapAlloc (dest, _) | MIR.RecycleFixedBlock (dest, _) ->
+      maxVRegId dest currentMax
   | MIR.HeapStore (addr, _, src, _) ->
       currentMax |> maxVRegId addr |> maxVRegIdFromOperand src
   | MIR.HeapLoad (dest, addr, _, _) ->

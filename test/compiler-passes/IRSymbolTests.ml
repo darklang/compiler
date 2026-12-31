@@ -191,7 +191,7 @@ let testMirToLirAllocatesFloatHeapStoreTemporary () =
       M.label;
       instrs =
         [
-          M.HeapAlloc (M.VReg 0, 8);
+          M.HeapAlloc (M.VReg 0, MemoryModel.singleOwner 8);
           M.Mov (M.VReg 1, M.FloatSymbol 42.5, Some AST.TFloat64);
           M.HeapStore (M.VReg 0, 0, M.Register (M.VReg 1), Some AST.TFloat64);
         ];

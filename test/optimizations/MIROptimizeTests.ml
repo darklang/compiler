@@ -195,7 +195,9 @@ let testCseDirectCallsRespectBarriersAndScalarTypes () =
       verify "an unproven call"
         (Call (r 3, fid "observe", [], [], AST.TUnit))
         AST.TInt64;
-      verify "a heap allocation" (HeapAlloc (r 3, 16)) AST.TInt64;
+      verify "a heap allocation"
+        (HeapAlloc (r 3, MemoryModel.singleOwner 16))
+        AST.TInt64;
       verify "a reference-count decrement"
         (RefCountDec (r 3, 8, GenericHeap, None))
         AST.TInt64;
@@ -418,7 +420,7 @@ let testCseDoesNotReuseDominatingScalarHeapLoadAcrossBarriers () =
   let barriers =
     [
       ("call", Call (r 3, fid "observe", [], [], AST.TUnit));
-      ("heap allocation", HeapAlloc (r 3, 16));
+      ("heap allocation", HeapAlloc (r 3, MemoryModel.singleOwner 16));
       ("heap store", HeapStore (r 0, 8, Int64Const 99L, Some typ));
       ("raw memory read", RawGet (r 3, v 0, Int64Const 0L, Some typ));
       ("raw memory write", RawWriteWord (v 0, Int64Const 0L, Int64Const 99L));
@@ -1167,10 +1169,16 @@ let testSccpTracksAggregateConstructorFields () =
          [
            basicBlock entry [] (Branch (v 0, left, right));
            basicBlock left
-             [ HeapAlloc (r 1, 16); HeapStore (r 1, 0, Int64Const 1L, None) ]
+             [
+               HeapAlloc (r 1, MemoryModel.singleOwner 16);
+               HeapStore (r 1, 0, Int64Const 1L, None);
+             ]
              (Jump join);
            basicBlock right
-             [ HeapAlloc (r 2, 16); HeapStore (r 2, 0, Int64Const 1L, None) ]
+             [
+               HeapAlloc (r 2, MemoryModel.singleOwner 16);
+               HeapStore (r 2, 0, Int64Const 1L, None);
+             ]
              (Jump join);
            basicBlock join
              [

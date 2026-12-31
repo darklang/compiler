@@ -544,7 +544,7 @@ let applyCSEWithEffectFreeCallsAndTopology existingTopology effectFreeFunctions
               retain
                 (clearHeapLoadAndDirectCallAvailability exprMap)
                 emptyExprAvailability
-          | RefCountDec _ | RefCountDecString _ | RefCountDecBlob _
+          | RecycleFixedBlock _ | RefCountDec _ | RefCountDecString _ | RefCountDecBlob _
           | RefCountDecInt _ | RawFree _ | RawFreeSized _ | MappedFree _ ->
               retain emptyExprAvailability emptyExprAvailability
           | Mov (_, _, Some typ) when not (isCrossBlockCSEType typ) ->

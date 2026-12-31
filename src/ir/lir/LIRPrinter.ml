@@ -507,8 +507,14 @@ let prettyPrintLIRInstr functionNames instr =
       prettyPrintLIRFReg dest ^ " <- GpToFp(" ^ prettyPrintLIRReg src ^ ")"
   | LIR.FpToGp (dest, src) ->
       prettyPrintLIRReg dest ^ " <- FpToGp(" ^ prettyPrintLIRFReg src ^ ")"
-  | LIR.HeapAlloc (dest, sizeBytes) ->
-      prettyPrintLIRReg dest ^ " <- HeapAlloc(" ^ string_of_int sizeBytes ^ ")"
+  | LIR.HeapAlloc (dest, allocation) -> (
+      prettyPrintLIRReg dest ^ " <- "
+      ^
+      match allocation with
+      | MemoryModel.Counted (size, 1) -> Printf.sprintf "HeapAlloc(%d)" size
+      | MemoryModel.Counted (size, count) ->
+          Printf.sprintf "HeapAlloc(%d, %d)" size count
+      | MemoryModel.Uncounted size -> Printf.sprintf "UncountedAlloc(%d)" size)
   | LIR.HeapStore (addr, offset, src, _valueType) ->
       "HeapStore(" ^ prettyPrintLIRReg addr ^ ", " ^ string_of_int offset ^ ", "
       ^ prettyPrintLIROperand src ^ ")"

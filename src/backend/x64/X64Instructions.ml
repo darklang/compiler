@@ -75,8 +75,7 @@ let translateInstr os comparisonContext (ctx : X64CodeGenTypes.funcCtx) instr =
   | LIR.FArgMoves moves -> X64EmitFloatingPoint.emitFArgMoves ctx moves
   | LIR.Phi (dest, _, _) -> X64EmitInteger.emitPhi ctx dest
   | LIR.FPhi (_, _) -> X64EmitFloatingPoint.emitFPhi ctx
-  | LIR.HeapAlloc (dest, sizeBytes) ->
-      X64EmitMemory.emitHeapAlloc ctx dest sizeBytes
+  | LIR.HeapAlloc (dest, layout) -> X64EmitMemory.emitHeapAlloc ctx dest layout
   | LIR.HeapStore (addr, offset, src, _) ->
       X64EmitMemory.emitHeapStore ctx addr offset src
   | LIR.FloatHeapLoad (dest, addr, offset) ->

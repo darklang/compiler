@@ -1,7 +1,7 @@
 val emitHeapAlloc :
   X64CodeGenTypes.funcCtx ->
   LIR.reg ->
-  int ->
+  MemoryModel.fixedAllocation ->
   (X86_64.instr list, string) result
 
 val emitHeapStore :

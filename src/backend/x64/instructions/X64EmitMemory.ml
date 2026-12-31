@@ -8,7 +8,8 @@ open FieldReferenceCounts
 open X64ListReferenceCounts
 module X = X86_64
 
-let emitHeapAlloc ctx dest sizeBytes =
+let emitHeapAlloc ctx dest allocation =
+  let sizeBytes = MemoryModel.allocationClass allocation in
   let okLabel = freshLabel "heap_ok" in
   Result.map
     (fun destReg ->
@@ -17,25 +18,18 @@ let emitHeapAlloc ctx dest sizeBytes =
         Int32.logand (Int32.add (Int32.of_int sizeBytes) 15l) (-8l)
       in
       let storeInitialRefcount =
-        if destReg <> scratch then
-          [
-            X.MOV_imm32 (scratch, 1l);
-            X.MOV_store (destReg, Int32.of_int sizeBytes, scratch);
-          ]
-        else if destReg = X.RCX then
-          [
-            X.PUSH scratch;
-            X.MOV_imm32 (scratch, 1l);
-            X.MOV_store (destReg, Int32.of_int sizeBytes, scratch);
-            X.POP scratch;
-          ]
-        else
-          [
-            X.PUSH X.RCX;
-            X.MOV_imm32 (X.RCX, 1l);
-            X.MOV_store (destReg, Int32.of_int sizeBytes, X.RCX);
-            X.POP X.RCX;
-          ]
+        match allocation with
+        | MemoryModel.Uncounted _ -> []
+        | MemoryModel.Counted (_, count) ->
+            let store temp =
+              [
+                X.MOV_imm32 (temp, Int32.of_int count);
+                X.MOV_store (destReg, Int32.of_int sizeBytes, temp);
+              ]
+            in
+            if destReg = scratch then
+              [ X.PUSH X.RCX ] @ store X.RCX @ [ X.POP X.RCX ]
+            else store scratch
       in
       (* Check free list for this size class (if valid) *)
       let freeListPre, freeListPost =

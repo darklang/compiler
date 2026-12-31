@@ -100,7 +100,7 @@ let testRecordAllocationStartsFieldsAtOffsetZero () =
       {
         M.instrs =
           [
-            M.HeapAlloc (_, 16);
+            M.HeapAlloc (_, MemoryModel.Counted (16, 1));
             M.HeapStore (_, 0, M.Int64Const 10L, None);
             M.HeapStore (_, 8, M.Int64Const 20L, None);
           ];

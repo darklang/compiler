@@ -154,11 +154,10 @@ let recycleFixedBlock ctx addr temp payloadSize =
 let emitRecycleFixedBlock ctx addr payloadSize =
   resolveReg addr
   |> Result.map (fun addrReg ->
-      if addrReg = scratch then
+      if addrReg = scratch || addrReg = X.RDX then
         [ X.PUSH X.RCX ]
         @ recycleFixedBlock ctx addrReg X.RCX payloadSize
         @ [ X.POP X.RCX ]
-      else if addrReg = X.RDX then recycleFixedBlock ctx addrReg X.RCX payloadSize
       else recycleFixedBlock ctx addrReg scratch payloadSize)
 
 let rec genFieldReleases freeHelper recursiveHelperLabel preserveRegisters ctx

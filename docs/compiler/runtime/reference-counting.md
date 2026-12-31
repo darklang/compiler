@@ -60,7 +60,7 @@ Important current rules:
   owned roots before self tail calls, typed raw-slot initialization retains closure payloads
   written into list leaves, and callers release immediate closure-call results
   after the retaining store
-- RC operations are side-effecting and are preserved by optimization passes
+- general optimizations treat RC operations as side effects
 - cleanup is preserved before tail calls
 
 The pass now routes its ownership-sensitive decisions through `RcShape` helpers:
@@ -68,6 +68,28 @@ automatic binding release, borrowed-return retain, alias root preservation,
 ownership-transfer root detection, and retain/release operation selection all
 use representation shape rather than ad hoc source-type predicates. Local
 expression predicates still decide whether a binding is owned or borrowed.
+
+## Known reference counts
+
+After MIR constant propagation, `MIRKnownCounts` tracks owners of fresh
+fixed blocks and concatenated strings. It also recognizes fresh results from
+already compiled callees. A borrowed argument can have other owners, and a
+constant string can be immortal. Neither starts with an assumed count of one.
+
+The pass combines changes up to the first use that could observe the count
+or the end of the basic block. For example, putting the same fresh string in
+three owning fields can publish a count of three with one store. For a fixed
+block allocated in the same block, the allocator can initialize the count
+directly. Paths that disagree on the count of the same allocation retain a
+lower bound. A decrement from at least two cannot trigger destruction.
+
+For private fixed blocks the pass also follows owning fields through the
+release plan. If a triple holds the same point three times, dropping it
+consumes three edges to one allocation. The compiler can omit both trailing
+count words and recycle each allocation once, using its actual size class.
+Scalar readers can borrow these blocks, including mutually recursive readers
+whose whole group passes the read-only check. Escaping pointers, unsupported
+cleanup, or inconsistent incoming ownership graphs keep the ordinary layout.
 
 ## Backend Lowering
 

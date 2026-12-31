@@ -248,7 +248,7 @@ let parseInstructionOrTerminator lineNum line =
           fun g ->
             let* dest = parseRegister g.(1) in
             let* size = parseInt32Field "heap allocation size" g.(2) in
-            Ok (HeapAlloc (dest, size)) );
+            Ok (HeapAlloc (dest, MemoryModel.singleOwner size)) );
         ( assignment "HeapLoad" [ [ lazyText ]; [ signedDigits ] ],
           fun g ->
             let* dest = parseRegister g.(1) in

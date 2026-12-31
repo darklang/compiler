@@ -167,6 +167,7 @@ let propagateCopyInstr copies (instruction : instr) =
   | HeapLoad (dest, addr, offset, typ) -> HeapLoad (dest, reg addr, offset, typ)
   | RefCountInc (addr, size, kind, typ) ->
       RefCountInc (reg addr, size, kind, typ)
+  | RecycleFixedBlock (addr, size) -> RecycleFixedBlock (reg addr, size)
   | RefCountDec (addr, size, kind, typ) ->
       RefCountDec (reg addr, size, kind, typ)
   | StringConcat (dest, first, second, remaining) ->
@@ -190,7 +191,7 @@ let propagateCopyInstr copies (instruction : instr) =
       ClosureCall (dest, p closure, callArgs args argTypes, argTypes, retType)
   | ClosureTailCall (closure, args, argTypes) ->
       ClosureTailCall (p closure, callArgs args argTypes, argTypes)
-  | HeapAlloc (dest, size) -> HeapAlloc (dest, size)
+  | HeapAlloc (dest, layout) -> HeapAlloc (dest, layout)
   | CanonicalBufferEq (dest, kind, left, right) ->
       CanonicalBufferEq (dest, kind, p left, p right)
   | Print (src, vt) -> Print (p src, vt)

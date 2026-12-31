@@ -303,7 +303,8 @@ type instr =
   | ClosureCall of
       vReg * operand * operand list * AST.semanticType list * AST.semanticType
   | ClosureTailCall of operand * operand list * AST.semanticType list
-  | HeapAlloc of vReg * int
+  | HeapAlloc of vReg * MemoryModel.fixedAllocation
+  | RecycleFixedBlock of vReg * int
   | HeapStore of vReg * int * operand * AST.semanticType option
   | HeapLoad of vReg * vReg * int * AST.semanticType option
   | StringConcat of vReg * operand * operand * operand list

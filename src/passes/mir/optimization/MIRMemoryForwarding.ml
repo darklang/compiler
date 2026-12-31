@@ -54,7 +54,10 @@ let optimizeBlock block =
           in
           let instruction, fresh, dead =
             match instruction with
-            | HeapAlloc (address, size) ->
+            | HeapAlloc
+                ( address,
+                  (MemoryModel.Counted (size, _) | MemoryModel.Uncounted size)
+                ) ->
                 ( instruction,
                   VRegMap.add address { size; words = Offsets.empty } fresh,
                   dead )
