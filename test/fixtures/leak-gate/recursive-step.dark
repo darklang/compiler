@@ -1,0 +1,27 @@
+// One exit shares both fields and the other swaps the lists. Updating the
+// first field must preserve the second field and the caller's snapshot.
+let selectPair (xs: List<Int64>) (ys: List<Int64>) (n: Int64) : (List<Int64> * List<Int64>) =
+  if n <= 0s64 then (ys, xs)
+  else if n == 1s64 then (xs, xs)
+  else selectPair(ys, xs, (n - 1s64))
+
+let sum (xs: List<Int64>) : Int64 =
+  Stdlib.List.fold(xs, 0s64, (fun acc x -> acc + x))
+
+let change (xs: List<Int64>) (ys: List<Int64>) (n: Int64) : Int64 =
+  let pair = selectPair(xs, ys, n) in
+  let alias = pair in
+  let right = Stdlib.Tuple2.second(alias) in
+  let left = Stdlib.Tuple2.first(pair) in
+  match Stdlib.List.setAt(left, 0s64, 99s64) with
+  | Ok(updated) -> sum(updated) * 100s64 + sum(right)
+  | Error(_) -> -1s64
+
+let result =
+  let xs = Stdlib.List.range(10s64, 11s64) in
+  let ys = Stdlib.List.range(20s64, 21s64) in
+  let shared = change(xs, ys, 100000s64) in
+  let swapped = change(xs, ys, 0s64) in
+  shared * 10000000s64 + swapped * 100s64 + sum(ys)
+
+Stdlib.printLine (Stdlib.display(result))

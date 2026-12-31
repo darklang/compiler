@@ -239,6 +239,14 @@ next iteration. After inlining `Tuple2.first` and `Tuple2.second`, escape
 analysis can eliminate the pair and ownership analysis can transfer each list
 independently. A closure that still reads the original list keeps it live.
 
+When tail-call optimization is enabled, a small local helper can also become
+a loop inside the caller. For example, a recursive call to
+`rotate(ys, xs, n - 1)` jumps to a loop header with the two lists swapped.
+Each exit passes the fields of its fresh tuple to a shared continuation.
+This requires a local projection of each field and no escaping use of the
+tuple. If the helper returns `(xs, xs)`, ownership analysis still accounts
+for both references before either list can be updated.
+
 ## Pass 2.4.6: Known Closure Specialization (`src/passes/anf/SSAHigherOrderSpecialization.ml`)
 
 **Input**: Typed SSA blocks
