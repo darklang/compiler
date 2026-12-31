@@ -171,22 +171,39 @@ let[@warning "-4"] check checkExpression (globals : globals) locals symbols
                        returns against that fn's parameter *)
                     let checkedBody =
                       match globals.lambdaParameter with
-                      | Some (fnName, index, parameter) ->
-                          defer
-                            (checkExpression bodyGlobals bodyLocals)
-                            symbols returnType body checkedBody
-                            (fun actual value rendered symbols ->
-                              showing
-                                (fnName ^ "'s "
-                                ^ ordinal (index + 1)
-                                ^ " parameter `" ^ parameter ^ "` returned "
-                                ^ typeText actual ^ " (")
-                                actual value rendered
-                                ("), but should return "
-                                ^ typeText
-                                    (WrittenCheckingState.resolve symbols
-                                       returnType))
-                                symbols)
+                      | Some (fnName, index, parameter) -> (
+                          let checkBody =
+                            checkExpression bodyGlobals bodyLocals
+                          in
+                          let prefix =
+                            fnName ^ "'s "
+                            ^ ordinal (index + 1)
+                            ^ " parameter `" ^ parameter ^ "` returned "
+                          in
+                          let suffix wanted =
+                            "), but should return " ^ typeText wanted
+                          in
+                          let deferred =
+                            defer checkBody symbols returnType body checkedBody
+                              (fun actual value rendered symbols ->
+                                showing
+                                  (prefix ^ typeText actual ^ " (")
+                                  actual value rendered
+                                  (suffix
+                                     (WrittenCheckingState.resolve symbols
+                                        returnType))
+                                  symbols)
+                          in
+                          match deferred with
+                          | Ok _ -> deferred
+                          | Error original ->
+                              let diagnostic =
+                                conditionalReturnMismatch checkBody symbols
+                                  returnType body (fun wanted actual value ->
+                                    prefix ^ typeText actual ^ value
+                                    ^ ", but should return " ^ typeText wanted)
+                              in
+                              Error (Option.value ~default:original diagnostic))
                       | None -> checkedBody
                     in
                     Result.map

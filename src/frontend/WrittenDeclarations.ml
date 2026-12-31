@@ -373,6 +373,7 @@ let[@warning "-4"] predeclareFunctions internalAccess types items symbols =
               allowsExplicitTypeArgs = true;
               parameters = [ AST.TString ];
               parameterNames = [];
+              parameterAnnotations = None;
               return = AST.TNever;
             }
             functions,
@@ -392,6 +393,7 @@ let[@warning "-4"] predeclareFunctions internalAccess types items symbols =
               allowsExplicitTypeArgs = true;
               parameters = entry.AST.paramTypes;
               parameterNames = [];
+              parameterAnnotations = None;
               return = entry.AST.returnType;
             }
             functions,
@@ -439,6 +441,14 @@ let[@warning "-4"] predeclareFunctions internalAccess types items symbols =
                        fn.WT.parameters)
                     (fun parameters ->
                       let parameterNames, parameters = List.split parameters in
+                      let annotations =
+                        List.map
+                          (function
+                            | WT.FPUnit _ -> None
+                            | WT.FPNormal (_, _, annotation, _, _, _, _) ->
+                                Some annotation)
+                          fn.WT.parameters
+                      in
                       map
                         (fun return ->
                           let id, symbols = C.internFunction name symbols in
@@ -452,6 +462,7 @@ let[@warning "-4"] predeclareFunctions internalAccess types items symbols =
                                   path <> [ "Builtin" ] || explicitParams <> [];
                                 parameters;
                                 parameterNames;
+                                parameterAnnotations = Some (path, annotations);
                                 return;
                               }
                               functions,
@@ -535,18 +546,38 @@ let checkFunction (checkExpression : expressionChecker) globals symbols path
                   match check (Some signature.return) with
                   | Ok _ as result -> result
                   | Error _ as original -> (
-                      match check None with
-                      | Ok (actual, value, symbols)
-                        when Option.is_none
-                               (Unification.reconcileTypes None signature.return
-                                  actual) ->
-                          let state =
-                            WrittenCheckingState.create owner symbols
-                          in
-                          Error
-                            (CheckingDiagnostics.returnMismatch name
-                               signature.return actual (diagnosticValue state value))
-                      | _ -> original)
+                      let checkBranch state expected branch =
+                        map
+                          (fun (typ, value, symbols) ->
+                            ( typ,
+                              value,
+                              WrittenCheckingState.create owner symbols ))
+                          (checkExpression owner globals locals
+                             (WrittenCheckingState.symbols state)
+                             expected branch)
+                      in
+                      let branchDiagnostic =
+                        conditionalReturnMismatch checkBranch
+                          (WrittenCheckingState.create owner symbols)
+                          signature.return fn.WT.body
+                          (CheckingDiagnostics.returnMismatch name)
+                      in
+                      match branchDiagnostic with
+                      | Some message -> Error message
+                      | None -> (
+                          match check None with
+                          | Ok (actual, value, symbols)
+                            when Option.is_none
+                                   (Unification.reconcileTypes None
+                                      signature.return actual) ->
+                              let state =
+                                WrittenCheckingState.create owner symbols
+                              in
+                              Error
+                                (CheckingDiagnostics.returnMismatch name
+                                   signature.return actual
+                                   (diagnosticValue state value))
+                          | _ -> original))
                 in
                 map
                   (fun (bodyType, body, symbols) ->

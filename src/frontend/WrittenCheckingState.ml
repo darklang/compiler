@@ -3,6 +3,7 @@
 
 module M = StringOrder.Map
 module S = StringOrder.Set
+module B = CheckedAST.BindingIdMap
 
 type owner = Function of AST.functionId | Value of string | Entry
 
@@ -17,6 +18,7 @@ type t = {
   traits : (TraitCatalog.obligation list * TraitCatalog.obligation) list;
   operators : (AST.binOp * AST.semanticType) list;
   earlyReturns : AST.bindingId list;
+  functionValues : (AST.functionId * bool) B.t;
 }
 
 (* An unconstrained variable can survive into a specialization name.
@@ -40,6 +42,7 @@ let create owner symbols =
     traits = [];
     operators = [];
     earlyReturns = [];
+    functionValues = B.empty;
   }
 
 (* A let continuation may constrain the initializer during a speculative
@@ -71,6 +74,27 @@ let returnScope target typ body state =
     CheckedAST.ReturnScope
       (target, CheckedAST.checkedType (resolve state typ), body)
   else body
+
+(* Track declaration identity for immutable function aliases. This is diagnostic
+   metadata only, so checking an alias never replaces its closure value. *)
+let[@warning "-4"] functionValue value state =
+  match value with
+  | CheckedAST.FuncRef id | CheckedAST.GenericFuncRef (id, _, _) ->
+      Some (id, false)
+  | CheckedAST.Local binding -> B.find_opt binding state.functionValues
+  | _ -> None
+
+let bindFunctionValue binding ~explicitTypeArgs value state =
+  match functionValue value state with
+  | None -> state
+  | Some (id, alreadyApplied) ->
+      {
+        state with
+        functionValues =
+          B.add binding
+            (id, explicitTypeArgs || alreadyApplied)
+            state.functionValues;
+      }
 
 let symbols state = state.symbols
 

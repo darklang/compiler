@@ -224,21 +224,8 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
             { signature with bounds }
       in
       let signature, symbols = instantiateSignature signature symbols in
-      let parameterLabel index =
-        calledName ^ "'s "
-        ^ ordinal (index + 1)
-        ^ " parameter"
-        ^ Option.fold ~none:""
-            ~some:(fun name -> " `" ^ name ^ "`")
-            (List.nth_opt signature.parameterNames index)
-      in
-      let argumentMismatch index wanted actual value =
-        parameterLabel index ^ " expects " ^ typeText wanted ^ ", but got "
-        ^ typeText actual ^ value
-        ^
-        if wanted = AST.TString && actual <> AST.TString then
-          ". Try wrapping it with `Stdlib.display`."
-        else ""
+      let argumentMismatch =
+        WrittenTypeSupport.argumentMismatch globals calledName signature
       in
       let normalizedArgs =
         match (signature.parameters, args) with
@@ -588,9 +575,10 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                                   | [] -> trait
                                 in
                                 let methodName = trait ^ "." ^ methodName in
-                                methodName ^ " has no argument to read a type from. "
-                                ^ "Supply an explicit type, for example `"
-                                ^ methodName ^ "<Int64>()`."
+                                methodName
+                                ^ " has no argument to read a type from, so it \
+                                   cannot tell which type you mean. Name it: `"
+                                ^ methodName ^ "<Int64>(...)`"
                             | _ -> error
                           in
                           bind (Result.map_error explainTraitInference bounds)

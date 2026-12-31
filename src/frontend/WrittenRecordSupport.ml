@@ -42,7 +42,7 @@ let rec declarationFieldsForInference globals (entry : typeEntry) =
 let checkField ~update check symbols fieldName typ value =
   let expected = Some typ in
   let renderValue symbols = function
-    | C.StringLiteral value -> quoteDiagnosticLiteral ~limit:8 '"' value
+    | C.StringLiteral value -> quoteDiagnosticLiteral ~preview:(8, 11) '"' value
     | value -> Option.value ~default:"" (diagnosticLiteral symbols value)
   in
   explainMismatch ~renderValue check symbols expected value

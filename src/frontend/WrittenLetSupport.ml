@@ -466,9 +466,49 @@ let check checkExpression (globals : globals) locals symbols expected
               WrittenCheckingState.freshenType globals.typeParams used symbols)
     | _ -> None
   in
-  let checkBody ?value symbols valueType =
-    bind (WrittenPatternSupport.checkLetPattern ?value pattern valueType symbols)
-      (fun (pattern, bindings, symbols) ->
+  let rec laterFunction namedError = function
+    | WT.ELet
+        ( _,
+          WT.LPVariable (_, name),
+          _,
+          WT.ELambda (_, _, _, keyword, _),
+          _,
+          _,
+          _ )
+      when keyword.start = keyword.end_ && namedError = unboundVariable name ->
+        Some name
+    | WT.ELet (_, _, _, _, next, _, _) -> laterFunction namedError next
+    | WT.EStatement (_, _, next) -> laterFunction namedError next
+    | _ -> None
+  in
+  let checkInitializer locals symbols wanted =
+    let checked = checkExpression globals locals symbols wanted value in
+    match (value, checked) with
+    | WT.ELambda (_, _, _, keyword, _), Error message
+      when keyword.start = keyword.end_ -> (
+        match laterFunction message body with
+        | Some name ->
+            Error
+              ("`" ^ name
+             ^ "` (forward calls between nested functions aren't supported; \
+                use top-level functions instead) not found")
+        | None -> checked)
+    | _ -> checked
+  in
+  let checkBody ?checkedInitializer symbols valueType =
+    bind
+      (WrittenPatternSupport.checkLetPattern ?value:checkedInitializer pattern
+         valueType symbols) (fun (pattern, bindings, symbols) ->
+        let explicitTypeArgs =
+          match value with WT.EApply (_, _, _ :: _, []) -> true | _ -> false
+        in
+        let symbols =
+          match (pattern, checkedInitializer) with
+          | C.LPVariable binding, Some value ->
+              WrittenCheckingState.bindFunctionValue binding ~explicitTypeArgs
+                value symbols
+          | _ -> symbols
+        in
         map
           (fun (typ, checked, symbols) -> (typ, pattern, checked, symbols))
           (checkExpression globals
@@ -538,17 +578,17 @@ let check checkExpression (globals : globals) locals symbols expected
           WrittenCheckingState.allocateBinding name symbols
         in
         bind
-          (checkExpression globals
+          (checkInitializer
              (M.add name (provisional, binding) locals)
-             withBinding (Some provisional) value)
+             withBinding (Some provisional))
           (fun (valueType, _, _) ->
             (* Recursive calls initially use inference variables. Recheck with
              the inferred signature so nested generic calls retain concrete
              type arguments before specialization. *)
             bind
-              (checkExpression globals
+              (checkInitializer
                  (M.add name (valueType, binding) locals)
-                 withBinding (Some valueType) value)
+                 withBinding (Some valueType))
               (fun (valueType, checkedValue, afterValue) ->
                 map
                   (fun (bodyType, checkedBody, finalSymbols) ->
@@ -601,13 +641,13 @@ let check checkExpression (globals : globals) locals symbols expected
           | _ -> failed))
   | _ -> (
       let checkedValue =
-        match check symbols valueExpected value with
+        match checkInitializer locals symbols valueExpected with
         | Ok _ as checked -> checked
         | Error _ as failed when Option.is_some annotation -> failed
         | Error message as failed -> (
             match fromUses () with
             | Some (used, usedSymbols) -> (
-                match check usedSymbols (Some used) value with
+                match checkInitializer locals usedSymbols (Some used) with
                 | Ok _ as checked -> checked
                 | Error _ -> failed)
             | None when message = WrittenRecordSupport.unresolvedReceiver -> (
@@ -620,7 +660,7 @@ let check checkExpression (globals : globals) locals symbols expected
           map
             (fun (typ, pattern, body, symbols) ->
               (typ, C.Let (pattern, checkedValue, body), symbols))
-            (checkBody ~value:checkedValue afterValue valueType))
+            (checkBody ~checkedInitializer:checkedValue afterValue valueType))
       |> function
       | Error _ as failed when Option.is_some annotation -> failed
       | Error _ as failed -> (

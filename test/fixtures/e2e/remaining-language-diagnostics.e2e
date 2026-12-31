@@ -1,0 +1,42 @@
+// Diagnostics retain source names, values, and the first conflicting type.
+let diagnosticIdentity<'a> (arg: 'a) : 'a = arg
+let h = diagnosticIdentity<Int64> in h("str") = compileerror="diagnosticIdentity's 1st parameter `arg` expects Int64, but got String (\"str\")"
+let h = diagnosticIdentity<Int64> in let k = h in k<Int64>(1) = compileerror="Cannot apply type arguments more than once"
+let h = diagnosticIdentity<Int64> in let k = h in k(42) = 42s64
+
+let diagnosticCount (f: Int64 -> Bool) : Bool = f(3)
+diagnosticCount(fun x -> if x == 3 then 3 else true) = compileerror="diagnosticCount's 1st parameter `f` returned Int64 (3), but should return Bool"
+diagnosticCount(fun x -> if x == 3 then true else false) = true
+let diagnosticMap (f: Int64 -> Int64) : Int64 = f(3)
+diagnosticMap(fun x -> if x == 3 then "three" else x) = compileerror="diagnosticMap's 1st parameter `f` returned String (\"three\"), but should return Int64"
+Stdlib.List.fold([1, 2], Dict {}, fun(acc, x) -> if x == 1 then Stdlib.Dict.set(acc, "a", 1) else Dict { "b": "text" }) = compileerror="Darklang.Stdlib.List.fold's 3rd parameter `fn` returned Dict<String, String> ({ \"b\": \"text\" }), but should return Dict<String, Int64>"
+Stdlib.Dict.fromList([("a", (fun x -> x)), ("b", "s")]) = compileerror="Cannot add a (String * String) ((\"b\", \"s\")) to a list of (String * _ -> _). Failed at index 1."
+
+let diagnosticTail (n: Int64): String = if n == 0 then 5 else diagnosticTail(n - 1); diagnosticTail(3) = compileerror="diagnosticTail's return value expects String, but got Int64 (5). Try wrapping it with `Stdlib.display`."
+(let diagnosticEven(n: Int64): Bool = if n == 0 then true else diagnosticOdd(n - 1) in let diagnosticOdd(n: Int64): Bool = if n == 0 then false else diagnosticEven(n - 1) in diagnosticEven(4)) = compileerror="`diagnosticOdd` (forward calls between nested functions aren't supported; use top-level functions instead) not found"
+
+Stdlib.Zero.zero() = compileerror="Zero.zero has no argument to read a type from, so it cannot tell which type you mean. Name it: `Zero.zero<Int64>(...)`"
+
+type DiagnosticRecord = { number: Int64 }
+DiagnosticRecord { number = "not allowed" } = compileerror="got \"not allowed\" (a String)"
+DiagnosticRecord { number = "abcdefghijkl" } = compileerror="got \"abcdefgh...\" (a String)"
+
+type DiagnosticPair<'a> = { left: 'a, right: 'a }
+let needStringPair (p: DiagnosticPair<List<String>>) : Int64 = 1
+needStringPair(DiagnosticPair { left = [], right = [1] }) = compileerror="got DiagnosticPair<List<Int64>> (DiagnosticPair<List<Int64>> { left: List<_> [], right: [1] })"
+type DiagnosticSides<'a> = | DiagnosticSides('a, 'a)
+let needStringSides (s: DiagnosticSides<List<String>>) : Int64 = 1
+needStringSides(DiagnosticSides.DiagnosticSides([], [1])) = compileerror="got DiagnosticSides<List<Int64>> (DiagnosticSides<List<Int64>>.DiagnosticSides(List<_> [], [1]))"
+
+module DiagnosticCanonical =
+  type Person = { sameDiagnosticField: String }
+
+module DiagnosticDeclared =
+  type Person = { sameDiagnosticField: String }
+  type Alias = Person
+  type Aliases = List<Alias>
+  let needAlias(p: Alias): String = p.sameDiagnosticField
+  let needAliases(p: Aliases): Int64 = Stdlib.List.length(p)
+
+DiagnosticDeclared.needAlias(5) = compileerror="DiagnosticDeclared.needAlias's 1st parameter `p` expects DiagnosticDeclared.Person, but got Int64 (5)"
+DiagnosticDeclared.needAliases([1]) = compileerror="DiagnosticDeclared.needAliases's 1st parameter `p` expects List<DiagnosticDeclared.Person>, but got List<Int64> ([1])"

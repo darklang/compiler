@@ -110,6 +110,7 @@ let predeclare internalAccess types (base : globals) items symbols =
                                            allowsExplicitTypeArgs = true;
                                            parameters;
                                            parameterNames = [];
+                                           parameterAnnotations = None;
                                            return;
                                          }
                                          methods,

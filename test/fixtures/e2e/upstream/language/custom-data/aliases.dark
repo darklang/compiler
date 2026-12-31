@@ -39,7 +39,7 @@ module RecordWithTypeArgsDifferentName =
   type Outest<'y> = Outer<'y> // { a: 'y; b: Int64 }
   type MostOutest = Outest<String> // { a: Int64; b: String }
 
-  #compileerror="Failed to create record. Expected Int64 for field `a`, but got \"not allo...\" (a String)"
+  #compileerror="Failed to create record. Expected Int64 for field `a`, but got \"not allowed\" (a String)"
   MostOutest { a = "not allowed", b = "string" } = error="Failed to create record. Expected Int64 for field `a`, but got \"not allow... (a String)"
 
   #compileerror="Failed to create record. Expected String for field `b`, but got 6 (an Int64)"

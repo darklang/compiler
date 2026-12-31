@@ -121,9 +121,17 @@ let list checkExpression literal globals locals symbols expected contents =
     | Error (index, _) as original ->
         (* Forward context still drives successful inference. On a conflict, an
            unconstrained list's first element determines the diagnostic type. *)
-        if Option.is_some elementExpected || Option.is_none initial then original
+        let concreteContext =
+          Option.fold ~none:false
+            ~some:(fun typ -> not (Unification.containsTVar typ))
+            elementExpected
+        in
+        if concreteContext || Option.is_none initial then original
         else
-          match elements ~diagnoseFromPrefix:true 0 symbols None [] contents with
+          match
+            elements ~diagnoseFromPrefix:true 0 symbols elementExpected []
+              contents
+          with
           | Error (later, _) as result when later > index -> result
           | Ok _ | Error _ -> original
   in
