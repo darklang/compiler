@@ -1,3 +1,11 @@
+(* ARM64 emission of reference-count updates and payload destruction. *)
+val decrementCount :
+  doneLabel:string ->
+  addr:Symbolic.reg ->
+  count:Symbolic.reg ->
+  int ->
+  Symbolic.instr list
+
 val decrementCollectionPayload :
   doneLabel:string ->
   helperLabel:string ->

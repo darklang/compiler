@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-31T20:12:44+00:00",
+  "generated_at": "2026-12-31T20:59:35+00:00",
   "compiler": {
-    "commit": "b2da0fca09d705d3d1017c5c376eaf3e5f3b5152",
-    "subject": "Use prepared library inlining candidates in packages and preambles"
+    "commit": "3a10cd66a278150bac7d0920e64692c202d0ca2d",
+    "subject": "Reuse known initial counts and specialize ARM64 collection retain and release"
   },
   "benchmarks": [
     {
@@ -30,7 +30,7 @@
     },
     {
       "name": "edigits",
-      "instructions": 12375086
+      "instructions": 11317336
     },
     {
       "name": "factorial",
@@ -38,15 +38,15 @@
     },
     {
       "name": "fannkuch",
-      "instructions": 81624618
+      "instructions": 72177486
     },
     {
       "name": "fasta",
-      "instructions": 4426572
+      "instructions": 4422416
     },
     {
       "name": "fft",
-      "instructions": 720515
+      "instructions": 673278
     },
     {
       "name": "fib",
@@ -54,7 +54,7 @@
     },
     {
       "name": "huffman",
-      "instructions": 25565129
+      "instructions": 23600357
     },
     {
       "name": "leibniz",
@@ -66,7 +66,7 @@
     },
     {
       "name": "matmul",
-      "instructions": 8456560
+      "instructions": 8217694
     },
     {
       "name": "merkletrees",
@@ -74,7 +74,7 @@
     },
     {
       "name": "myers_diff",
-      "instructions": 1042228
+      "instructions": 1025353
     },
     {
       "name": "nbody",
@@ -86,7 +86,7 @@
     },
     {
       "name": "nsieve",
-      "instructions": 8810918
+      "instructions": 8627777
     },
     {
       "name": "pisum",
@@ -98,19 +98,19 @@
     },
     {
       "name": "quicksort",
-      "instructions": 37448227
+      "instructions": 34527897
     },
     {
       "name": "raytracer",
-      "instructions": 15975293
+      "instructions": 15975248
     },
     {
       "name": "regex_lite",
-      "instructions": 368648
+      "instructions": 348670
     },
     {
       "name": "spectral_norm",
-      "instructions": 29232086
+      "instructions": 28590084
     },
     {
       "name": "string_equality",
@@ -126,11 +126,11 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 37190461
+      "instructions": 35446676
     },
     {
       "name": "warden",
-      "instructions": 287289
+      "instructions": 274628
     }
   ]
 }
