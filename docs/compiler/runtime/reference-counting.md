@@ -93,7 +93,9 @@ cleanup, or inconsistent incoming ownership graphs keep the ordinary layout.
 
 A private block can also hold shared strings, byte buffers and large integers.
 The pass records the stored value at each offset and releases each managed
-field when the parent dies. A field read forwarded from a fresh block retains
+field when the parent dies. A literal stored directly can allocate a new
+string buffer, so that case keeps the ordinary layout and field cleanup.
+A field read forwarded from a fresh block retains
 the original register's identity. For example, reading `triple.a.x` before
 passing the triple to a scalar reader can still leave both blocks private.
 

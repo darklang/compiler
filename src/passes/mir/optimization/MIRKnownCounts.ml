@@ -151,13 +151,12 @@ type field = Private of vReg | Stored of operand
 type blockState = { bytes : int; owners : int; fields : field Offsets.t }
 
 (* A private parent can still own ordinary, externally shared buffers. Use
-   the original SSA value at the same destruction point. The normal buffer
-   operations preserve literal sentinels and tagged immediate integers. *)
+   the original SSA register at the same destruction point. A StringSymbol
+   stored directly can materialize a new buffer, so its release must still
+   read the field through the ordinary parent release plan. *)
 let releaseBuffer value plan (live, emitted) =
   let release instr = Ok (live, instr :: emitted) in
   match (plan, value) with
-  | Memory.DynamicBufferRelease Memory.DynamicStringBuffer, StringSymbol _ ->
-      Ok (live, emitted)
   | Memory.DynamicBufferRelease Memory.DynamicStringBuffer, Register _ ->
       release (RefCountDecString value)
   | Memory.DynamicBufferRelease Memory.DynamicBlobBuffer, Register _ ->

@@ -68,3 +68,7 @@ let readMixed (t: CountMixed) (n: Int64) : Int64 = if n == 0s64 then t.tag else 
 let useMixed (b: Bytes) (v: BigInt) : Int64 = let t = CountMixed { tag = 7s64, payload = b, value = v } in readMixed(t, 2s64)
 let b = Stdlib.Bytes.fromList([42u8]) in let n = useMixed(b, 5z) in n + __raw_get<Int64>((__blob_to_rawptr(b)), 0s64) = stdout="8\n" stderr="" disable_opt_inline=true
 let b = Stdlib.Bytes.fromList([42u8]) in let v = Stdlib.Power.power(2z, 100z) in let n = useMixed(b, v) in if n == 7s64 then v else 0z = stdout="1267650600228229401496703205376z\n" stderr="" disable_opt_inline=true
+
+// A literal stored directly in a record may allocate its own buffer.
+let literalFields (x: Int64) : Int64 = let t = CountLabel { tag = x, left = "", right = "label" } in readTag(t, 2s64)
+literalFields(9s64) = 9s64 // leak_check
