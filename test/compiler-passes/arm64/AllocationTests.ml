@@ -239,69 +239,80 @@ let testStartupStackUsesTargetKernelABIs () =
     (linuxContract && macContract)
     "ARM64 startup stack did not use the Linux and macOS kernel ABIs"
 
-let clearTag instruction dest source error =
+let clearTag instruction source error =
   let* instrs = generate [ instruction ] in
-  require (List.mem (S.AND_imm (dest, source, -8L)) instrs) error
+  (* Follow the untagged pointer into its guard. The release plan determines
+     which scratch register carries the pointer. *)
+  require
+    (windows 2 instrs
+    |> List.exists (function
+      | [ S.AND_imm (dest, root, -8L); S.CMP_reg (checked, S.X27) ]
+      | [ S.AND_imm (dest, root, -8L); S.CBZ (checked, _) ] ->
+          root = source && dest = checked
+      | _ -> false))
+    error
 
 let testListRetainHelperClearsTagWithImmediateMask () =
   clearTag
     (L.RefCountInc (L.Physical L.X1, 8, L.TaggedList, None))
-    S.X11 S.X9
+    S.X9
     "ARM64 list retain helper did not clear tag bits with one immediate mask"
 
 let testDictRetainHelperClearsTagWithImmediateMask () =
   clearTag
     (L.RefCountInc (L.Physical L.X1, 8, L.DictHeap, None))
-    S.X11 S.X9
+    S.X9
     "ARM64 dictionary retain helper did not clear tag bits with one immediate \
      mask"
 
 let testDictReleaseHelperClearsTagWithImmediateMask () =
   clearTag
     (release L.DictHeap (AST.TDict (AST.TInt64, AST.TInt64)))
-    S.X3 S.X0
+    S.X0
     "ARM64 dictionary release helper did not clear tag bits with one immediate \
      mask"
 
 let testDictHelpersUseConstantTimeBitmapPopcount () =
-  let* instrs =
-    generate
-      [
-        L.RefCountInc (L.Physical L.X0, 0, L.DictHeap, None);
-        release L.DictHeap (AST.TDict (AST.TInt64, AST.TInt64));
-      ]
-  in
-  let* () =
+  let check instruction operation =
+    let* instrs = generate [ instruction ] in
+    let* () =
+      require
+        (not
+           (List.exists
+              (function
+                | S.Label label when Text.contains label "_popcount_loop" ->
+                    true
+                | _ -> false)
+              instrs))
+        "ARM64 dictionary helpers count bitmap bits with a data-dependent loop"
+    in
+    (* The bitmap population gives the number of eight-byte child slots
+       preceding the count. Check that the address uses this result. *)
     require
-      (not
-         (List.exists
-            (function
-              | S.Label label when Text.contains label "_popcount_loop" -> true
-              | _ -> false)
-            instrs))
-      "ARM64 dictionary helpers count bitmap bits with a data-dependent loop"
-  in
-  let pop source result =
-    List.mem
-      [
-        S.FMOV_from_gp (S.D16, source);
-        S.CNT_8B (S.D16, S.D16);
-        S.ADDV_8B (S.D16, S.D16);
-        S.UMOV_byte (result, S.D16);
-      ]
-      (windows 4 instrs)
+      (windows 6 instrs
+      |> List.exists (function
+        | [
+            S.LDR (bitmap, node, 0);
+            S.FMOV_from_gp (S.D16, source);
+            S.CNT_8B (S.D16, S.D16);
+            S.ADDV_8B (S.D16, S.D16);
+            S.UMOV_byte (count, S.D16);
+            S.ADD_shifted (_, base, index, 3);
+          ] ->
+            bitmap = source && node = base && count = index
+        | _ -> false))
+      ("ARM64 dictionary " ^ operation
+     ^ " helper did not index by bitmap population")
   in
   let* () =
-    require (pop S.X13 S.X12)
-      "ARM64 dictionary retain helper omitted constant-time bitmap popcount"
+    check (L.RefCountInc (L.Physical L.X0, 0, L.DictHeap, None)) "retain"
   in
-  require (pop S.X6 S.X5)
-    "ARM64 dictionary release helper omitted constant-time bitmap popcount"
+  check (release L.DictHeap (AST.TDict (AST.TInt64, AST.TInt64))) "release"
 
 let testListReleaseHelperClearsTagWithImmediateMask () =
   clearTag
     (release L.TaggedList (AST.TList AST.TInt64))
-    S.X3 S.X0
+    S.X0
     "ARM64 list release helper did not clear tag bits with one immediate mask"
 
 let render instructions =
