@@ -55,6 +55,19 @@ let loopPreservesMemory purity cfg blocks =
 let nextInt value = Int32.to_int (Int32.add (Int32.of_int value) 1l)
 let compareLabel (Label a) (Label b) = StringOrder.compare a b
 
+let loopKeepsLengthsInRegisters cfg blocks =
+  LabelSet.for_all
+    (fun label ->
+      match LabelMap.find_opt label cfg.blocks with
+      | Some block ->
+          List.for_all
+            (function
+              | RuntimeError _ | RuntimeErrorString _ -> true
+              | instr -> not (F.hasSideEffects instr))
+            block.instrs
+      | None -> Crash.crash "LICM loop contains a missing block")
+    blocks
+
 let distinctLabels labels =
   let _, result =
     List.fold_left
@@ -86,7 +99,7 @@ let loopDefs (cfg : cfg) blocks =
    edges to one block and preserves SSA by merging each header phi's outside values
    in a new preheader phi.  Existing simple preheaders are deliberately unchanged.
 *)
-let canonicalizeLoopPreheaders purity (topology : T.loopTopology) (cfg : cfg) =
+let canonicalizeLoopPreheaders hoistable (topology : T.loopTopology) (cfg : cfg) =
   let fresh (cfg : cfg) (Label header) =
     let rec choose index =
       let suffix =
@@ -141,6 +154,7 @@ let canonicalizeLoopPreheaders purity (topology : T.loopTopology) (cfg : cfg) =
               else nested)
             loops LabelSet.empty
         in
+        let hoistable = hoistable (lazy (loopKeepsLengthsInRegisters cfg blocks)) in
         let hasInvariant =
           LabelSet.exists
             (fun label ->
@@ -152,7 +166,7 @@ let canonicalizeLoopPreheaders purity (topology : T.loopTopology) (cfg : cfg) =
                       match F.getInstrDest instr with
                       | None -> false
                       | Some _ ->
-                          isHoistableInstr purity instr
+                          hoistable instr
                           && VRegSet.for_all
                                (fun used -> not (VRegSet.mem used defs))
                                (F.getInstrUses instr))
@@ -336,7 +350,40 @@ let findInvariantPhis cfg blocks defs resolveOp =
 *)
 let hoistSpeculatableInstructions purity (topology : T.loopTopology) (cfg : cfg)
     =
-  let cfg, canonicalized = canonicalizeLoopPreheaders purity topology cfg in
+  let lengthPointers =
+    lazy
+      (let buffers =
+         LabelMap.fold
+           (fun _ block pointers ->
+             List.fold_left
+               (fun pointers -> function
+                 | StringToRawPtr (dest, _) | BlobToRawPtr (dest, _) ->
+                     VRegSet.add dest pointers
+                 | _ -> pointers)
+               pointers block.instrs)
+           cfg.blocks VRegSet.empty
+       in
+       LabelMap.fold
+         (fun _ block pointers ->
+           List.fold_left
+             (fun pointers -> function
+               | RawGet (_, Register ptr, Int64Const 8L, Some AST.TInt64)
+                 when VRegSet.mem ptr buffers -> VRegSet.add ptr pointers
+               | _ -> pointers)
+             pointers block.instrs)
+         cfg.blocks VRegSet.empty)
+  in
+  let hoistable keepLengths = function
+    | RawGet (_, Register ptr, Int64Const 8L, Some AST.TInt64)
+    | StringToRawPtr (ptr, _) | BlobToRawPtr (ptr, _) ->
+        (* The header of a live String or Bytes value is always readable,
+           including for an empty buffer. Its extent never changes. *)
+        (* Longer live ranges across calls and ownership effects can spill.
+           Leave these cheap reloads in loops with such clobbers. *)
+        VRegSet.mem ptr (Lazy.force lengthPointers) && Lazy.force keepLengths
+    | instruction -> isHoistableInstr purity instruction
+  in
+  let cfg, canonicalized = canonicalizeLoopPreheaders hoistable topology cfg in
   let topology =
     if canonicalized then
       match T.tryBuildLoopTopology cfg with
@@ -425,6 +472,9 @@ let hoistSpeculatableInstructions purity (topology : T.loopTopology) (cfg : cfg)
                   | _ ->
                       Crash.crash
                         "LICM: HeapLoad address should remain a register")
+              | RawGet (dest, ptr, offset, typ) -> RawGet (dest, sub ptr, sub offset, typ)
+              | StringToRawPtr (dest, source) -> StringToRawPtr (dest, sub source)
+              | BlobToRawPtr (dest, source) -> BlobToRawPtr (dest, sub source)
               | FloatSqrt (dest, src) -> FloatSqrt (dest, sub src)
               | FloatAbs (dest, src) -> FloatAbs (dest, sub src)
               | FloatNeg (dest, src) -> FloatNeg (dest, sub src)
@@ -434,6 +484,7 @@ let hoistSpeculatableInstructions purity (topology : T.loopTopology) (cfg : cfg)
               | _ -> instr
             in
             let stableMemory = lazy (loopPreservesMemory purity cfg blocks) in
+            let hoistable = hoistable (lazy (loopKeepsLengthsInRegisters cfg blocks)) in
             let rec findHoistable invariants hoists =
               let invariants, hoists, changed =
                 List.fold_left
@@ -457,7 +508,7 @@ let hoistSpeculatableInstructions purity (topology : T.loopTopology) (cfg : cfg)
                                   if VRegSet.mem dest invariants then
                                     (found, invariants, changed)
                                   else if
-                                    isHoistableInstr purity instr
+                                    hoistable instr
                                     && usesInvariant
                                     &&
                                     match instr with

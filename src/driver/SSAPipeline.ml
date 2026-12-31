@@ -241,6 +241,13 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
         inliningConfig externals nonInlineableFunctionNames initialSSA
         ssaBeforeSpecialization
   in
+  let ssaInlined =
+    if options.disableSSAOpt || not specializeInternalSignatures then ssaInlined
+    else
+      SSAIndexBounds.apply anfOptimizeContext anfOptions
+        ~functionRegistry:preSpecializationContext.RcTypeFacts.funcReg
+        ~version:(not options.disableTCO) ssaInlined
+  in
   let inlineElapsed = elapsed () -. inlineStart in
   recordPassTiming passTimingRecorder "SSA Inlining" inlineElapsed;
   elapsedDetail true inlineElapsed;

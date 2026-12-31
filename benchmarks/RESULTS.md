@@ -36,9 +36,9 @@ Lower is better. These ratios do not measure elapsed time.
 
 | Suite                  | Workloads |   arm64 |   x86_64 |
 | ---------------------- | --------: | ------: | -------: |
-| Applications           |         1 | 84.108x | 110.198x |
-| Application components |         6 |  2.009x |   4.755x |
-| Benchmark games        |        13 |  3.754x |   6.447x |
+| Applications           |         1 | 83.794x | 110.198x |
+| Application components |         6 |  1.999x |   4.755x |
+| Benchmark games        |        13 |  3.748x |   6.447x |
 | Microbenchmarks        |         9 |  0.344x |   0.560x |
 
 Regression profile applications include `tinytemplate`.

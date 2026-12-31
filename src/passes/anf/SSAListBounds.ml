@@ -149,7 +149,7 @@ let bind expression typ (gen, types) =
   let id, gen = A.freshVar gen in
   ((id, expression), (gen, M.add id typ types))
 
-let versionedEntry func fast slow extra setup guard state =
+let guardedEntry func fast slow extra guards state =
   let args =
     List.map (fun (param : A.typedParam) -> A.Var param.A.id) func.S.typedParams
   in
@@ -159,19 +159,26 @@ let versionedEntry func fast slow extra setup guard state =
   let ((slowResult, _) as slowCall), (_, freshValueTypes) =
     bind (A.Call (slow, args)) func.S.returnType state
   in
-  let entry = S.Label 0 and fastLabel = S.Label 1 and slowLabel = S.Label 2 in
+  let entry = S.Label 0 in
+  let guardCount = List.length guards in
+  let fastLabel = S.Label guardCount and slowLabel = S.Label (guardCount + 1) in
   let path label operations terminator : S.block =
     { S.label; parameters = []; operations; terminator }
   in
   let blocks =
-    S.LabelMap.of_list
-      [
-        (entry, path entry setup (S.Branch (A.Var guard, fastLabel, slowLabel)));
-        (fastLabel, path fastLabel [ fastCall ] (S.Return (A.Var fastResult)));
-        (slowLabel, path slowLabel [ slowCall ] (S.Return (A.Var slowResult)));
-      ]
+    List.mapi
+      (fun index (setup, guard) ->
+        let label = S.Label index in
+        (label, path label setup (S.Branch (A.Var guard, S.Label (index + 1), slowLabel))))
+      guards
+    @ [ (fastLabel, path fastLabel [fastCall] (S.Return (A.Var fastResult)));
+        (slowLabel, path slowLabel [slowCall] (S.Return (A.Var slowResult))) ]
+    |> S.LabelMap.of_list
   in
   { func with S.entry; blocks; freshValueTypes }
+
+let versionedEntry func fast slow extra setup guard state =
+  guardedEntry func fast slow extra [ (setup, guard) ] state
 
 let wrapper func fast slow interval bounds =
   let state, lengths =
