@@ -10,127 +10,127 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-31T15:39:03.001483+00:00",
+  "generated_at": "2026-12-31T16:14:12+00:00",
   "compiler": {
-    "commit": "f139051c97d2444351c154dd2e98a386ef219fb5",
-    "subject": "Use public display in list scan lifetime coverage"
+    "commit": "37a75bfe93886e1ba88be89bd2b0b7880937d586",
+    "subject": "Transfer multiple list accumulators through scalar loops and tuple steps"
   },
   "benchmarks": [
     {
       "name": "ackermann",
-      "instructions": 122786129
+      "instructions": 122786116
     },
     {
       "name": "binary_trees",
-      "instructions": 10324473
+      "instructions": 10324460
     },
     {
       "name": "collatz",
-      "instructions": 52265366
+      "instructions": 52265353
     },
     {
       "name": "edigits",
-      "instructions": 12375099
+      "instructions": 12375086
     },
     {
       "name": "factorial",
-      "instructions": 3376
+      "instructions": 3363
     },
     {
       "name": "fannkuch",
-      "instructions": 82270152
+      "instructions": 81624618
     },
     {
       "name": "fasta",
-      "instructions": 4426585
+      "instructions": 4426572
     },
     {
       "name": "fft",
-      "instructions": 722192
+      "instructions": 722179
     },
     {
       "name": "fib",
-      "instructions": 7629068
+      "instructions": 7629055
     },
     {
       "name": "huffman",
-      "instructions": 25565001
+      "instructions": 25565129
     },
     {
       "name": "leibniz",
-      "instructions": 17002029
+      "instructions": 17002016
     },
     {
       "name": "mandelbrot",
-      "instructions": 15140376
+      "instructions": 15140363
     },
     {
       "name": "matmul",
-      "instructions": 8456573
+      "instructions": 8456560
     },
     {
       "name": "merkletrees",
-      "instructions": 3869323
+      "instructions": 3869310
     },
     {
       "name": "myers_diff",
-      "instructions": 1042241
+      "instructions": 1042228
     },
     {
       "name": "nbody",
-      "instructions": 10392765
+      "instructions": 10392752
     },
     {
       "name": "nqueen",
-      "instructions": 6924006
+      "instructions": 6923993
     },
     {
       "name": "nsieve",
-      "instructions": 8810931
+      "instructions": 8810918
     },
     {
       "name": "pisum",
-      "instructions": 803464
+      "instructions": 803451
     },
     {
       "name": "primes",
-      "instructions": 1199301
+      "instructions": 1199288
     },
     {
       "name": "quicksort",
-      "instructions": 37448240
+      "instructions": 37448227
     },
     {
       "name": "raytracer",
-      "instructions": 20411102
+      "instructions": 20411089
     },
     {
       "name": "regex_lite",
-      "instructions": 368661
+      "instructions": 368648
     },
     {
       "name": "spectral_norm",
-      "instructions": 29232119
+      "instructions": 29232106
     },
     {
       "name": "string_equality",
-      "instructions": 1168019
+      "instructions": 1168006
     },
     {
       "name": "sum_to_n",
-      "instructions": 53007
+      "instructions": 52994
     },
     {
       "name": "tak",
-      "instructions": 48001601
+      "instructions": 48001588
     },
     {
       "name": "tinytemplate",
-      "instructions": 37190474
+      "instructions": 37190461
     },
     {
       "name": "warden",
-      "instructions": 287302
+      "instructions": 287289
     }
   ]
 }

@@ -48,7 +48,7 @@ let entries ~audit registry contracts =
              || EscapeAnalysisFacts.isScalarType result
                 && contract.O.result = O.UnmanagedCallResult)
              && List.length params = List.length contract.O.parameters
-             && List.filter (( = ) list) params = [ list ]
+             && List.mem list params
              && List.for_all2
                   (fun typ mode ->
                     if typ = list then mode = O.ConsumedCallParameter
@@ -64,35 +64,37 @@ let entries ~audit registry contracts =
       | _ -> entries)
     F.empty contracts
 
-let input entry args =
-  let rec find earlier modes args =
+(* The specialized ABI requires a distinct owner for every list. Check the
+   actuals together before transferring any of them, including on swaps. *)
+let inputs entry args =
+  let rec collect owners scalars modes args =
     match (modes, args) with
-    | O.ConsumedCallParameter :: rest, A.Var source :: later
-      when List.length rest = List.length later
-           && (not (ANFEffects.atomsUseTemp source earlier))
-           && not (ANFEffects.atomsUseTemp source later) ->
-        Some source
+    | [], [] when V.disjoint owners scalars -> Some owners
+    | O.ConsumedCallParameter :: modes, A.Var source :: args
+      when not (V.mem source owners) ->
+        collect (V.add source owners) scalars modes args
     | O.UnmanagedCallParameter :: modes, arg :: args ->
-        find (arg :: earlier) modes args
+        collect owners (ANFEffects.addAtomUse arg scalars) modes args
     | _ -> None
   in
-  find [] entry.contract.O.parameters args
+  collect V.empty V.empty entry.contract.O.parameters args
 
 type candidate = { worker : S.functionDef; calls : Set.t; writes : bool }
 
-(* Follow a single current owner. Every list operand must be accounted for,
+(* Follow disjoint current owners. Every list operand must be accounted for,
    including uses of a name superseded by a move. Passing a list to an
    opaque call, retaining it, capturing it or projecting storage ends the
-   proof. A join must agree about the remaining owner on every edge. *)
+   proof. A join must agree on the remaining owners on every edge. *)
 let prove registry entries overwrite audit (func : S.functionDef) entry =
   let scalar id =
     match M.find_opt id func.S.freshValueTypes with
     | Some typ -> EscapeAnalysisFacts.isScalarType typ
     | None -> false
   in
-  let only owner op =
-    V.for_all (fun id -> id = owner || scalar id) (ANFEffects.cexprTempUses op)
+  let uses op =
+    V.filter (fun id -> not (scalar id)) (ANFEffects.cexprTempUses op)
   in
+  let move owners source dest = V.add dest (V.remove source owners) in
   let isUpdate target = function
     | [ A.BoolLiteral true ] ->
         named registry target "__setAtHelper_i64"
@@ -109,61 +111,69 @@ let prove registry entries overwrite audit (func : S.functionDef) entry =
       Some (None, calls, writes, List.rev_append acc rest)
     else None
   in
-  let rec operations owner calls writes acc = function
-    | [] -> Some (Some owner, calls, writes, List.rev acc)
+  let rec operations owners calls writes acc = function
+    | [] -> Some (Some owners, calls, writes, List.rev acc)
     | (id, (A.Call (target, A.Var source :: index :: value :: flags) as op))
       :: (drop, A.RefCountDec (A.Var released, _, _, _))
       :: rest
-      when source = owner && released = owner && isUpdate target flags
-           && only owner op
+      when V.mem source owners && released = source && isUpdate target flags
+           && V.equal (uses op) (V.singleton source)
            && M.find_opt drop func.S.freshValueTypes = Some AST.TUnit ->
         (* The store borrows the path. Forward the same unit, replacing the
            old helper's produced reference and balancing release together. *)
         let store =
-          A.Call (overwrite, [ A.Var owner; index; value; A.BoolLiteral audit ])
+          A.Call (overwrite, [ A.Var source; index; value; A.BoolLiteral audit ])
         in
-        operations id calls true
-          ((id, A.Atom (A.Var owner)) :: (drop, store) :: acc)
+        operations (move owners source id) calls true
+          ((id, A.Atom (A.Var source)) :: (drop, store) :: acc)
           rest
     | ((id, op) as bind) :: rest as remaining -> (
-        if not (only owner op) then finish calls writes acc remaining
-        else if (not (ANFEffects.cexprUsesTemp owner op)) && scalar id then
-          operations owner calls writes (bind :: acc) rest
+        let used = uses op in
+        if not (V.subset used owners) then finish calls writes acc remaining
+        else if V.is_empty used && scalar id then
+          operations owners calls writes (bind :: acc) rest
         else
           match op with
           | (A.Atom (A.Var source) | A.TypedAtom (A.Var source, _))
-            when source = owner
+            when V.mem source owners
                  && M.find_opt id func.S.freshValueTypes = Some list ->
-              operations id calls writes (bind :: acc) rest
+              operations (move owners source id) calls writes (bind :: acc) rest
           | A.Call (target, [ A.Var source ])
-            when source = owner
+            when V.mem source owners
                  && named registry target "length_i64" [ list ] int ->
-              operations owner calls writes (bind :: acc) rest
+              operations owners calls writes (bind :: acc) rest
           | A.Call (target, args) -> (
               match F.tryFind target entries with
-              | Some callee when input callee args = Some owner ->
+              | Some callee
+                when Option.fold ~none:false ~some:(V.equal used)
+                       (inputs callee args) ->
                   let calls = Set.add target calls in
                   let acc = (id, A.Call (callee.id, args)) :: acc in
+                  let remaining = V.diff owners used in
                   if callee.contract.O.result = O.UnmanagedCallResult then
                     finish calls writes acc rest
-                  else operations id calls writes acc rest
+                  else operations (V.add id remaining) calls writes acc rest
               | _ -> finish calls writes acc remaining)
           | _ -> finish calls writes acc remaining)
   in
-  let jump owner label args =
+  let jump owners label args =
     let* block = B.find_opt label func.S.blocks in
-    let rec pair moved params args =
+    (* Read all incoming names before introducing any destination. An
+       argument can move once, even when two parameters trade places. *)
+    let rec pair remaining moved params args =
       match (params, args) with
-      | [], [] -> Some (label, Some (Option.value ~default:owner moved))
-      | (p : A.typedParam) :: ps, arg :: rest ->
-          if p.A.typ = list && arg = A.Var owner && moved = None then
-            pair (Some p.A.id) ps rest
-          else if scalar p.A.id && not (ANFEffects.atomUsesTemp owner arg) then
-            pair moved ps rest
-          else None
+      | [], [] when V.disjoint remaining moved ->
+          Some (label, Some (V.union remaining moved))
+      | (p : A.typedParam) :: ps, A.Var source :: rest
+        when p.A.typ = list && V.mem source remaining ->
+          pair (V.remove source remaining) (V.add p.A.id moved) ps rest
+      | (p : A.typedParam) :: ps, arg :: rest
+        when scalar p.A.id
+             && V.for_all scalar (ANFEffects.addAtomUse arg V.empty) ->
+          pair remaining moved ps rest
       | _ -> None
     in
-    pair None block.S.parameters args
+    pair owners V.empty block.S.parameters args
   in
   let rec visit seen blocks calls writes = function
     | [] ->
@@ -175,16 +185,18 @@ let prove registry entries overwrite audit (func : S.functionDef) entry =
               calls;
               writes;
             }
-    | (label, owner) :: todo -> (
+    | (label, owners) :: todo -> (
         match B.find_opt label seen with
         | Some prior ->
-            if prior = owner then visit seen blocks calls writes todo else None
+            if Option.equal V.equal prior owners then
+              visit seen blocks calls writes todo
+            else None
         | None -> (
             let* block = B.find_opt label func.S.blocks in
-            let seen = B.add label owner seen in
-            let* owner, calls, writes, operations =
-              match owner with
-              | Some id -> operations id calls writes [] block.S.operations
+            let seen = B.add label owners seen in
+            let* owners, calls, writes, operations =
+              match owners with
+              | Some ids -> operations ids calls writes [] block.S.operations
               | None -> finish calls writes [] block.S.operations
             in
             let continue =
@@ -195,22 +207,24 @@ let prove registry entries overwrite audit (func : S.functionDef) entry =
             match block.S.terminator with
             | S.Return _ when entry.contract.O.result = O.UnmanagedCallResult ->
                 continue todo
-            | S.Return (A.Var id) when Some id = owner -> continue todo
+            | S.Return (A.Var id)
+              when Option.fold ~none:false ~some:(V.mem id) owners ->
+                continue todo
             | S.Return _ -> None
             | S.Jump (label, args) ->
                 let* edge =
-                  match owner with
-                  | Some id -> jump id label args
+                  match owners with
+                  | Some ids -> jump ids label args
                   | None -> Some (label, None)
                 in
                 continue (edge :: todo)
             | S.Branch (_, yes, no) ->
-                continue ((yes, owner) :: (no, owner) :: todo)))
+                continue ((yes, owners) :: (no, owners) :: todo)))
   in
-  let* owner =
-    input entry (List.map (fun p -> A.Var p.A.id) func.S.typedParams)
+  let* owners =
+    inputs entry (List.map (fun p -> A.Var p.A.id) func.S.typedParams)
   in
-  visit B.empty B.empty Set.empty false [ (func.S.entry, Some owner) ]
+  visit B.empty B.empty Set.empty false [ (func.S.entry, Some owners) ]
 
 (* Admit recursive groups together. Every dependency must prove the same
    conditional guarantee, and the group must reach an actual store. *)
@@ -249,8 +263,8 @@ let rewrite registry available needed (func : S.functionDef) =
               match F.tryFind target available with
               | Some (entry, group)
                 when Option.fold ~none:false
-                       ~some:(fun id -> V.mem id freshValues)
-                       (input entry args) ->
+                       ~some:(fun ids -> V.subset ids freshValues)
+                       (inputs entry args) ->
                   ( (result, A.Call (entry.id, args)),
                     entry.contract.O.result = O.ProducedCallResult,
                     Set.union needed group )

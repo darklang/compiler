@@ -22,6 +22,10 @@ val eligibleTransfer : RcTypeFacts.typeContext -> AST.semanticType -> bool
 val eligibleCollection : RcTypeFacts.typeContext -> AST.semanticType -> bool
 val listType : RcTypeFacts.typeContext -> AST.semanticType -> bool
 val checkedListResult : RcTypeFacts.typeContext -> AST.semanticType -> bool
+val scalarList : SSAANF.functionDef -> ANF.tempId -> bool
+
+val scalarListTest : SSAANF.functionDef -> ANF.cExpr -> bool
+(** A scalar list compared with the empty sentinel, without exposing storage. *)
 
 val transferable :
   RcTypeFacts.typeContext -> SSAANF.functionDef -> RcValueFacts.TempSet.t

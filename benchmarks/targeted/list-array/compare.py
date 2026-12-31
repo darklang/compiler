@@ -27,6 +27,8 @@ CASES = {
     "update-exclusive": "480250\n", "update-exclusive-skew": "1898\n",
     "update-exclusive-shared": "1005050\n",
     "update-scalar": "480250\n", "update-scalar-shared": "1005050\n",
+    "update-multi": "1006024\n", "update-multi-tuple": "1006024\n",
+    "update-multi-shared": "1530824\n",
     "update-scalar-strings": "2047\n",
     "update-fallback": "524799\n", "update-fallback-alias": "524799\n",
     "update-fallback-invalid": "524800\n", "update-fallback-rows": "2047\n",
@@ -77,6 +79,10 @@ def allocation_samples(repository, command, source, expected, output):
             # Slot 10*(i-1) changes from 10*i-9 to i.
             original = 524800 * (2 if source.stem.endswith("-shared") else 1)
             answer = original - 9 * iterations * (iterations - 1) // 2
+        elif source.stem in ("update-multi", "update-multi-tuple", "update-multi-shared"):
+            # Every second write hits the list starting at 2 instead of 1.
+            original = 1050624 + (524800 if source.stem.endswith("-shared") else 0)
+            answer = original - 9 * iterations * (iterations - 1) // 2 - iterations // 2
         elif source.stem == "update-exclusive-skew":
             answer = 2048 - 2 * iterations + sum(i if i % 2 == 0 else -i for i in range(1, iterations + 1))
         elif source.stem == "update-fallback-invalid":
@@ -145,6 +151,7 @@ def measure(repository, source, expected, target, output, native_runs, prepared,
         "update-projection", "update-select",
         "update-exclusive", "update-exclusive-skew", "update-exclusive-shared",
         "update-scalar", "update-scalar-shared", "update-scalar-strings",
+        "update-multi", "update-multi-tuple", "update-multi-shared",
         "update-fallback", "update-fallback-alias", "update-fallback-invalid", "update-fallback-rows",
     ):
         samples = allocation_samples(repository, command, source, expected, output)

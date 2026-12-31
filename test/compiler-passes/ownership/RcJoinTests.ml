@@ -163,6 +163,10 @@ let testConsumingCalls () =
               (input, typ);
               (A.TempId 2, typ);
               (A.TempId 3, typ);
+              (A.TempId 5, AST.TInternalRawPtr);
+              (A.TempId 6, AST.TInt64);
+              (A.TempId 7, AST.TInternalRawPtr);
+              (A.TempId 11, AST.TInt64);
               (A.TempId 8, AST.TTuple [ AST.TString; AST.TInt64 ]);
               (A.TempId 9, AST.TString);
             ];
@@ -183,6 +187,35 @@ let testConsumingCalls () =
   let result = S.Return (A.Var (A.TempId 2)) in
   let empty = S.Return (A.IntLiteral (A.Int64 0L)) in
   let* () = check [ block 0 [ borrow; consume 2 ] result ] in
+  (* Testing a tag does not transfer a reference. It still needs a live
+     owner and must not authorize exposing a raw pointer. *)
+  let ints = AST.TList AST.TInt64 in
+  let test =
+    (A.TempId 4, A.Prim (A.Neq, A.Var input, A.IntLiteral (A.Int64 0L)))
+  in
+  let* () = check ~typ:ints [ block 0 [ test; consume 2 ] result ] in
+  let* () =
+    reject ~typ:ints "live owner" [ block 0 [ consume 2; test ] result ]
+  in
+  let var id = A.Var (A.TempId id) in
+  let word n = A.IntLiteral (A.Int64 n) in
+  let loads =
+    [
+      (A.TempId 5, A.ListToRawPtr (A.Var input));
+      (A.TempId 6, A.RawGet (var 5, word 16L, None));
+      (A.TempId 7, A.ListToRawPtr (var 6));
+      (A.TempId 11, A.RawGet (var 7, word 0L, None));
+    ]
+  in
+  let* () = check ~typ:ints [ block 0 (loads @ [ consume 2 ]) result ] in
+  let* () =
+    let escape = (A.TempId 12, A.Atom (var 6)) in
+    reject ~typ:ints "unsupported escape"
+      [ block 0 (loads @ [ consume 2; escape ]) result ]
+  in
+  let* () =
+    reject "unsupported escape" [ block 0 (loads @ [ consume 2 ]) result ]
+  in
   let* () =
     reject ~typ:(AST.TList (AST.TStream AST.TString))
       "wrong consumed argument type"

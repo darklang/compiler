@@ -315,21 +315,33 @@ transfer each new tail across the backedge. A dictionary accumulator can
 transfer alongside it when the whole loop passes the ownership proof.
 The base case can return the accumulator's owned result.
 
-A function with one eligible list parameter and otherwise scalar arguments
-can consume the list even when the result is a scalar. For example, a loop
-that updates a list and then sums it can move its input on the recursive
-call and release the final list after the sum. The result carries no
-ownership. The compiler only creates this entry when demand for an update
-reaches the parameter. Lists with observable destruction stay borrowed.
+A scalar-returning loop can consume multiple list arguments or a tuple or
+record containing lists. Update demand must reach at least one such input.
+For example, `loop(xs, ys, n)` can call `step(xs, ys)`, take both lists from
+the result pair, and pass them to the next iteration in reverse order. The
+caller retains each borrowed projection before releasing a dying pair. A
+repeated argument needs its own reference. The final sum carries no
+ownership. Lists or aggregates with observable destruction stay borrowed.
+
+A match can test a list of scalars for emptiness and read its head before
+transferring the list. The type of the list determines whether a head is
+a scalar copy. A word-sized result alone could also be a borrowed pointer.
+After list pattern lowering, the verifier accepts a representation tag
+test and a consecutive sequence of loads from the digit to the tree to
+the scalar head. Every intermediate must have exactly one use. Functions
+that consume inputs or call consuming entries keep typed tail calls so
+the verifier can follow the ownership of the suffix.
 
 After insertion, `RcSSAExclusiveLists` can specialize a consuming worker
-with one `List<Int64>` input and a list or scalar result. A fresh range or
-repeat with a single use starts the proof. A list result must preserve
-the same owner through every branch, including recursive calls. A scalar
-result ends the chain. For example, the final sum can read the list using
-ordinary code. Once the proof ends, no successor on that path can use an
-unchecked write. Each join must agree about the remaining owner. Separately
-compiled callees must publish a matching specialized entry.
+with one or more `List<Int64>` inputs and a list or scalar result. Each
+input must come from a distinct single-use range or repeat. Calls and
+jumps move the input owners together so a swap cannot use a newly assigned
+name as a second source. Each join must agree on the remaining owners.
+A list result must still have an exclusive owner on every return path.
+A scalar result ends the chain. For example, the final sum can read both
+lists using ordinary code. Once the proof ends, no successor on that path
+can use an unchecked write. Tuple results keep the ordinary reference
+count checks. Separately compiled callees must publish a matching entry.
 
 For example, a loop over a fresh range can overwrite the selected word
 without rebuilding the path or testing reference counts. The bounds check

@@ -150,6 +150,12 @@ reads the original range and must return 1,005,050. `update-scalar-strings`
 replaces one of 1,024 shared strings and folds the list to 2,047. It
 measures moving the list while retaining normal element cleanup.
 
+`update-multi` alternates writes between the ranges 1..1,024 and
+2..1,025 by swapping the two arguments on each recursive call.
+`update-multi-tuple` returns the swapped lists in a pair before the
+recursive call. Both checksums are 1,006,024. `update-multi-shared`
+also sums the original first range and must return 1,530,824.
+
 On ARM64 Linux, use `--profile-updates` to compile the update cases
 separately with allocation accounting at 0, 1, and 100 iterations. Subtracting
 the zero-iteration run isolates the first update. The difference between the

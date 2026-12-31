@@ -478,8 +478,8 @@ let compileUserWithPlan ~share ?writtenSources (plan : P.userCompilePlan) =
       let afterTailCalls =
         if plan.P.options.O.disableInlining then Fun.id
         else
-          SSAListPatterns.optimize ~compiledApart registry.R.functionIds
-            registry.R.funcReg
+          SSAListPatterns.optimize ~compiledApart ~contracts
+            registry.R.functionIds registry.R.funcReg
       in
       let resultId = ANF.TempId 0 in
       (* The launch initializer must run before any executable-state read,

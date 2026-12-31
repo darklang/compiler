@@ -69,46 +69,48 @@ let checkedListResult ctx typ = Option.is_some (checkedElement ctx typ)
 (* A single published variant per final type avoids a power set of versions
    for functions with several interchangeable list arguments. A parameter
    matching the element is borrowed, even when it is itself a list. *)
-let signature ctx typ =
-  let singleInput params matches scalar result : O.callSignature option =
-    match List.partition matches params with
-    | [ input ], rest when List.for_all scalar rest ->
-        let parameters =
-          List.map
-            (fun typ ->
-              if typ = input then O.ConsumedCallParameter
-              else O.UnmanagedCallParameter)
-            params
-        in
-        Some { O.parameters; result }
-    | _ -> None
-  in
+let signature ctx typ : O.callSignature option =
   match typ with
-  | AST.TFunction (params, result) when dictionaryType result ->
-      singleInput params (( = ) result)
-        (function AST.TInt64 | AST.TBool -> true | _ -> false)
-        O.ProducedCallResult
-  | AST.TFunction (params, result) when EscapeAnalysisFacts.isScalarType result
-    ->
-      (* A loop may consume its accumulator even when the last iteration
-         only reads it. Demand still has to reach an actual update. *)
-      singleInput params (listType ctx) EscapeAnalysisFacts.isScalarType
-        O.UnmanagedCallResult
+  | AST.TFunction (params, result) when dictionaryType result -> (
+      match List.partition (( = ) result) params with
+      | [ _ ], rest
+        when List.for_all
+               (function AST.TInt64 | AST.TBool -> true | _ -> false)
+               rest ->
+          let parameters =
+            List.map
+              (fun typ ->
+                if typ = result then O.ConsumedCallParameter
+                else O.UnmanagedCallParameter)
+              params
+          in
+          Some { O.parameters; result = O.ProducedCallResult }
+      | _ -> None)
   | AST.TFunction (params, result) ->
       let element =
         match result with
         | AST.TList _ -> listElement ctx result
         | _ -> checkedElement ctx result
       in
-      if Option.is_none element && not (projectionOwnerType ctx result) then
-        None
+      (* A scalar exit still consumes the accumulators. Only a produced
+         result transfers an owned reference back to the caller. *)
+      let scalar = EscapeAnalysisFacts.isScalarType result in
+      if
+        (not scalar) && Option.is_none element
+        && not (projectionOwnerType ctx result)
+      then None
       else
         let rec modes acc : AST.semanticType list -> O.callSignature option =
           function
           | [] ->
               if List.mem O.ConsumedCallParameter acc then
                 Some
-                  { O.parameters = List.rev acc; result = O.ProducedCallResult }
+                  {
+                    O.parameters = List.rev acc;
+                    result =
+                      (if scalar then O.UnmanagedCallResult
+                       else O.ProducedCallResult);
+                  }
               else None
           | typ :: rest when EscapeAnalysisFacts.isScalarType typ ->
               modes (O.UnmanagedCallParameter :: acc) rest
@@ -175,7 +177,25 @@ let edges ctx (func : S.functionDef) ~fields add state =
       | _ -> state)
     func.S.blocks state
 
+let scalarList (func : S.functionDef) source =
+  match M.find_opt source func.S.freshValueTypes with
+  | Some (AST.TList elem) -> EscapeAnalysisFacts.isScalarType elem
+  | _ -> false
+
+let scalarListTest func = function
+  | A.Prim ((A.Eq | A.Neq), A.Var source, A.IntLiteral (A.Int64 0L))
+  | A.Prim ((A.Eq | A.Neq), A.IntLiteral (A.Int64 0L), A.Var source) ->
+      scalarList func source
+  | _ -> false
+
 let transferable ctx (func : S.functionDef) =
+  (* A pattern can test for [] and copy a scalar head before the list
+     moves. Check the source element type, since the word returned by the
+     same erased helper can also be a borrowed pointer. *)
+  let scalarHead op =
+    Option.fold ~none:false ~some:(scalarList func)
+      (SSAListPatterns.borrowedHead ctx.RcTypeFacts.funcReg op)
+  in
   let values =
     M.fold
       (fun id typ set ->
@@ -194,6 +214,8 @@ let transferable ctx (func : S.functionDef) =
               | A.TupleAlloc _ | A.ClosureAlloc _ | A.RecordAlloc _
               | A.RecordClone _ ->
                   excluded
+              | A.Prim _ when scalarListTest func op -> Set.add id excluded
+              | A.BorrowedCall _ when scalarHead op -> Set.add id excluded
               | (A.Atom (A.Var source) | A.TypedAtom (A.Var source, _))
                 when Set.mem id values
                      && M.find_opt id func.S.freshValueTypes
