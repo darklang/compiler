@@ -15,6 +15,36 @@
       "dark_shared_numeric_text_names_sha256": "bd88e01f9d9ae71247a6a974a7b77224ee6961673e888651ba0d7f63c383160d",
       "dark_rebased_stdlib_traits_sha256": "4c8abe9baaba8627cdc143d142db153a3c0bb32d031d105d27e787ccd22632fb"
     },
+    "astar": {
+      "status": "comparable",
+      "dark_sha256": "1a765d95562f17231378e362a8e9d1d37befaac53a622729233d03e7837f0c24",
+      "rust_sha256": "9945e35a7a3e763c4f26afe77174a15feb4518dc51779d039e44ddfdf53b41f1",
+      "quick": {
+        "status": "comparable"
+      }
+    },
+    "base64_decode": {
+      "status": "incomparable",
+      "reason": "Compare the standard library operations diagnostically. The Rust engine and Dark decoder use different chunking.",
+      "dark_sha256": "0ac9e3055c8bd9a96d7933b6e74432d7332acdeab175b4fbb7a14de4a1a03f38",
+      "rust_sha256": "7f8b182c686828e6308aa8b2b1de2a412a9e5998912c0805dbedcb2adf76c619",
+      "rust_tree_sha256": "fcd68b83011c50661ca5a79c9258fb50e973ca50bc0081b5345ff0ec8f255752",
+      "quick": {
+        "status": "incomparable",
+        "reason": "Compare the standard library operations diagnostically. The Rust engine and Dark decoder use different chunking."
+      }
+    },
+    "base64_encode": {
+      "status": "incomparable",
+      "reason": "Compare the standard library operations diagnostically. The Rust engine and Dark encoder use different chunking.",
+      "dark_sha256": "ea07844aecfcaec2e72fa0a6151e0fe34c92142d751fa810462cad2686a40d9a",
+      "rust_sha256": "6bf8dfd6128317fcf637213476f8a939158cb43e1f6684a4eb4a665bc55a6b5e",
+      "rust_tree_sha256": "392915967c26cdc9ba4a5201f885699c8e981b9ccf346f6ec783fb3a06b98b37",
+      "quick": {
+        "status": "incomparable",
+        "reason": "Compare the standard library operations diagnostically. The Rust engine and Dark encoder use different chunking."
+      }
+    },
     "binary_trees": {
       "status": "comparable",
       "dark_sha256": "c4795dd2dcf713ccae8a927a09728aa805607ae3f46fff37b743ec4b9eca9bf5",
@@ -42,6 +72,33 @@
       },
       "dark_shared_numeric_text_names_sha256": "af8059ceefeb789850385a73d8f9bc2b5a617fb39eec0313596169b823b59529",
       "dark_rebased_stdlib_traits_sha256": "62dfd9b4c0971d770453c9fdb857dc9823ab26e9cd8bde065cf00fba2270accb"
+    },
+    "constant_fold": {
+      "status": "comparable",
+      "dark_sha256": "8bed48ef0376eb0e893e170ab75d51a55c85fd56de9f95375ff58a2288cad87e",
+      "rust_sha256": "00c2c0f73ead89dab57e8d2f424610ab834419b4aedd14dea421cfe70eedc405",
+      "quick": {
+        "status": "comparable"
+      }
+    },
+    "deriv": {
+      "status": "comparable",
+      "dark_sha256": "c2a772763b6e067a51b319a31e4d8efb7f174b31127b82ff7982b45a7f270e02",
+      "rust_sha256": "7a7f5d20285708224ccc29ec4b10f2646f12f4bd844e7b1b948db77025244e74",
+      "quick": {
+        "status": "comparable"
+      }
+    },
+    "dissimilar": {
+      "status": "reduced",
+      "reason": "Dark renders ASCII edits with a bidirectional Myers search. The Rust crate also runs general Unicode and semantic cleanup passes.",
+      "dark_sha256": "dc00db94d880ed18c61807f74eb0733ec7de5eea3b5f1dba971f2c70c02deaca",
+      "rust_sha256": "0d1520334fcd8fdc813e7eb916b057197006b84817e6a03ad5065fb011a3daed",
+      "rust_tree_sha256": "ccefb1c7181aeaa4f6f4e6f665ecf21e076c98a1faa282d40c271a2e44d1c226",
+      "quick": {
+        "status": "incomparable",
+        "reason": "Dark renders ASCII edits with a bidirectional Myers search. The Rust crate also runs general Unicode and semantic cleanup passes."
+      }
     },
     "edigits": {
       "status": "comparable",
@@ -149,6 +206,28 @@
       "dark_shared_numeric_text_names_sha256": "94da63d064c52adfbf2eaa0892db440d9ded2ca77bf7018de1bacb86773ed5c7",
       "dark_rebased_stdlib_traits_sha256": "cc2a4b4b9865b5b6cd6f9626663f6bc531e5a54ee718809e524b2c5e50c0f7fe"
     },
+    "jql": {
+      "status": "reduced",
+      "reason": "The Dark evaluator implements the field, group and array-pipe grammar used here. Rust runs the published JQL parser and runner.",
+      "dark_sha256": "8708b42b1cf2e047f1a6d922b1655f9d4e63015c89bf56cd3142a05bc6cc8614",
+      "rust_sha256": "71d7c6f2cab0a7f578f6d1b012ad53686941e11b3a5e431d035227da92fc3575",
+      "rust_tree_sha256": "c5468e62eeba94e05db08dcc2ea013e9ed44d7bc53c702d2b67080eb36dceb03",
+      "quick": {
+        "status": "incomparable",
+        "reason": "The Dark evaluator implements the field, group and array-pipe grammar used here. Rust runs the published JQL parser and runner."
+      }
+    },
+    "json_decode": {
+      "status": "incomparable",
+      "reason": "The generated Dark typed decoder and Serde use different parsing and validation strategies.",
+      "dark_sha256": "58a5d5c37c222d6cb7f40af4dfcd1ff3c9450cb191e92153b27c1457d1fbc38e",
+      "rust_sha256": "1e602e14ee423121b2906ffdaedebeb96da8f496dd2af4c9df3583ba192e90dd",
+      "rust_tree_sha256": "4bbff10229842f4c635ee13021fd9392e99091f32d1a698871b5b3a394700975",
+      "quick": {
+        "status": "incomparable",
+        "reason": "The generated Dark typed decoder and Serde use different parsing and validation strategies."
+      }
+    },
     "leibniz": {
       "status": "comparable",
       "dark_sha256": "2285679df9c453168ae8ae075dc507c60bdb57bc5848029c22b13343c4412b24",
@@ -163,6 +242,14 @@
       "dark_shared_numeric_text_names_sha256": "94f1c5f17830519743be4379fd6f39c56a9872cfa431991e371fb574e11486a8",
       "dark_shared_negate_trait_sha256": "996abbe1e5a6eae7491a5a0811f60b20fd2546fff22afc180d809e1a41bd4b23",
       "dark_rebased_stdlib_traits_sha256": "3bca9ba49e0911bcbaa1998a495781f26ab9c4ba4ca720371e6c02f9655d840a"
+    },
+    "lru": {
+      "status": "comparable",
+      "dark_sha256": "d6adc8333e77ed5dba3b1423744cffcd7f7d162dae25e1710b6274f7416ee34f",
+      "rust_sha256": "33cc9633cdff8eae9f7ee6bcc39cc84853b608c8758437ced5821401f37126a9",
+      "quick": {
+        "status": "comparable"
+      }
     },
     "mandelbrot": {
       "status": "comparable",
@@ -295,6 +382,17 @@
       },
       "dark_shared_numeric_text_names_sha256": "ae2efcf11cb44b6b93d93aab255b7a529cf270227fbd6bb7c13ecb773d46bf92",
       "dark_rebased_stdlib_traits_sha256": "20a3759ec9dff703b00ebf4704da4a21645cb88a3b278227684911aecbcc37c0"
+    },
+    "pulldown_cmark": {
+      "status": "reduced",
+      "reason": "Dark parses the release-note block and span grammar. Rust uses the complete CommonMark event parser.",
+      "dark_sha256": "8f61e656624ad82b1fcc75218d5b3fa8a456163ca84742d3556055f5ccef930a",
+      "rust_sha256": "d3f4ca596c5179bd9d03ab100f17dfbbf6f07422813f6314669f63d185b20d6a",
+      "rust_tree_sha256": "18297a9683cc3ab5911bd3ca38dbb454b24e3a5f96576d4e5b915299daab4d37",
+      "quick": {
+        "status": "incomparable",
+        "reason": "Dark parses the release-note block and span grammar. Rust uses the complete CommonMark event parser."
+      }
     },
     "quicksort": {
       "status": "comparable",
@@ -430,6 +528,14 @@
       "dark_shared_collection_names_sha256": "d4c5e638ced8a7d643650f346bc40662b0404c692fb15227ee9ed8bbd0d687d6",
       "dark_shared_numeric_text_names_sha256": "e2237e679359afa7a71f1ffdafcf59b99ed68ffb00d7d8a396eeca3894a75701",
       "dark_rebased_stdlib_traits_sha256": "bd7f0724b2b4bdb4176be113a4e2bb48912ed453ffeeeb6e02e36c880c1e249b"
+    },
+    "words_trie": {
+      "status": "comparable",
+      "dark_sha256": "35890635a808f49713206772cf20855a92b6d4d1fc3796474ac4ccae54646f37",
+      "rust_sha256": "e9be24023cd480afafd668b2cc6df8e112d2f21778968fa640c89f913be22671",
+      "quick": {
+        "status": "comparable"
+      }
     }
   }
 }

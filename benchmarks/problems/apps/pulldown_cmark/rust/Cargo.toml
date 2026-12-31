@@ -1,0 +1,15 @@
+[package]
+name = "dark-pulldown-cmark-benchmark"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+pulldown-cmark = { version = "=0.13.0", default-features = false, features = ["html"] }
+
+[[bin]]
+name = "benchmark"
+path = "main.rs"
+
+[profile.release]
+opt-level = 3

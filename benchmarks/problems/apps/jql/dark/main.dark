@@ -1,0 +1,67 @@
+// Query nested repository records and serialize the projected columns.
+let arg (index: Int64) : Int64 =
+    match Stdlib.Cli.__Args.int64(index) with
+    | Ok(value) -> value
+    | Error(message) -> Builtin.crash(message)
+
+type Step = Key of String | BeginPipe | EndPipe
+
+// In the benchmark grammar, quoted keys alternate with unquoted pipe operators.
+let parseGroup (source: String) : List<Step> =
+    let parts = Stdlib.String.split(source, "\"") in
+    let (quoted, steps) = Stdlib.List.fold(parts, (false, []), fun state part ->
+        let (key, acc) = state in
+        if key then (false, Stdlib.List.prepend(acc, Key(part)))
+        else if part == "|>" then (true, Stdlib.List.prepend(acc, BeginPipe))
+        else if part == "<|" then (true, Stdlib.List.prepend(acc, EndPipe))
+        else if part == "" then (true, acc)
+        else Builtin.crash("Unknown query operator")) in
+    if quoted then Stdlib.List.reverse(steps) else Builtin.crash("Unterminated key")
+
+let select (fields: List<String * Stdlib.AltJson.Json>) (key: String) : Stdlib.AltJson.Json =
+    match fields with
+    | [] -> Builtin.crash("Unknown field")
+    | (name, value) :: rest -> if name == key then value else select(rest, key)
+
+let lookup (value: Stdlib.AltJson.Json) (key: String) : Stdlib.AltJson.Json =
+    match value with
+    | Stdlib.AltJson.Json.Object(fields) -> select(fields, key)
+    | _ -> Builtin.crash("Expected an object")
+
+let evaluate (steps: List<Step>) (value: Stdlib.AltJson.Json) (piped: Bool) : Stdlib.AltJson.Json =
+    match steps with
+    | [] -> if piped then Builtin.crash("Unclosed pipe") else value
+    | BeginPipe :: rest -> evaluate(rest, value, true)
+    | EndPipe :: rest -> evaluate(rest, value, false)
+    | Key(key) :: rest ->
+        let next =
+            if piped then
+                match value with
+                | Stdlib.AltJson.Json.Array(items) ->
+                    Stdlib.AltJson.Json.Array(Stdlib.List.map(items, fun item -> lookup(item, key)))
+                | _ -> Builtin.crash("Expected an array")
+            else lookup(value, key) in
+        evaluate(rest, next, piped)
+
+let project (input: String) (query: String) : String =
+    let doc = Builtin.unwrap(Stdlib.AltJson.parse(input)) in
+    let groups = Stdlib.List.map(Stdlib.String.split(query, ","), parseGroup) in
+    let columns = Stdlib.List.map(groups, fun steps -> evaluate(steps, doc, false)) in
+    match columns with
+    | [single] -> Stdlib.AltJson.format(single)
+    | _ -> Stdlib.AltJson.format(Stdlib.AltJson.Json.Array(columns))
+
+let repository (i: Int64) : String =
+    let id = Stdlib.display(i) in
+    "{\"id\":" + id + ",\"name\":\"repo-" + id + "\",\"owner\":{\"login\":\"user-" + id + "\"}}"
+
+// The generated output is ASCII. Include every byte and its position.
+let checksum (text: String) (index: Int64) (acc: Int64) : Int64 =
+    match Stdlib.String.getByteAt(text, index) with
+    | None -> acc
+    | Some(byte) -> checksum(text, index + 1s64, (acc * 131s64 + Stdlib.Int64.fromUInt8(byte)) % 1000000007s64)
+
+let rows = Stdlib.List.map(Stdlib.List.range(0s64, arg(0s64) - 1s64), repository) in
+let input = "{\"items\":[" + Stdlib.String.join(rows, ",") + "]}" in
+let query = Builtin.unwrap(Stdlib.Cli.__Args.get(1s64)) in
+Builtin.printLine(Stdlib.display(checksum(project(input, query), 0s64, 0s64)))

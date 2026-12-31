@@ -1,0 +1,108 @@
+// Render a complete inline revision using bidirectional Myers search on ASCII documents.
+let arg (index: Int64) : Int64 =
+    match Stdlib.Cli.__Args.int64(index) with
+    | Ok(value) -> value
+    | Error(message) -> Builtin.crash(message)
+
+type Span = { text: String, start: Int64, size: Int64 }
+type Split = Overlap of Int64 * Int64 | Disjoint
+
+let sub (s: Span) (start: Int64) (size: Int64) : Span =
+    Span { text = s.text, start = s.start + start, size = size }
+
+let content (s: Span) : String =
+    Builtin.unwrap(Stdlib.String.slice(s.text, s.start, s.start + s.size))
+
+let byte (s: Span) (i: Int64) (back: Bool) : UInt8 =
+    let j = if back then s.size - i - 1s64 else i in
+    match Stdlib.String.getByteAt(s.text, s.start + j) with
+    | Some(b) -> b
+    | None -> Builtin.crash("Invalid document span")
+
+let advance (a: Span) (b: Span) (x: Int64) (y: Int64) (back: Bool) : Int64 =
+    if x >= a.size || y >= b.size then x
+    else if byte(a, x, back) != byte(b, y, back) then x
+    else advance(a, b, x + 1s64, y + 1s64, back)
+
+// -1 is the Myers sentinel for a diagonal not reached yet.
+let reach (v: Dict<Int64, Int64>) (k: Int64) : Int64 =
+    match Stdlib.Dict.get(v, k) with
+    | Some(x) -> x
+    | None -> -1s64
+
+// Walk one layer from each end, exchanging the active and opposite frontiers.
+let bisect (a: Span) (b: Span) (d: Int64) (k: Int64) (back: Bool)
+    (active: Dict<Int64, Int64>) (opposite: Dict<Int64, Int64>) : Split =
+    if d >= (a.size + b.size + 1s64) / 2s64 then Disjoint
+    else if k > d then
+        let next = if back then d + 1s64 else d in
+        bisect(a, b, next, -next, Stdlib.Bool.not(back), opposite, active)
+    else
+        let left = reach(active, k - 1s64) in
+        let right = reach(active, k + 1s64) in
+        let start = if k == -d || (k != d && left < right) then right else left + 1s64 in
+        let x = advance(a, b, start, start - k, back) in
+        let delta = a.size - b.size in
+        let other = reach(opposite, delta - k) in
+        if x <= a.size && x - k <= b.size && (delta % 2s64 == 0s64) == back && other >= 0s64 && x + other >= a.size then
+            if back then Overlap(other, other - (delta - k)) else Overlap(x, x - k)
+        else bisect(a, b, d, k + 2s64, back, Stdlib.Dict.set(active, k, x), opposite)
+
+type Edit = Equal of Span | Delete of Span | Insert of Span
+
+// Build the script in document order without concatenating intermediate lists.
+let diff (a: Span) (b: Span) (tail: List<Edit>) : List<Edit> =
+    let prefix = advance(a, b, 0s64, 0s64, false) in
+    let l = sub(a, prefix, a.size - prefix) in
+    let r = sub(b, prefix, b.size - prefix) in
+    let suffix = advance(l, r, 0s64, 0s64, true) in
+    let old = sub(l, 0s64, l.size - suffix) in
+    let fresh = sub(r, 0s64, r.size - suffix) in
+    let after =
+        if suffix == 0s64 then tail
+        else Stdlib.List.prepend(tail, Equal(sub(a, a.size - suffix, suffix))) in
+    let middle =
+        if old.size == 0s64 && fresh.size == 0s64 then after
+        else if old.size == 0s64 then Stdlib.List.prepend(after, Insert(fresh))
+        else if fresh.size == 0s64 then Stdlib.List.prepend(after, Delete(old))
+        else
+            let initial = Stdlib.Dict.set(Stdlib.Dict.empty, 1s64, 0s64) in
+            match bisect(old, fresh, 0s64, 0s64, false, initial, initial) with
+            | Disjoint -> Stdlib.List.prepend(Stdlib.List.prepend(after, Insert(fresh)), Delete(old))
+            | Overlap(x, y) ->
+                let second = diff(sub(old, x, old.size - x), sub(fresh, y, fresh.size - y), after) in
+                diff(sub(old, 0s64, x), sub(fresh, 0s64, y), second) in
+    if prefix == 0s64 then middle else Stdlib.List.prepend(middle, Equal(sub(a, 0s64, prefix)))
+
+// A middle snake can split a replacement in either order. Coalesce each
+// uninterrupted edit run and emit its deletions before its insertions.
+let replacement (deleted: String) (inserted: String) : String =
+    let old = if deleted == "" then "" else "<del>" + deleted + "</del>" in
+    let fresh = if inserted == "" then "" else "<ins>" + inserted + "</ins>" in
+    old + fresh
+
+let render (edits: List<Edit>) (deleted: String) (inserted: String) (parts: List<String>) : String =
+    match edits with
+    | [] ->
+        let final = Stdlib.List.prepend(parts, replacement(deleted, inserted)) in
+        Stdlib.String.join(Stdlib.List.reverse(final), "")
+    | Delete(s) :: rest -> render(rest, deleted + content(s), inserted, parts)
+    | Insert(s) :: rest -> render(rest, deleted, inserted + content(s), parts)
+    | Equal(s) :: rest ->
+        let part = replacement(deleted, inserted) + content(s) in
+        render(rest, "", "", Stdlib.List.prepend(parts, part))
+
+let document (text: String) : Span =
+    Span { text = text, start = 0s64, size = Stdlib.String.length(text) }
+
+// The generated output is ASCII. Include every byte and its position.
+let checksum (text: String) (index: Int64) (acc: Int64) : Int64 =
+    match Stdlib.String.getByteAt(text, index) with
+    | None -> acc
+    | Some(byte) -> checksum(text, index + 1s64, (acc * 131s64 + Stdlib.Int64.fromUInt8(byte)) % 1000000007s64)
+
+let n = arg(0s64) in
+let before = document(Stdlib.String.repeat("Status X\nRemove !!!\nAppend here\n", n)) in
+let after = document(Stdlib.String.repeat("Status Y\nRemove \nAppend here+++\n", n)) in
+let output = render(diff(before, after, []), "", "", []) in
+Builtin.printLine(Stdlib.display(checksum(output, 0s64, 0s64)))

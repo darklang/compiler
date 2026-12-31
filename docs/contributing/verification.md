@@ -30,7 +30,7 @@ consume context on repeated per-workload details. Full build and measurement
 logs, the markdown report, and decision JSON remain in the reported results
 directory. Use `--verbose` when interactive diagnosis needs streamed details.
 
-The compiled leak check builds the canonical Dark benchmarks with leak
+The compiled leak check builds canonical and diagnostic Dark benchmarks with leak
 instrumentation and runs their quick and full workloads, and does the same for
 each program in `test/fixtures/leak-gate/` (expected stdout in its `.out`):
 bugs that need a whole file compiled together, such as stdlib code inlined

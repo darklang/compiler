@@ -50,6 +50,14 @@ class SuiteSelectionTests(unittest.TestCase):
             result = subprocess.run([runner, "--list", "--suite", "apps", option], capture_output=True)
             self.assertNotEqual(result.returncode, 0)
 
+    def test_all_includes_diagnostic_workloads_within_their_suite(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        for suite in ("apps", "components", "games", "micro"):
+            result = subprocess.check_output(
+                [root / "run_benchmarks.sh", "--list", "--suite", suite, "all"], text=True
+            ).splitlines()
+            self.assertEqual(result, sorted(p.name for p in (root / "problems" / suite).iterdir() if p.is_dir()))
+
 
 class BenchmarkTrackTests(unittest.TestCase):
     def setUp(self) -> None:

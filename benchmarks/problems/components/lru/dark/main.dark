@@ -1,0 +1,68 @@
+// Exercise constant-time LRU promotion and eviction with two deterministic key streams.
+let arg (index: Int64) : Int64 =
+    match Stdlib.Cli.__Args.int64(index) with
+    | Ok(value) -> value
+    | Error(message) -> Builtin.crash(message)
+
+// Keys are nonnegative. -1 denotes the end of the doubly linked list.
+type Links = { older: Int64, newer: Int64 }
+type Cache = { first: Int64, last: Int64, entries: Dict<Int64, Links> }
+
+let links (entries: Dict<Int64, Links>) (key: Int64) : Links =
+    match Stdlib.Dict.get(entries, key) with
+    | Some(node) -> node
+    | None -> Builtin.crash("Broken LRU link")
+
+let unlink (cache: Cache) (key: Int64) (node: Links) : Cache =
+    let entries = Stdlib.Dict.remove(cache.entries, key) in
+    let left =
+        if node.older < 0s64 then entries
+        else
+            let prev = links(entries, node.older) in
+            Stdlib.Dict.set(entries, node.older, Links { older = prev.older, newer = node.newer }) in
+    let both =
+        if node.newer < 0s64 then left
+        else
+            let next = links(left, node.newer) in
+            Stdlib.Dict.set(left, node.newer, Links { older = node.older, newer = next.newer }) in
+    let first = if node.older < 0s64 then node.newer else cache.first in
+    let last = if node.newer < 0s64 then node.older else cache.last in
+    Cache { first = first, last = last, entries = both }
+
+let push (cache: Cache) (key: Int64) : Cache =
+    let entries =
+        if cache.last < 0s64 then cache.entries
+        else
+            let prev = links(cache.entries, cache.last) in
+            Stdlib.Dict.set(cache.entries, cache.last, Links { older = prev.older, newer = key }) in
+    let first = if cache.first < 0s64 then key else cache.first in
+    let added = Stdlib.Dict.set(entries, key, Links { older = cache.last, newer = -1s64 }) in
+    Cache { first = first, last = key, entries = added }
+
+let put (cache: Cache) (capacity: Int64) (key: Int64) : Cache =
+    match Stdlib.Dict.get(cache.entries, key) with
+    | Some(node) -> push(unlink(cache, key, node), key)
+    | None ->
+        if Stdlib.Dict.size(cache.entries) < capacity then push(cache, key)
+        else push(unlink(cache, cache.first, links(cache.entries, cache.first)), key)
+
+let randomKey (seed: Int64) : Int64 =
+    (seed * 1103515245s64 + 12345s64) % 2147483648s64
+
+let run (cache: Cache) (capacity: Int64) (runs: Int64) (a: Int64) (b: Int64) (hits: Int64) : Int64 =
+    if runs == 0s64 then hits
+    else
+        let x = randomKey(a) in
+        let y = randomKey(b) in
+        let updated = put(cache, capacity, x % (capacity * 10s64)) in
+        let key = y % (capacity * 10s64) in
+        match Stdlib.Dict.get(updated.entries, key) with
+        | None -> run(updated, capacity, runs - 1s64, x, y, hits)
+        | Some(node) ->
+            let touched = push(unlink(updated, key, node), key) in
+            run(touched, capacity, runs - 1s64, x, y, hits + 1s64)
+
+let empty = Cache { first = -1s64, last = -1s64, entries = Stdlib.Dict.empty } in
+let runs = arg(1s64) in
+let hits = run(empty, arg(0s64), runs, 0s64, 1s64, 0s64) in
+Builtin.printLine(Stdlib.display(hits) + " " + Stdlib.display(runs - hits))

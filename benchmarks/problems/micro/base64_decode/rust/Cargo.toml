@@ -1,0 +1,15 @@
+[package]
+name = "dark-base64-decode-benchmark"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+base64 = "=0.22.1"
+
+[[bin]]
+name = "benchmark"
+path = "main.rs"
+
+[profile.release]
+opt-level = 3

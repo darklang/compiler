@@ -1,0 +1,71 @@
+// Render release notes with headings, paragraphs, lists, and inline markup.
+let arg (index: Int64) : Int64 =
+    match Stdlib.Cli.__Args.int64(index) with
+    | Ok(value) -> value
+    | Error(message) -> Builtin.crash(message)
+
+type Block = Heading of String | Paragraph of String | Bullets of List<String>
+
+let escape (text: String) : String =
+    let amp = Stdlib.String.replaceAll(text, "&", "&amp;") in
+    let lt = Stdlib.String.replaceAll(amp, "<", "&lt;") in
+    Stdlib.String.replaceAll(lt, ">", "&gt;")
+
+// The benchmark uses flat inline spans and ASCII link destinations.
+let cut (text: String) (delimiter: String) : String * String =
+    match Stdlib.String.indexOf(text, delimiter) with
+    | None -> Builtin.crash("Unterminated Markdown span")
+    | Some(i) ->
+        let before = Builtin.unwrap(Stdlib.String.slice(text, 0s64, i)) in
+        (before, Stdlib.String.dropFirst(text, i + Stdlib.String.length(delimiter)))
+
+let inlineHtml (source: String) (start: Int64) (i: Int64) : String =
+    match Stdlib.String.getByteAt(source, i) with
+    | None -> escape(Stdlib.String.dropFirst(source, start))
+    | Some(b) ->
+        if b == 96u8 || b == 42u8 || b == 91u8 then
+            let prefix = escape(Builtin.unwrap(Stdlib.String.slice(source, start, i))) in
+            let rest = Stdlib.String.dropFirst(source, i + 1s64) in
+            let (span, tail) =
+                if b == 91u8 then
+                    let (label, destination) = cut(rest, "](") in
+                    let (url, remaining) = cut(destination, ")") in
+                    ("<a href=\"" + escape(url) + "\">" + escape(label) + "</a>", remaining)
+                else if b == 96u8 then
+                    let (code, remaining) = cut(rest, "`") in
+                    ("<code>" + escape(code) + "</code>", remaining)
+                else
+                    let (bold, remaining) = cut(Stdlib.String.dropFirst(rest, 1s64), "**") in
+                    ("<strong>" + escape(bold) + "</strong>", remaining) in
+            prefix + span + inlineHtml(tail, 0s64, 0s64)
+        else inlineHtml(source, start, i + 1s64)
+
+let parseBlock (source: String) : Block =
+    if Stdlib.String.startsWith(source, "## ") then Heading(Stdlib.String.dropFirst(source, 3s64))
+    else if Stdlib.String.startsWith(source, "- ") then
+        let lines = Stdlib.String.split(source, "\n") in
+        Bullets(Stdlib.List.map(lines, fun line -> Stdlib.String.dropFirst(line, 2s64)))
+    else Paragraph(source)
+
+let render (block: Block) : String =
+    match block with
+    | Heading(text) -> "<h2>" + inlineHtml(text, 0s64, 0s64) + "</h2>\n"
+    | Paragraph(text) -> "<p>" + inlineHtml(text, 0s64, 0s64) + "</p>\n"
+    | Bullets(lines) ->
+        let items = Stdlib.List.map(lines, fun line -> "<li>" + inlineHtml(line, 0s64, 0s64) + "</li>\n") in
+        "<ul>\n" + Stdlib.String.join(items, "") + "</ul>\n"
+
+let section (i: Int64) : String =
+    "## Release " + Stdlib.display(i) + "\n\nRead **changes** & [notes](/docs/" + Stdlib.display(i) + ").\n\n- Fix `a < b`\n- Test **build**"
+
+// The generated output is ASCII. Include every byte and its position.
+let checksum (text: String) (index: Int64) (acc: Int64) : Int64 =
+    match Stdlib.String.getByteAt(text, index) with
+    | None -> acc
+    | Some(byte) -> checksum(text, index + 1s64, (acc * 131s64 + Stdlib.Int64.fromUInt8(byte)) % 1000000007s64)
+
+let parts = Stdlib.List.map(Stdlib.List.range(1s64, arg(0s64)), section) in
+let markdown = Stdlib.String.join(parts, "\n\n") in
+let blocks = Stdlib.List.map(Stdlib.String.split(markdown, "\n\n"), parseBlock) in
+let html = Stdlib.String.join(Stdlib.List.map(blocks, render), "") in
+Builtin.printLine(Stdlib.display(checksum(html, 0s64, 0s64)))

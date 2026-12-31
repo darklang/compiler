@@ -1,0 +1,15 @@
+[package]
+name = "dark-dissimilar-benchmark"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+dissimilar = "=1.0.11"
+
+[[bin]]
+name = "benchmark"
+path = "main.rs"
+
+[profile.release]
+opt-level = 3

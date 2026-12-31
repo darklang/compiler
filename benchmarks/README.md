@@ -10,11 +10,13 @@ selection criteria behind full-application workloads.
 
 The [workload directories](problems/README.md) define four suites. The
 [main comparison](RESULTS.md) leads with applications and reports application
-components, benchmark games and microbenchmarks separately. The application
-suite currently measures one workflow, TinyTemplate inventory rendering.
+components, benchmark games and microbenchmarks separately. The scored application
+profile measures TinyTemplate inventory rendering. The complete application pool
+also includes document comparison, JSON queries and Markdown rendering.
 
 ```bash
 ./benchmarks/run_benchmarks.sh --suite apps full
+./benchmarks/run_benchmarks.sh --suite apps all
 ./benchmarks/run_benchmarks.sh --suite components quick
 ./benchmarks/run_benchmarks.sh --suite games --list
 ./benchmarks/run_benchmarks.sh --suite micro full
@@ -24,6 +26,12 @@ A single suite or a `quick` run through this runner writes diagnostic results
 only. The default `--suite all full` measures every canonical workload and can
 advance the full snapshot. Verification, reset and refresh require the complete
 full profile. Use `quick_check.sh` for quick snapshot comparisons and recording.
+
+Use `all` to include [diagnostic workloads](IMPLEMENTATIONS.md#diagnostic-workloads)
+at full input size, either across the pool or within a suite. For example,
+`./benchmarks/run_benchmarks.sh base64_decode` measures just decoding.
+`./benchmarks/quick_check.sh --smoke --profile=quick --benchmarks=jql,deriv`
+checks two smaller inputs without changing a snapshot.
 
 ## Unified reference maintenance
 
@@ -585,7 +593,10 @@ After running benchmarks, you'll see output like:
    - `rust/main.rs` - Rust implementation
    - `python/main.py` - Python implementation
 
-3. Add each profile's positional arguments and expected stdout to `profiles.json`.
+3. Add quick and full arguments and expected stdout under `workloads` in
+   `profiles.json`. Record source hashes and comparison status in `PARITY.json`.
+   New workloads run by name and through `all`. Adding one to the scored
+   profile lists also requires parity review and compatible snapshots.
 
 4. Run: `./benchmarks/run_benchmarks.sh new_bench`
 

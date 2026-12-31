@@ -219,9 +219,9 @@ fi
 
 PROFILES="$SCRIPT_DIR/infrastructure/benchmark_profiles.py"
 if [ "$SUITE" != all ]; then
-    if [[ "$BENCHMARK" != full && "$BENCHMARK" != quick ]] ||
+    if [[ "$BENCHMARK" != full && "$BENCHMARK" != quick && "$BENCHMARK" != all ]] ||
        [[ "$VERIFY_RESULTS" == true || "$RESET_DARK_BASELINE" == true || "$REFRESH_BASELINE" != false ]]; then
-        pretty_fail "Select a suite with full or quick. Verification and recording need all suites."
+        pretty_fail "Select a suite with full, quick or all. Verification and recording need all suites."
         exit 1
     fi
     BENCHMARKS=$(python3 "$PROFILES" suite "$BENCHMARK" "$SUITE") || exit 1

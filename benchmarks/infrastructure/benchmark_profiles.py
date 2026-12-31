@@ -108,18 +108,23 @@ def load_profile(benchmarks_dir: Path, name: str) -> list[str]:
     return benchmarks
 
 
+def runner_selection(root: Path, profile: str) -> list[str]:
+    """The diagnostic 'all' selection includes workloads outside the scored profiles."""
+    return sorted(problem_dirs(root)) if profile == "all" else load_profile(root, profile)
+
+
 def main() -> int:
     benchmarks_dir = Path(__file__).resolve().parent.parent
     try:
         if len(sys.argv) == 2:
             profile = sys.argv[1]
-            names = sorted(problem_dirs(benchmarks_dir)) if profile == "all" else load_profile(benchmarks_dir, profile)
+            names = runner_selection(benchmarks_dir, profile)
             print("\n".join(names))
         elif len(sys.argv) == 3 and sys.argv[1] == "directory":
             print(problem_dir(benchmarks_dir, sys.argv[2]))
         elif len(sys.argv) == 4 and sys.argv[1] == "suite":
             profile, suite = sys.argv[2:]
-            groups = suite_groups(benchmarks_dir, load_profile(benchmarks_dir, profile))
+            groups = suite_groups(benchmarks_dir, runner_selection(benchmarks_dir, profile))
             if suite not in groups:
                 raise ValueError(f"unknown or empty suite for {profile}: {suite}")
             print("\n".join(groups[suite]))

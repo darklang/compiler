@@ -1,6 +1,6 @@
 # Reference implementation provenance
 
-All seven reference languages implement the same 29 parameterized workloads. The interpreter executes all 29 existing Dark sources
+All seven reference languages implement the same 29 canonical workloads. The interpreter executes those 29 Dark sources
 through the argument/compatibility adapter. `profiles.json` owns arguments and
 expected stdout; sources are shared between quick and full profiles.
 
@@ -28,6 +28,41 @@ copyright Microsoft Research and Daan Leijen. Roc-derived code is covered by
 authors. The Energy-Languages mirror provides an
 [MIT notice](licenses/Energy-Languages-MIT.txt); Game contributor attribution is
 retained in the Haskell sources.
+
+## Diagnostic workloads
+
+These programs have Dark, Rust and Python implementations. The Rust drivers
+use locked Cargo dependencies for the three applications and three library
+operations. The other Rust programs build with `rustc` alone. Python supplies
+an independent output check, including `difflib` for the controlled document
+edits and `OrderedDict` for cache recency.
+
+The applications take generated documents through to final output. Each
+prints a rolling checksum over every output byte. The Dark ports cover the
+input languages below. The Rust drivers run the published crates, so these
+comparisons remain diagnostic.
+
+| Application | Input and output | Scope |
+|---|---|---|
+| [dissimilar](problems/apps/dissimilar/) | Compare two revisions with substitutions, deletions and insertions. Render unchanged text and inline `del` and `ins` spans. | Adapted from [Dissimilar 1.0.11](https://docs.rs/dissimilar/1.0.11/dissimilar/) under [Apache 2.0](licenses/Dissimilar-Apache-2.0.txt). Dark uses ASCII offsets, bidirectional Myers search and adjacent edit merging. The crate also performs Unicode and semantic cleanup. |
+| [jql](problems/apps/jql/) | Parse repository records, evaluate the query supplied in argv and serialize the result. The full query returns separate owner and repository name arrays. | [JQL runner 9.0.6](https://docs.rs/jql-runner/9.0.6/jql_runner/) executes the groups serially. Dark supports quoted keys, array pipes and comma-separated groups for these inputs. Keep groups below eight to stay on the serial path. |
+| [pulldown_cmark](problems/apps/pulldown_cmark/) | Convert Markdown release notes into HTML, including escaped code and ampersands. | Based on [Pulldown-cmark's combined parse and render benchmark](https://github.com/pulldown-cmark/pulldown-cmark/blob/a9dc6d93641238c5256e6e7a6a6ed072483c6e5e/bench/benches/html_rendering.rs). Rust uses 0.13.0. Dark handles the generated headings, paragraphs, tight lists and flat strong, code and link spans. |
+
+| Component or game | Origin and workload |
+|---|---|
+| `astar` | Adapt the [pathfinding grid cases](https://github.com/evenfurther/pathfinding/blob/2694c0f4298856fb3458011b56bc39c7187ffc5e/benches/iai_algos.rs) to alternating wall openings. Both searches use Manhattan distance and a binary heap with row-major tie breaking. Close the gaps on the second pass to exercise exhaustion. |
+| `constant_fold` | [Roc c_fold](https://github.com/roc-lang/roc/blob/d73ea109cc21442da01387c1e5e911607c74692d/crates/cli/tests/benchmarks/c_fold.roc) generates only additions, constants and variables. Reassociate, fold, verify equal evaluations and include the remaining leaf count in the result. Keep the depth bounded because reassociation creates a long right spine. |
+| `lru` | Use the [Programming Language Benchmarks key streams](https://github.com/hanabi1224/Programming-Language-Benchmarks/blob/ad18b203dd1769724f4eea94fc3ac1e99f6593e0/bench/algorithm/lru/1.rs) with links stored by key. Each iteration inserts or promotes a key, then probes another. Print hits and misses. [MIT notice](licenses/Programming-Language-Benchmarks-MIT.txt). |
+| `words_trie` | Adapt [Morphic's word index](https://github.com/morphic-lang/morphic/blob/da679c49a33655f2562c58d7d8314659b81dea0c/samples/rust_samples/bench_words_trie.rs) to generated words. Traverse the low nibble first and checksum exact frequencies including a miss. [MIT notice](licenses/Morphic-MIT.txt). |
+| `deriv` | Apply [Roc deriv](https://github.com/roc-lang/roc/blob/d73ea109cc21442da01387c1e5e911607c74692d/crates/cli/tests/benchmarks/deriv.roc) to a single variable raised to itself. Preserve the simplifying constructors and count leaves after the last derivative. Both Roc adaptations use the [Roc license](licenses/Roc-UPL-1.0.txt). |
+
+The microbenchmarks exercise library calls directly. `base64_encode` and
+`base64_decode` prepare matching padded vectors once, check each result and
+print total raw bytes. Rust uses the standard padded engine in base64 0.22.1.
+`json_decode` adapts [Kostya's typed coordinate workload](https://github.com/kostya/benchmarks/blob/83852b246c4f6342ba676d3f2eabc21c3089ef18/json/json.rs/src/json_struct.rs)
+([MIT notice](licenses/Kostya-MIT.txt)) with alternating field order and a
+weighted sum over three axes. Library implementations differ in chunking,
+parsing and validation, so these calls have no canonical Rust ratios.
 
 ## Comparison limits
 
