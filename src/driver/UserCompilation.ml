@@ -164,10 +164,23 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           plan.P.baseContext.X.writtenEnvironment plan.P.allowInternal true
           parsed
         |> Result.map (fun (typ, program, _) ->
-            ( typ,
-              program,
-              Types.mergeTypeCheckEnv plan.P.baseContext.X.typeCheckEnv
-                (WrittenChecking.typeCheckEnvironment program) ))
+            let base = plan.P.baseContext.X.typeCheckEnv in
+            let env =
+              match CheckedAST.programTopLevels program with
+              | [ CheckedAST.Expression _ ] ->
+                  let symbols = CheckedAST.programSymbols program in
+                  (* Lowering needs this entry's symbols. All declaration
+                     lookups are already present in the base environment. *)
+                  {
+                    base with
+                    Types.typeCatalog = CheckedAST.typeCatalog symbols;
+                    functionCatalog = CheckedAST.functionCatalog symbols;
+                  }
+              | _ ->
+                  Types.mergeTypeCheckEnv base
+                    (WrittenChecking.typeCheckEnvironment program)
+            in
+            (typ, program, env))
       in
       let typeTime = elapsed () -. parseTime in
       record "Type Checking" typeTime;
