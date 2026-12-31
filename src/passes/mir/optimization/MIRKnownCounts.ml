@@ -9,6 +9,7 @@ module F = SpecializationIdentity.FunctionSet
 module Facts = MIROptimizationFacts
 module Memory = MemoryModel
 module Offsets = Map.Make (Int)
+module Positions = Set.Make (Int)
 
 type storage = Buffer | Fixed of int
 type summaries = { readers : F.t; fresh : storage FunctionIdMap.t }
@@ -146,7 +147,24 @@ let privateCandidates readers cfg =
     in
     exclude candidates outside
 
-type blockState = { bytes : int; owners : int; fields : vReg Offsets.t }
+type field = Private of vReg | Stored of operand
+type blockState = { bytes : int; owners : int; fields : field Offsets.t }
+
+(* A private parent can still own ordinary, externally shared buffers. Use
+   the original SSA value at the same destruction point. The normal buffer
+   operations preserve literal sentinels and tagged immediate integers. *)
+let releaseBuffer value plan (live, emitted) =
+  let release instr = Ok (live, instr :: emitted) in
+  match (plan, value) with
+  | Memory.DynamicBufferRelease Memory.DynamicStringBuffer, StringSymbol _ ->
+      Ok (live, emitted)
+  | Memory.DynamicBufferRelease Memory.DynamicStringBuffer, Register _ ->
+      release (RefCountDecString value)
+  | Memory.DynamicBufferRelease Memory.DynamicBlobBuffer, Register _ ->
+      release (RefCountDecBlob value)
+  | Memory.DynamicBufferRelease Memory.DynamicIntBuffer, Register _ ->
+      release (RefCountDecInt value)
+  | _ -> Error ()
 
 (* Execute each physical edge, including repeated fields. No dynamic drop is
    suppressed unless the complete release plan matches known private storage. *)
@@ -159,16 +177,28 @@ let rec drop reg plan (live, emitted) =
     when root.bytes = bytes ->
       if root.owners > 1 then
         Ok (R.add reg { root with owners = root.owners - 1 } live, emitted)
-      else if List.length fields <> Offsets.cardinal root.fields then Error ()
       else
-        let release state (Memory.FieldRelease (offset, plan)) =
-          match (state, Offsets.find_opt offset root.fields) with
-          | Ok state, Some child -> drop child plan state
-          | _ -> Error ()
+        let rec release remaining state = function
+          | [] ->
+              (* The plan omits scalar fields, but must consume every private
+                 edge exactly once, including duplicate child pointers. *)
+              if
+                Offsets.exists
+                  (fun _ -> function Private _ -> true | Stored _ -> false)
+                  remaining
+              then Error ()
+              else Ok state
+          | Memory.FieldRelease (offset, plan) :: rest ->
+              let result =
+                match Offsets.find_opt offset remaining with
+                | Some (Private child) -> drop child plan state
+                | Some (Stored value) -> releaseBuffer value plan state
+                | None -> Error ()
+              in
+              Result.bind result (fun next ->
+                  release (Offsets.remove offset remaining) next rest)
         in
-        let state =
-          List.fold_left release (Ok (R.remove reg live, emitted)) fields
-        in
+        let state = release root.fields (R.remove reg live, emitted) fields in
         Result.map
           (fun (live, emitted) ->
             ( live,
@@ -177,6 +207,47 @@ let rec drop reg plan (live, emitted) =
               :: emitted ))
           state
   | _ -> Error ()
+
+(* Each retain adds one guaranteed owner even for a borrowed buffer whose
+   initial count is unknown. A matching release cannot be final if every
+   intervening release was also matched. Treat possible observers as barriers
+   for ALL registers since two different arguments may alias. Leave unmatched
+   operations in place, including the last release of a fresh buffer. *)
+let cancelBufferPairs readers privateRoot instrs =
+  let rec scan pending removed index = function
+    | [] -> removed
+    | instr :: rest -> (
+        let next pending = scan pending removed (index + 1) rest in
+        let retain reg kind =
+          let earlier = Option.value ~default:[] (R.find_opt reg pending) in
+          next (R.add reg ((kind, index) :: earlier) pending)
+        in
+        let release reg kind =
+          match R.find_opt reg pending with
+          | Some ((stored, first) :: earlier) when stored = kind ->
+              let removed = Positions.add index (Positions.add first removed) in
+              scan (R.add reg earlier pending) removed (index + 1) rest
+          | _ -> next R.empty
+        in
+        match instr with
+        | RefCountIncString (Register reg) ->
+            retain reg Memory.DynamicStringBuffer
+        | RefCountDecString (Register reg) ->
+            release reg Memory.DynamicStringBuffer
+        | RefCountIncBlob (Register reg) -> retain reg Memory.DynamicBlobBuffer
+        | RefCountDecBlob (Register reg) -> release reg Memory.DynamicBlobBuffer
+        | RefCountIncInt (Register reg) -> retain reg Memory.DynamicIntBuffer
+        | RefCountDecInt (Register reg) -> release reg Memory.DynamicIntBuffer
+        | HeapStore (parent, _, _, _) when privateRoot parent -> next pending
+        | Call (_, id, _, _, _) when F.mem id readers -> next pending
+        | Mov _ | BinOp _ | UnaryOp _ | HeapLoad _ | HeapAlloc _
+        | RecycleFixedBlock _ | RawAlloc _ | RawFree _ ->
+            next pending
+        | _ -> next R.empty)
+  in
+  let removed = scan R.empty Positions.empty 0 instrs in
+  if Positions.is_empty removed then instrs
+  else List.filteri (fun i _ -> not (Positions.mem i removed)) instrs
 
 let privateGraph readers cfg =
   let candidates = privateCandidates readers cfg in
@@ -199,24 +270,27 @@ let privateGraph readers cfg =
     | HeapLoad (_, parent, offset, _) when privateRoot parent -> (
         (* A projection of another private allocation would introduce a new
            alias. Only allow reads that cannot expose one. *)
-        match R.find_opt parent live with
-        | Some root
-          when offset >= 0 && offset < root.bytes
-               && not (Offsets.mem offset root.fields) ->
-            keep live
-        | _ -> Error ())
+        match
+          Option.bind (R.find_opt parent live) (fun root ->
+              Offsets.find_opt offset root.fields)
+        with
+        | Some (Stored _) -> keep live
+        | Some (Private _) | None -> Error ())
     | HeapStore (parent, offset, src, _) when privateRoot parent -> (
         match R.find_opt parent live with
         | Some root
-          when offset >= 0 && offset < root.bytes
+          when offset >= 0
+               && offset mod 8 = 0
+               && offset < root.bytes
                && not (Offsets.mem offset root.fields) -> (
+            let store field =
+              let fields = Offsets.add offset field root.fields in
+              keep (R.add parent { root with fields } live)
+            in
             match src with
             | Register child when privateRoot child ->
-                if not (R.mem child live) then Error ()
-                else
-                  let fields = Offsets.add offset child root.fields in
-                  keep (R.add parent { root with fields } live)
-            | _ -> keep live)
+                if R.mem child live then store (Private child) else Error ()
+            | _ -> store (Stored src))
         | _ -> Error ())
     | RefCountDec (reg, _, GenericHeap, metadata) when privateRoot reg -> (
         match Option.bind metadata (fun m -> m.Memory.releasePlan) with
@@ -262,11 +336,12 @@ let privateGraph readers cfg =
                       (fun work next -> (next, after) :: work)
                       rest successors
                   in
+                  let instrs =
+                    cancelBufferPairs readers privateRoot (List.rev reversed)
+                  in
                   walk
                     (LabelMap.add label live visited)
-                    (LabelMap.add label
-                       { block with instrs = List.rev reversed }
-                       blocks)
+                    (LabelMap.add label { block with instrs } blocks)
                     pending))
   in
   if S.is_empty candidates then cfg

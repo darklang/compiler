@@ -91,6 +91,19 @@ Scalar readers can borrow these blocks, including mutually recursive readers
 whose whole group passes the read-only check. Escaping pointers, unsupported
 cleanup, or inconsistent incoming ownership graphs keep the ordinary layout.
 
+A private block can also hold shared strings, byte buffers and large integers.
+The pass records the stored value at each offset and releases each managed
+field when the parent dies. A field read forwarded from a fresh block retains
+the original register's identity. For example, reading `triple.a.x` before
+passing the triple to a scalar reader can still leave both blocks private.
+
+Within one basic block, a retain of a borrowed string, byte buffer or
+heap-backed integer guarantees one extra owner. If two fields hold the same
+string, both retain/release pairs can disappear when only scalar readers
+intervene. An unmatched release or a possible count observer ends this proof
+for every register. A raw count read through a second argument must still
+see both field owners if the two arguments alias.
+
 ## Backend Lowering
 
 Both backends walk the same release-plan dependencies to discover nested
