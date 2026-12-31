@@ -1,0 +1,68 @@
+// Alternate the two lists. The weighted checksum distinguishes both positions.
+let replaceFirst (xs: List<Int64>) (v: Int64) : List<Int64> =
+  match Stdlib.List.setAt(xs, 0s64, v) with
+  | Ok(ys) -> ys
+  | Error(_) -> xs
+
+let listSum (xs: List<Int64>) : Int64 =
+  Stdlib.List.fold(xs, 0s64, (fun acc x -> acc + x))
+
+let alternate (xs: List<Int64>) (n: Int64) (ys: List<Int64>) : Int64 =
+  if n <= 0s64 then listSum(xs) * 100s64 + listSum(ys)
+  else alternate(ys, (n - 1s64), (replaceFirst(xs, n)))
+
+let twoRanges (n: Int64) : Int64 =
+  alternate((Stdlib.List.range(10s64, 11s64)), n, (Stdlib.List.range(20s64, 21s64)))
+
+twoRanges(0s64) = 2141s64
+twoRanges(1s64) = 4112s64 disable_opt_inline=true
+twoRanges(2s64) = 1322s64
+twoRanges(101s64) = 2312s64 disable_opt_inline=true
+alternate([], 1s64, [20s64, 21s64]) = 4100s64
+
+// A repeated argument and a captured original must survive the first write.
+let xs = Stdlib.List.range(10s64, 11s64) in alternate(xs, 1s64, xs) = 2112s64 disable_opt_inline=true
+let xs = Stdlib.List.range(10s64, 11s64) in alternate(xs, 2s64, xs) = 1312s64
+let savedRange (n: Int64) : (Int64 * Int64) =
+  let xs = Stdlib.List.range(10s64, 11s64) in
+  let read = fun () -> listSum(xs) in
+  let answer = alternate(xs, n, (Stdlib.List.range(20s64, 21s64))) in
+  (answer, read())
+
+savedRange(101s64) = (2312s64, 21s64)
+savedRange(100s64) = (1322s64, 21s64) disable_opt_inline=true
+
+// A pattern reads one input before either list moves into a returned tuple.
+let nextPair (xs: List<Int64>) (ys: List<Int64>) (n: Int64) : (List<Int64> * List<Int64> * Bool) =
+  match xs with
+  | [] -> (xs, ys, true)
+  | first :: _ -> (ys, replaceFirst(xs, (first + n)), false)
+
+let viaPair (xs: List<Int64>) (ys: List<Int64>) (n: Int64) : Int64 =
+  if n <= 0s64 then listSum(xs) * 100s64 + listSum(ys)
+  else
+    let pair = nextPair(xs, ys, n) in
+    let left = Stdlib.Tuple3.first(pair) in
+    let right = Stdlib.Tuple3.second(pair) in
+    if Stdlib.Tuple3.third(pair) then listSum(right)
+    else viaPair(left, right, (n - 1s64))
+
+let stepRanges (n: Int64) : Int64 =
+  viaPair((Stdlib.List.range(10s64, 11s64)), (Stdlib.List.range(20s64, 21s64)), n)
+
+stepRanges(3s64) = 4325s64
+stepRanges(3s64) = 4325s64 disable_opt_inline=true
+viaPair([10s64], [20s64], 3s64) = 2214s64
+viaPair([], [20s64], 3s64) = 20s64 disable_opt_inline=true
+let xs = Stdlib.List.range(10s64, 11s64) in let result = viaPair(xs, xs, 3s64) in (result, listSum(xs)) = (2325s64, 21s64) disable_opt_inline=true
+let xs = Stdlib.List.range(10s64, 11s64) in let result = viaPair(xs, xs, 3s64) in (result, listSum(xs)) = (2325s64, 21s64)
+
+// Consume a pair only after both projections have independent references.
+let fromPair (pair: (List<Int64> * List<Int64>)) (n: Int64) : Int64 =
+  let xs = Stdlib.Tuple2.first(pair) in
+  let ys = Stdlib.Tuple2.second(pair) in
+  if n <= 0s64 then listSum(xs) * 100s64 + listSum(ys)
+  else fromPair((ys, replaceFirst(xs, n)), (n - 1s64))
+
+fromPair((([10s64], [20s64])), 2s64) = 201s64
+let xs = Stdlib.List.range(10s64, 11s64) in let pair = (xs, xs) in let result = fromPair(pair, 1s64) in (result, listSum((Stdlib.Tuple2.first(pair)))) = (2112s64, 21s64)

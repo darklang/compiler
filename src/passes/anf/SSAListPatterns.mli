@@ -4,6 +4,7 @@ val borrowedHead :
 
 val optimize :
   compiledApart:(AST.functionId -> bool) ->
+  contracts:OwnedIR.callSignature FunctionIdMap.t ->
   TypeRegistries.functionIdRegistry ->
   TypeRegistries.functionRegistry ->
   SSAANF.functionDef list ->

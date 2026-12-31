@@ -84,6 +84,33 @@ module Set = RcValueFacts.TempSet
 module M = RcTypeFacts.TempMap
 module O = OwnedIR
 
+(* SSAListPatterns can lower a scalar head borrow after insertion. Recognize
+   only its consecutive digit / tree / value loads. No intermediate pointer
+   may escape the sequence, even through an alias or a successor argument. *)
+let scalarHeadReads (func : S.functionDef) =
+  let uses = lazy (SSAOptimization.useCounts func) in
+  let once id = M.find_opt id (Lazy.force uses) = Some 1 in
+  let scalar id =
+    Option.fold ~none:false ~some:EscapeAnalysisFacts.isScalarType
+      (M.find_opt id func.S.freshValueTypes)
+  in
+  let rec scan reads = function
+    | (digit, A.ListToRawPtr (A.Var source))
+      :: (tree, A.RawGet (A.Var d, A.IntLiteral (A.Int64 16L), None))
+      :: (node, A.ListToRawPtr (A.Var t))
+      :: (result, A.RawGet (A.Var n, A.IntLiteral (A.Int64 0L), _))
+      :: rest
+      when digit = d && tree = t && node = n
+           && RcSSAConsumingCalls.scalarList func source
+           && scalar result && once digit && once tree && once node ->
+        scan (Set.add digit reads) rest
+    | _ :: rest -> scan reads rest
+    | [] -> reads
+  in
+  S.LabelMap.fold
+    (fun _ block reads -> scan reads block.S.operations)
+    func.S.blocks Set.empty
+
 (* Interpret the emitted program independently of demand and liveness. A
    value can hold several units after a retain. The borrowing ABI supplies
    no transferable unit, but keeps its parameters readable. *)
@@ -263,6 +290,7 @@ let verifyTransfers ~eligibleTransfer
       if Set.for_all readable uses then Ok ()
       else error "use without a live owner through a value or alias"
     in
+    let headReads = lazy (scalarHeadReads func) in
     let execute state (id, op) =
       let* ((balance, dead) as state) = state in
       let uses = ANFEffects.cexprTempUses op in
@@ -311,7 +339,12 @@ let verifyTransfers ~eligibleTransfer
             Ok (balance, dead)
         | A.Atom _ | A.TypedAtom _ | A.RecordGet _ | A.TupleGet _ | A.Print _ ->
             Ok state
+        | A.Prim _ when RcSSAConsumingCalls.scalarListTest func op -> Ok state
         | _ when Set.disjoint (Set.map root uses) tracked -> Ok state
+        | A.Prim (A.BitAnd, A.Var source, A.IntLiteral (A.Int64 7L))
+          when RcSSAConsumingCalls.scalarList func source ->
+            Ok state
+        | A.ListToRawPtr _ when Set.mem id (Lazy.force headReads) -> Ok state
         | _ -> error "unsupported escape of a transferred unit"
       in
       let dead = Set.remove id dead in

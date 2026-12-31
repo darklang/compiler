@@ -306,7 +306,7 @@ let vectorTail source headValue tail typ vectorLabel readHead join state =
           join
           [ A.Var headValue; A.Var source; word 0L ])
 
-let lower reg ids known (func : S.functionDef) =
+let lower ~specializeTails reg ids known (func : S.functionDef) =
   let defs = definitions func in
   let params = parameters known func.S.id in
   let rec root id =
@@ -336,7 +336,7 @@ let lower reg ids known (func : S.functionDef) =
         | None -> (
             match tailSource reg op with
             | Some source
-              when Set.mem source nonempty
+              when specializeTails && Set.mem source nonempty
                    && skew reg defs params (A.Var source) ->
                 let typ = resultType state id in
                 let join, state = blockLabel state in
@@ -409,7 +409,8 @@ let lower reg ids known (func : S.functionDef) =
                     (Set.add alias headAliases)
                     (copy :: aliases) remaining
               | (tailId, tailOp) :: remaining
-                when tailSource reg tailOp = Some source
+                when specializeTails
+                     && tailSource reg tailOp = Some source
                      && ownedLoopTail source tailId remaining ->
                   Option.map
                     (fun release ->
@@ -472,7 +473,28 @@ let lower reg ids known (func : S.functionDef) =
   in
   { func with S.blocks = state.blocks; freshValueTypes = state.types }
 
-let optimize ~compiledApart ids reg functions =
+let optimize ~compiledApart ~contracts ids reg functions =
+  (* Scalar head loads have a closed read-only sequence that the final
+     verifier checks. Tail splitting and vector reuse also transfer storage
+     through raw operations. Keep those calls typed at consuming boundaries. *)
+  let transfers (func : S.functionDef) =
+    let consumes id =
+      match FunctionIdMap.tryFind id contracts with
+      | Some (signature : OwnedIR.callSignature) ->
+          List.mem OwnedIR.ConsumedCallParameter signature.OwnedIR.parameters
+      | None -> false
+    in
+    consumes func.S.id
+    || S.LabelMap.exists
+         (fun _ block ->
+           List.exists
+             (function
+               | _, (A.Call (target, _) | A.TailCall (target, _)) ->
+                   consumes target
+               | _ -> false)
+             block.S.operations)
+         func.S.blocks
+  in
   let hasHead (func : S.functionDef) =
     S.LabelMap.exists
       (fun _ block ->
@@ -485,5 +507,8 @@ let optimize ~compiledApart ids reg functions =
   else
     let known = skewParameters reg compiledApart functions in
     List.map
-      (fun func -> if hasHead func then lower reg ids known func else func)
+      (fun func ->
+        if hasHead func then
+          lower ~specializeTails:(not (transfers func)) reg ids known func
+        else func)
       functions
