@@ -1285,6 +1285,30 @@ let selectPrint src typ variants records ctx state =
 let fixedOffset offset =
   offset >= 0L && offset <= 32760L && Int64.rem offset 8L = 0L
 
+let usesCountedAllocation size =
+  size >= 16L && size <= 8192L && Int64.rem size 8L = 0L
+
+(* A constant raw allocation lowered to HeapAlloc already contains one in
+   its last word. While initializing disjoint payload slots the block is
+   private. Stop at any other operation, including publication or an
+   overlapping write, which could invalidate that count. *)
+let skipInitialCount reg size operations =
+  let ptr = M.Register reg in
+  let countOffset = Int64.sub size 8L in
+  let rec scan prefix = function
+    | M.RawWriteWord (base, M.Int64Const offset, M.Int64Const 1L) :: rest
+      when base = ptr && offset = countOffset ->
+        List.rev_append prefix rest
+    | (( M.RawWriteWord (base, M.Int64Const offset, value)
+       | M.RawSlotInit (base, M.Int64Const offset, value, _) ) as store)
+      :: rest
+      when base = ptr && value <> ptr && fixedOffset offset
+           && offset < countOffset ->
+        scan (store :: prefix) rest
+    | _ -> operations
+  in
+  scan [] operations
+
 let selectInstr arch instr variantRegistry recordRegistry printRcContext
     floatRegs state =
   let ensure = ensureInRegister in
@@ -1428,7 +1452,7 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
   (* Raw and managed blocks share size classes. The managed path writes
      the last word of the otherwise uninitialized block. *)
   | M.RawAlloc (dest, M.Int64Const size)
-    when size >= 16L && size <= 8192L && Int64.rem size 8L = 0L ->
+    when usesCountedAllocation size ->
       pure
         (L.HeapAlloc
            (vregToLIRReg dest, MemoryModel.singleOwner (Int64.to_int size - 8)))
@@ -1980,6 +2004,13 @@ let selectBlocksWithModuloChecks arch (_functionName : string)
             next,
             returnsResult )
     | instr :: rest -> (
+        let rest =
+          match instr with
+          | M.RawAlloc (reg, M.Int64Const size) when usesCountedAllocation size
+            ->
+              skipInitialCount reg size rest
+          | _ -> rest
+        in
         match instr with
         | M.BinOp (_, M.Div, _, M.Int64Const divisor, typ)
           when typ <> AST.TFloat64 && divisor <> 0L ->

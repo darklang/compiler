@@ -19,22 +19,29 @@ open ARM64ReleaseSelection
 open LeakAccounting
 open ARM64Operands
 
-(* Collection traversal keeps its decrement inline. The shared destruction
-   body preserves X1-X9, including the traversal's live registers. *)
+(* Fall through to destruction only when the last owner releases the node. *)
+let decrementCount ~doneLabel ~addr ~count offset =
+  let open Symbolic in
+  [
+    LDR (count, addr, int16 offset);
+    SUB_imm (count, count, 1);
+    STR (count, addr, int16 offset);
+    CBNZ (count, doneLabel);
+  ]
+
+(* The shared destruction body preserves X1-X9, including the traversal's
+   live registers. *)
 let decrementCollectionPayload ~doneLabel ~helperLabel ~addr ~count payloadSize
     =
   let open Symbolic in
-  [
-    LDR (count, addr, int16 payloadSize);
-    SUB_imm (count, count, 1);
-    STR (count, addr, int16 payloadSize);
-    CBNZ (count, doneLabel);
-    STP_pre (X0, X30, SP, -16);
-    MOV_reg (X0, addr);
-    BL (genericDestroyHelperLabel helperLabel);
-    LDP_post (X0, X30, SP, 16);
-    Label doneLabel;
-  ]
+  decrementCount ~doneLabel ~addr ~count payloadSize
+  @ [
+      STP_pre (X0, X30, SP, -16);
+      MOV_reg (X0, addr);
+      BL (genericDestroyHelperLabel helperLabel);
+      LDP_post (X0, X30, SP, 16);
+      Label doneLabel;
+    ]
 
 (* These leaf helpers take X9 and use only reserved scratch registers. *)
 let callTaggedRetain helperLabel addrReg =

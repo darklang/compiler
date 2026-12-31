@@ -255,6 +255,17 @@ reordering and reuse passes; no optimizer treats opaque AST operands as pure.
 
 ## LIR, allocation, and backend optimization
 
+MIR lowering uses the allocator's known initial count for constant, aligned
+raw blocks of 16 through 8192 bytes. For example, allocating 24 bytes writes
+one at offset 16. A second store of one there is redundant if only aligned
+words at offsets 0 and 8 have been initialized in the meantime. An intervening
+byte write, alias, or call ends the proof.
+
+On ARM64 the list tag selects the count offset and the final release path
+together. Dictionary leaves use offset 16. Internal dictionary nodes derive
+the offset from the bitmap and only visit children when the count reaches
+zero. Shared nodes need no size calculation for recycling.
+
 `src/passes/lir/LIR_Peephole.ml`, `src/passes/lir/RegisterAllocation.ml`, and the native
 backends own:
 
