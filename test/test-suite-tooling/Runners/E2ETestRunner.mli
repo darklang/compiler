@@ -61,22 +61,15 @@ type e2eBatchExecution = {
 val maxSupportedBatchSize : int
 val tryPrepareBatchTest : e2eTest -> preparedE2EBatchTest option
 
-type preambleContextKey = string * string
-
-val preambleContextKeyForTest : e2eTest -> preambleContextKey
-
 (* Contiguous file groups preserve discovery order, assertions and preambles. *)
 val sourceFileGroups : e2eTest array -> e2eTest array list
 val orderImportedFile : batchSize:int -> e2eTest array -> e2eTest array
 
-module PreambleContextMap : Map.S with type key = preambleContextKey
+type testContext
+type suiteContext
 
-type suiteContext = {
-  sharedLibrary : CompilationContexts.stdlibResult;
-  preambleContexts :
-    (CompilationContexts.stdlibResult * CompilationContexts.preambleContext)
-    PreambleContextMap.t;
-}
+val sharedLibrary : suiteContext -> CompilationContexts.stdlibResult
+val contextForTest : suiteContext -> e2eTest -> (testContext, string) result
 
 type filePlan
 
@@ -95,32 +88,28 @@ val executeBinaryForTarget :
   Platform.target -> bytes -> (CompilerOptions.executionOutput, string) result
 
 val exportE2ETest :
-  CompilationContexts.stdlibResult ->
-  CompilationContexts.preambleContext ->
+  testContext ->
   e2eTest ->
   (bytes, string) result
 
 val canBatchTogether : preparedE2EBatchTest -> preparedE2EBatchTest -> bool
 
 val runE2ETestBatchWithPreambleContext :
-  CompilationContexts.stdlibResult ->
-  CompilationContexts.preambleContext ->
+  testContext ->
   CodegenProfile.t option ->
   preparedE2EBatchTest list ->
   CompilerOptions.passTimingRecorder option ->
   e2eBatchExecution
 
 val runE2ETestWithPreambleContext :
-  CompilationContexts.stdlibResult ->
-  CompilationContexts.preambleContext ->
+  testContext ->
   CodegenProfile.t option ->
   e2eTest ->
   CompilerOptions.passTimingRecorder option ->
   e2eTestResult
 
 val runPreparedE2ETestWithPreambleContext :
-  CompilationContexts.stdlibResult ->
-  CompilationContexts.preambleContext ->
+  testContext ->
   CodegenProfile.t option ->
   preparedE2EBatchTest ->
   CompilerOptions.passTimingRecorder option ->

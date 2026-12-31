@@ -24,19 +24,11 @@ let launchSpec (test : e2eTest) stdout stderr : Yojson.Safe.t =
 let writeCase stdlib (test : e2eTest) stdout stderr output =
   let* plan = E2ETestRunner.planFile stdlib [| test |] None in
   let* suite = E2ETestRunner.compileFile plan None in
-  let key = E2ETestRunner.preambleContextKeyForTest test in
-  let* stdlib, preamble =
-    match
-      E2ETestRunner.PreambleContextMap.find_opt key
-        suite.E2ETestRunner.preambleContexts
-    with
-    | Some context -> Ok context
-    | None -> Error ("Missing compiled preamble for " ^ test.sourceFile)
-  in
+  let* context = E2ETestRunner.contextForTest suite test in
   (* dyld requires read-execute text. Leak instrumentation stores its
      writable counter in the Mach-O text segment. *)
   let* binary =
-    E2ETestRunner.exportE2ETest stdlib preamble
+    E2ETestRunner.exportE2ETest context
       { test with disableLeakCheck = true }
   in
   let* () = Binary_Generation_MachO.writeUnsignedToFile output binary in

@@ -548,6 +548,11 @@ let specialize ~sourceFile (stdlib : X.stdlibResult) scope specs
    representation from another file's Item. Keep that extension private. *)
 type preambleLibraries = { shared : X.stdlibResult; current : X.stdlibResult }
 
+let extendForExpression ~sourceFile recorder library plan =
+  P.extendForExpression
+    (fun library specs -> specialize ~sourceFile library Library specs recorder)
+    library plan
+
 let buildStdlibSpecializations ~sourceFile library program plan recorder =
   let specs = plan.Monomorphization.inherited in
   if Specs.is_empty specs then Ok { shared = library; current = library }

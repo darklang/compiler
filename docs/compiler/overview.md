@@ -154,9 +154,18 @@ files in the same visibility scope. When a preamble declares its own types,
 its extension stays private. Two files can each define `Item` with different
 fields. After each file the runner releases the checked preambles.
 
+An entry expression uses the checked declarations and trait catalog in
+scope. The checker still resolves the expression in its own module with
+the caller's access rules. A unit that adds declarations or saved package
+bindings runs declaration checking first.
+
 Test expressions can introduce additional requests through their values,
 JSON operations or diagnostic renderers. Planning follows those steps and
-precedes lowering. The test library supplies existing equality helpers,
+precedes lowering. For expressions without a preamble, the runner compiles
+closed library requests such as `Dict.fromList<String, Int64>` as part of
+the library. A successful compilation passes that library to later tests
+in the same visibility scope. Open requests and expressions with private
+types stay local. The test library also supplies existing equality helpers,
 structural renderers and the failure reporter for named package tests.
 
 On ARM64 the runner prepares relocatable instructions for shared output

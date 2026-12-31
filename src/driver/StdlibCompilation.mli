@@ -31,6 +31,13 @@ type preambleLibraries = {
   current : CompilationContexts.stdlibResult;
 }
 
+val extendForExpression :
+  sourceFile:string ->
+  CompilerOptions.passTimingRecorder option ->
+  CompilationContexts.stdlibResult ->
+  SourcePreparation.userPlan ->
+  (CompilationContexts.stdlibResult * SourcePreparation.userPlan, string) result
+
 val buildStdlibSpecializations :
   sourceFile:string ->
   CompilationContexts.stdlibResult ->

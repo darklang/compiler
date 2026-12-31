@@ -76,11 +76,23 @@ let buildCompilePlan (request : X.compileRequest) =
 
 (* Compile source code to binary (in-memory, no file I/O). *)
 let compile request =
-  UserCompilation.compileUserWithPlan (buildCompilePlan request)
+  snd
+    (UserCompilation.compileUserWithPlan ~share:false (buildCompilePlan request))
 
 (* Generated callers retain parsed expression trees and still cross the
    structural validation, source ownership, and normal checking boundaries. *)
-let compileWritten request sources =
-  UserCompilation.compileUserWithPlan
+let compileSources ~share request sources =
+  UserCompilation.compileUserWithPlan ~share
     ~writtenSources:(List.map (fun source -> Some source) sources)
     (buildCompilePlan request)
+
+let compileWritten request sources =
+  snd (compileSources ~share:false request sources)
+
+let compileForSuite (request : X.compileRequest) sources =
+  let share =
+    match (request.X.context, request.X.mode) with
+    | X.StdlibOnly _, O.TestExpression -> true
+    | X.StdlibWithPreamble _, _ | X.StdlibOnly _, O.FullProgram -> false
+  in
+  compileSources ~share request sources
