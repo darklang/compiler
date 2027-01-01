@@ -20,10 +20,17 @@ type assembled = {
   template : ARM64_Encoding.preparedChunk;
 }
 
+type releaseHelper = {
+  size : int;
+  plan : MemoryModel.rcReleasePlan;
+  code : Symbolic.instr list;
+}
+
 type library = {
   architecture : ARM64.targetConfig;
   flags : codeGenOptions;
   objects : assembled FunctionIdMap.t;
+  releaseHelpers : releaseHelper StringOrder.Map.t;
 }
 
 type chunk = Local of Symbolic.instr list | Library of assembled
@@ -198,8 +205,43 @@ let functionContext target options releaseTypes closureCaptureTypes
     recordLirOpExpansion = lirOpExpansionRecorder;
   }
 
-(* Finalize save/restore before translating bodies with known retain targets. Closure
-   and recursive release helpers are generated for each executable below. *)
+(* The generic destroyer lowers a fixed payload layout, including the
+   symbolic calls for its fields. The executable still selects the required
+   labels and supplies the closure, list and dict helpers they reference. *)
+let prepareReleaseHelpers ctx functions =
+  let add label (spec : LIR.arm64PlannedGenericDecHelper) helpers =
+    if StringOrder.Map.mem label helpers then helpers
+    else
+      let code = generatePlannedGenericRefCountDecHelper label spec ctx in
+      let helper =
+        { size = spec.LIR.payloadSize; plan = spec.LIR.releasePlan; code }
+      in
+      StringOrder.Map.add label helper helpers
+  in
+  List.fold_left
+    (fun helpers (func : LIR.functionDef) ->
+      match func.LIR.codegenFacts with
+      | Some { LIR.arm64RcHelperRequirements = Some requirements; _ } ->
+          StringOrder.Map.fold add requirements.LIR.plannedGenericDecHelpers
+            helpers
+      | _ -> helpers)
+    StringOrder.Map.empty functions
+
+(* Target and code generation flags are checked when selecting the library.
+   Check the actual layout as well, even when the labels are identical. *)
+let releaseInstructions shared ctx label
+    (spec : LIR.arm64PlannedGenericDecHelper) =
+  match
+    Option.bind shared (fun library ->
+        StringOrder.Map.find_opt label library.releaseHelpers)
+  with
+  | Some helper
+    when helper.size = spec.LIR.payloadSize
+         && helper.plan = spec.LIR.releasePlan ->
+      helper.code
+  | _ -> generatePlannedGenericRefCountDecHelper label spec ctx
+
+(* Finalize save/restore before translating bodies with known retain targets. *)
 let prepareLibrary target options releaseTypes graph writes functions work =
   let work =
     Option.map (fun t -> CompilationWork.start t CompilationWork.NativeLibrary) work
@@ -248,6 +290,7 @@ let prepareLibrary target options releaseTypes graph writes functions work =
     architecture = target;
     flags = options;
     objects = List.fold_left add FunctionIdMap.empty prepared;
+    releaseHelpers = prepareReleaseHelpers ctx functions;
   }
 
 let generatePrepared shared work target options preparedReleaseTypes profile
@@ -995,7 +1038,7 @@ let generatePrepared shared work target options preparedReleaseTypes profile
         let genericRcHelpers =
           StringOrder.Map.bindings plannedGenericDecHelpers
           |> List.concat_map (fun (helperLabel, spec) ->
-              generatePlannedGenericRefCountDecHelper helperLabel spec ctx)
+              releaseInstructions shared ctx helperLabel spec)
         in
         let genericRcHelpers =
           genericRcHelpers
