@@ -69,8 +69,8 @@ def source_digest(root: Path, name: str, language: str) -> str | None:
     return source_hash(source)
 
 
-def workload_digest(root: Path, profile: str, name: str) -> str:
-    invocation = load_invocation(root, profile, name)
+def workload_digest(root: Path, profile: str, name: str, architecture: str | None = None) -> str:
+    invocation = load_invocation(root, profile, name, architecture)
     payload = {"name": name, "args": invocation.args,
                "expected_stdout": invocation.expected_stdout}
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
@@ -123,7 +123,7 @@ def row_status(root: Path, document: dict, row: dict, profile: str) -> str:
     if track is None or document["track"]["measurement_policy"] != track.measurement_policy:
         return "incompatible measurement policy"
     if "workload_sha256" in row:
-        if row["workload_sha256"] != workload_digest(root, profile, row["name"]):
+        if row["workload_sha256"] != workload_digest(root, profile, row["name"], track.architecture):
             return "stale workload"
         if row.get("source_sha256") != source_digest(root, row["name"], language):
             return "stale source"
@@ -171,7 +171,7 @@ def measured_reference(root: Path, language: str, profile: str, architecture: st
         "version": version, "generated_at": generated_at,
         "build_flags": build_flags, "runtime_flags": runtime_flags, "tools": tools,
         "contract_sha256": contract_digest(root, profile, architecture),
-        "benchmarks": [{**row, "workload_sha256": workload_digest(root, profile, row["name"]),
+        "benchmarks": [{**row, "workload_sha256": workload_digest(root, profile, row["name"], architecture),
                         "source_sha256": source_digest(root, row["name"], language)} for row in rows],
         "missing_implementations": [name for name in names if source_digest(root, name, language) is None],
     }

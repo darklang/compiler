@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from benchmark_profiles import load_invocation
+
 
 class PrebuiltSmokeTests(unittest.TestCase):
     def test_smoke_validates_a_prebuilt_binary(self) -> None:
@@ -16,7 +18,8 @@ class PrebuiltSmokeTests(unittest.TestCase):
             binaries = Path(temporary)
             binary = binaries / "ackermann" / "dark" / "main"
             binary.parent.mkdir(parents=True)
-            binary.write_text("#!/bin/sh\nprintf '4093\\n'\n")
+            invocation = load_invocation(Path(__file__).resolve().parents[1], "full", "ackermann")
+            binary.write_text(f"#!/bin/sh\necho {int(invocation.expected_stdout)}\n")
             binary.chmod(0o755)
 
             result = subprocess.run(

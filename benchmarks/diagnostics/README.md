@@ -1,8 +1,8 @@
 # Call liveness diagnostic
 
 `call_live_values.dark` keeps two integer values live across a call to a known
-leaf through a direct wrapper, then repeats that caller 100,000 times. The
-expected output is `5002850000`.
+leaf through a direct wrapper, then repeats that caller 1,000 times. The
+expected output is `528500`.
 It isolates call-save and register-color choices without changing the canonical
 benchmark workloads under `benchmarks/problems/`.
 

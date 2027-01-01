@@ -15,9 +15,10 @@ from pathlib import Path
 
 from benchmark_baseline import CACHEGRIND_POLICY, atomic_write_json, load_dark_counts, machine_architecture
 from benchmark_parity import load_contract, validate_entry
-from benchmark_profiles import load_invocation, load_profile
+from benchmark_profiles import load_profile
 from benchmark_reports import application_counts, comparison_table, documents, generate_reports, server_table
-from diagnostic_references import command_version, implementation_version, measure_one, parse_instruction_count
+from cachegrind_measure import measure_binary
+from diagnostic_references import command_version, implementation_version, measure_one
 from native_references import COMPILERS, build_flags, measure_native, roc_mode, version_command
 from reference_snapshots import (
     LANGUAGES, REFERENCE_LANGUAGES, applications, measured_reference, read_json, reference_path,
@@ -47,17 +48,6 @@ def measure_rust(root: Path, temporary: Path, name: str, profile: str, timeout: 
         subprocess.run(["rustc", "-C", "opt-level=3", str(prepared / "main.rs"), "-o", str(binary)],
                        check=True, capture_output=True, text=True, timeout=timeout)
     return measure_binary(root, binary, name, profile, timeout, "Rust")
-
-
-def measure_binary(root: Path, binary: Path, name: str, profile: str, timeout: int, language: str) -> dict:
-    invocation = load_invocation(root, profile, name)
-    measured = subprocess.run([
-        "valgrind", "--tool=cachegrind", "--cache-sim=no", "--branch-sim=no",
-        "--main-stacksize=536870912", "--cachegrind-out-file=/dev/null", str(binary), *invocation.args,
-    ], check=True, capture_output=True, text=True, timeout=timeout)
-    if measured.stdout != invocation.expected_stdout:
-        raise ValueError(f"{name} {language} output mismatch: {measured.stdout!r}")
-    return {"name": name, "instructions": parse_instruction_count(measured.stderr), "output_valid": True}
 
 
 def record_applications(root: Path, directory: Path, profile: str) -> None:

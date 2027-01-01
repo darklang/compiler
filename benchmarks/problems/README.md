@@ -28,7 +28,7 @@ for 12 applications in total.
 ## Static site generator
 
 This original Dark and Rust pair builds a journal. The timed workload
-generates 8 (`quick`) or 512 (`full`) Markdown posts in memory, parses and
+generates 8 (`quick`) or 32 (`full`) Markdown posts in memory, parses and
 sorts them by descending date and title, escapes HTML, writes one page per
 post and a linked index in a temporary directory, then removes it. Both
 programs print the sum of the page checksums. File operations contribute

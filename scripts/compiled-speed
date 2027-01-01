@@ -5,8 +5,8 @@ Usage: scripts/compiled-speed [--base REV | --base-compiler EXE] [--threshold PC
 
 Run it after ./build. benchmarks/compiled-speed/cases.dark has one loop per Stdlib fn: the fns
 that used to be interpreter builtins and the list, string, dict and bytes ones programs lean on.
-Both compilers build it, and each case runs under Cachegrind with N iterations and with none,
-so the count per call is deterministic. The base defaults to origin/main, exported and built
+Both compilers build it. Subtract the cost of one call from two calls with the same input
+and output widths to isolate the second call. The base defaults to origin/main, exported and built
 in a temporary directory. Prints every case and lists the ones more than --threshold percent
 slower; it is a report and exits 0. CI runs it on PRs that move the upstream pin.
 """
@@ -23,7 +23,6 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES = ROOT / 'benchmarks/compiled-speed/cases.dark'
-ITERATIONS = 2000
 TEXT = 'the quick brown fox jumps over the lazy dog'
 
 
@@ -60,10 +59,10 @@ def instructions(exe, case, n):
 
 
 def per_call(exe, cases):
-    jobs = {(case, n): None for case in cases for n in (0, ITERATIONS)}
+    jobs = {(case, n): None for case in cases for n in (1, 2)}
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
         futures = {key: pool.submit(instructions, exe, *key) for key in jobs}
-    return {case: (futures[(case, ITERATIONS)].result() - futures[(case, 0)].result()) / ITERATIONS
+    return {case: futures[(case, 2)].result() - futures[(case, 1)].result()
             for case in cases}
 
 

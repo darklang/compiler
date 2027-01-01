@@ -203,6 +203,29 @@ class BenchmarkTrackTests(unittest.TestCase):
         self.assertEqual(invocation.args, ("10",))
         self.assertEqual(invocation.expected_stdout, "alpha\n")
 
+    def test_target_inputs_are_used_for_execution_and_snapshot_validation(self) -> None:
+        manifest = self.benchmarks / "profiles.json"
+        data = json.loads(manifest.read_text())
+        data["architecture_workloads"] = {
+            "x86_64": {"alpha": {"quick": {"args": ["20"], "expected_stdout": "large\n"}}}
+        }
+        manifest.write_text(json.dumps(data))
+        target = load_invocation(self.benchmarks, "quick-fast", "alpha", "amd64")
+        self.assertEqual((target.args, target.expected_stdout), (("20",), "large\n"))
+        self.assertEqual(load_invocation(self.benchmarks, "quick", "alpha", "arm64").args, ("10",))
+        self.assertEqual(load_invocation(self.benchmarks, "quick", "beta", "x86_64").args, ("10",))
+
+        track = TRACKS["x86_64-quick-qemu"]
+        path = snapshot_path(self.benchmarks, "dark", track)
+        write_snapshot(path, self.snapshot("dark", track.id, (100, 200)))
+        data["workloads"]["alpha"]["quick"]["args"] = ["5"]
+        manifest.write_text(json.dumps(data))
+        load_snapshot(path, self.benchmarks, "dark", track)
+        data["architecture_workloads"]["x86_64"]["alpha"]["quick"]["args"] = ["21"]
+        manifest.write_text(json.dumps(data))
+        with self.assertRaisesRegex(BaselineError, "contract"):
+            load_snapshot(path, self.benchmarks, "dark", track)
+
     def test_loading_rejects_a_different_measurement_track(self) -> None:
         source_track = TRACKS["x86_64-quick-qemu"]
         path = snapshot_path(self.benchmarks, "dark", source_track)

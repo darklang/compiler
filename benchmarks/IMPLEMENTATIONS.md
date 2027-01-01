@@ -66,9 +66,9 @@ processes them once. The figures include parsing, computation and output.
 
 | Application | Quick / full | Work per invocation |
 |---|---|---|
-| [Search engine](problems/apps/search_engine/) | 16 / 183 documents | Build a single-threaded inverted index as in [Tantivy's indexing benchmark](https://github.com/quickwit-oss/tantivy/blob/757207b0dd169741c081e50e376c0efc62a85874/benches/index-bench.rs), then run nine Boolean queries. Print the match count and top five document IDs and scores per query. |
-| [CSV analytics](problems/apps/csv_analytics/) | 64 / 1,536 requests | Join synthetic 311 requests to ten service targets and pivot by borough and agency, inspired by [qsv's join and pivot workloads](https://github.com/dathere/qsv/blob/db77dec489d4e66a2999f7f8ea02d653d275ea39/scripts/benchmarks.sh). Print sorted groups with pending, on-time and late counts and total elapsed hours. |
-| [CSS minification](problems/apps/css_minify/) | 18 / 320 rules | Parse, optimize and serialize a stylesheet as in [Lightning CSS's transform benchmark](https://github.com/parcel-bundler/lightningcss/blob/1e7ccaad1b313978f4a2aad444447692dfd0158f/benches/transform.rs). Print the final rule count and a rolling checksum over every byte. |
+| [Search engine](problems/apps/search_engine/) | 16 / 120 documents | Build a single-threaded inverted index as in [Tantivy's indexing benchmark](https://github.com/quickwit-oss/tantivy/blob/757207b0dd169741c081e50e376c0efc62a85874/benches/index-bench.rs), then run nine Boolean queries. Print the match count and top five document IDs and scores per query. |
+| [CSV analytics](problems/apps/csv_analytics/) | 64 / 128 requests | Join synthetic 311 requests to ten service targets and pivot by borough and agency, inspired by [qsv's join and pivot workloads](https://github.com/dathere/qsv/blob/db77dec489d4e66a2999f7f8ea02d653d275ea39/scripts/benchmarks.sh). Print sorted groups with pending, on-time and late counts and total elapsed hours. |
+| [CSS minification](problems/apps/css_minify/) | 18 / 32 rules | Parse, optimize and serialize a stylesheet as in [Lightning CSS's transform benchmark](https://github.com/parcel-bundler/lightningcss/blob/1e7ccaad1b313978f4a2aad444447692dfd0158f/benches/transform.rs). Print the final rule count and a rolling checksum over every byte. |
 
 The [frozen corpus](problems/apps/search_engine/input.txt) pairs headings and
 paragraphs from [the compiler docs at cab8deefc](https://github.com/darklang/compiler/tree/cab8deefcd7b51a9972b67f225dd1c1fa3623904/docs).
@@ -100,10 +100,10 @@ the input before measurement. The counts measure these implementations alone.
 
 | Application | Quick / full | Work per invocation |
 |---|---|---|
-| [Source statistics](problems/apps/source_stats/) | 15 / 275 files | Classify source lines by language as in [Tokei](https://github.com/XAMPPRocky/tokei/blob/c14f744716272fadeb27a74443cdffa0af35f82f/benchmark.sh). Print file, code, comment and blank counts by language. |
-| [Python linting](problems/apps/python_lint/) | 15 / 275 functions | Resolve names in a module and report four diagnostics inspired by [Ruff](https://github.com/astral-sh/ruff/blob/966b71f24aff954519d73d7147be9f4369ce1560/crates/ruff_benchmark/README.md). |
-| [JavaScript minification](problems/apps/js_minify/) | 12 / 205 functions | Tokenize, fold constants, rename bindings and emit compact source as in [Oxc’s pipeline](https://github.com/oxc-project/oxc/blob/df455252c2fa9a51fa1f7961df8317cbaa2e9542/tasks/benchmark/benches/pipeline.rs). Print byte length and checksum. |
-| [SVG rendering](problems/apps/svg_render/) | 24 / 480 shapes | Parse the scene and rasterize it into 128 × 96 pixels, inspired by [rustc-perf’s resvg workload](https://github.com/rust-lang/rustc-perf/blob/4d654bd749c2fda8fc609bec612696c5eadd2dee/collector/runtime-benchmarks/svg/src/main.rs). Print covered pixel count and checksum. |
+| [Source statistics](problems/apps/source_stats/) | 15 / 30 files | Classify source lines by language as in [Tokei](https://github.com/XAMPPRocky/tokei/blob/c14f744716272fadeb27a74443cdffa0af35f82f/benchmark.sh). Print file, code, comment and blank counts by language. |
+| [Python linting](problems/apps/python_lint/) | 15 / 30 functions | Resolve names in a module and report four diagnostics inspired by [Ruff](https://github.com/astral-sh/ruff/blob/966b71f24aff954519d73d7147be9f4369ce1560/crates/ruff_benchmark/README.md). |
+| [JavaScript minification](problems/apps/js_minify/) | 12 / 24 functions | Tokenize, fold constants, rename bindings and emit compact source as in [Oxc’s pipeline](https://github.com/oxc-project/oxc/blob/df455252c2fa9a51fa1f7961df8317cbaa2e9542/tasks/benchmark/benches/pipeline.rs). Print byte length and checksum. |
+| [SVG rendering](problems/apps/svg_render/) | 24 / 48 shapes | Parse the scene and rasterize it into 128 × 96 pixels, inspired by [rustc-perf’s resvg workload](https://github.com/rust-lang/rustc-perf/blob/4d654bd749c2fda8fc609bec612696c5eadd2dee/collector/runtime-benchmarks/svg/src/main.rs). Print covered pixel count and checksum. |
 
 Source statistics reads paths and lines from a packed tree of Rust, JavaScript
 and Python files. Quoted strings fit on one line and may contain escapes.
@@ -144,7 +144,7 @@ covers the grammar and work exercised by the measured documents.
 
 | Component or game | Origin and workload |
 |---|---|
-| `astar` | Adapt the [pathfinding grid cases](https://github.com/evenfurther/pathfinding/blob/2694c0f4298856fb3458011b56bc39c7187ffc5e/benches/iai_algos.rs) to alternating wall openings. Search two distinct grids with Manhattan distance and a binary heap with row-major tie breaking. The full input yields `470 unreachable` for the open and sealed walls. |
+| `astar` | Adapt the [pathfinding grid cases](https://github.com/evenfurther/pathfinding/blob/2694c0f4298856fb3458011b56bc39c7187ffc5e/benches/iai_algos.rs) to alternating wall openings. Search two distinct grids with Manhattan distance and a binary heap with row-major tie breaking. The full ARM64 input yields `114 unreachable` for the open and sealed walls. |
 | `constant_fold` | [Roc c_fold](https://github.com/roc-lang/roc/blob/d73ea109cc21442da01387c1e5e911607c74692d/crates/cli/tests/benchmarks/c_fold.roc) generates only additions, constants and variables. Reassociate, fold, verify equal evaluations and include the remaining leaf count in the result. Keep the depth bounded because reassociation creates a long right spine. |
 | `lru` | Use the [Programming Language Benchmarks key streams](https://github.com/hanabi1224/Programming-Language-Benchmarks/blob/ad18b203dd1769724f4eea94fc3ac1e99f6593e0/bench/algorithm/lru/1.rs) with links stored by key. Each iteration inserts or promotes a key, then probes another. Print hits and misses. [MIT notice](licenses/Programming-Language-Benchmarks-MIT.txt). |
 | `words_trie` | Adapt [Morphic's word index](https://github.com/morphic-lang/morphic/blob/da679c49a33655f2562c58d7d8314659b81dea0c/samples/rust_samples/bench_words_trie.rs) to generated words. Traverse the low nibble first and checksum exact frequencies including a miss. [MIT notice](licenses/Morphic-MIT.txt). |
@@ -160,8 +160,8 @@ inputs, so these rows also compare codec implementations.
 
 `json_decode` adapts [Kostya's typed coordinate workload](https://github.com/kostya/benchmarks/blob/83852b246c4f6342ba676d3f2eabc21c3089ef18/json/json.rs/src/json_struct.rs)
 ([MIT notice](licenses/Kostya-MIT.txt)) with alternating field order and a
-weighted sum over three axes. The full input decodes 64 points once and prints
-`1184`. The audited library ratios include differences in chunking, parsing and
+weighted sum over three axes. The full ARM64 input decodes 12 points once and prints
+`222`. The audited library ratios include differences in chunking, parsing and
 validation.
 
 ## Comparison limits

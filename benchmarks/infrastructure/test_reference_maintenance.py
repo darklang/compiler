@@ -13,7 +13,8 @@ from benchmark_baseline import (
 )
 from cachegrind_processor import load_reference_counts
 from benchmark_reports import application_counts, generate_reports, report_for_track, server_table
-from reference_cli import measure_binary, record_applications, refresh
+from cachegrind_measure import measure_binary
+from reference_cli import record_applications, refresh
 from reference_snapshots import measured_reference, read_json, reference_path, row_status, save_reference, source_digest
 
 
@@ -106,7 +107,7 @@ class ReferenceMaintenanceTests(unittest.TestCase):
             root = Path(temporary)
             fixture(root)
             result = SimpleNamespace(stdout="1", stderr="==1== I refs: 100\n")
-            with patch("reference_cli.subprocess.run", return_value=result) as run:
+            with patch("cachegrind_measure.subprocess.run", return_value=result) as run:
                 with self.assertRaisesRegex(ValueError, "Dark output mismatch"):
                     measure_binary(root, root / "binary", "alpha", "full", 60, "Dark")
                 run.assert_called_once()

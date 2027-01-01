@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from benchmark_profiles import load_invocation
+
 
 INFRASTRUCTURE_DIR = Path(__file__).resolve().parent
 RUNNER = INFRASTRUCTURE_DIR / "cachegrind_runner.sh"
@@ -18,7 +20,12 @@ class CachegrindRunnerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             binary = root / "benchmark"
-            binary.write_text("#!/bin/sh\nprintf '4093\\n'\n")
+            invocation = load_invocation(Path(__file__).resolve().parents[1], "full", "ackermann")
+            binary.write_text(
+                "#!/bin/sh\n"
+                'echo invoked >> "$0.calls"\n'
+                f'echo {int(invocation.expected_stdout)}\n'
+            )
             binary.chmod(0o755)
 
             tool_dir = root / "bin"
@@ -29,6 +36,8 @@ class CachegrindRunnerTests(unittest.TestCase):
                 "#!/bin/sh\n"
                 "printf '%s\\n' \"$@\" > \"$FAKE_VALGRIND_ARGUMENTS\"\n"
                 "printf '==1== I refs: 123,456\\n' >&2\n"
+                'while [ "${1#--}" != "$1" ]; do shift; done\n'
+                'exec "$@"\n'
             )
             valgrind.chmod(0o755)
 
@@ -54,7 +63,9 @@ class CachegrindRunnerTests(unittest.TestCase):
             self.assertEqual(
                 completed.returncode, 0, completed.stdout + completed.stderr
             )
+            self.assertEqual((root / "benchmark.calls").read_text(), "invoked\n")
             arguments = arguments_log.read_text().splitlines()
+            self.assertEqual(arguments[-len(invocation.args):], list(invocation.args))
             self.assertIn("--cache-sim=no", arguments)
             self.assertIn("--branch-sim=no", arguments)
             self.assertNotIn("--cache-sim=yes", arguments)
@@ -67,6 +78,12 @@ class CachegrindRunnerTests(unittest.TestCase):
                     "results": [{"language": "dark", "instructions": 123456}],
                 },
             )
+            # A count alone cannot validate a failed or incorrect measured run.
+            for body in ("echo wrong", f"echo {int(invocation.expected_stdout)}; exit 1"):
+                binary.write_text(f"#!/bin/sh\n{body}\n")
+                failed = subprocess.run(completed.args, capture_output=True, env=environment)
+                self.assertNotEqual(failed.returncode, 0)
+                self.assertEqual(json.loads((root / "ackermann_cachegrind.json").read_text())["results"], [])
 
 
 if __name__ == "__main__":

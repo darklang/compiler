@@ -72,12 +72,24 @@ def workload_profile_name(name: str) -> str:
     return "quick" if name in {"quick", "quick-fast"} else name
 
 
-def load_invocation(benchmarks_dir: Path, profile: str, benchmark: str) -> BenchmarkInvocation:
+def architecture_key(architecture: str) -> str:
+    arch = architecture.lower()
+    return {"amd64": "x86_64", "aarch64": "arm64"}.get(arch, arch)
+
+
+def load_invocation(
+    benchmarks_dir: Path, profile: str, benchmark: str, architecture: str | None = None
+) -> BenchmarkInvocation:
     data = _load_contract(benchmarks_dir)
     workloads = data["workloads"]
     mode = workload_profile_name(profile)
     workload = workloads.get(benchmark) if isinstance(workloads, dict) else None
-    invocation = workload.get(mode) if isinstance(workload, dict) else None
+    # A track can retain its previous inputs until it has a complete native reset.
+    arch = architecture_key(architecture or platform.machine())
+    overrides = data.get("architecture_workloads", {}).get(arch, {}).get(benchmark, {})
+    if not isinstance(overrides, dict):
+        raise ValueError(f"invalid {arch} workload for {benchmark}")
+    invocation = overrides.get(mode, workload.get(mode)) if isinstance(workload, dict) else None
     if not isinstance(invocation, dict):
         raise ValueError(f"no {mode} workload declared for {benchmark}")
     args = invocation.get("args")
@@ -108,8 +120,7 @@ def profile_names(data: dict, name: str, architecture: str) -> list[str]:
         raise ValueError(f"benchmark profile contains duplicates: {name}")
 
     # Tracks expand only when their complete native snapshots are available.
-    arch = architecture.lower()
-    excluded = data.get("architecture_exclusions", {}).get("x86_64" if arch == "amd64" else arch, [])
+    excluded = data.get("architecture_exclusions", {}).get(architecture_key(architecture), [])
     return [benchmark for benchmark in benchmarks if benchmark not in excluded]
 
 
@@ -122,7 +133,7 @@ def load_profile(benchmarks_dir: Path, name: str, architecture: str | None = Non
             f"benchmark profile {name} contains unknown benchmarks: {', '.join(missing)}"
         )
     for benchmark in benchmarks:
-        load_invocation(benchmarks_dir, name, benchmark)
+        load_invocation(benchmarks_dir, name, benchmark, architecture)
     return benchmarks
 
 

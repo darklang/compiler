@@ -20,4 +20,4 @@ let repeat (remaining: Int64) (total: Int64) : Int64 =
         let value = accumulate(1s64, remaining, 2s64) in
         repeat((remaining - 1s64), (total + value))
 
-Builtin.printLine (Stdlib.display (repeat(100000s64, 0s64)))
+Builtin.printLine (Stdlib.display (repeat(1000s64, 0s64)))
