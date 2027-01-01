@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from benchmark_dashboard import (
-    BASELINE, MAIN, Dashboard, Result, Win, read_main, recent_wins, start_fetch, table,
+    BASELINE, MAIN, Dashboard, Result, Win, categories, read_main, recent_wins, start_fetch, table,
 )
 from reference_snapshots import save_reference
 from test_reference_maintenance import fixture, reference
@@ -45,7 +45,10 @@ class DashboardTests(unittest.TestCase):
 
     def test_reads_pinned_main_and_suppresses_missing_and_stale_references(self):
         data = read_main(self.repo, None)
-        self.assertEqual(data.results, [Result("alpha", 200, 100, None), Result("beta", 300, 100, None)])
+        self.assertEqual(data.results, [
+            Result("alpha", 200, 100, None, "micro", True),
+            Result("beta", 300, 100, None, "micro", True),
+        ])
         source = self.repo / "benchmarks/problems/micro/alpha/rust/main.rs"
         source.write_text("changed")
         self.snapshot.write_text("not committed")
@@ -54,7 +57,7 @@ class DashboardTests(unittest.TestCase):
         self.git("restore", BASELINE)
         self.commit("Change just one reference")
         changed = read_main(self.repo, data)
-        self.assertEqual(changed.results, [Result("alpha", 200, None, None), data.results[1]])
+        self.assertEqual(changed.results, [Result("alpha", 200, None, None, "micro", False), data.results[1]])
 
     def test_fetch_follows_main_without_changing_checkout_or_fetch_head(self):
         self.commit("Local work", (100, 200))
@@ -98,9 +101,28 @@ class DashboardTests(unittest.TestCase):
         wins = recent_wins(self.repo, "HEAD")
         self.assertEqual([win.pr for win in wins], [f"#{n}" for n in range(22, 2, -1)])
 
+    def test_filter_keeps_wins_and_shows_means_for_each_category(self):
+        data = Dashboard("a" * 40, [
+            Result("a", 100, 50, 200, "apps", True),
+            Result("b", 100, 200, 50, "apps", True),
+            Result("c", 100, 100, None, "micro", False),
+        ], [Win(datetime.now(timezone.utc), "#1", 1, "c", 2)])
+        selected = data.select("apps")
+        self.assertEqual(selected.results, data.results[:2])
+        self.assertEqual(selected.wins, data.wins)
+        labels, rust, roc = categories(data, 124, "apps", True)
+        self.assertIn("[1 Applications 2]", labels)
+        self.assertIn("2 Application components 0", labels)
+        self.assertEqual(rust.split()[1:], ["1.000×", "1.000×", "—", "—", "—"])
+        self.assertEqual(roc.split()[1:], ["—", "1.000×", "—", "—", "—"])
+        strip = categories(data, 80, "micro", False)
+        self.assertEqual(len(strip), 1)
+        self.assertIn("[4 Micro 1]", strip[0])
+        self.assertLessEqual(len(strip[0]), 80)
+
     def test_compact_pages_and_full_output(self):
-        data = Dashboard("a" * 40, [Result("string_equality", 10401234, 20000000, None),
-                                     Result("beta", 100, 200, 25)],
+        data = Dashboard("a" * 40, [Result("string_equality", 10401234, 20000000, None, "micro", True),
+                                     Result("beta", 100, 200, 25, "apps", True)],
                          [Win(datetime(2027, 1, 1, 11, 12, tzinfo=timezone.utc),
                               "#1234", 0.001, "string_equality", 11.1)])
         compact = table(data, 80, 1, 0)

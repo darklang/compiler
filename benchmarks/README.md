@@ -13,6 +13,11 @@ It fetches `origin/main` on startup and every five minutes. It reads stored
 ARM64 full Cachegrind measurements without switching branches, building or
 running benchmarks. A failed fetch leaves the cached view visible until retry.
 
+- The top row shows category counts. Press **1** for applications, **2** for
+  application components, **3** for benchmark games, **4** for microbenchmarks
+  or **0** for all workloads. Filtering leaves the PR history unchanged.
+  At 27 lines or more, the top also shows each category's geometric mean
+  instruction ratios. Only audited pairs enter the Rust mean.
 - The left column shows Dark instructions and the Dark / Rust and Dark / Roc
   multipliers. Lower is better. A value of 0.500× means Dark used half as many
   instructions. A dash marks an unavailable or stale reference.
