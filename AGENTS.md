@@ -58,6 +58,10 @@ If the execution environment is unclear, ask before changing the repository.
   call is present or absent. Use E2E tests for correctness and benchmarks for
   performance; add lower-level tests only when they validate independently
   meaningful backend behavior.
+- When adding or changing an optimization, [time the pass](docs/contributing/compile-time-optimization.md)
+  on representative inputs and use the measurements to find the most efficient
+  practical implementation. Preserve the cases the optimization handles and
+  the quality of the generated code, even if compilation takes longer.
 - Keep comments useful to a senior compiler engineer, including the required
   file-purpose comment.
 - Use command-line flags rather than environment variables; use `python3` for
