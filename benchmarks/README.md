@@ -54,7 +54,7 @@ checks two smaller inputs without changing a snapshot.
 ### Regression workloads
 
 `./benchmarks/run_benchmarks.sh full` and `./benchmarks/quick_check.sh` each
-exercise 40 Dark workloads on Linux ARM64. The same 40 enter the full CI
+exercise 43 Dark workloads on Linux ARM64. The same 43 enter the full CI
 comparison, including the application workloads, components, symbolic
 differentiation, Base64 and typed JSON described in the
 [implementation notes](IMPLEMENTATIONS.md#regression-workloads).
@@ -100,7 +100,7 @@ even when stale. A failed build, execution, or output check preserves that
 language's old snapshot. In `refresh all`, each successful language is committed
 independently before the next; a later failure preserves earlier refreshes.
 Supported references are Rust, Haskell, Python, Node, Roc, OCaml 5, Koka, and
-the Darklang interpreter. Rust, Roc and Python have 40 implementations.
+the Darklang interpreter. Rust, Roc and Python cover all 43 workloads.
 The other reference languages cover the original 29. The interpreter reuses
 Dark sources through a compatibility adapter.
 See [implementation provenance](IMPLEMENTATIONS.md) for upstream adaptations,
@@ -325,11 +325,15 @@ the same workload contract. `profiles.json` is the single
 authority for ordered profile membership, positional argv workloads, and expected
 stdout for the `full`, `quick`, and `quick-fast` profiles. Every implementation
 reads those workload values from the command line, so profiles select different
-sizes without creating different source programs. Every run checks the source
+sizes without creating different source programs. For multiline application
+inputs, `{"input_rows": 64}` expands to one argument before measurement.
+The [input loader](infrastructure/application_inputs.py) selects documents
+or generates the requested number of CSV records or CSS rules. The snapshot
+hashes include the resulting text. Every run checks the source
 hashes and invocation contract before recording numbers. Every full-profile
 program counts toward Dark regressions. The Rust geometric means cover the
-34 comparable pairs on ARM64. The six programs in `informational_rust` use
-different library implementations or support different feature sets. Their
+34 comparable pairs on ARM64. The nine programs in `informational_rust` either use
+different libraries or await an algorithm parity review. Their
 individual comparisons remain visible. Missing or stale measurements for
 required pairs make the affected average unavailable.
 
