@@ -58,10 +58,37 @@ let mapFold action initial values =
 let range count = List.init (max 0 count) Fun.id
 let wrap = K.wrapBindings
 
-type buffer = { pointer : A.atom; length : A.atom; layout : L.arrayLayout }
+(* Allocation and copying use words. Callbacks see only logical elements. *)
+type buffer = {
+  pointer : A.atom;
+  words : A.atom;
+  length : A.atom;
+  layout : L.wordStorage;
+}
+
+(* Bool atoms are canonical zero or one. Pack only after all the source
+   expressions have run, without reading stale bits from a recycled block. *)
+let packBits atoms gen =
+  let rec loop index bits words bindings gen = function
+    | [] ->
+        let words = if index = 0 then words else bits :: words in
+        (List.rev words, List.rev bindings, gen)
+    | atom :: rest ->
+        let shifted, shift, gen = emit (A.Prim (A.Shl, atom, word index)) gen in
+        let bits, combine, gen = emit (A.Prim (A.BitOr, bits, shifted)) gen in
+        let bindings =
+          List.rev_append combine (List.rev_append shift bindings)
+        in
+        if index = 63 then loop 0 (word 0) (bits :: words) bindings gen rest
+        else loop (index + 1) bits words bindings gen rest
+  in
+  loop 0 (word 0) [] [] gen atoms
 
 type lowerScalar =
-  CheckedAST.expr -> A.varGen -> R.varEnv -> (LoweringCode.t * A.varGen, string) result
+  CheckedAST.expr ->
+  A.varGen ->
+  R.varEnv ->
+  (LoweringCode.t * A.varGen, string) result
 
 let allocate resolve layout length gen =
   let allocateConstant count primitive =
@@ -163,15 +190,14 @@ let lower resolve (lowerScalar : lowerScalar) env gen
         let copy, allocation, gen =
           emit
             (A.Call
-               ( resolve "Darklang.Stdlib.List.__arrayAllocate",
-                 [ buffer.length ] ))
+               (resolve "Darklang.Stdlib.List.__arrayAllocate", [ buffer.words ]))
             gen
         in
         let _, copied, gen =
           emit
             (A.Call
                ( resolve "Darklang.Stdlib.List.__arrayCopy",
-                 [ buffer.pointer; copy; word 0; buffer.length ] ))
+                 [ buffer.pointer; copy; word 0; buffer.words ] ))
             gen
         in
         let _, released, gen =
@@ -195,7 +221,7 @@ let lower resolve (lowerScalar : lowerScalar) env gen
         (wrap bindings (K.return prepared), gen)
     | L.BorrowAndCopy ->
         let copy, allocation, gen =
-          allocate resolve buffer.layout buffer.length gen
+          allocate resolve buffer.layout buffer.words gen
         in
         let copied, gen =
           match buffer.layout with
@@ -204,7 +230,7 @@ let lower resolve (lowerScalar : lowerScalar) env gen
                 emit
                   (A.Call
                      ( resolve "Darklang.Stdlib.List.__arrayCopy",
-                       [ buffer.pointer; copy; word 0; buffer.length ] ))
+                       [ buffer.pointer; copy; word 0; buffer.words ] ))
                   gen
               in
               ([ bindings ], gen)
@@ -289,22 +315,26 @@ let lower resolve (lowerScalar : lowerScalar) env gen
         | H.Leaf (L.Construct (output, L.Repeat (count, value))) ->
             let* countExpr, count, gen = lowerValue values gen count in
             let* valueExpr, value, gen = lowerValue values gen value in
-            let pointer, allocation, gen =
-              emit
-                (A.Call
-                   ( resolve "Darklang.Stdlib.List.__arrayRepeat",
-                     [ count; value ] ))
-                gen
+            let layout = L.lookup "construction layout" output.H.id layouts in
+            let helper =
+              match layout with
+              | L.Int64Array _ -> "Darklang.Stdlib.List.__arrayRepeat"
+              | L.BoolBitmap _ -> "Darklang.Stdlib.List.__bitmapRepeat"
             in
-            let length, load, gen =
+            let pointer, allocation, gen =
+              emit (A.Call (resolve helper, [ count; value ])) gen
+            in
+            let words, load, gen =
               emit (A.RawGet (pointer, word 0, Some AST.TInt64)) gen
             in
+            let length, logical, gen =
+              match layout with
+              | L.Int64Array _ -> (words, [], gen)
+              | L.BoolBitmap _ ->
+                  emit (A.RawGet (pointer, word 16, Some AST.TInt64)) gen
+            in
             let buffer =
-              {
-                pointer;
-                length;
-                layout = L.lookup "construction layout" output.H.id layouts;
-              }
+              { pointer; words; length; layout = L.storage layout }
             in
             let* body, gen =
               lowerRest values (M.add output.H.id buffer buffers) gen
@@ -312,7 +342,7 @@ let lower resolve (lowerScalar : lowerScalar) env gen
             Ok
               ( bindReturns countExpr (fun _ ->
                     bindReturns valueExpr (fun _ ->
-                        wrap (allocation @ load) body)),
+                        wrap (allocation @ load @ logical) body)),
                 gen )
         | H.Leaf (L.Construct (output, L.Literal elements)) ->
             let rec evaluate gen expressions evaluated =
@@ -328,7 +358,14 @@ let lower resolve (lowerScalar : lowerScalar) env gen
             let* evaluation, atoms, gen = evaluate gen elements [] in
             let layout = L.lookup "construction layout" output.H.id layouts in
             let length = word (List.length elements) in
-            let pointer, allocation, gen = allocate resolve layout length gen in
+            let atoms, packing, gen =
+              match layout with
+              | L.Int64Array _ -> (atoms, [], gen)
+              | L.BoolBitmap _ -> packBits atoms gen
+            in
+            let layout = L.storage layout in
+            let words = word (List.length atoms) in
+            let pointer, allocation, gen = allocate resolve layout words gen in
             let writes, gen =
               mapFold
                 (fun gen (index, atom) ->
@@ -340,13 +377,15 @@ let lower resolve (lowerScalar : lowerScalar) env gen
                 (List.mapi (fun index atom -> (index, atom)) atoms)
             in
             let _, initialized, gen = write pointer 16 length gen in
-            let buffer = { pointer; length; layout } in
+            let buffer = { pointer; words; length; layout } in
             let* body, gen =
               lowerRest values (M.add output.H.id buffer buffers) gen
             in
             Ok
               ( bindReturns evaluation (fun _ ->
-                    wrap (allocation @ List.concat writes @ initialized) body),
+                    wrap
+                      (packing @ allocation @ List.concat writes @ initialized)
+                      body),
                 gen )
         | H.Leaf (L.Transform (output, input, (operation, ownership))) ->
             let buffer = L.lookup "transform buffer" input.H.id buffers in
@@ -359,29 +398,37 @@ let lower resolve (lowerScalar : lowerScalar) env gen
             let destination, gen = A.freshVar gen in
             let target = A.Var destination in
             let mutations, gen =
-              match (operation, buffer.layout) with
-              | L.Map _, (L.MappedArray _ | L.RuntimeArray _) ->
+              let bitmap = input.H.typ = AST.TList AST.TBool in
+              match (operation, buffer.layout, bitmap) with
+              | L.Map _, (L.MappedArray _ | L.RuntimeArray _), _
+              | L.Map _, L.RecycledArray _, true ->
                   let _, bindings, gen =
                     emit
                       (A.Call
-                         ( resolve "Darklang.Stdlib.List.__arrayMap",
+                         ( resolve
+                             (if bitmap then "Darklang.Stdlib.List.__bitmapMap"
+                              else "Darklang.Stdlib.List.__arrayMap"),
                            [ target; word 0; buffer.length; fn ] ))
                       gen
                   in
                   ([ bindings ], gen)
-              | L.Reverse, (L.MappedArray _ | L.RuntimeArray _) ->
+              | L.Reverse, (L.MappedArray _ | L.RuntimeArray _), _
+              | L.Reverse, L.RecycledArray _, true ->
                   let last, subtraction, gen =
                     emit (A.Prim (A.Sub, buffer.length, word 1)) gen
                   in
                   let _, bindings, gen =
                     emit
                       (A.Call
-                         ( resolve "Darklang.Stdlib.List.__arrayReverse",
+                         ( resolve
+                             (if bitmap then
+                                "Darklang.Stdlib.List.__bitmapReverse"
+                              else "Darklang.Stdlib.List.__arrayReverse"),
                            [ target; word 0; last ] ))
                       gen
                   in
                   ([ subtraction @ bindings ], gen)
-              | L.Map _, L.RecycledArray length ->
+              | L.Map _, L.RecycledArray length, false ->
                   mapFold
                     (fun gen index ->
                       let value, load, gen =
@@ -400,7 +447,7 @@ let lower resolve (lowerScalar : lowerScalar) env gen
                       in
                       (load @ call @ store, gen))
                     gen (range length)
-              | L.Reverse, L.RecycledArray length ->
+              | L.Reverse, L.RecycledArray length, false ->
                   mapFold
                     (fun gen index ->
                       let other = length - 1 - index in
@@ -457,12 +504,20 @@ let lower resolve (lowerScalar : lowerScalar) env gen
             let* callbackExpr, callback, gen = lowerValue values gen fn in
             let buffer = L.lookup "fold buffer" input.H.id buffers in
             let bindings, (value, gen) =
-              match buffer.layout with
-              | L.MappedArray _ | L.RuntimeArray _ ->
+              match (buffer.layout, input.H.typ) with
+              | (L.MappedArray _ | L.RuntimeArray _), _
+              | L.RecycledArray _, AST.TList AST.TBool ->
+                  let helper =
+                    if result.H.typ = AST.TBool then
+                      "Darklang.Stdlib.List.__bitmapFoldBool"
+                    else if input.H.typ = AST.TList AST.TBool then
+                      "Darklang.Stdlib.List.__bitmapFold"
+                    else "Darklang.Stdlib.List.__arrayFold"
+                  in
                   let result, calls, gen =
                     emit
                       (A.Call
-                         ( resolve "Darklang.Stdlib.List.__arrayFold",
+                         ( resolve helper,
                            [
                              buffer.pointer;
                              word 0;
@@ -473,7 +528,7 @@ let lower resolve (lowerScalar : lowerScalar) env gen
                       gen
                   in
                   ([ calls ], (result, gen))
-              | L.RecycledArray length ->
+              | L.RecycledArray length, _ ->
                   mapFold
                     (fun (acc, gen) index ->
                       let element, loads, gen =
@@ -492,13 +547,15 @@ let lower resolve (lowerScalar : lowerScalar) env gen
             in
             let id, gen = A.freshVar gen in
             let* body, gen =
-              lowerRest (M.add result.H.id (id, AST.TInt64) values) buffers gen
+              lowerRest
+                (M.add result.H.id (id, result.H.typ) values)
+                buffers gen
             in
             Ok
               ( bindReturns initialExpr (fun _ ->
                     bindReturns callbackExpr (fun _ ->
                         wrap (List.concat bindings)
-                          (K.let_ (id, A.TypedAtom (value, AST.TInt64), body)))),
+                          (K.let_ (id, A.TypedAtom (value, result.H.typ), body)))),
                 gen ))
   in
   let initialValues =

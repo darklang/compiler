@@ -163,7 +163,7 @@ let rec equalBudget a b =
 
 let checkBudget expression expected () =
   match extract expression with
-  | None -> Error "Expected a closed List<Int64> region"
+  | None -> Error "Expected a closed list region"
   | Some region ->
       let* () = ListLiveness.verifyFunctional region in
       let owned =
@@ -564,8 +564,22 @@ let testShadowedPrimitive () =
   then Error "Shadowed primitive retained its built-in contract"
   else Ok ()
 
+let testBitmapBudget () =
+  let check count size =
+    let bits = C.ListLiteral (List.init count (fun _ -> C.BoolLiteral true)) in
+    checkSummary
+      (bind "xs" bits (C.Int64Literal 0L))
+      { zero with L.allocations = 1; allocatedBytes = bytes size; releases = 1 }
+      ()
+  in
+  let* () = check 64 40L in
+  let* () = check 65 48L in
+  let* () = check 1792 256L in
+  check 1793 272L
+
 let cases =
   [
+    testBitmapBudget;
     testScopeTransitive;
     testScopeRevoke;
     testShadowedPrimitive;
@@ -791,6 +805,7 @@ let cases =
 let tests =
   List.combine
     [
+      "List HIR budgets bitmap words and the mapping prefix";
       "Scope destruction rejects transitive callers and accepts safe recursive \
        components";
       "Scope destruction replacement revokes caller proofs";

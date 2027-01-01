@@ -151,12 +151,12 @@ let inertExpression evidence infer callIsInert =
               (NonEmptyList.toList cases)
         | _ -> false)
     | C.Local _ -> typedInert ()
-    | C.PendingIntegerLiteral _
-    | C.UnitLiteral | C.Int64Literal _ | C.Int128Literal _ | C.Int8Literal _
-    | C.Int16Literal _ | C.Int32Literal _ | C.UInt8Literal _ | C.UInt16Literal _
-    | C.UInt32Literal _ | C.UInt64Literal _ | C.UInt128Literal _
-    | C.BigIntLiteral _ | C.BoolLiteral _ | C.StringLiteral _ | C.BlobLiteral _
-    | C.CharLiteral _ | C.FloatLiteral _ | C.RuntimeError _ ->
+    | C.PendingIntegerLiteral _ | C.UnitLiteral | C.Int64Literal _
+    | C.Int128Literal _ | C.Int8Literal _ | C.Int16Literal _ | C.Int32Literal _
+    | C.UInt8Literal _ | C.UInt16Literal _ | C.UInt32Literal _
+    | C.UInt64Literal _ | C.UInt128Literal _ | C.BigIntLiteral _
+    | C.BoolLiteral _ | C.StringLiteral _ | C.BlobLiteral _ | C.CharLiteral _
+    | C.FloatLiteral _ | C.RuntimeError _ ->
         true
     | _ -> false
   in
@@ -217,7 +217,6 @@ let scopeInert evidence inertScopes infer expr =
 *)
 let tryExtract evidence inertScopes functionNames parameterTypes infer
     freeVariables expression =
-  let named id name = FunctionIdMap.tryFind id functionNames = Some name in
   let inert =
     inertExpression evidence infer (fun name -> F.mem name inertScopes)
   in
@@ -288,88 +287,93 @@ let tryExtract evidence inertScopes functionNames parameterTypes infer
     ( { H.id = H.ValueId state.nextId; typ },
       { state with nextId = increment state.nextId } )
   in
-  let addList state operation =
-    let value, next = fresh (AST.TList AST.TInt64) state in
-    (value, { next with operations = operation value :: state.operations })
+  let addList element state operation =
+    let value, next = fresh (AST.TList element) state in
+    ( value,
+      { next with operations = H.Leaf (operation value) :: state.operations } )
   in
-  let rec list state expr =
+  let primitive id =
+    match FunctionIdMap.tryFind id functionNames with
+    | Some "Darklang.Stdlib.List.__arrayOwnershipBoundary_i64" -> Some `Boundary
+    | Some "Darklang.Stdlib.List.repeat_i64" -> Some (`Repeat AST.TInt64)
+    | Some "Darklang.Stdlib.List.repeat_bool" -> Some (`Repeat AST.TBool)
+    | Some "Darklang.Stdlib.List.map_i64_i64" -> Some (`Map AST.TInt64)
+    | Some "Darklang.Stdlib.List.map_bool_bool" -> Some (`Map AST.TBool)
+    | Some "Darklang.Stdlib.List.reverse_i64" -> Some (`Reverse AST.TInt64)
+    | Some "Darklang.Stdlib.List.reverse_bool" -> Some (`Reverse AST.TBool)
+    | Some "Darklang.Stdlib.List.fold_i64_i64" ->
+        Some (`Fold (AST.TInt64, AST.TInt64))
+    | Some "Darklang.Stdlib.List.fold_bool_i64" ->
+        Some (`Fold (AST.TBool, AST.TInt64))
+    | Some "Darklang.Stdlib.List.fold_bool_bool" ->
+        Some (`Fold (AST.TBool, AST.TBool))
+    | _ -> None
+  in
+  let listOperation expr =
+    let* id, args = listCall expr in
+    let* op = primitive id in
+    Some (op, args)
+  in
+  let rec list ?expected state expr =
     match expr with
     | C.Local name ->
         Option.map
           (fun value -> (value, state))
           (Names.find_opt (SourceBinding name) state.lists)
     | C.ListLiteral elements when List.length elements <= L.maxCapacity ->
-        let values =
-          List.map
-            (fun value ->
-              Option.bind (scalar state value) (fun (value : H.operand) ->
-                  if value.H.typ = AST.TInt64 then Some value else None))
-            elements
+        let rec collect acc = function
+          | [] -> Some (List.rev acc)
+          | expr :: rest ->
+              let* value = scalar state expr in
+              collect (value :: acc) rest
         in
-        if List.for_all Option.is_some values then
+        let* values = collect [] elements in
+        let* element =
+          match values with first :: _ -> Some first.H.typ | [] -> expected
+        in
+        if List.for_all (fun (v : H.operand) -> v.H.typ = element) values then
           Some
-            (addList state (fun output ->
-                 H.Leaf
-                   (L.Construct
-                      (output, L.Literal (List.filter_map Fun.id values)))))
+            (addList element state (fun output ->
+                 L.Construct (output, L.Literal values)))
         else None
     | _ -> (
-        match listCall expr with
-        | Some (id, [ input ])
-          when named id "Darklang.Stdlib.List.__arrayOwnershipBoundary_i64" ->
-            let* source, next = list state input in
+        let* op, args = listOperation expr in
+        match (op, args) with
+        | `Boundary, [ input ] ->
+            let* source, next = list ~expected:AST.TInt64 state input in
             Some
               ( source,
                 {
                   next with
                   runtimeInputs = S.add source.H.id next.runtimeInputs;
                 } )
-        | Some (id, [ count; value ])
-          when named id "Darklang.Stdlib.List.repeat_i64" -> (
-            let count = operand state (( = ) AST.TInt64) count in
-            let value = operand state (( = ) AST.TInt64) value in
-            match (count, value) with
-            | Some count, Some value ->
-                Some
-                  (addList state (fun output ->
-                       H.Leaf (L.Construct (output, L.Repeat (count, value)))))
-            | _ -> None)
-        | Some (id, [ input; fn ])
-          when named id "Darklang.Stdlib.List.map_i64_i64" ->
-            let* source, next = list state input in
+        | `Repeat element, [ count; value ] ->
+            let* count = operand state (( = ) AST.TInt64) count in
+            let* value = operand state (( = ) element) value in
+            Some
+              (addList element state (fun output ->
+                   L.Construct (output, L.Repeat (count, value))))
+        | `Map element, [ input; fn ] ->
             let* fn =
-              callback state (AST.TFunction ([ AST.TInt64 ], AST.TInt64)) fn
+              callback state (AST.TFunction ([ element ], element)) fn
             in
-            let reuse =
-              if S.mem source.H.id next.runtimeInputs then L.RuntimeReuse
-              else L.StaticReuse
-            in
-            let next =
-              {
-                next with
-                runtimeInputs = S.remove source.H.id next.runtimeInputs;
-              }
-            in
-            Some
-              (addList next (fun id ->
-                   H.Leaf (L.Transform (id, source, (L.Map fn, reuse)))))
-        | Some (id, [ input ]) when named id "Darklang.Stdlib.List.reverse_i64"
-          ->
-            let* source, next = list state input in
-            let reuse =
-              if S.mem source.H.id next.runtimeInputs then L.RuntimeReuse
-              else L.StaticReuse
-            in
-            let next =
-              {
-                next with
-                runtimeInputs = S.remove source.H.id next.runtimeInputs;
-              }
-            in
-            Some
-              (addList next (fun id ->
-                   H.Leaf (L.Transform (id, source, (L.Reverse, reuse)))))
+            transform state input element (L.Map fn)
+        | `Reverse element, [ input ] -> transform state input element L.Reverse
         | _ -> None)
+  and transform state input element operation =
+    let* source, next = list ~expected:element state input in
+    if source.H.typ <> AST.TList element then None
+    else
+      let reuse =
+        if S.mem source.H.id next.runtimeInputs then L.RuntimeReuse
+        else L.StaticReuse
+      in
+      let next =
+        { next with runtimeInputs = S.remove source.H.id next.runtimeInputs }
+      in
+      Some
+        (addList element next (fun id ->
+             L.Transform (id, source, (operation, reuse))))
   in
   let rec bindScalar state name expr =
     match expr with
@@ -406,29 +410,22 @@ let tryExtract evidence inertScopes functionNames parameterTypes infer
             }
     | _ -> bindSimpleScalar state name expr
   and bindSimpleScalar state name expr =
-    match listCall expr with
-    | Some (id, [ input; initial; fn ])
-      when named id "Darklang.Stdlib.List.fold_i64_i64" -> (
-        let* source, next = list state input in
-        let initial = scalar state initial in
-        let fn =
-          callback state
-            (AST.TFunction ([ AST.TInt64; AST.TInt64 ], AST.TInt64))
-            fn
-        in
-        match (initial, fn) with
-        | Some initial, Some fn when initial.H.typ = AST.TInt64 ->
-            let result, after = fresh AST.TInt64 next in
-            Some
-              {
-                after with
-                values = Names.add name result next.values;
-                lists = Names.remove name next.lists;
-                operations =
-                  H.Leaf (L.Fold (result, source, initial, fn))
-                  :: next.operations;
-              }
-        | _ -> None)
+    match listOperation expr with
+    | Some (`Fold (element, acc), [ input; initial; fn ]) ->
+        let* source, next = list ~expected:element state input in
+        let* initial = operand state (( = ) acc) initial in
+        let* fn = callback state (AST.TFunction ([ acc; element ], acc)) fn in
+        if source.H.typ <> AST.TList element then None
+        else
+          let result, after = fresh acc next in
+          Some
+            {
+              after with
+              values = Names.add name result next.values;
+              lists = Names.remove name next.lists;
+              operations =
+                H.Leaf (L.Fold (result, source, initial, fn)) :: next.operations;
+            }
     | _ ->
         let* value = scalar state expr in
         let result, next = fresh value.H.typ state in
@@ -467,16 +464,7 @@ let tryExtract evidence inertScopes functionNames parameterTypes infer
               },
             next.nextId )
   in
-  let isListOperation value =
-    match listCall value with
-    | Some (id, _)
-      when named id "Darklang.Stdlib.List.map_i64_i64"
-           || named id "Darklang.Stdlib.List.reverse_i64"
-           || named id "Darklang.Stdlib.List.repeat_i64"
-           || named id "Darklang.Stdlib.List.fold_i64_i64" ->
-        true
-    | _ -> false
-  in
+  let isListOperation value = Option.is_some (listOperation value) in
   let candidate =
     match expression with
     | C.Let (_, C.ListLiteral _, _) -> true

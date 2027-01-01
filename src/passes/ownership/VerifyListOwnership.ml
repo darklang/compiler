@@ -54,13 +54,12 @@ let semantics : (L.transform * L.ownership) L.operation Contracts.semantics =
       (fun (operand : H.operand) ->
         CheckedAST.BindingIdMap.bindings operand.H.inputs
         |> List.filter_map (fun (_, (value : H.value)) ->
-            if value.H.typ = AST.TList AST.TInt64 then Some value.H.id else None)
+            if L.isList value.H.typ then Some value.H.id else None)
         |> S.of_list);
     scalarEscapes = (fun _ -> S.empty);
     blockArgument =
       (fun (value : H.value) ->
-        if value.H.typ = AST.TList AST.TInt64 then O.Managed value.H.id
-        else O.Unmanaged);
+        if L.isList value.H.typ then O.Managed value.H.id else O.Unmanaged);
   }
 
 let verifyBlockOwnership block =
@@ -75,6 +74,11 @@ let verifyBlockOwnership block =
     (V.verifyClosed semantics block)
 
 let verify (L.OwnedRegion (block, layouts)) =
+  let validLayout (value : H.value) extent =
+    L.isList value.H.typ
+    && L.lookup "construction layout" value.H.id layouts
+       = L.layoutFor value.H.typ extent
+  in
   let rec blockValid (block : L.ownedBlock) =
     L.immediate block.O.body.H.result.H.typ
     && List.for_all typesValid block.O.body.H.operations
@@ -82,33 +86,34 @@ let verify (L.OwnedRegion (block, layouts)) =
     match step with
     | O.Dup id | O.Drop id -> H.ValueMap.mem id layouts
     | O.Evaluate (H.Leaf (L.Construct (output, L.Literal elements))) ->
-        List.for_all
-          (fun (element : H.operand) -> element.H.typ = AST.TInt64)
-          elements
-        && output.H.typ = AST.TList AST.TInt64
-        && L.extent (L.lookup "construction layout" output.H.id layouts)
-           = L.ConstantLength (List.length elements)
+        validLayout output (L.ConstantLength (List.length elements))
+        && List.for_all
+             (fun (element : H.operand) ->
+               output.H.typ = AST.TList element.H.typ)
+             elements
     | O.Evaluate (H.Leaf (L.Construct (output, L.Repeat (count, value)))) ->
-        count.H.typ = AST.TInt64 && value.H.typ = AST.TInt64
-        && output.H.typ = AST.TList AST.TInt64
-        && L.extent (L.lookup "repeat layout" output.H.id layouts)
-           = L.RuntimeLength output.H.id
+        count.H.typ = AST.TInt64
+        && output.H.typ = AST.TList value.H.typ
+        && validLayout output (L.RuntimeLength output.H.id)
     | O.Evaluate (H.Leaf (L.Transform (output, input, (operation, _)))) -> (
-        output.H.typ = AST.TList AST.TInt64
-        && input.H.typ = AST.TList AST.TInt64
+        L.isList input.H.typ && output.H.typ = input.H.typ
         && L.lookup "output layout" output.H.id layouts
            = L.lookup "input layout" input.H.id layouts
         &&
-        match operation with
-        | L.Map callback ->
-            callback.H.typ = AST.TFunction ([ AST.TInt64 ], AST.TInt64)
-        | L.Reverse -> true)
-    | O.Evaluate (H.Leaf (L.Fold (output, input, initial, callback))) ->
-        output.H.typ = AST.TInt64
-        && input.H.typ = AST.TList AST.TInt64
-        && initial.H.typ = AST.TInt64
-        && callback.H.typ
-           = AST.TFunction ([ AST.TInt64; AST.TInt64 ], AST.TInt64)
+        match (input.H.typ, operation) with
+        | AST.TList element, L.Map callback ->
+            callback.H.typ = AST.TFunction ([ element ], element)
+        | AST.TList _, L.Reverse -> true
+        | _ -> false)
+    | O.Evaluate (H.Leaf (L.Fold (output, input, initial, callback))) -> (
+        let acc = initial.H.typ in
+        L.isList input.H.typ && output.H.typ = acc
+        &&
+        match input.H.typ with
+        | AST.TList element ->
+            (acc = AST.TInt64 || (element = AST.TBool && acc = AST.TBool))
+            && callback.H.typ = AST.TFunction ([ acc; element ], acc)
+        | _ -> false)
     | O.Evaluate (H.ScalarBinding (output, value)) ->
         output.H.typ = value.H.typ && L.immediate value.H.typ
     | O.Evaluate (H.Call _) -> false
@@ -120,12 +125,9 @@ let verify (L.OwnedRegion (block, layouts)) =
   if
     H.ValueMap.exists
       (fun _ layout ->
-        match layout with
-        | L.RecycledArray length ->
-            length < 0 || length > L.recycledCapacityLimit
-        | L.MappedArray length ->
-            length <= L.recycledCapacityLimit || length > L.maxCapacity
-        | L.RuntimeArray _ -> false)
+        match L.extent layout with
+        | L.ConstantLength length -> length < 0 || length > L.maxCapacity
+        | L.RuntimeLength _ -> false)
       layouts
   then Error "List HIR: unsupported allocation size"
   else if not (blockValid block) then

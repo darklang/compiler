@@ -22,8 +22,7 @@ module S = H.ValueSet
 *)
 let rec valueContract operation : Liveness.contract =
   let managed (value : H.value) =
-    if value.H.typ = AST.TList AST.TInt64 then S.singleton value.H.id
-    else S.empty
+    if L.isList value.H.typ then S.singleton value.H.id else S.empty
   in
   let uses, defines =
     match operation with

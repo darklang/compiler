@@ -1,4 +1,4 @@
-// __ListArray.dark - Checked construction and copy-on-write Int64 array kernels.
+// __ListArray.dark - Checked construction and copy-on-write array and bitmap kernels.
 // Constructors establish runtime bounds. ListHIR owns retain/release decisions;
 // traversal kernels neither allocate nor release buffers.
 
@@ -99,3 +99,52 @@ let __arrayFold(buffer: RawPtr, index: Int64, length: Int64, acc: Int64, fn: Int
         let value = __raw_get<Int64>(buffer, 24 + index * 8) in
         let next = fn(acc, value) in
         Stdlib.List.__arrayFold(buffer, index + 1, length, next, fn)
+
+// Bitmap payloads use low bits first. The allocator and RC count words,
+// while the initialized element count at offset 16 bounds traversal in bits.
+let __bitmapRepeat(count: Int64, value: Bool): RawPtr =
+    let length = if count < 0 then 0 else count in
+    let words = if length == 0 then 0 else ((length - 1) >> 6) + 1 in
+    let buffer = Stdlib.List.__arrayRepeat(words, if value then -1 else 0) in
+    let _ = __raw_write_word(buffer, 16, length) in
+    buffer
+
+let __bitmapGet(buffer: RawPtr, index: Int64): Bool =
+    let bits = __raw_get<Int64>(buffer, 24 + (index >> 6) * 8) in
+    (bits & (1 << (index & 63))) != 0
+
+let __bitmapFlip(buffer: RawPtr, index: Int64): Unit =
+    let offset = 24 + (index >> 6) * 8 in
+    let bits = __raw_get<Int64>(buffer, offset) in
+    __raw_write_word(buffer, offset, bits ^ (1 << (index & 63)))
+
+let __bitmapMap(buffer: RawPtr, index: Int64, length: Int64, fn: Bool -> Bool): Unit =
+    if index >= length then ()
+    else
+        let value = Stdlib.List.__bitmapGet(buffer, index) in
+        let mapped = fn(value) in
+        let _ = if value == mapped then () else Stdlib.List.__bitmapFlip(buffer, index) in
+        Stdlib.List.__bitmapMap(buffer, index + 1, length, fn)
+
+let __bitmapReverse(buffer: RawPtr, left: Int64, right: Int64): Unit =
+    if left >= right then ()
+    else
+        let a = Stdlib.List.__bitmapGet(buffer, left) in
+        let b = Stdlib.List.__bitmapGet(buffer, right) in
+        let _ = if a == b then () else
+            let _ = Stdlib.List.__bitmapFlip(buffer, left) in
+            Stdlib.List.__bitmapFlip(buffer, right)
+        in
+        Stdlib.List.__bitmapReverse(buffer, left + 1, right - 1)
+
+let __bitmapFold(buffer: RawPtr, index: Int64, length: Int64, acc: Int64, fn: Int64 -> Bool -> Int64): Int64 =
+    if index >= length then acc
+    else
+        let next = fn(acc, Stdlib.List.__bitmapGet(buffer, index)) in
+        Stdlib.List.__bitmapFold(buffer, index + 1, length, next, fn)
+
+let __bitmapFoldBool(buffer: RawPtr, index: Int64, length: Int64, acc: Bool, fn: Bool -> Bool -> Bool): Bool =
+    if index >= length then acc
+    else
+        let next = fn(acc, Stdlib.List.__bitmapGet(buffer, index)) in
+        Stdlib.List.__bitmapFoldBool(buffer, index + 1, length, next, fn)

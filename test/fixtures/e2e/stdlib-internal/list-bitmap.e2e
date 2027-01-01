@@ -1,0 +1,31 @@
+// list-bitmap.e2e - Check packed Bool storage and observable list behavior.
+// Reacquire the one-word allocation after the fold, as in list-array-joins.
+let seedBitmap () : RawPtr = let p = __raw_alloc(40s64) in let _ = __raw_write_word(p, 0s64, 1s64) in let _ = __raw_write_word(p, 8s64, 24s64) in let _ = __raw_write_word(p, 24s64, 999s64) in let s = __rawptr_to_string(p) in let _ = Stdlib.String.__byteLength(s) in p
+let inspectBitmap () : Int64 = let p = __raw_alloc(40s64) in let _ = __raw_write_word(p, 0s64, 1s64) in let _ = __raw_write_word(p, 8s64, 24s64) in let s = __rawptr_to_string(p) in __raw_get<Int64>(__string_to_rawptr(s), 24s64)
+let bitmapDigits (flag: Bool) : Int64 = let xs = [true, false, flag, true] in Stdlib.List.fold(xs, 0s64, fun acc x -> acc * 10s64 + (if x then 1s64 else 0s64))
+
+// The logical digits 1011 are stored least significant bit first as 0b1101.
+let _ = seedBitmap() in let digits = bitmapDigits(true) in digits + inspectBitmap() = stdout="1024\n" stderr="" disable_opt_inline=true
+bitmapDigits(false) = stdout="1001\n" stderr=""
+
+// A live alias forces a copy. Both folds must stop before the unused tail bits.
+let bitmapCopies (n: Int64) : Int64 =
+    let xs = Stdlib.List.repeat(n, true) in
+    let ys = Stdlib.List.map(xs, fun x -> if x then false else true) in
+    let oldCount = Stdlib.List.fold(xs, 0s64, fun acc x -> if x then acc + 1s64 else acc) in
+    let newCount = Stdlib.List.fold(Stdlib.List.reverse(ys), 0s64, fun acc x -> if x then acc else acc + 1s64) in
+    oldCount * 10s64 + newCount
+
+bitmapCopies(-1s64) = 0s64
+bitmapCopies(0s64) = 0s64
+bitmapCopies(63s64) = 693s64
+bitmapCopies(64s64) = 704s64
+bitmapCopies(65s64) = 715s64
+bitmapCopies(1792s64) = 19712s64
+bitmapCopies(1793s64) = 19723s64
+
+let xs = [true, false, false] in Stdlib.List.fold(Stdlib.List.reverse(xs), false, fun acc x -> x) = true
+let xs = [true, false] in let ys = Stdlib.List.map(xs, fun x -> let _ = Builtin.printLine(if x then "T" else "F") in x) in Stdlib.List.fold(ys, 0s64, fun acc x -> let _ = Builtin.printLine(if x then "1" else "0") in acc + 1s64) = stdout="T\nF\n1\n0\n2\n" stderr=""
+
+// The set bits move from 0, 62 and 64 to 64, 2 and 0, across two words.
+let xs = [true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, true] in Stdlib.List.fold(Stdlib.List.reverse(xs), 0s64, fun i x -> if x == (i == 0s64 || i == 2s64 || i == 64s64) then i + 1s64 else -100s64) = 65s64

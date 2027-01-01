@@ -12,14 +12,13 @@ let selectStorage (L.FunctionalRegion block as region) =
     List.fold_left
       (fun layouts operation ->
         match operation with
-        | H.Leaf (L.Construct (value, L.Literal elements)) ->
-            let length = List.length elements in
-            H.ValueMap.add value.H.id
-              (if length <= L.recycledCapacityLimit then L.RecycledArray length
-               else L.MappedArray length)
-              layouts
-        | H.Leaf (L.Construct (value, L.Repeat _)) ->
-            H.ValueMap.add value.H.id (L.RuntimeArray value.H.id) layouts
+        | H.Leaf (L.Construct (value, construction)) ->
+            let extent =
+              match construction with
+              | L.Literal elements -> L.ConstantLength (List.length elements)
+              | L.Repeat _ -> L.RuntimeLength value.H.id
+            in
+            H.ValueMap.add value.H.id (L.layoutFor value.H.typ extent) layouts
         | H.Leaf (L.Transform (value, input, _)) ->
             H.ValueMap.add value.H.id
               (L.lookup "layout" input.H.id layouts)
