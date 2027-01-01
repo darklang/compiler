@@ -41,6 +41,8 @@ REVIEWED_DIAGNOSTIC_ADDITIONS_DIFF = "4916ce3e946eb831593cd27c4eda846eea61210ae8
 STATIC_SITE_ADDITION_DIFF = "97044a74f2f3524fbbd34f280349604390463c7b9ffb7c714da06c49f38c738d"
 # The reviewed alignment of FASTA, Huffman, LRU, and Matmul with their reference work.
 REVIEWED_WORKLOAD_ALIGNMENT_DIFF = "3e2358d0e3180b524c56b85cd1d11d9dd2a88bd162efeb0c35472e22e96f9eb7"
+# Three reviewed applications together with their corpus and input generator.
+REVIEWED_APPLICATION_ADDITIONS_DIFF = "a817b5e159c4f08c0791a24437ae902ac1c3398414495fe9f8fdb18934bbd3ad"
 DARK_WORKLOAD_PATHSPEC = ":(glob)benchmarks/problems/**/dark/**"
 
 
@@ -95,6 +97,8 @@ def changed_benchmark_sources(repo: Path, base: str) -> tuple[str, ...]:
         f"{base}..HEAD",
         "--",
         DARK_WORKLOAD_PATHSPEC,
+        ":(glob)benchmarks/problems/*/*/input.txt",
+        "benchmarks/infrastructure/application_inputs.py",
     )
     if comparison.returncode != 0:
         detail = comparison.stderr.decode(errors="replace").strip()
@@ -113,6 +117,7 @@ def changed_benchmark_sources(repo: Path, base: str) -> tuple[str, ...]:
         REVIEWED_DIAGNOSTIC_ADDITIONS_DIFF,
         STATIC_SITE_ADDITION_DIFF,
         REVIEWED_WORKLOAD_ALIGNMENT_DIFF,
+        REVIEWED_APPLICATION_ADDITIONS_DIFF,
     ):
         return ()
     # With rename detection disabled, raw diff records alternate metadata and path.
