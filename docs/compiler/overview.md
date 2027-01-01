@@ -178,10 +178,18 @@ with the same cases can change how the first type prints, so a changed map
 requires regrouping. Each view applies its own aliases after grouping.
 
 On ARM64 the runner prepares relocatable instructions for shared output
-routines and their dependencies. Preparation uses the registers written by
-each direct callee to finalize caller saves. Each executable selects its
-reachable functions and checks the allocated body, callee writes, target,
-options and symbol bindings before using prepared code. Two versions with
+routines and their dependencies. For the unfiltered E2E suite with leak
+checks and the free list enabled, it adds library functions with at least
+three distinct callers other than themselves. The runner follows their
+dependencies in the allocated library graph before compiling test files.
+For example, the HPACK Huffman decoder's symbol lookup has one caller
+and is included through that caller. Filtered runs and upstream
+classification trials keep the smaller selection.
+
+Preparation uses the registers written by each direct callee to finalize
+caller saves. Each executable selects its reachable functions and checks
+the allocated body, callee writes, target, options and symbol bindings
+before using prepared code. Two versions with
 the same ID can therefore appear in one executable.
 Each executable still plans its runtime helpers, pools and final addresses.
 
