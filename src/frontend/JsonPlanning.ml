@@ -2795,14 +2795,16 @@ let rewriteProgram ?(generics = M.empty) (env : Types.typeCheckEnv) program =
     else symbols
   in
   let planningSymbols =
-    M.fold
-      (fun typeName (recordInfo : Types.recordTypeInfo) current ->
-        List.mapi (fun index field -> (index, field)) recordInfo.Types.fields
-        |> List.fold_left
-             (fun current (index, (fieldName, _)) ->
-               snd (internField typeName fieldName index current))
-             current)
-      env.Types.indexedTypeReg symbols
+    if not hasJsonCalls then symbols
+    else
+      M.fold
+        (fun typeName (recordInfo : Types.recordTypeInfo) current ->
+          List.mapi (fun index field -> (index, field)) recordInfo.Types.fields
+          |> List.fold_left
+               (fun current (index, (fieldName, _)) ->
+                 snd (internField typeName fieldName index current))
+               current)
+        env.Types.indexedTypeReg symbols
   in
   let planningEnv =
     {
