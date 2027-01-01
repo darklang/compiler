@@ -127,6 +127,7 @@ let prepareChecked ~progress kind recorder darkInternals
   let elapsed () =
     (Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. start
   in
+  let libraryShapes = conversion.P.libraryShapes in
   let registries = conversion.P.registries in
   let returns = P.extractReturnTypes registries.AST_to_SSA.funcReg in
   let names = X.buildBaseFuncNames registries in
@@ -189,8 +190,8 @@ let prepareChecked ~progress kind recorder darkInternals
   in
   let lower target =
     let context =
-      X.buildContext target symbols env values generic specializations
-        registries names returns
+      X.buildContext ~libraryShapes target symbols env values generic
+        specializations registries names returns
       |> X.includeCompiledFunctions ~graph:ssaGraph (functions @ workers)
     in
     let context = { context with X.writtenEnvironment } in
@@ -384,8 +385,8 @@ let specialize ~sourceFile (stdlib : X.stdlibResult) scope specs
       in
       (* Close helpers and their generic calls once for the whole unit. *)
       let* program, combined =
-        P.prepareDiagnosticRenderers renderingEnv base.X.genericFuncDefs
-          existing initialSpecs program
+        P.prepareDiagnosticRenderers base.X.libraryShapes renderingEnv
+          base.X.genericFuncDefs existing initialSpecs program
       in
       let* prepared =
         P.prepareProgramForSSA ~available (P.ReplaceTypeApps combined)

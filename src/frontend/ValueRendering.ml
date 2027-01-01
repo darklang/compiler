@@ -9,7 +9,7 @@ module M = StringOrder.Map
 module C = CheckedAST
 module N = AST.NonEmptyList
 
-type renderEnv = {
+type shapes = {
   records : Types.recordTypeInfo M.t;
   sums : Types.sumTypeInfo M.t;
   sharedShapes : StringOrder.Set.t;
@@ -1190,18 +1190,29 @@ let ensureEvalRenderer env typ state =
 
 let starts name prefix = Text.startsWith name prefix
 
-(* A type merged with another of the same content has several names too. *)
-let renderEnv symbols recordMetadata sumMetadata =
+let prepareShapes (env : Types.typeCheckEnv) =
+  let records = env.Types.indexedTypeReg and sums = env.Types.indexedSumTypeReg in
+  { records; sums; sharedShapes = sharedShapeNames records sums }
+
+let renderEnv libraryShapes symbols (env : Types.typeCheckEnv) =
+  (* The maps are immutable. Adding a declaration can make an existing
+     shape ambiguous, so a changed map requires the whole set to be regrouped. *)
+  let shapes =
+    if
+      libraryShapes.records == env.Types.indexedTypeReg
+      && libraryShapes.sums == env.Types.indexedSumTypeReg
+    then libraryShapes
+    else prepareShapes env
+  in
+  (* Local and imported views share declarations but can have different aliases. *)
   let sameTypes = (C.traitCatalog symbols).TraitCatalog.sameTypes in
   {
-    records = recordMetadata;
-    sums = sumMetadata;
+    shapes with
     sharedShapes =
       M.fold
         (fun name canonical shared ->
           StringOrder.Set.add name (StringOrder.Set.add canonical shared))
-        sameTypes
-        (sharedShapeNames recordMetadata sumMetadata);
+        sameTypes shapes.sharedShapes;
   }
 
 let includeRuntimeFunctions symbols =
@@ -1219,7 +1230,7 @@ let existingRenderers topLevels =
     topLevels
   |> M.of_list
 
-let rewriteDocument isCompiled recordMetadata sumMetadata programType program =
+let rewriteDocument isCompiled libraryShapes typeCheckEnv programType program =
   let symbols, topLevels = C.viewProgram program in
   let symbols = includeRuntimeFunctions symbols in
   let existing = existingRenderers topLevels in
@@ -1228,7 +1239,7 @@ let rewriteDocument isCompiled recordMetadata sumMetadata programType program =
     match programType with
     | TString | TUnit -> (None, initial)
     | _ ->
-        let env = renderEnv symbols recordMetadata sumMetadata in
+        let env = renderEnv libraryShapes symbols typeCheckEnv in
         let name, state = ensureEvalRenderer env programType initial in
         (Some name, state)
   in
@@ -1346,7 +1357,7 @@ let rewriteDocument isCompiled recordMetadata sumMetadata programType program =
    document or scanning its text for SGR sequences. Layout probes still
    observe the full generated renderer. *)
 let rewriteProgram ?(isCompiled = fun _ -> false) ?(probe = false)
-    recordMetadata sumMetadata programType program =
+    libraryShapes typeCheckEnv programType program =
   let scalar name =
     let symbols, tops = C.viewProgram program in
     let renderer, symbols = C.internFunction name symbols in
@@ -1359,8 +1370,7 @@ let rewriteProgram ?(isCompiled = fun _ -> false) ?(probe = false)
   match programType with
   | TBool when not probe -> scalar "Darklang.Stdlib.Bool.__toString"
   | TInt64 when not probe -> scalar "Darklang.Stdlib.Int64.__toString"
-  | _ ->
-      rewriteDocument isCompiled recordMetadata sumMetadata programType program
+  | _ -> rewriteDocument isCompiled libraryShapes typeCheckEnv programType program
 
 (* Stdlib.inspect: the type's Inspect impl when it has one, otherwise the
    value renderer. *)
@@ -1392,9 +1402,9 @@ let diagnosticRenderer name =
       "Darklang.Stdlib.__interpolate_";
     ]
 
-let renderDiagnostics isCompiled recordMetadata sumMetadata (symbols, topLevels) =
+let renderDiagnostics isCompiled libraryShapes typeCheckEnv (symbols, topLevels) =
   let symbols = includeRuntimeFunctions symbols in
-  let env = renderEnv symbols recordMetadata sumMetadata in
+  let env = renderEnv libraryShapes symbols typeCheckEnv in
   let existing = existingRenderers topLevels in
   let initial = { functions = existing; symbols; isCompiled } in
   let reversed, final =
@@ -1431,13 +1441,13 @@ let renderDiagnostics isCompiled recordMetadata sumMetadata (symbols, topLevels)
   in
   C.programFromCheckedParts (final.symbols, generated @ List.rev reversed)
 
-let rewriteDiagnosticRenderers ?(isCompiled = fun _ -> false) recordMetadata
-    sumMetadata program =
+let rewriteDiagnosticRenderers ?(isCompiled = fun _ -> false) libraryShapes
+    typeCheckEnv program =
   let ((_, tops) as parts) = C.viewProgram program in
   let needsRenderer = function
     | C.FunctionDef definition -> diagnosticRenderer definition.C.name
     | _ -> false
   in
   if List.exists needsRenderer tops then
-    renderDiagnostics isCompiled recordMetadata sumMetadata parts
+    renderDiagnostics isCompiled libraryShapes typeCheckEnv parts
   else program

@@ -214,8 +214,7 @@ let compileUserWithPlan ~share ?writtenSources (plan : P.userCompilePlan) =
                 S.mem name plan.P.baseContext.X.baseFuncNames)
               ~probe:
                 (plan.P.options.O.nativeLayoutProbe <> O.NoNativeLayoutProbe)
-              env.Types.indexedTypeReg env.Types.indexedSumTypeReg plannedType
-              planned,
+              plan.P.baseContext.X.libraryShapes env plannedType planned,
             AST.TString )
       in
       record "Value Rendering"

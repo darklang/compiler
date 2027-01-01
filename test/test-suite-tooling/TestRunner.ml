@@ -529,6 +529,25 @@ let testTarget args =
     | TestRunnerArgs.Host -> Platform.detectHostTarget ()
     | TestRunnerArgs.Explicit target -> Ok target)
 
+(* The allocated graph has one edge per caller/callee pair. A recursive
+   edge alone says nothing about reuse across executables. Three other
+   callers is the threshold measured on the full suite. Reachability
+   includes their dependencies even if those have only one caller. *)
+let addSharedCallees graph roots =
+  let module Ids = SpecializationIdentity.FunctionSet in
+  let increment = function None -> Some 1 | Some n -> Some (n + 1) in
+  let count counts caller callees =
+    Ids.fold
+      (fun callee counts ->
+        if AST.compareFunctionId caller callee = 0 then counts
+        else FunctionIdMap.change callee increment counts)
+      callees counts
+  in
+  let counts = FunctionIdMap.fold count FunctionIdMap.empty graph in
+  FunctionIdMap.fold
+    (fun roots id callers -> if callers >= 3 then Ids.add id roots else roots)
+    roots counts
+
 let runTestsWithProgressReporter completedTestReporter args =
   if TestRunnerArgs.hasHelpArg args then (
     printHelp ();
@@ -1398,7 +1417,7 @@ let runTestsWithProgressReporter completedTestReporter args =
       end
     in
 
-    let runE2ESuite suiteName progressLabel testsArray =
+    let runE2ESuite ~fullSuite suiteName progressLabel testsArray =
       let module X = CompilationContexts in
       let start = now () in
       let nativeLibraries =
@@ -1409,9 +1428,9 @@ let runTestsWithProgressReporter completedTestReporter args =
                || Array.length testsArray < 2 ->
             []
         | Platform.ARM64Backend arm ->
-            (* Both views of the library refer to the same immutable output
-               routines. Plan their dependency closure once for the selected
-               suite, retaining no file-local typechecking environments. *)
+            (* Both views share the same library bodies. Only prepare the
+               larger set for the usual full-suite flags. Filtered runs and
+               uncommon modes rarely amortize it. *)
             let modes =
               Array.to_list testsArray
               |> List.map (fun test ->
@@ -1425,7 +1444,7 @@ let runTestsWithProgressReporter completedTestReporter args =
               |> SpecializationIdentity.FunctionSet.of_list
             in
             let graph = stdlib.X.stdlibCallGraph in
-            let functions =
+            let functionsFor roots =
               DeadCodeElimination.findReachable graph roots
               |> SpecializationIdentity.FunctionSet.elements
               |> List.filter_map (fun id ->
@@ -1436,9 +1455,15 @@ let runTestsWithProgressReporter completedTestReporter args =
                       Some version.FunctionSummary.body
                   | _ -> None)
             in
+            let outputFunctions = functionsFor roots in
             let registries = stdlib.X.context.X.registries in
             List.map
               (fun (disableFreeList, enableLeakCheck) ->
+                let functions =
+                  if fullSuite && enableLeakCheck && not disableFreeList then
+                    functionsFor (addSharedCallees graph roots)
+                  else outputFunctions
+                in
                 let flags =
                   {
                     ARM64CodeGenTypes.defaultOptions with
@@ -1729,7 +1754,7 @@ let runTestsWithProgressReporter completedTestReporter args =
     in
     let unitTestsOrdered = Array.of_list (withoutStdlib @ withStdlib) in
     let runE2EAndVerification () =
-      let runSection suite title parseTiming suiteTiming showStdlib files =
+      let runSection ~mainSuite suite title parseTiming suiteTiming files =
         if Array.length files > 0 then begin
           let start = now () in
           println (C.cyan ^ title ^ C.reset);
@@ -1791,11 +1816,14 @@ let runTestsWithProgressReporter completedTestReporter args =
                     skipped
                 ^ C.reset);
             if Array.length tests > 0 then begin
-              if showStdlib then
+              if mainSuite then
                 println
                   ("  " ^ C.gray ^ "(Stdlib compiled in "
                  ^ F.formatTime stdlibElapsed ^ ")" ^ C.reset);
-              runE2ESuite suite suite tests
+              let fullSuite =
+                mainSuite && Option.is_none filter && not trialUpstream
+              in
+              runE2ESuite ~fullSuite suite suite tests
             end
           end;
           let duration = elapsed start in
@@ -1806,11 +1834,11 @@ let runTestsWithProgressReporter completedTestReporter args =
           println ""
         end
       in
-      runSection "E2E" "🚀 E2E Tests" "E2E Test Parse"
-        "E2E Suite Execution" true e2eTestFiles;
+      runSection ~mainSuite:true "E2E" "🚀 E2E Tests" "E2E Test Parse"
+        "E2E Suite Execution" e2eTestFiles;
       if verificationEnabled then
-        runSection "Verification" "🔬 Verification Tests"
-          "Verification Test Parse" "Verification Suite Execution" false
+        runSection ~mainSuite:false "Verification" "🔬 Verification Tests"
+          "Verification Test Parse" "Verification Suite Execution"
           verificationTestFiles
     in
     runSuiteWithExecutionTiming "Unit Test Suite Execution" (fun () ->

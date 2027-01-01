@@ -59,6 +59,7 @@ val buildRegistriesForProgram :
   AST_to_SSA.registries * AST_to_SSA.registries * CheckedAST.functionDef list
 
 val prepareDiagnosticRenderers :
+  ValueRendering.shapes ->
   Types.typeCheckEnv ->
   SpecializationIdentity.genericFuncDefs ->
   (string -> bool) ->
@@ -67,6 +68,7 @@ val prepareDiagnosticRenderers :
   (CheckedAST.program * SpecializationIdentity.specRegistry, string) result
 
 type declarationConversion = {
+  libraryShapes : ValueRendering.shapes;
   specRegistry : SpecializationIdentity.specRegistry;
   symbols : CheckedAST.symbols;
   functions : SSAANF.functionDef list;

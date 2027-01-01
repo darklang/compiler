@@ -32,8 +32,8 @@ let getReachableStdlibFunctionsFromStdlib (stdlib : X.stdlibResult) source =
   let rendered, boundary =
     if typ = AST.TUnit then (planned, AST.TUnit)
     else
-      ( ValueRendering.rewriteProgram env.Types.indexedTypeReg
-          env.Types.indexedSumTypeReg typ planned,
+      ( ValueRendering.rewriteProgram stdlib.X.context.X.libraryShapes env typ
+          planned,
         AST.TString )
   in
   (* Lower to high-level SSA. *)

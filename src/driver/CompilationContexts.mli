@@ -32,6 +32,7 @@ type pipelineContext = {
   symbols : CheckedAST.symbols;
   target : Platform.target;
   typeCheckEnv : Types.typeCheckEnv;
+  libraryShapes : ValueRendering.shapes;
   writtenEnvironment : WrittenChecking.environment option;
   checkedValues : checkedValueArtifact StringOrder.Map.t;
   keyFunctions : CheckedAST.functionDef FunctionIdMap.t;
@@ -65,6 +66,7 @@ val buildContext :
     pipelineContext
     * (string * AST.semanticType) FunctionIdMap.t
     * SSAANF.functionDef list ->
+  libraryShapes:ValueRendering.shapes ->
   Platform.target ->
   CheckedAST.symbols ->
   Types.typeCheckEnv ->
