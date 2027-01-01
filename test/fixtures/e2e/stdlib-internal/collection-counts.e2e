@@ -34,3 +34,16 @@ let sharedLists (suffix: String) : (String * String * String) =
   (firstValue(original, 1s64), firstValue(changed, 1s64), firstValue(changed, 65s64))
 
 sharedLists("!") = ("head!", "new!", "old!") // leak_check
+
+// Keep independent values live while dropping the old and new collection
+// roots. The second release also drains a stack of pending children.
+let liveAcrossRelease (a: Int64) (b: Int64) (c: Int64) (d: Int64) (e: Int64) (f: Int64) (g: Int64) : Int64 =
+  let values = Stdlib.List.repeat(100s64, a) in
+  let longer = Stdlib.List.__push(values, b) in
+  let before = Stdlib.Dict.set((Stdlib.Dict.set(Stdlib.Dict.empty, a, b)), c, d) in
+  let after = Stdlib.Dict.set(before, e, f) in
+  let lengths = Stdlib.List.length(values) + Stdlib.List.length(longer) + Stdlib.Dict.size(before) + Stdlib.Dict.size(after) in
+  lengths + a + b + c + d + e + f + g
+
+liveAcrossRelease(1s64, 2s64, 3s64, 4s64, 5s64, 6s64, 7s64) = stdout="234\n" stderr="" disable_opt_inline=true
+liveAcrossRelease(1s64, 2s64, 1s64, 4s64, 1s64, 6s64, 7s64) = stdout="225\n" stderr="" disable_opt_inline=true

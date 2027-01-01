@@ -1,4 +1,16 @@
 (* ARM64 emission of reference-count updates and payload destruction. *)
+type collectionTraversal = {
+  tag : Symbolic.reg;
+  node : Symbolic.reg;
+  size : Symbolic.reg;
+  save : Symbolic.instr list;
+  restore : Symbolic.instr list;
+}
+
+val collectionTraversal : Symbolic.instr list -> collectionTraversal
+val pushChild : Symbolic.reg -> Symbolic.instr list
+val popChild : Symbolic.instr
+
 val decrementCount :
   doneLabel:string ->
   addr:Symbolic.reg ->
