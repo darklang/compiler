@@ -1,0 +1,23 @@
+// Dictionary updates through shared and private paths with managed payloads.
+let replacePath (key: Int64) (value: String) : Bool =
+    let first = Dict { 1s64: ["one"], 65s64: ["sixty-five"], 2s64: ["two"] } in
+    let changed = Stdlib.Dict.set(first, 2s64, ["second"]) in
+    let replaced = Stdlib.Dict.set(changed, key, [value]) in
+    let again = Stdlib.Dict.set(replaced, key, [value + "!"]) in
+    Stdlib.Dict.get(first, 1s64) == Some(["one"])
+        && Stdlib.Dict.get(first, 2s64) == Some(["two"])
+        && Stdlib.Dict.get(first, 65s64) == Some(["sixty-five"])
+        && Stdlib.Dict.get(again, 2s64) == Some(["second"])
+        && Stdlib.Dict.get(again, key) == Some([value + "!"])
+replacePath(1s64, "new") = true
+replacePath(65s64, "updated") = true
+replacePath(129s64, "added") = true
+
+// Two dictionary entries own the same payload. Updating one preserves the other.
+let sharedPayload (name: String) : Bool =
+    let names = [name + "!"] in
+    let pair = Dict { 1s64: names, 65s64: names } in
+    let updated = Stdlib.Dict.set(pair, 1s64, [name]) in
+    Stdlib.Dict.get(updated, 1s64) == Some([name])
+        && Stdlib.Dict.get(updated, 65s64) == Some([name + "!"])
+sharedPayload("shared") = true

@@ -1,0 +1,18 @@
+// Populate a path, keep a snapshot and repeatedly replace managed values.
+// Each entry owns two references to the same dynamically allocated string.
+let fill (d: Dict<Int64, List<String>>) (i: Int64) (endIndex: Int64) : Dict<Int64, List<String>> =
+  if i >= endIndex then d
+  else
+    let key = (i % 128s64) * 64s64 + 1s64 in
+    let value = Stdlib.display(i) in
+    fill(Stdlib.Dict.set(d, key, [value, value]), (i + 1s64), endIndex)
+
+let result =
+  let snapshot = fill(Dict {}, 0s64, 128s64) in
+  let updated = fill(snapshot, 128s64, 4096s64) in
+  Stdlib.Dict.size(updated) == 128s64
+    && Stdlib.Dict.get(snapshot, 1s64) == Some(["0", "0"])
+    && Stdlib.Dict.get(updated, 1s64) == Some(["3968", "3968"])
+    && Stdlib.Dict.get(updated, 8129s64) == Some(["4095", "4095"])
+
+Stdlib.printLine (Stdlib.display(result))

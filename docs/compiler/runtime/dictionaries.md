@@ -59,7 +59,17 @@ The private representation has four root tags:
 
 Hashes are consumed six bits at a time, giving 64-way branching. Updates
 share unaffected children and copy nodes on the modified path when needed.
-Uniquely owned nodes can be updated in place.
+Uniquely owned nodes can be updated in place. An internal node can have a
+shared child even when its own count is one, so each level checks its own
+count. For example, after copying a root to update one key, another branch
+may still belong to an older version.
+
+Setting a key always leaves a nonempty subtree. During an in-place update,
+a recursive call can therefore return the empty root to indicate that the
+parent already owns the result. In this case the parent keeps its slot and
+avoids a retain and release. A nonempty replacement transfers into the slot
+and the parent releases the displaced child. The outer call always returns
+the actual updated dictionary.
 
 ### Native layouts
 
