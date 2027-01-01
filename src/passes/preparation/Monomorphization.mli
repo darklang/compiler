@@ -58,8 +58,15 @@ val registryWithExternalSpecs :
   SpecializationIdentity.SpecSet.t ->
   SpecializationIdentity.specRegistry
 
+type preparation =
+  | ComparisonHelpers of {
+      env : Types.typeCheckEnv;
+      isCompiled : string -> bool;
+    }
+  | WholeProgram of (CheckedAST.program -> CheckedAST.program)
+
 val monomorphizeWithGenericFuncDefs :
-  ?prepare:(CheckedAST.program -> CheckedAST.program) ->
+  ?prepare:preparation ->
   available:SpecializationIdentity.specRegistry ->
   SpecializationIdentity.genericFuncDefs ->
   CheckedAST.program ->
