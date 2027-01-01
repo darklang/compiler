@@ -14,7 +14,12 @@ let zero = int 0L
 type extent = { receiver : A.atom; length : AST.functionId }
 type relation = { index : A.atom; limit : A.atom; below : bool }
 type edgeFacts = { target : S.label; facts : relation list }
-type loopLimit = Before of A.atom * int64 | Count of int64
+type invariant = Input of A.atom | Product of A.atom * A.atom
+
+type loopLimit =
+  | Before of A.atom * int64
+  | Count of int64
+  | Affine of { limit : A.atom; stride : A.atom; offset : invariant }
 
 type requirement = {
   counter : A.atom;
@@ -430,22 +435,69 @@ let optimize names stringLength blobLength listReads version
                     else None)
                   facts
               in
+              let invariantInput value =
+                let value = resolve value in
+                stableAtom value && unchanged value
+              in
+              let invariant value =
+                let value = resolve value in
+                if invariantInput value then Some (Input value)
+                else
+                  match definition value with
+                  | Some (A.Prim (A.Mul, left, right))
+                    when invariantInput left && invariantInput right ->
+                      Some (Product (resolve left, resolve right))
+                  | _ -> None
+              in
               let covered index =
                 let counter value limit =
                   Option.map
                     (fun bound -> (value, limit bound))
                     (List.assoc_opt value counterBounds)
                 in
+                let scaled left right =
+                  if invariantInput right then
+                    counter (resolve left) (fun limit ->
+                        Affine
+                          { limit; stride = resolve right; offset = Input zero })
+                  else None
+                in
+                let affine base offset =
+                  let* offset = invariant offset in
+                  let scaled left right =
+                    if invariantInput right then
+                      counter (resolve left) (fun limit ->
+                          Affine { limit; stride = resolve right; offset })
+                    else None
+                  in
+                  match definition base with
+                  | Some (A.Prim (A.Mul, left, right)) -> (
+                      match scaled left right with
+                      | Some _ as result -> result
+                      | None -> scaled right left)
+                  | _ ->
+                      counter (resolve base) (fun limit ->
+                          Affine { limit; stride = int 1L; offset })
+                in
                 match definition index with
                 | Some (A.Prim (A.Mod, base, A.IntLiteral (A.Int64 modulus)))
                   when modulus > 0L ->
                     counter (resolve base) (fun _ -> Count modulus)
-                | Some (A.Prim (A.Add, base, A.IntLiteral (A.Int64 offset)))
-                  when offset >= 0L ->
-                    counter (resolve base) (fun limit -> Before (limit, offset))
-                | Some (A.Prim (A.Add, A.IntLiteral (A.Int64 offset), base))
-                  when offset >= 0L ->
-                    counter (resolve base) (fun limit -> Before (limit, offset))
+                | Some (A.Prim (A.Add, left, right)) -> (
+                    let shifted base amount =
+                      match resolve amount with
+                      | A.IntLiteral (A.Int64 offset) when offset >= 0L ->
+                          counter (resolve base) (fun limit ->
+                              Before (limit, offset))
+                      | _ -> affine base amount
+                    in
+                    match shifted left right with
+                    | Some _ as result -> result
+                    | None -> shifted right left)
+                | Some (A.Prim (A.Mul, left, right)) -> (
+                    match scaled left right with
+                    | Some _ as result -> result
+                    | None -> scaled right left)
                 | _ -> counter index (fun limit -> Before (limit, 0L))
               in
               let requirements =
@@ -588,17 +640,66 @@ let optimize names stringLength blobLength listReads version
               in
               let size, setup = add field AST.TInt64 setup in
               match proof.upper with
-              | Count count -> finish (A.Prim (A.Gte, size, int count)) setup
-              | Before (limit, 0L) -> finish (A.Prim (A.Lte, limit, size)) setup
+              | Count count ->
+                  let state, guard =
+                    finish (A.Prim (A.Gte, size, int count)) setup
+                  in
+                  (state, [ guard ])
+              | Before (limit, 0L) ->
+                  let state, guard =
+                    finish (A.Prim (A.Lte, limit, size)) setup
+                  in
+                  (state, [ guard ])
               | Before (limit, offset) ->
                   (* Both operands are nonnegative. Subtracting before the
                      comparison avoids evaluating an overflowing index. *)
                   let room, setup =
                     add (A.Prim (A.Sub, size, int offset)) AST.TInt64 setup
                   in
-                  finish (A.Prim (A.Lte, limit, room)) setup)
+                  let state, guard =
+                    finish (A.Prim (A.Lte, limit, room)) setup
+                  in
+                  (state, [ guard ])
+              | Affine { limit; stride; offset } ->
+                  let offset, setup =
+                    match offset with
+                    | Input value -> (value, setup)
+                    | Product (left, right) ->
+                        add (A.Prim (A.Mul, left, right)) AST.TInt64 setup
+                  in
+                  let check op left right setup =
+                    add (A.Prim (op, left, right)) AST.TBool setup
+                  in
+                  let positive, setup = check A.Gt stride zero setup in
+                  let nonnegative, setup = check A.Gte offset zero setup in
+                  let inRange, setup = check A.Lt offset size setup in
+                  let valid, setup = check A.And positive nonnegative setup in
+                  let state, precondition =
+                    finish (A.Prim (A.And, valid, inRange)) setup
+                  in
+                  (* With a positive stride and an in-bounds offset, this
+                     division checks the last iteration without evaluating an
+                     overflowing multiply or addition. A nonpositive limit
+                     reaches no iterations, since the entry counter is >= 0. *)
+                  let room, setup =
+                    add (A.Prim (A.Sub, size, offset)) AST.TInt64 ([], state)
+                  in
+                  let room, setup =
+                    add (A.Prim (A.Sub, room, int 1L)) AST.TInt64 setup
+                  in
+                  let maxCounter, setup =
+                    add (A.Prim (A.Div, room, stride)) AST.TInt64 setup
+                  in
+                  let bound, setup =
+                    add (A.Prim (A.Add, maxCounter, int 1L)) AST.TInt64 setup
+                  in
+                  let state, covered =
+                    finish (A.Prim (A.Lte, limit, bound)) setup
+                  in
+                  (state, [ precondition; covered ]))
             state requirements
         in
+        let upper = List.concat upper in
         let fastWorker =
           rehome fast fastName fastBlocks func.S.freshValueTypes
         in
@@ -1051,13 +1152,25 @@ let apply (context : ANFConstants.optimizeContext) options ~functionRegistry
         unboxReads length listReads
     | _ -> Fun.id
   in
+  let optimize = optimize names stringLength blobLength listReads version in
+  let finish functions =
+    (* Once folding removes a check, its typed extent call has no effects
+       to preserve. Keep the general rule for arbitrary SSA calls. *)
+    SSAOptimization.optimizeFunctions context options functions
+    |> List.map (fun f -> unbox (discardUnusedLengths f))
+  in
   List.concat_map
     (fun func ->
-      match optimize names stringLength blobLength listReads version func with
-      | Some functions ->
-          (* Once folding removes a check, its typed extent call has no effects
-             to preserve. Keep the general rule for arbitrary SSA calls. *)
-          SSAOptimization.optimizeFunctions context options functions
-          |> List.map (fun f -> unbox (discardUnusedLengths f))
-      | None -> [ unbox func ])
+      match optimize func with
+      | Some functions -> finish functions
+      | None -> (
+          let exposed = unbox func in
+          (* An immediate getAt match can introduce the first explicit
+             length comparison in this loop. Give those checked accesses
+             the same bounds proofs as an inlined lookup. *)
+          if (not version) || exposed == func then [ exposed ]
+          else
+            match optimize exposed with
+            | Some functions -> finish functions
+            | None -> [ exposed ]))
     functions

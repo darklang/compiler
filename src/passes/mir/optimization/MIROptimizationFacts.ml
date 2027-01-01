@@ -295,6 +295,15 @@ let bufferLengthReads (cfg : cfg) =
 
 let localHazards (func : functionDef) =
   let lengthRead = lazy (bufferLengthReads func.cfg) in
+  let listLength =
+    (func.name = "Darklang.Stdlib.List.__length"
+    || String.starts_with ~prefix:"Darklang.Stdlib.List.__length_" func.name)
+    && func.id = AST.namedFunctionId func.name
+    && func.returnType = AST.TInt64
+    && (match func.typedParams with
+       | [ { typ = AST.TList _; _ } ] -> true
+       | _ -> false)
+  in
   let instructionHazards label = function
     | Call _ | TailCall _ -> noHazards
     | IndirectCall _ | IndirectTailCall _ | ClosureCall _ | ClosureTailCall _ ->
@@ -304,9 +313,15 @@ let localHazards (func : functionDef) =
           { noHazards with readsMutableState = true; mayTrap = true }
         in
         match instr with
-        | RawGet (_, _, Int64Const 8L, Some AST.TInt64) ->
-            Option.value ~default:unknownRead
-              ((Lazy.force lengthRead) label instr)
+        | RawGet (_, _, Int64Const 8L, Some AST.TInt64) -> (
+            match (Lazy.force lengthRead) label instr with
+            | Some hazards when listLength ->
+                (* The typed length accessor receives a list root. Its
+                   length is immutable even though this offset holds a
+                   reference count in a raw internal leaf. *)
+                { hazards with readsMutableState = false }
+            | Some hazards -> hazards
+            | None -> unknownRead)
         | _ -> unknownRead)
     | BinOp (_, (Div | Mod), _, divisor, typ) when typ <> AST.TFloat64 -> (
         match divisor with

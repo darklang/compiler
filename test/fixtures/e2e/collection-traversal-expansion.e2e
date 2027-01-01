@@ -1,0 +1,102 @@
+// Collection workers must preserve shared inputs and checked, ordered reads.
+type IndexFrame = { entries: Dict<String, List<Int64>>, count: Int64 }
+
+let setEntry (frame: IndexFrame) (key: String) (items: List<Int64>) : IndexFrame =
+  IndexFrame { entries = Stdlib.Dict.set(frame.entries, key, items), count = frame.count + 1s64 }
+
+let copyEntry (frame: IndexFrame) (fromKey: String) (toKey: String) : IndexFrame =
+  match Stdlib.Dict.get(frame.entries, fromKey) with
+  | Some(items) -> setEntry(frame, toKey, items)
+  | None -> frame
+
+let sharedIndex (key: String) : (Stdlib.Option.Option<List<Int64>> * Stdlib.Option.Option<List<Int64>> * Int64) =
+  let before = IndexFrame { entries = Stdlib.Dict.set(Stdlib.Dict.empty, key, [8s64, 13s64]), count = 1s64 } in
+  let after = copyEntry(before, key, "new") in
+  (Stdlib.Dict.get(before.entries, "new"), Stdlib.Dict.get(after.entries, "new"), after.count)
+
+sharedIndex("old") = (None, Some([8s64, 13s64]), 2s64)
+sharedIndex("new") = (Some([8s64, 13s64]), Some([8s64, 13s64]), 2s64)
+Stdlib.List.fold(["apple", "pear", "apple"], Stdlib.Dict.empty, fun acc key ->
+  let count = Stdlib.Option.withDefault(Stdlib.Dict.get(acc, key), 0s64) in
+  Stdlib.Dict.set(acc, key, count + 1s64)) |> Stdlib.Dict.get("apple") = Some(2s64)
+
+let buildFromChars (remaining: List<Char>) (stop: Char) (before: List<Char>) : String =
+  match remaining with
+  | [] -> Stdlib.String.fromList(Stdlib.List.reverse(before))
+  | head :: tail ->
+    if head == stop then Stdlib.String.fromList(Stdlib.List.reverse(before))
+    else buildFromChars(tail, stop, Stdlib.List.prepend(before, head))
+
+let prefix (source: String) (stop: Char) : String =
+  buildFromChars(Stdlib.String.toList(source), stop, [])
+
+(prefix("aé👩‍💻z", 'z'), prefix("first\r\nsecond", '\n'), prefix("", 'a')) = ("aé👩‍💻", "first\r\nsecond", "")
+
+let escapedQuotes (chars: List<Char>) (count: Int64) : Int64 =
+  match chars with
+  | [] -> count
+  | '"' :: '"' :: rest -> escapedQuotes(rest, count + 1s64)
+  | _ :: rest -> escapedQuotes(rest, count)
+
+let countQuotes (text: String) : Int64 =
+  escapedQuotes(Stdlib.String.toList(text), 0s64)
+
+(countQuotes(""), countQuotes("\""), countQuotes("é\"\"👩‍💻\"\"\"")) = (0s64, 0s64, 2s64)
+
+let sizeWithOriginal (chars: List<Char>) (original: List<Char>) (count: Int64) : Int64 =
+  match chars with
+  | [] -> count + Stdlib.List.length(original)
+  | _ :: rest -> sizeWithOriginal(rest, original, count + 1s64)
+
+let aliasedChars (text: String) : Int64 =
+  let chars = Stdlib.String.toList(text) in
+  sizeWithOriginal(chars, chars, 0s64)
+
+aliasedChars("aé👩‍💻") = 6s64
+
+type Trie = Empty | Node of List<Trie>
+
+let replaceChild (trie: Trie) (index: Int64) (value: Trie) : Trie =
+  let children = match trie with | Empty -> Stdlib.List.repeat(16s64, Empty) | Node(items) -> items in
+  match Stdlib.List.setAt(children, index, value) with
+  | Ok(updated) -> Node(updated)
+  | Error(_) -> trie
+
+let hasChild (trie: Trie) (index: Int64) : Bool =
+  match trie with
+  | Empty -> false
+  | Node(items) -> match Stdlib.List.getAt(items, index) with | Some(Node(_)) -> true | _ -> false
+
+let t = replaceChild(Empty, 1s64, Node([])) in let u = replaceChild(t, 1s64, Empty) in (hasChild(t, 1s64), hasChild(u, 1s64), hasChild((replaceChild(t, 16s64, Empty)), 1s64)) = (true, false, true)
+
+let reversePrefix (items: List<Int64>) (count: Int64) (prefix: List<Int64>) : List<Int64> =
+  if count <= 0s64 then Stdlib.List.concat(prefix, items)
+  else
+    match items with
+    | [] -> prefix
+    | head :: rest -> reversePrefix(rest, count - 1s64, Stdlib.List.prepend(prefix, head))
+
+let xs = Stdlib.List.range(1s64, 6s64) in (reversePrefix(xs, 3s64, []), reversePrefix(xs, -1s64, []), reversePrefix(xs, 7s64, []), xs) = ([3s64, 2s64, 1s64, 4s64, 5s64, 6s64], [1s64, 2s64, 3s64, 4s64, 5s64, 6s64], [6s64, 5s64, 4s64, 3s64, 2s64, 1s64], [1s64, 2s64, 3s64, 4s64, 5s64, 6s64])
+
+let takeWhileCollecting (items: List<Int64>) (sum: Int64) : (Int64 * List<Int64>) =
+  match items with
+  | [] -> (sum, [])
+  | head :: rest ->
+    if head > 0s64 then takeWhileCollecting(rest, sum + head) else (sum, items)
+
+(takeWhileCollecting([1s64, 2s64, 0s64, 3s64], 0s64), takeWhileCollecting([], 9s64)) = ((3s64, [0s64, 3s64]), (9s64, []))
+
+let indexedTotal (items: List<Int64>) (step: Int64) (offset: Int64) (i: Int64) (end_: Int64) (total: Int64) : Int64 =
+  if i >= end_ then total
+  else
+    let at = i * step + offset in
+    let value = match Stdlib.List.getAt(items, at) with | Some(value) -> value | None -> -7s64 in
+    indexedTotal(items, step, offset, i + 1s64, end_, total + value)
+
+let xs = [4s64, 1s64, 10s64, 11s64] in (indexedTotal(xs, 2s64, 0s64, 0s64, 2s64, 0s64), indexedTotal(xs, -2s64, 2s64, 0s64, 3s64, 0s64), indexedTotal(xs, 2s64, 0s64, 0s64, 3s64, 0s64), indexedTotal(xs, 9223372036854775807s64, 2s64, 2s64, 3s64, 0s64)) = (14s64, 7s64, 7s64, 4s64)
+
+let indexedFold (values: List<Float>) : (Int64 * Float) =
+  Stdlib.List.fold(values, (0s64, 0.0), fun state value ->
+    let (index, total) = state in (index + 1s64, total * 2.0 + value))
+
+(indexedFold([]), indexedFold([1.0, 3.0, 2.0, 4.0, 13.0, 1.0])) = ((0s64, 0.0), (6s64, 139.0))

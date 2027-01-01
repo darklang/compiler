@@ -1487,6 +1487,75 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
                 | _ -> (operation, deferredHere)
               in
               let dead = Set.diff dead deferredHere in
+              let projectedUpdate =
+                match operation with
+                | A.Call (target, (A.Var source :: rest as args))
+                  when Option.is_none (ownerOf definitions source)
+                       && Set.mem source transferable -> (
+                    match projectionOwner definitions source with
+                    | Some owner
+                      when (Set.mem owner dead || Set.mem owner deferredHere)
+                           && Set.mem owner transferable
+                           && exists
+                                (Calls.projectionOwnerType ctx)
+                                (M.find_opt owner definitions.types)
+                           && exists
+                                (Calls.eligibleCollection ctx)
+                                (M.find_opt source definitions.types) ->
+                        let otherUses =
+                          List.fold_right ANFEffects.addAtomUse rest Set.empty
+                        in
+                        if Set.mem owner (liveOwners definitions otherUses) then
+                          None
+                        else
+                          Option.map
+                            (fun update -> (source, owner, update))
+                            (uniqueHelperCall definitions.funcReg target args)
+                    | _ -> None)
+                | _ -> None
+              in
+              (* A projection owns no unit while its parent is live. Retain the
+                 field before dropping the dead parent, then release that unit
+                 after the uniqueness-checked update. A shared parent leaves
+                 a second unit on the field and the helper still copies. *)
+              let ( operation,
+                    stateBindings,
+                    dead,
+                    deferredHere,
+                    next,
+                    types,
+                    fieldRelease ) =
+                match projectedUpdate with
+                | None ->
+                    ( operation,
+                      stateBindings,
+                      dead,
+                      deferredHere,
+                      next,
+                      types,
+                      [] )
+                | Some (source, owner, update) ->
+                    let inc, next, (incId, incType) =
+                      retain ctx definitions source next
+                    in
+                    let drop, next, (dropId, dropType) =
+                      release ctx definitions owner next
+                    in
+                    let dec, next, (decId, decType) =
+                      release ctx definitions source next
+                    in
+                    let types =
+                      M.add decId decType
+                        (M.add dropId dropType (M.add incId incType types))
+                    in
+                    ( update,
+                      stateBindings @ [ inc; drop ],
+                      Set.remove owner dead,
+                      Set.remove owner deferredHere,
+                      next,
+                      types,
+                      [ dec ] )
+              in
               let resultRetain, next, types =
                 match operation with
                 | (A.BorrowedCall _ | A.IfValue _)
@@ -1508,7 +1577,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
               in
               ( operations @ captureBindings @ reuseBindings @ stateBindings
                 @ ((id, operation) :: resultRetain)
-                @ List.rev releases,
+                @ fieldRelease @ List.rev releases,
                 next,
                 types,
                 Set.union deferred deferredHere ))
