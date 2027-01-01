@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "38bfe2c0fffa26d403aff38351a9a8d3b3ec52e2e58c75ed857e71786bc3e935",
-  "generated_at": "2027-01-01T18:00:41+00:00",
+  "generated_at": "2027-01-01T19:06:18+00:00",
   "compiler": {
-    "commit": "56d816e7640807ad6858fd4ab75faf13b8910775",
-    "subject": "Compile accumulator tests with their callers to exercise loop specialization"
+    "commit": "b8cfe4d4fcd63e2f421518e4ffaeb473f7202a0b",
+    "subject": "Compile the scanner and caller in the same E2E expression"
   },
   "benchmarks": [
     {
@@ -74,7 +74,7 @@
     },
     {
       "name": "myers_diff",
-      "instructions": 949313
+      "instructions": 939543
     },
     {
       "name": "nbody",
@@ -126,11 +126,11 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 24692197
+      "instructions": 24692096
     },
     {
       "name": "warden",
-      "instructions": 241269
+      "instructions": 231399
     },
     {
       "name": "astar",

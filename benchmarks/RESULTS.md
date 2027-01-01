@@ -60,10 +60,10 @@ Lower instruction ratios are better.
 | Architecture | Suite                  | Workloads | Audited Rust pairs | Dark / Rust |
 | ------------ | ---------------------- | --------: | -----------------: | ----------: |
 | arm64        | Applications           |        11 |                 11 |     11.483x |
-| arm64        | Application components |        10 |                 10 |      2.660x |
+| arm64        | Application components |        10 |                 10 |      2.646x |
 | arm64        | Benchmark games        |        14 |                 14 |      2.778x |
 | arm64        | Microbenchmarks        |        12 |                 12 |      0.784x |
-| arm64        | All workloads          |        47 |                 47 |      2.778x |
+| arm64        | All workloads          |        47 |                 47 |      2.775x |
 | x86_64       | Applications           |         1 |                  1 |    110.198x |
 | x86_64       | Application components |         6 |                  6 |      4.755x |
 | x86_64       | Benchmark games        |        13 |                 13 |      6.447x |
@@ -84,7 +84,7 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 
 | Suite                  | Workload        |        Dark |        Rust |         Roc | Dark / Rust | Dark / Roc | Rust parity |
 | ---------------------- | --------------- | ----------: | ----------: | ----------: | ----------: | ---------: | ----------- |
-| Applications           | tinytemplate    |  24,692,197 |     414,946 |   1,251,774 |     59.507× |    19.726× | audited     |
+| Applications           | tinytemplate    |  24,692,096 |     414,946 |   1,251,774 |     59.507× |    19.726× | audited     |
 | Applications           | dissimilar      |   7,363,229 |   1,424,813 |   7,219,645 |      5.168× |     1.020× | audited     |
 | Applications           | jql             |  12,686,140 |  12,298,089 |   7,842,190 |      1.032× |     1.618× | audited     |
 | Applications           | pulldown_cmark  |  16,079,501 |   1,564,268 |   4,160,522 |     10.279× |     3.865× | audited     |
@@ -97,10 +97,10 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | Applications           | svg_render      |  63,998,421 |   5,923,290 |  14,621,820 |     10.805× |     4.377× | audited     |
 | Application components | fft             |     658,641 |     449,087 |     428,980 |      1.467× |     1.535× | audited     |
 | Application components | huffman         |  20,910,659 |   2,568,109 | 129,949,007 |      8.142× |     0.161× | audited     |
-| Application components | myers_diff      |     949,313 |     681,556 |   5,087,246 |      1.393× |     0.187× | audited     |
+| Application components | myers_diff      |     939,543 |     681,556 |   5,087,246 |      1.379× |     0.185× | audited     |
 | Application components | raytracer       |  14,621,185 |   4,071,826 |  11,652,581 |      3.591× |     1.255× | audited     |
 | Application components | regex_lite      |     325,402 |     413,076 |     476,697 |      0.788× |     0.683× | audited     |
-| Application components | warden          |     241,269 |     274,342 |     249,905 |      0.879× |     0.965× | audited     |
+| Application components | warden          |     231,399 |     274,342 |     249,905 |      0.843× |     0.926× | audited     |
 | Application components | astar           |  11,423,119 |   1,778,551 |  14,642,843 |      6.423× |     0.780× | audited     |
 | Application components | constant_fold   |   3,930,090 |  15,892,445 |   5,686,139 |      0.247× |     0.691× | audited     |
 | Application components | lru             | 164,562,185 |   8,550,234 |  65,771,846 |     19.247× |     2.502× | audited     |

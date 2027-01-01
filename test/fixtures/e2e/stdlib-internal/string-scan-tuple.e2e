@@ -1,0 +1,19 @@
+// Compile the scanner and caller together. The shared preamble is a library
+// and skips internal signature specialization. With recycling disabled,
+// allocating 100,000 result pairs would exhaust the remaining MiB.
+(let scan (source: String) (index: Int64) (total: Int64) : (Int64 * Int64) =
+   if index >= 2s64 then (total, index)
+   else
+     match Stdlib.String.getByteAt(source, index) with
+     | Some(byte) -> scan(source, (index + 1s64), (total + Stdlib.Int64.fromUInt8(byte)))
+     | None -> (total, index)
+ let repeatScan (source: String) (n: Int64) (sum: Int64) : Int64 =
+   if n <= 0s64 then sum
+   else
+     let (value, stop) = scan(source, 0s64, 0s64) in
+     repeatScan(source, (n - 1s64), (sum + value + stop))
+ let bytes = 4293918720s64 in
+ let padding = __raw_alloc(bytes) in
+ let result = repeatScan("ab", 100000s64, 0s64) in
+ let _ = __raw_free_sized(padding, bytes) in
+ result) = stdout="19700000\n" stderr="" isolated=true disable_opt_freelist=true
