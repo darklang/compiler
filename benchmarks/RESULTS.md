@@ -45,8 +45,8 @@ Lower instruction ratios are better.
 
 | Architecture | Suite                  | Workloads | Rust pairs | Dark / Rust |
 | ------------ | ---------------------- | --------: | ---------: | ----------: |
-| arm64        | Applications           |         4 |          1 |     83.327x |
-| arm64        | Application components |        10 |         10 |      2.850x |
+| arm64        | Applications           |         4 |          1 |     61.255x |
+| arm64        | Application components |        10 |         10 |      2.835x |
 | arm64        | Benchmark games        |        14 |         14 |      3.137x |
 | arm64        | Microbenchmarks        |        12 |          9 |      0.347x |
 | x86_64       | Applications           |         1 |          1 |    110.198x |
@@ -68,16 +68,16 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 
 | Suite                  | Workload        |        Dark |        Rust |         Roc | Dark / Rust | Dark / Roc | Rust parity   |
 | ---------------------- | --------------- | ----------: | ----------: | ----------: | ----------: | ---------: | ------------- |
-| Applications           | tinytemplate    |  34,577,249 |     414,960 |   1,252,079 |     83.327× |    27.616× | audited       |
-| Applications           | dissimilar      |   8,263,248 |   1,424,812 |   7,219,882 |      5.800× |     1.145× | informational |
-| Applications           | jql             |  14,368,810 |  12,298,182 |   7,842,546 |      1.168× |     1.832× | informational |
-| Applications           | pulldown_cmark  |  20,617,529 |   1,564,256 |   4,160,777 |     13.180× |     4.955× | informational |
+| Applications           | tinytemplate    |  25,418,475 |     414,960 |   1,252,079 |     61.255× |    20.301× | audited       |
+| Applications           | dissimilar      |   8,217,096 |   1,424,812 |   7,219,882 |      5.767× |     1.138× | informational |
+| Applications           | jql             |  14,195,123 |  12,298,182 |   7,842,546 |      1.154× |     1.810× | informational |
+| Applications           | pulldown_cmark  |  19,108,124 |   1,564,256 |   4,160,777 |     12.215× |     4.592× | informational |
 | Application components | fft             |     660,162 |     449,075 |     429,303 |      1.470× |     1.538× | audited       |
 | Application components | huffman         |  22,162,173 |   2,568,127 | 129,949,190 |      8.630× |     0.171× | audited       |
 | Application components | myers_diff      |   1,000,669 |     681,557 |   5,087,540 |      1.468× |     0.197× | audited       |
 | Application components | raytracer       |  15,975,228 |   4,071,836 |  11,652,833 |      3.923× |     1.371× | audited       |
 | Application components | regex_lite      |     328,613 |     413,061 |     476,925 |      0.796× |     0.689× | audited       |
-| Application components | warden          |     264,148 |     274,340 |     250,195 |      0.963× |     1.056× | audited       |
+| Application components | warden          |     250,292 |     274,340 |     250,195 |      0.912× |     1.000× | audited       |
 | Application components | astar           |  11,881,198 |   1,778,557 |  14,643,130 |      6.680× |     0.811× | audited       |
 | Application components | constant_fold   |   3,948,495 |  15,892,451 |   5,686,425 |      0.248× |     0.694× | audited       |
 | Application components | lru             | 229,572,211 |   8,550,219 |  65,772,227 |     26.850× |     3.490× | audited       |
@@ -107,7 +107,7 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | Microbenchmarks        | tak             |  48,001,584 | 391,113,610 | 359,864,354 |      0.123× |     0.133× | audited       |
 | Microbenchmarks        | base64_decode   |   1,898,504 |     370,850 |   1,252,095 |      5.119× |     1.516× | informational |
 | Microbenchmarks        | base64_encode   |   1,447,656 |     345,424 |   1,405,942 |      4.191× |     1.030× | informational |
-| Microbenchmarks        | json_decode     |  14,412,407 |     346,142 |     672,012 |     41.637× |    21.447× | informational |
+| Microbenchmarks        | json_decode     |  14,396,681 |     346,142 |     672,012 |     41.592× |    21.423× | informational |
 
 ## HTTP throughput relative to Rust
 

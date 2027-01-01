@@ -1,0 +1,16 @@
+// A singleton can share the original string even when the list is released first.
+let joinOnly (text: String) : String = Stdlib.String.join([text], "unused")
+let word = Stdlib.String.repeat("abc", 11s64) in (joinOnly(word), word) = ("abcabcabcabcabcabcabcabcabcabcabc", "abcabcabcabcabcabcabcabcabcabcabc") // leak_check
+
+// A joining boundary can cross empty pieces or start inside a separator.
+Stdlib.String.join(["e", "", "\u0301", "x"], "") = "éx" // leak_check
+Stdlib.String.join(["e", "o", ""], "\u0301") = "éó" // leak_check
+Stdlib.String.join(["", "\u0301"], "a") = "á" // leak_check
+
+// Keep a shared slice alive across the indexed traversal and its long-list fallback.
+let joinSlice (count: Int64) : (Int64 * Option<String>) =
+  let words = Stdlib.List.drop(Stdlib.List.repeat(count + 3s64, "ab"), 3s64) in
+  let joined = Stdlib.String.join(words, ",") in
+  (Stdlib.String.length(joined), Stdlib.List.head(words))
+joinSlice(1024s64) = (3071s64, Some("ab")) // leak_check
+joinSlice(1025s64) = (3074s64, Some("ab")) // leak_check

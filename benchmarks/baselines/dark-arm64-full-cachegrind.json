@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "6982337dd160a3ba6e816ccbb21c00bb5ba6c94ea1a57513c0a0181c37638b9d",
-  "generated_at": "2027-01-01T12:30:04+00:00",
+  "generated_at": "2027-01-01T12:48:32+00:00",
   "compiler": {
-    "commit": "de6c55ef4741db9aa42e3570e59217dc6e73bd19",
-    "subject": "Ensure CI can read the prior profile and distinguish application runs"
+    "commit": "786388ece18c56606b607694dad83550b33f83ec",
+    "subject": "Borrow list elements during string joins and skip redundant NFC scans"
   },
   "benchmarks": [
     {
@@ -126,11 +126,11 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 34577249
+      "instructions": 25418475
     },
     {
       "name": "warden",
-      "instructions": 264148
+      "instructions": 250292
     },
     {
       "name": "astar",
@@ -154,15 +154,15 @@
     },
     {
       "name": "dissimilar",
-      "instructions": 8263248
+      "instructions": 8217096
     },
     {
       "name": "jql",
-      "instructions": 14368810
+      "instructions": 14195123
     },
     {
       "name": "json_decode",
-      "instructions": 14412407
+      "instructions": 14396681
     },
     {
       "name": "lru",
@@ -170,7 +170,7 @@
     },
     {
       "name": "pulldown_cmark",
-      "instructions": 20617529
+      "instructions": 19108124
     },
     {
       "name": "words_trie",
