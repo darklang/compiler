@@ -429,7 +429,8 @@ let vectorFallback ids cursors backwards (walk : S.functionDef)
     else Some None
   in
   let workerName = walk.S.name ^ "_vector" in
-  let name = workerName ^ "_entry" in
+  (* MIR reserves the worker's _entry suffix for its internal entry block. *)
+  let name = workerName ^ "_dispatch" in
   if StringOrder.Map.mem name ids || StringOrder.Map.mem workerName ids then
     None
   else
@@ -617,6 +618,237 @@ let makeEntry ids cursors backwards ~reverseOrdinary id name fast slow
   in
   Some { func with S.id; name; entry; blocks; freshValueTypes = state.types }
 
+(* A singleton or three-node skew digit can be walked with one pending
+   right child in a register. Keep the original root and logical offset
+   available for a larger digit or a mixed vector suffix. *)
+let skewCursor ids cursors (walk : S.functionDef) =
+  let* cursor = match cursors with [ cursor ] -> Some cursor | _ -> None in
+  (* An any/all worker with multiple exits can stop at the first element.
+     Keep its existing path so a short-circuit probe avoids cursor setup. *)
+  let returns =
+    S.LabelMap.fold
+      (fun _ block returns ->
+        match (block.S.terminator, List.rev block.S.operations) with
+        | S.Return (A.Var result), (id, A.Call (target, _)) :: _
+          when result = id && target = walk.S.id -> returns
+        | S.Return _, _ -> returns + 1
+        | _ -> returns)
+      walk.S.blocks 0
+  in
+  let* () =
+    if walk.S.returnType = AST.TBool && returns <> 1 then None else Some ()
+  in
+  let readsCursor = function
+    | A.Call (target, [ source; index ])
+    | A.BorrowedCall (target, [ source; index ]) ->
+        target = cursor.read && source = var cursor.source
+        && index = var cursor.index
+    | _ -> false
+  in
+  let* () =
+    if S.LabelMap.exists
+         (fun _ block -> List.exists (fun (_, op) -> readsCursor op) block.S.operations)
+         walk.S.blocks
+    then Some () else None
+  in
+  let* element =
+    match M.find_opt cursor.source walk.S.freshValueTypes with
+    | Some (AST.TList element) -> Some element
+    | _ -> None
+  in
+  let name = walk.S.name ^ "_shallow_skew" in
+  let dispatchName = name ^ "_dispatch" in
+  if StringOrder.Map.mem name ids || StringOrder.Map.mem dispatchName ids then
+    None
+  else
+    let id = AST.generatedFunctionId name in
+    let extra typ state =
+      let id, state = fresh typ state in
+      ({ A.id; typ }, state)
+    in
+    let digit, state = extra AST.TInt64 (builder walk) in
+    let node, state = extra AST.TInternalRawPtr state in
+    let phase, state = extra AST.TInt64 state in
+    let pending, state = extra AST.TInternalRawPtr state in
+    let parameter p = var p.A.id in
+    let load typ root offset state =
+      bind (A.RawGet (root, word offset, Some typ)) typ state
+    in
+    let taggedPtr source = bind (A.ListToRawPtr source) AST.TInternalRawPtr in
+    let prim typ op a b = bind (A.Prim (op, a, b)) typ in
+    let enter args source fallback state next =
+      let nextDigit, inspect, start =
+        (S.Label next, S.Label (next + 1), S.Label (next + 2))
+      in
+      let ((tag, _) as tagOp), state =
+        prim AST.TInt64 A.BitAnd source (word 7L) state
+      in
+      let ((skew, _) as skewOp), state =
+        prim AST.TBool A.Eq (var tag) (word 1L) state
+      in
+      let ((ptr, _) as ptrOp), state = taggedPtr source state in
+      let ((weight, _) as weightOp), state =
+        load AST.TInt64 (var ptr) 0L state
+      in
+      let ((small, _) as smallOp), state =
+        prim AST.TBool A.Lte (var weight) (word 3L) state
+      in
+      let ((tagged, _) as taggedOp), state =
+        load AST.TInt64 (var ptr) 16L state
+      in
+      let ((tree, _) as treeOp), state = taggedPtr (var tagged) state in
+      let ((tail, _) as tailOp), state = load AST.TInt64 (var ptr) 24L state in
+      let ((result, _) as call), state =
+        bind
+          (A.Call (id, args @ [ var tail; var tree; var weight; var tree ]))
+          walk.S.returnType state
+      in
+      let blocks =
+        [
+          ( nextDigit,
+            path nextDigit [ tagOp; skewOp ]
+              (S.Branch (var skew, inspect, fallback)) );
+          ( inspect,
+            path inspect
+              [ ptrOp; weightOp; smallOp ]
+              (S.Branch (var small, start, fallback)) );
+          ( start,
+            path start
+              [ taggedOp; treeOp; tailOp; call ]
+              (S.Return (var result)) );
+        ]
+      in
+      (nextDigit, blocks, state)
+    in
+    let nextLabel =
+      match S.LabelMap.max_binding_opt walk.S.blocks with
+      | Some (S.Label id, _) -> id + 1
+      | None -> Crash.crash "Shallow skew cursor has no entry block"
+    in
+    let blocks, state, _ =
+      S.LabelMap.fold
+        (fun label block (blocks, state, next) ->
+          let operations =
+            List.map
+              (fun ((result, op) as original) ->
+                if readsCursor op then
+                  (result, A.RawGet (parameter node, word 0L, Some element))
+                else original)
+              block.S.operations
+          in
+          match List.rev operations with
+          | (result, A.Call (target, args)) :: rest
+            when target = walk.S.id
+                 && block.S.terminator = S.Return (var result) ->
+              let descend = S.Label next
+              and left = S.Label (next + 1)
+              and right = S.Label (next + 2)
+              and fallback = S.Label (next + 3) in
+              let nextDigit, entryBlocks, state =
+                enter args (parameter digit) fallback state (next + 4)
+              in
+              let ((last, _) as lastOp), state =
+                prim AST.TBool A.Eq (parameter phase) (word 1L) state
+              in
+              let ((root, _) as rootOp), state =
+                prim AST.TBool A.Eq (parameter phase) (word 3L) state
+              in
+              let ((leftWord, _) as leftWordOp), state =
+                load AST.TInt64 (parameter node) 8L state
+              in
+              let ((rightWord, _) as rightWordOp), state =
+                load AST.TInt64 (parameter node) 16L state
+              in
+              let ((leftPtr, _) as leftPtrOp), state =
+                taggedPtr (var leftWord) state
+              in
+              let ((rightPtr, _) as rightPtrOp), state =
+                taggedPtr (var rightWord) state
+              in
+              let invoke label setup ptr phase pending state =
+                let ((id', _) as call), state =
+                  bind
+                    (A.Call
+                       (id, args @ [ parameter digit; ptr; word phase; pending ]))
+                    walk.S.returnType state
+                in
+                ( (label, path label (setup @ [ call ]) (S.Return (var id'))),
+                  state )
+              in
+              let leftBlock, state =
+                invoke left
+                  [ leftWordOp; rightWordOp; leftPtrOp; rightPtrOp ]
+                  (var leftPtr) 2L (var rightPtr) state
+              in
+              let rightBlock, state =
+                invoke right [] (parameter pending) 1L (parameter pending) state
+              in
+              let blocks =
+                List.fold_left
+                  (fun blocks (label, block) ->
+                    S.LabelMap.add label block blocks)
+                  blocks
+                  ([
+                     ( label,
+                       {
+                         block with
+                         S.operations = List.rev rest @ [ lastOp ];
+                         terminator = S.Branch (var last, nextDigit, descend);
+                       } );
+                     ( descend,
+                       path descend [ rootOp ]
+                         (S.Branch (var root, left, right)) );
+                     leftBlock;
+                     rightBlock;
+                     ( fallback,
+                       path fallback
+                         [ (result, A.Call (walk.S.id, args)) ]
+                         (S.Return (var result)) );
+                   ]
+                  @ entryBlocks)
+              in
+              (blocks, state, next + 7)
+          | _ ->
+              ( S.LabelMap.add label { block with S.operations } blocks,
+                state,
+                next ))
+        walk.S.blocks
+        (S.LabelMap.empty, state, nextLabel)
+    in
+    let worker =
+      {
+        walk with
+        S.id;
+        name;
+        blocks;
+        freshValueTypes = state.types;
+        typedParams = walk.S.typedParams @ [ digit; node; phase; pending ];
+      }
+    in
+    let args = List.map parameter walk.S.typedParams in
+    let fallback = S.Label 3 in
+    let entry, blocks, state =
+      enter args (var cursor.source) fallback (builder walk) 0
+    in
+    let ((result, _) as call), state =
+      bind (A.Call (walk.S.id, args)) walk.S.returnType state
+    in
+    let blocks =
+      S.LabelMap.of_list
+        ((fallback, path fallback [ call ] (S.Return (var result))) :: blocks)
+    in
+    let dispatch =
+      {
+        walk with
+        S.id = AST.generatedFunctionId dispatchName;
+        name = dispatchName;
+        entry;
+        blocks;
+        freshValueTypes = state.types;
+      }
+    in
+    Some (dispatch, worker)
+
 let cursorEntry ids cursors backwards id name fast slow otherWorkers func =
   let fallback, reverseOrdinary, vectorWorkers, vectorDispatch =
     match vectorFallback ids cursors backwards fast slow with
@@ -624,11 +856,21 @@ let cursorEntry ids cursors backwards id name fast slow otherWorkers func =
         (dispatch, false, [ dispatch; worker ], Some dispatch.S.id)
     | None -> (slow, backwards, [], None)
   in
+  let fastEntry, skewWorkers =
+    match if backwards then None else skewCursor ids cursors fast with
+    | Some (dispatch, worker) -> (dispatch, [ dispatch; worker ])
+    | None -> (fast, [])
+  in
   let* entry =
-    makeEntry ids cursors backwards ~reverseOrdinary id name fast fallback func
+    makeEntry ids cursors backwards ~reverseOrdinary id name fastEntry fallback
+      func
   in
   Some
-    { entry; workers = (fast :: otherWorkers) @ vectorWorkers; vectorDispatch }
+    {
+      entry;
+      workers = (fast :: otherWorkers) @ vectorWorkers @ skewWorkers;
+      vectorDispatch;
+    }
 
 let plan ~includeUserFunctions ids names (func : S.functionDef) =
   (* The entry keeps its original signature even for separately compiled
@@ -697,7 +939,7 @@ let plan ~includeUserFunctions ids names (func : S.functionDef) =
       let walkId, walkName = fresh "__list_cursor" in
       let slowId, slowName = fresh "__list_tail_walk" in
       let backwardId, backwardName = fresh "__reverse_cursor" in
-      let reverseId, reverseName = fresh "__reverse_cursor_entry" in
+      let reverseId, reverseName = fresh "__reverse_cursor_dispatch" in
       let* () =
         if
           List.exists

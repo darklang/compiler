@@ -208,8 +208,21 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   in
   (* Preambles and packages register this inventory before compiling callers.
      Their synthesized closures need to reserve identities across units. *)
-  let initialSSA = initialSSA @ mapFoldWorkers in
-  let ssaBeforeSpecialization = ssaBeforeSpecialization @ mapFoldWorkers in
+  let ssaBeforeSpecialization, bytesFoldWorkers =
+    if options.disableSSAOpt then (ssaBeforeSpecialization, [])
+    else
+      SSABytesFold.fuse registries.AST_to_SSA.functionIds
+        preSpecializationContext.RcTypeFacts.funcReg ssaBeforeSpecialization
+  in
+  let ssaBeforeSpecialization, partitionWorkers =
+    if options.disableSSAOpt then (ssaBeforeSpecialization, [])
+    else
+      SSAListPartition.fuse registries.AST_to_SSA.functionIds
+        ssaBeforeSpecialization
+  in
+  let workers = mapFoldWorkers @ bytesFoldWorkers @ partitionWorkers in
+  let initialSSA = initialSSA @ workers in
+  let ssaBeforeSpecialization = ssaBeforeSpecialization @ workers in
   let externals =
     if options.disableInlining || FunctionIdMap.isEmpty externalInlineCandidates
     then FunctionIdMap.empty

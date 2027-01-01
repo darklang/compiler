@@ -10,171 +10,171 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "6982337dd160a3ba6e816ccbb21c00bb5ba6c94ea1a57513c0a0181c37638b9d",
-  "generated_at": "2027-01-01T12:48:32+00:00",
+  "generated_at": "2027-01-01T13:22:52+00:00",
   "compiler": {
-    "commit": "786388ece18c56606b607694dad83550b33f83ec",
-    "subject": "Borrow list elements during string joins and skip redundant NFC scans"
+    "commit": "f6746926652ff3f0799a6255248fb0594ee88d84",
+    "subject": "Keep cursor dispatch symbols separate from MIR entry labels"
   },
   "benchmarks": [
     {
       "name": "ackermann",
-      "instructions": 122786112
+      "instructions": 122786036
     },
     {
       "name": "binary_trees",
-      "instructions": 10324456
+      "instructions": 10324372
     },
     {
       "name": "collatz",
-      "instructions": 52265349
+      "instructions": 52265271
     },
     {
       "name": "edigits",
-      "instructions": 10670284
+      "instructions": 10388384
     },
     {
       "name": "factorial",
-      "instructions": 3359
+      "instructions": 3243
     },
     {
       "name": "fannkuch",
-      "instructions": 65921241
+      "instructions": 65155782
     },
     {
       "name": "fasta",
-      "instructions": 4347865
+      "instructions": 3992960
     },
     {
       "name": "fft",
-      "instructions": 660162
+      "instructions": 658931
     },
     {
       "name": "fib",
-      "instructions": 7629051
+      "instructions": 7629005
     },
     {
       "name": "huffman",
-      "instructions": 22162173
+      "instructions": 21451001
     },
     {
       "name": "leibniz",
-      "instructions": 17001990
+      "instructions": 17001904
     },
     {
       "name": "mandelbrot",
-      "instructions": 15140359
+      "instructions": 15140259
     },
     {
       "name": "matmul",
-      "instructions": 7988047
+      "instructions": 7754381
     },
     {
       "name": "merkletrees",
-      "instructions": 3869306
+      "instructions": 3869222
     },
     {
       "name": "myers_diff",
-      "instructions": 1000669
+      "instructions": 949404
     },
     {
       "name": "nbody",
-      "instructions": 10392721
+      "instructions": 10392651
     },
     {
       "name": "nqueen",
-      "instructions": 6923989
+      "instructions": 6923943
     },
     {
       "name": "nsieve",
-      "instructions": 8303895
+      "instructions": 7815392
     },
     {
       "name": "pisum",
-      "instructions": 803426
+      "instructions": 803310
     },
     {
       "name": "primes",
-      "instructions": 1074307
+      "instructions": 1074237
     },
     {
       "name": "quicksort",
-      "instructions": 32552845
+      "instructions": 22534088
     },
     {
       "name": "raytracer",
-      "instructions": 15975228
+      "instructions": 14657945
     },
     {
       "name": "regex_lite",
-      "instructions": 328613
+      "instructions": 325524
     },
     {
       "name": "spectral_norm",
-      "instructions": 28220182
+      "instructions": 26105570
     },
     {
       "name": "string_equality",
-      "instructions": 1167998
+      "instructions": 1167708
     },
     {
       "name": "sum_to_n",
-      "instructions": 52990
+      "instructions": 52866
     },
     {
       "name": "tak",
-      "instructions": 48001584
+      "instructions": 48001408
     },
     {
       "name": "tinytemplate",
-      "instructions": 25418475
+      "instructions": 24698003
     },
     {
       "name": "warden",
-      "instructions": 250292
+      "instructions": 241311
     },
     {
       "name": "astar",
-      "instructions": 11881198
+      "instructions": 11617712
     },
     {
       "name": "base64_decode",
-      "instructions": 1898504
+      "instructions": 1726109
     },
     {
       "name": "base64_encode",
-      "instructions": 1447656
+      "instructions": 1389986
     },
     {
       "name": "constant_fold",
-      "instructions": 3948495
+      "instructions": 3948357
     },
     {
       "name": "deriv",
-      "instructions": 15295591
+      "instructions": 15295509
     },
     {
       "name": "dissimilar",
-      "instructions": 8217096
+      "instructions": 7728509
     },
     {
       "name": "jql",
-      "instructions": 14195123
+      "instructions": 12748425
     },
     {
       "name": "json_decode",
-      "instructions": 14396681
+      "instructions": 14251568
     },
     {
       "name": "lru",
-      "instructions": 229572211
+      "instructions": 223200102
     },
     {
       "name": "pulldown_cmark",
-      "instructions": 19108124
+      "instructions": 16086944
     },
     {
       "name": "words_trie",
-      "instructions": 27112533
+      "instructions": 26812407
     }
   ]
 }

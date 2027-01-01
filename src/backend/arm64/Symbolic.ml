@@ -148,6 +148,8 @@ type instr =
   | LDP_post of reg * reg * reg * int
   | STR of reg * reg * int
   | LDR of reg * reg * int
+  | LDR_index of reg * reg * reg
+  | STR_index of reg * reg * reg
   | STUR of reg * reg * int
   | LDUR of reg * reg * int
   | LDUR32 of reg * reg * int

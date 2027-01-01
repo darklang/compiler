@@ -1,0 +1,70 @@
+// Traversal specialization preserves visit order, aliases and representation boundaries.
+let foldBytes (bytes: Bytes) : Int64 =
+  Stdlib.List.fold(Stdlib.Bytes.toList(bytes), 7s64, fun acc byte -> acc * 3s64 + Stdlib.UInt8.toInt64(byte))
+
+foldBytes(Stdlib.Utf8.encode("")) = 7s64 // leak_check
+foldBytes(Stdlib.Utf8.encode("abc")) = 1455s64 // leak_check
+
+let foldManaged (bytes: Bytes) : String =
+  let values = Stdlib.Bytes.toList(bytes) in
+  Stdlib.List.fold(values, "", fun acc byte -> acc + Stdlib.display(byte))
+
+foldManaged(Stdlib.Utf8.encode("A!")) = "6533" // leak_check
+
+let successive (items: List<Int64>) (sum: Int64) : Int64 =
+  match items with
+  | [] -> sum
+  | value :: rest -> successive(rest, 3s64 * sum + value)
+
+let periodic (items: List<Int64>) (index: Int64) (stop: Int64) (sum: Int64) : Int64 =
+  if index >= stop then sum
+  else
+    let value = match Stdlib.List.getAt(items, index % 4s64) with | Some(x) -> x | None -> 0s64 in
+    periodic(items, index + 1s64, stop, sum * 3s64 + value)
+
+successive([1s64, 2s64, 3s64, 4s64, 5s64, 6s64, 7s64], 0s64) = 1636s64 // leak_check
+successive(Stdlib.List.prepend(Stdlib.List.drop(Stdlib.List.range(1s64, 68s64), 64s64), 1s64), 0s64) = 2699s64 // leak_check
+periodic([1s64, 2s64, 3s64, 4s64], 0s64, 7s64, 0s64) = 1584s64 // leak_check
+periodic([1s64, 2s64], -1s64, 7s64, 0s64) = 1230s64 // leak_check
+
+let filterTogether (items: List<Int64>) (pivot: Int64) : (List<Int64> * List<Int64> * List<Int64>) =
+  let lower = Stdlib.List.filter(items, fun x -> x < pivot) in
+  let equal = Stdlib.List.filter(items, fun x -> x == pivot) in
+  let higher = Stdlib.List.filter(items, fun x -> x > pivot) in
+  (lower, equal, higher)
+
+filterTogether([2s64, 5s64, 3s64, 2s64, 0s64, 4s64], 2s64) = ([0s64], [2s64, 2s64], [5s64, 3s64, 4s64]) // leak_check
+filterTogether([], 2s64) = ([], [], []) // leak_check
+
+let largePartition (items: List<Int64>) : (Int64 * List<Int64> * Int64 * Stdlib.Option.Option<Int64>) =
+  let (lower, equal, higher) = filterTogether(items, 34s64) in
+  (Stdlib.List.length(lower), equal, Stdlib.List.length(higher), Stdlib.List.getAt(higher, 0s64))
+
+largePartition(Stdlib.List.range(1s64, 70s64)) = (33s64, [34s64], 36s64, Some(35s64)) // leak_check
+
+let cycleFive (items: List<Int64>) (i: Int64) (stop: Int64) (sum: Int64) : Int64 =
+  if i >= stop then sum
+  else
+    match Stdlib.List.getAt(items, i % 5s64) with
+    | None -> cycleFive(items, i + 1s64, stop, sum)
+    | Some(value) -> cycleFive(items, i + 1s64, stop, sum + value)
+
+cycleFive([1s64, 2s64, 3s64, 4s64, 5s64], 3s64, 18s64, 0s64) = 45s64 // leak_check
+cycleFive([1s64, 2s64, 3s64], -2s64, 8s64, 0s64) = 12s64 // leak_check
+
+let concatenated (items: List<String>) (prefix: String) : String =
+  match items with
+  | [] -> prefix
+  | value :: rest -> concatenated(rest, prefix + value)
+
+let suffix = "!" in concatenated(["a" + suffix, "b" + suffix, "c" + suffix, "d" + suffix], "") = "a!b!c!d!" // leak_check
+cycleFive([1s64, 2s64, 3s64, 4s64, 5s64], 3s64, 28s64, 0s64) = 75s64 // leak_check
+
+let sharedBytes (bytes: Bytes) : List<UInt8> =
+  let values = Stdlib.Bytes.toList(bytes) in
+  Stdlib.List.fold(values, values, fun acc byte -> Stdlib.List.prepend(acc, byte))
+
+sharedBytes(Stdlib.Utf8.encode("AB")) = [66u8, 65u8, 65u8, 66u8] // leak_check
+
+// A user cursor and the prepared string-join cursors can coexist in one executable.
+let pieces = ["ab", "cd", "ef", "gh"] in (concatenated(pieces, ""), Stdlib.String.join(pieces, ":")) = ("abcdefgh", "ab:cd:ef:gh") // leak_check

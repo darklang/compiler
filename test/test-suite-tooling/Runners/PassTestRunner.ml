@@ -852,6 +852,17 @@ let prettyPrintARM64Instr = function
           string_of_int offset;
           ")";
         ]
+  | ( Symbolic.LDR_index (value, base, index)
+    | Symbolic.STR_index (value, base, index) ) as instr ->
+      let name =
+        match instr with
+        | Symbolic.LDR_index _ -> "LDR_index"
+        | _ -> "STR_index"
+      in
+      Printf.sprintf "%s(%s, %s, %s)" name
+        (prettyPrintARM64Reg value)
+        (prettyPrintARM64Reg base)
+        (prettyPrintARM64Reg index)
   | Symbolic.LDR (dest, addr, offset) ->
       String.concat ""
         [
