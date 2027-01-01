@@ -765,6 +765,40 @@ let testRcReleasePlanOfTypeWithSumsUsesVariantMetadata () =
        ^ plan expected ^ ", got "
         ^ plan (rcReleasePlanOfTypeWithSums reg sums t))
 
+let testReleasePlanForShadowedGenericRecord () =
+  let pair fields =
+    prepareReleaseTypes
+      (StringOrder.Map.singleton "Pair" fields)
+      StringOrder.Map.empty
+  in
+  let base = pair [ ("left", AST.TVar "a"); ("right", AST.TVar "b") ] in
+  let local =
+    overlayReleaseTypes base
+      (pair
+         [
+           ("tag", AST.TInt64); ("left", AST.TVar "b"); ("right", AST.TVar "a");
+         ])
+  in
+  (* The local tag moves the string to offset 8. Using the inherited
+     parameter order here would release the integer at offset 16. *)
+  let value = AST.TRecord ("Pair", [ AST.TString; AST.TInt64 ]) in
+  let check types size offset =
+    let expected =
+      RootRelease
+        ( size,
+          GenericHeap,
+          FixedBlockPayloadRelease
+            ( size,
+              [
+                FieldRelease (offset, DynamicBufferRelease DynamicStringBuffer);
+              ] ) )
+    in
+    let actual = releasePlan types value in
+    if actual = expected then Ok ()
+    else Error ("Expected " ^ plan expected ^ ", got " ^ plan actual)
+  in
+  Result.bind (check local 24 8) (fun () -> check base 16 0)
+
 let testRecursiveSumReleasePlanUsesTypedBackEdge () =
   let treeType = AST.TSum ("Tree", [ AST.TInt64 ]) in
   let sums : rcSumShapeRegistry =
@@ -933,6 +967,8 @@ let tests =
       testRcReleasePlanOfTypeUsesSumPayloadMetadata );
     ( "RcReleasePlan of type with sums uses variant metadata",
       testRcReleasePlanOfTypeWithSumsUsesVariantMetadata );
+    ( "release plan follows the shadowing record's field order",
+      testReleasePlanForShadowedGenericRecord );
     ( "recursive sum release plan uses typed back-edge",
       testRecursiveSumReleasePlanUsesTypedBackEdge );
     ( "recursive record release plan uses typed back-edge",

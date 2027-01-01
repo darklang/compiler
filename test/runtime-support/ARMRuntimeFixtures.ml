@@ -9,8 +9,7 @@ let context source target enabled : ARM64CodeGenTypes.codeGenContext =
         ARM64CodeGenTypes.defaultOptions with
         ARM64CodeGenTypes.enableLeakCheck = enabled;
       };
-    sumShapeRegistry = StringOrder.Map.empty;
-    recordRegistry = StringOrder.Map.empty;
+    releaseTypes = MemoryPlanning.emptyReleaseTypes;
     rawSlotInitRetainTargets = None;
     closureCaptureTypes = StringOrder.Map.empty;
     functionNames = FunctionIdMap.empty;

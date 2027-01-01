@@ -11,13 +11,12 @@ type userOnlyResult = {
   mainExpr : LoweringCode.t * ANF.varGen;
   typeReg : TypeRegistries.typeRegistry;
   typeNames : TypeRegistries.typeNameRegistry;
-  recordFieldsReg : (string * AST.semanticType) list StringOrder.Map.t;
+  releaseTypes : MemoryPlanning.releaseTypes;
   recordTypeParamsReg : string list StringOrder.Map.t;
   variantLookup : LoweringPrimitives.variantLookup;
   sumMetadata : LoweringPrimitives.sumMetadata;
   localRecordFieldsReg : (string * AST.semanticType) list StringOrder.Map.t;
   localVariantLookup : LoweringPrimitives.variantLookup;
-  rcSumShapeReg : MemoryModel.rcSumShapeRegistry;
   funcReg : TypeRegistries.functionRegistry;
   functionIds : TypeRegistries.functionIdRegistry;
   functionNames : TypeRegistries.functionNameRegistry;
@@ -32,11 +31,10 @@ type registries = {
   inertFunctionScopes : SpecializationIdentity.FunctionSet.t;
   typeReg : TypeRegistries.typeRegistry;
   typeNames : TypeRegistries.typeNameRegistry;
-  recordFieldsReg : (string * AST.semanticType) list StringOrder.Map.t;
+  releaseTypes : MemoryPlanning.releaseTypes;
   recordTypeParamsReg : string list StringOrder.Map.t;
   variantLookup : LoweringPrimitives.variantLookup;
   sumMetadata : LoweringPrimitives.sumMetadata;
-  rcSumShapeReg : MemoryModel.rcSumShapeRegistry;
   funcReg : TypeRegistries.functionRegistry;
   functionIds : TypeRegistries.functionIdRegistry;
   functionNames : TypeRegistries.functionNameRegistry;

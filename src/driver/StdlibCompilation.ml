@@ -408,10 +408,13 @@ let specialize ~sourceFile (stdlib : X.stdlibResult) scope specs
           registries with
           AST_to_SSA.typeReg =
             M.fold M.add externalTypes registries.AST_to_SSA.typeReg;
-          recordFieldsReg =
-            M.fold M.add
-              (TypeRegistries.recordFieldsRegistry externalTypes)
-              registries.AST_to_SSA.recordFieldsReg;
+          releaseTypes =
+            MemoryPlanning.overlayReleaseTypes
+              registries.AST_to_SSA.releaseTypes
+              (MemoryPlanning.prepareReleaseTypes
+                 (TypeRegistries.recordFieldsRegistry externalTypes)
+                 (TypeRegistries.rcSumShapeRegistryFromVariantLookup
+                    externalVariants));
           recordTypeParamsReg =
             M.fold M.add
               (TypeRegistries.recordTypeParamsRegistry externalTypes)
@@ -422,11 +425,6 @@ let specialize ~sourceFile (stdlib : X.stdlibResult) scope specs
             LoweringPrimitives.mergeSumMetadata
               registries.AST_to_SSA.sumMetadata
               (LoweringPrimitives.sumMetadataFromVariantLookup externalVariants);
-          rcSumShapeReg =
-            M.fold M.add
-              (TypeRegistries.rcSumShapeRegistryFromVariantLookup
-                 externalVariants)
-              registries.AST_to_SSA.rcSumShapeReg;
         }
       in
       let localReturns = P.extractReturnTypes local.AST_to_SSA.funcReg in

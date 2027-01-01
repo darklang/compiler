@@ -5,7 +5,8 @@ type fusionResult = {
 }
 
 val fuse :
-  string FunctionIdMap.t ->
+  TypeRegistries.functionIdRegistry ->
+  TypeRegistries.functionNameRegistry ->
   ('leaf, 'id) MaterializeOwnershipVariants.plan ->
   CheckedAST.functionDef list ->
   fusionResult

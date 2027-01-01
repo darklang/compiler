@@ -191,8 +191,9 @@ let compileMirToLir countSummaries arch knownEffectFree purity knownRemovable
   let* lirFuncs =
     MIR_to_LIR.toLIRFunctionsForWithTraceAndRcRegistries
       (timingRecorder passTimingRecorder)
-      arch registries.R.recordFieldsReg registries.R.recordTypeParamsReg
-      registries.R.rcSumShapeReg optimizedProgram
+      arch registries.R.releaseTypes.MemoryPlanning.recordFields
+      registries.R.recordTypeParamsReg
+      registries.R.releaseTypes.MemoryPlanning.sumShapes optimizedProgram
     |> Result.map_error (fun error -> "LIR conversion error: " ^ error)
   in
   let duration = elapsed () -. lirStart in
@@ -331,8 +332,8 @@ let lowerToAllocatedLirWithKnownGroups ?contracts ?afterTailCalls
                    projectedMirRegistries registries.R.recursiveMembers
                    (not options.disableTCO) groupFunctions typeMap
                    registries.R.funcParams registries.R.variantLookup
-                   registries.R.recordFieldsReg returnTypeReg
-                   registries.R.functionNames))
+                   registries.R.releaseTypes.MemoryPlanning.recordFields
+                   returnTypeReg registries.R.functionNames))
           (Ok ([], M.empty, M.empty))
           functionGroups
         |> Result.map_error (fun error -> "MIR conversion error: " ^ error)
@@ -471,7 +472,7 @@ let lowerToAllocatedLirWithKnownGroups ?contracts ?afterTailCalls
           | Platform.ARM64 ->
               ARM64PrepareFunctions.prepareForAllocation
                 (timingRecorder passTimingRecorder)
-                registries.R.recordFieldsReg registries.R.rcSumShapeReg lirFuncs
+                registries.R.releaseTypes lirFuncs
           | Platform.X86_64 -> lirFuncs
         in
         recordPassTiming passTimingRecorder "ARM64 Function Metadata Planning"

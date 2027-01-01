@@ -1448,8 +1448,7 @@ let runTestsWithProgressReporter completedTestReporter args =
                 in
                 Backend_Arm64_CodeGen.prepareLibrary
                   (ARM64.targetConfigFor arm)
-                  flags registries.AST_to_SSA.rcSumShapeReg
-                  registries.AST_to_SSA.recordFieldsReg graph
+                  flags registries.AST_to_SSA.releaseTypes graph
                   stdlib.X.arm64Writes functions stdlib.X.work)
               modes
       in

@@ -332,7 +332,8 @@ let buildContext ?parent target symbols (typeCheckEnv : Types.typeCheckEnv)
     lambdaLiftVariantLookup;
     projectedMirRegistries =
       ( SSA_to_MIR.buildVariantRegistry registries.AST_to_SSA.variantLookup,
-        SSA_to_MIR.buildRecordRegistry registries.AST_to_SSA.recordFieldsReg );
+        SSA_to_MIR.buildRecordRegistry
+          registries.AST_to_SSA.releaseTypes.MemoryPlanning.recordFields );
     returnTypes;
     packageCatalogGenericCallers =
       buildPackageCatalogGenericCallers genericFuncDefs;

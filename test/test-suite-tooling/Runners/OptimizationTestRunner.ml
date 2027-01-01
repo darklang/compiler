@@ -325,7 +325,7 @@ let mirPipeline stdlib recorder programType (user : AST_to_SSA.userOnlyResult) =
   let* functions, variants, records =
     SSA_to_MIR.lowerFunctionsWithTrace None None user.recursiveMembers
       true functions typeMap user.funcParams user.variantLookup
-      user.recordFieldsReg returns names
+      user.releaseTypes.MemoryPlanning.recordFields returns names
     |> Result.map_error (fun error -> "MIR conversion error: " ^ error)
   in
   let* _ =

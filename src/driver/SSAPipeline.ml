@@ -74,9 +74,10 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   in
   let anfOptimizeContext =
     {
-      ANFConstants.typeReg = registries.AST_to_SSA.recordFieldsReg;
+      ANFConstants.typeReg =
+        registries.AST_to_SSA.releaseTypes.MemoryPlanning.recordFields;
       recordTypeParams = registries.AST_to_SSA.recordTypeParamsReg;
-      sumShapeReg = registries.AST_to_SSA.rcSumShapeReg;
+      sumShapeReg = registries.AST_to_SSA.releaseTypes.MemoryPlanning.sumShapes;
       functionNames = registries.AST_to_SSA.functionNames;
       functionIds = registries.AST_to_SSA.functionIds;
     }
@@ -342,7 +343,7 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
         if options.disableSSAOpt then ssa
         else
           SSAEscapeAnalysis.optimizeFunction registries.AST_to_SSA.typeReg
-            registries.AST_to_SSA.rcSumShapeReg ssa)
+            registries.AST_to_SSA.releaseTypes.MemoryPlanning.sumShapes ssa)
       escapeCandidates
   in
   let escapeElapsed = elapsed () -. escapeStart in

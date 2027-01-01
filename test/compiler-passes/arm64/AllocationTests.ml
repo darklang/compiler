@@ -54,8 +54,7 @@ let convertRawAlloc dest numBytes =
     {
       ARM64CodeGenTypes.target;
       options = ARM64CodeGenTypes.defaultOptions;
-      sumShapeRegistry = M.empty;
-      recordRegistry = M.empty;
+      releaseTypes = MemoryPlanning.emptyReleaseTypes;
       rawSlotInitRetainTargets = None;
       closureCaptureTypes = M.empty;
       functionNames = FunctionIdMap.empty;
