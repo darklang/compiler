@@ -69,9 +69,11 @@ Use `./benchmarks/bench refresh rust` and `./benchmarks/bench refresh roc`
 to remeasure the references. For Cargo workloads, populate the cache with
 `cargo fetch --locked --manifest-path <workload>/rust/Cargo.toml` first.
 
-The x86-64 tracks retain their 29-workload contracts through
-`architecture_exclusions` in `profiles.json`. Expanding those tracks requires
-complete compatible measurements for the native and QEMU snapshots.
+The x86-64 tracks retain their 29-workload contracts in `profiles.json`.
+`architecture_exclusions` selects membership and `architecture_workloads`
+pins individual inputs and expected output by target, including when running
+QEMU on ARM64. Remove those pins when resetting the corresponding native and
+QEMU snapshots together.
 
 ## Unified reference maintenance
 
@@ -362,16 +364,27 @@ metrics that the benchmark policy does not consume. Useful for:
 
 This is the primary way we are tracking performance.
 
-The `full` profile defines the canonical Dark regression set. Its workload sizes are chosen in descending order of Dark
-execution cost: repeated identical work is removed first, then inputs are
-reduced only while preserving the benchmark's defining algorithm, generated
-data variants, and meaningful control-flow paths. Fannkuch still runs a
-complete permutation traversal, nsieve still performs a complete sieve through
-the ordinary public data-structure APIs, and binary trees retains depth 15 and
-the same recursive allocation/traversal shape as Rust. TinyTemplate uses four
-rows so both conditional outcomes, both category variants, and all four batch
-variants remain present. Full-size quicksort and spectral norm are retained
-because reducing cheaper workloads is unnecessary once the suite target is met.
+The `full` profile defines the canonical Dark regression set. On ARM64 both
+profiles request one pass through each algorithm. For example, one string
+equality round covers all ten cases, and one binary tree exercises construction
+and traversal. Keep dependent steps such as N-body integration, successive
+derivatives and spectral norm power iterations. Startup and argument parsing
+still count, particularly for microbenchmarks. Compare compiler revisions
+with the same inputs.
+
+Choose sizes that preserve distinct data and control flow. For example,
+
+- Six-element fannkuch traverses all 720 permutations. LRU performs 300
+  requests at capacity 20, including hits, misses, promotions and evictions.
+- At seed 42 the last of Huffman's 32 symbols first appears at position
+  2,489. Full uses 2,500 symbols and one round trip.
+- Four TinyTemplate rows cover both conditional outcomes, both categories
+  and all four batch tags. Quick uses two rows for both outcomes and categories.
+- Full search uses 120 documents. Document 112 is the first hit for the
+  last query, and eight of the nine queries still return results. The
+  128-request CSV input reaches all 25 borough and agency groups.
+- The full site has 32 posts so the 28-day date cycle still produces ties.
+
 Complete full runs retain their measurements and recording decisions in the run
 directory. Targeted runs and `all` are diagnostic. A qualifying improvement or
 an explicit reset updates the architecture-specific snapshot and regenerates
@@ -384,10 +397,13 @@ markdown and JSON reports in the timestamped results directory. Pass `--verbose`
 to stream those details to the terminal. Other modes retain their detailed output
 unless `--quiet` is passed explicitly.
 
-The full runner builds each Dark benchmark once into its results directory. Its
-native smoke gate validates those binaries before Cachegrind measures the same
-artifacts. Standalone `quick_check.sh --smoke` runs still compile into temporary
-storage unless a caller explicitly supplies `--prebuilt-dir`.
+The full runner builds each Dark benchmark once into its results directory.
+Its native smoke gate validates those binaries before measurement. Each
+Cachegrind run checks the measured program's exit status and exact stdout
+without a separate execution. Serial and parallel workers give the measured
+program the same initial SIGINT and SIGTERM settings so Dark installs the
+same startup handlers. Standalone `quick_check.sh --smoke` compiles
+the selection in one batch unless the caller supplies `--prebuilt-dir`.
 
 Dark snapshots live under `baselines/` and contain a schema version, suite and
 profile identity, normalized architecture, measurement-policy identifier,
@@ -414,8 +430,8 @@ Every problem has one `dark/main.dark` and one `rust/main.rs`. The quick profile
 invokes those same sources with reduced argv workloads declared in
 `profiles.json`. `quick_check.sh` builds the current Dark compiler, compiles Rust with
 the same `rustc -C opt-level=3` setting as the full suite, prepares the standard
-library once for Dark builds, validates both native
-outputs, and counts both binaries under the same Cachegrind options. The entire
+library once for Dark builds, and validates both programs’ output during
+their respective Cachegrind runs. The entire
 selected run is validated before comparison or mutation. A complete improved
 `quick` run atomically replaces the whole architecture snapshot; equality passes
 without rewriting; regression fails and preserves the stronger snapshot.

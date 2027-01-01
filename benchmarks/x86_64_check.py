@@ -165,7 +165,7 @@ def build_rust(repository: Path, name: str, output: Path) -> str | None:
 
 
 def measure_binary(repository: Path, name: str, binary: Path, qemu_root: Path) -> tuple[int | None, str | None]:
-    invocation = load_invocation(repository / "benchmarks", "quick", name)
+    invocation = load_invocation(repository / "benchmarks", "quick", name, TRACK.architecture)
     counter = repository / "benchmarks" / "infrastructure" / "qemu_instruction_count.sh"
     try:
         result = command_result(

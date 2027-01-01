@@ -203,14 +203,12 @@ fi
 GENERATED_RUST_BINARIES=()
 
 clean_generated_files() {
-    rm -f "$PROJECT_ROOT"/cachegrind.out.*
     if [ "${#GENERATED_RUST_BINARIES[@]}" -gt 0 ]; then
         rm -f -- "${GENERATED_RUST_BINARIES[@]}"
     fi
     rm -rf "$TEMP_DIR"
 }
 trap clean_generated_files EXIT
-rm -f "$PROJECT_ROOT"/cachegrind.out.*
 
 FAILURES=()
 BUILD_FAILURES=()
@@ -229,30 +227,19 @@ concise_failure() {
 
 if [ "$SMOKE_MODE" = true ]; then
     PASSED=0
+    if [ -z "$PREBUILT_DIR" ]; then
+        PREBUILT_DIR="$TEMP_DIR/binaries"
+        read -r -a selections <<< "${BENCHMARKS//$'\n'/ }"
+        if ! "$SCRIPT_DIR/infrastructure/build_dark_batch.sh" --keep-going \
+                --output-dir="$PREBUILT_DIR" "${selections[@]}"; then
+            BUILD_FAILURES+=("main|batch|failed to compile smoke benchmarks")
+        fi
+    fi
     for bench in $BENCHMARKS; do
-        PROBLEM_DIR=$(python3 "$SCRIPT_DIR/infrastructure/benchmark_profiles.py" directory "$bench")
-        MAIN_SOURCE="$PROBLEM_DIR/dark/main.dark"
-        if [ -n "$PREBUILT_DIR" ]; then
-            MAIN_BINARY="$PREBUILT_DIR/$bench/dark/main"
-        else
-            MAIN_BINARY="$TEMP_DIR/${bench}-main"
-        fi
-
-        if [ ! -f "$MAIN_SOURCE" ]; then
-            FAILURES+=("metadata|$bench|missing dark/main.dark")
+        MAIN_BINARY="$PREBUILT_DIR/$bench/dark/main"
+        if [ ! -x "$MAIN_BINARY" ]; then
+            FAILURES+=("prebuilt|$bench|missing executable: $MAIN_BINARY")
             continue
-        fi
-
-        if [ -n "$PREBUILT_DIR" ]; then
-            if [ ! -x "$MAIN_BINARY" ]; then
-                FAILURES+=("prebuilt|$bench|missing executable: $MAIN_BINARY")
-                continue
-            fi
-        else
-            if ! MAIN_BUILD_OUTPUT=$("$PROJECT_ROOT/dark" --allow-internal "$MAIN_SOURCE" -o "$MAIN_BINARY" -q 2>&1); then
-                BUILD_FAILURES+=("main|$bench|$(concise_failure "$MAIN_BUILD_OUTPUT")")
-                continue
-            fi
         fi
         EXPECTED_OUTPUT=$(python3 "$SCRIPT_DIR/infrastructure/benchmark_profiles.py" expected "$PROFILE" "$bench")
         python3 "$SCRIPT_DIR/infrastructure/benchmark_profiles.py" arguments0 "$PROFILE" "$bench" > "$TEMP_DIR/arguments.bin"
@@ -352,37 +339,12 @@ for bench in $BENCHMARKS; do
         fi
     fi
 
-    EXPECTED_OUTPUT=$(python3 "$SCRIPT_DIR/infrastructure/benchmark_profiles.py" expected "$PROFILE" "$bench")
-    python3 "$SCRIPT_DIR/infrastructure/benchmark_profiles.py" arguments0 "$PROFILE" "$bench" > "$TEMP_DIR/arguments.bin"
-    mapfile -d '' -t QUICK_ARGUMENTS < "$TEMP_DIR/arguments.bin"
-    if ! DARK_OUTPUT=$("$QUICK_BIN" "${QUICK_ARGUMENTS[@]}"); then
-        FAILURES+=("$bench: Dark quick execution failed")
+    if ! I_REFS=$(python3 "$SCRIPT_DIR/infrastructure/cachegrind_measure.py" "$bench" "$PROFILE" Dark "$QUICK_BIN"); then
+        FAILURES+=("$bench: Dark measurement failed")
         continue
     fi
-    if ! RUST_OUTPUT=$("$QUICK_RUST_BIN" "${QUICK_ARGUMENTS[@]}"); then
-        FAILURES+=("$bench: Rust quick execution failed")
-        continue
-    fi
-    if [ "$DARK_OUTPUT" != "$EXPECTED_OUTPUT" ]; then
-        FAILURES+=("$bench: Dark output mismatch")
-        continue
-    fi
-    if [ "$RUST_OUTPUT" != "$EXPECTED_OUTPUT" ]; then
-        FAILURES+=("$bench: Rust output mismatch")
-        continue
-    fi
-
-    CG_OUTPUT=$(valgrind --tool=cachegrind --cache-sim=no --branch-sim=no "$QUICK_BIN" "${QUICK_ARGUMENTS[@]}" 2>&1 || true)
-    I_REFS=$(printf '%s\n' "$CG_OUTPUT" | sed -n 's/.*I refs:[[:space:]]*//p' | tr -d ',')
-    if [[ ! "$I_REFS" =~ ^[1-9][0-9]*$ ]]; then
-        FAILURES+=("$bench: Dark Cachegrind did not produce exactly one positive instruction count")
-        continue
-    fi
-
-    RUST_CG_OUTPUT=$(valgrind --tool=cachegrind --cache-sim=no --branch-sim=no "$QUICK_RUST_BIN" "${QUICK_ARGUMENTS[@]}" 2>&1 || true)
-    RUST_I_REFS=$(printf '%s\n' "$RUST_CG_OUTPUT" | sed -n 's/.*I refs:[[:space:]]*//p' | tr -d ',')
-    if [[ ! "$RUST_I_REFS" =~ ^[1-9][0-9]*$ ]]; then
-        FAILURES+=("$bench: Rust Cachegrind did not produce exactly one positive instruction count")
+    if ! RUST_I_REFS=$(python3 "$SCRIPT_DIR/infrastructure/cachegrind_measure.py" "$bench" "$PROFILE" Rust "$QUICK_RUST_BIN"); then
+        FAILURES+=("$bench: Rust measurement failed")
         continue
     fi
 

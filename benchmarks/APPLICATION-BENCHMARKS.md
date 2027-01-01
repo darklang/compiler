@@ -85,8 +85,8 @@ setup once and scales or repeats the hot computation enough to amortize it.
 - **Dark workload:** deterministically generate a skewed 32-symbol stream from
   a fixed LCG seed, build a correct min-priority Huffman tree, encode and decode
   it, verify the decoded checksum, and print a checksum incorporating encoded
-  length and contents. Quick uses 200 symbols and two round trips; full uses
-  10,000 symbols and one round trip. Generation and codec construction happen
+  length and contents. On ARM64 both profiles use one round trip, with 200 symbols
+  for quick and 2,500 for full. Generation and codec construction happen
   once per whole-process measurement.
 - **Adaptation:** both checked-in implementations use a deterministic sorted
   priority queue, making construction O(k²); k is explicitly capped at 32, so

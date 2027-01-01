@@ -213,10 +213,12 @@ def load_count_rows(path: Path, expected_names: Iterable[str]) -> tuple[Benchmar
 
 def contract_digest(benchmarks_dir: Path, profile_name: str, architecture: str | None = None) -> str:
     names = load_profile(benchmarks_dir, profile_name, architecture)
-    return _contract_digest(benchmarks_dir, profile_name, names)
+    return _contract_digest(benchmarks_dir, profile_name, names, architecture)
 
 
-def _contract_digest(benchmarks_dir: Path, profile_name: str, names: list[str]) -> str:
+def _contract_digest(
+    benchmarks_dir: Path, profile_name: str, names: list[str], architecture: str | None
+) -> str:
     parity = _load_json(benchmarks_dir / "PARITY.json")
     if not isinstance(parity, dict) or parity.get("schema") != 3:
         raise BaselineError("PARITY.json must use schema 3")
@@ -246,7 +248,7 @@ def _contract_digest(benchmarks_dir: Path, profile_name: str, names: list[str]) 
         if relevant["status"] is None:
             raise BaselineError(f"PARITY.json has no status for {name}")
         contract_rows.append({"name": name, "parity": relevant})
-        invocation = load_invocation(benchmarks_dir, profile_name, name)
+        invocation = load_invocation(benchmarks_dir, profile_name, name, architecture)
         contract_rows[-1]["args"] = list(invocation.args)
         contract_rows[-1]["expected_stdout"] = invocation.expected_stdout
 
@@ -483,7 +485,9 @@ def load_snapshot(
         if expected_language != "dark" or expected_names[:len(parent_profile)] != tuple(parent_profile):
             raise BaselineError("candidate must retain the complete ordered parent profile")
         expected_names = tuple(parent_profile)
-        expected_digest = _contract_digest(benchmarks_dir, expected_track.profile, parent_profile)
+        expected_digest = _contract_digest(
+            benchmarks_dir, expected_track.profile, parent_profile, expected_track.architecture
+        )
     else:
         expected_digest = contract_digest(benchmarks_dir, expected_track.profile, expected_track.architecture)
     if raw["contract_sha256"] != expected_digest:

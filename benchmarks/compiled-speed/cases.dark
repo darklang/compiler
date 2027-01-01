@@ -96,4 +96,6 @@ let n = match Stdlib.Int64.parse(Stdlib.Cli.Stdin.readLine ()) with
         | Ok(v) -> v
         | Error(_) -> 0s64
 let s = Stdlib.Cli.Stdin.readLine ()
-Stdlib.printLine(Stdlib.display(loop(n, 0s64, case(c, s))))
+// Both measurements print the same value so integer formatting cancels out.
+let total = loop(n, 0s64, case(c, s))
+Stdlib.printLine(Stdlib.display(if n > 0s64 then total / n else total))

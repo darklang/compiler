@@ -24,11 +24,6 @@ fi
 
 PROBLEM_DIR=$(python3 "$SCRIPT_DIR/benchmark_profiles.py" directory "$BENCHMARK") || exit 1
 DARK_BINARY="${DARK_BINARY:-$PROBLEM_DIR/dark/main}"
-EXPECTED=$(python3 "$SCRIPT_DIR/benchmark_profiles.py" expected "$PROFILE" "$BENCHMARK")
-# Regular files also work in minimal VMs without /dev/fd process substitution.
-python3 "$SCRIPT_DIR/benchmark_profiles.py" arguments0 "$PROFILE" "$BENCHMARK" > "$OUTPUT_DIR/${BENCHMARK}_arguments.bin"
-mapfile -d '' -t BENCHMARK_ARGUMENTS < "$OUTPUT_DIR/${BENCHMARK}_arguments.bin"
-
 # Check for valgrind
 if ! command -v valgrind &> /dev/null; then
     pretty_fail "valgrind is not installed"
@@ -46,21 +41,6 @@ should_run_lang() {
         return 1
     fi
     echo ",$REFRESH_BASELINE," | grep -q ",$lang,"
-}
-
-verify_output() {
-    local impl="$1"
-    shift
-    local output
-    output=$("$@" "${BENCHMARK_ARGUMENTS[@]}" 2>&1 || true)
-
-    if [ "$output" = "$EXPECTED" ]; then
-        pretty_ok "$impl output OK"
-        return 0
-    fi
-
-    pretty_fail "$impl output mismatch (got: '$output', expected: '$EXPECTED')"
-    return 1
 }
 
 pretty_section "Running cachegrind benchmark for $BENCHMARK..."
@@ -109,16 +89,8 @@ for impl in $IMPLS; do
         BINARY="$PROBLEM_DIR/$impl/main"
     fi
     if [ -x "$BINARY" ]; then
-        verify_output "$impl" "$BINARY"
         pretty_info "Running cachegrind on $impl..."
-
-        CG_OUTPUT=$(valgrind --tool=cachegrind --cache-sim=no --branch-sim=no --cachegrind-out-file=/dev/null "$BINARY" "${BENCHMARK_ARGUMENTS[@]}" 2>&1)
-
-        I_REFS=$(printf '%s\n' "$CG_OUTPUT" | sed -n 's/.*I refs:[[:space:]]*//p' | tr -d ',')
-        if [[ ! "$I_REFS" =~ ^[1-9][0-9]*$ ]]; then
-            pretty_fail "$impl Cachegrind did not produce exactly one positive instruction count"
-            exit 1
-        fi
+        I_REFS=$(python3 "$SCRIPT_DIR/cachegrind_measure.py" "$BENCHMARK" "$PROFILE" "$impl" "$BINARY")
 
         # Add comma separator if not first
         if [ "$FIRST" = true ]; then
