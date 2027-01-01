@@ -353,7 +353,9 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
       specializeInternalSignatures
       && not (options.disableTCO || options.disableSSAOpt)
     then
-      SSAEscapeAnalysis.scalarizeTupleLoops registries.AST_to_SSA.functionIds
+      SSAEscapeAnalysis.splitAggregateLoops registries.AST_to_SSA.typeReg
+        registries.AST_to_SSA.releaseTypes.MemoryPlanning.sumShapes
+        registries.AST_to_SSA.functionIds
         escapeCandidates
     else escapeCandidates
   in

@@ -1,0 +1,77 @@
+// Recursive record and tuple updates must keep earlier versions immutable.
+type LoopState<'a> = { items: List<a>, count: Int64 }
+
+let store (xs: List<Int64>) (i: Int64) (v: Int64) : List<Int64> =
+  match Stdlib.List.setAt(xs, i, v) with
+  | Ok(next) -> next
+  | Error(_) -> xs
+
+let paint (state: LoopState<Int64>) (n: Int64) : Int64 =
+  if n <= 0s64 then
+    match Stdlib.List.getAt(state.items, 1s64) with
+    | Some(value) -> value + state.count
+    | None -> -1s64
+  else
+    let alias = state in
+    let xs = store(alias.items, 1s64, state.count) in
+    paint(({ alias with items = xs, count = state.count + 1s64 }), (n - 1s64))
+
+paint((LoopState { items = Stdlib.List.range(1s64, 64s64), count = 0s64 }), 10001s64) = 20001s64
+paint((LoopState { items = [9s64], count = 0s64 }), 5s64) = -1s64 disable_opt_inline=true
+let xs = Stdlib.List.range(5s64, 7s64) in let state = LoopState { items = xs, count = 2s64 } in let r = paint(state, 5s64) in (r, state.items, state.count) = (13s64, [5s64, 6s64, 7s64], 2s64)
+
+// Repeated list inputs and simultaneous moves must keep distinct ownership units.
+let swap (n: Int64) (state: (List<Int64> * List<Int64> * Int64)) : Int64 =
+  let (a, b, count) = state in
+  if n <= 0s64 then
+    let x = match Stdlib.List.getAt(a, 0s64) with | Some(v) -> v | None -> 0s64 in
+    let y = match Stdlib.List.getAt(b, 0s64) with | Some(v) -> v | None -> 0s64 in
+    x * 100s64 + y
+  else if n == 2s64 then swap(1s64, state)
+  else swap((n - 1s64), (b, (store(a, 0s64, count)), count + 1s64))
+
+let xs = Stdlib.List.range(7s64, 9s64) in let result = swap(2s64, (xs, xs, 10s64)) in (result, xs) = (710s64, [7s64, 8s64, 9s64])
+swap(4s64, ([7s64], [8s64], 10s64)) = 1112s64 disable_opt_inline=true
+
+type Toggle = { left: Int64, right: Int64, active: Bool }
+let toggle (n: Int64) (t: Toggle) : Int64 =
+  if n <= 0s64 then t.left * 10s64 + t.right
+  else if t.active then toggle((n - 1s64), ({ t with left = t.right, right = t.left, active = false }))
+  else toggle((n - 1s64), (Toggle { left = t.left + 1s64, right = t.right, active = true }))
+
+toggle(3s64, (Toggle { left = 2s64, right = 4s64, active = true })) = 25s64
+toggle(0s64, (Toggle { left = 2s64, right = 4s64, active = true })) = 24s64
+
+// A saved record handed to another parameter is a snapshot of the old state.
+let save (n: Int64) (t: Toggle) (old: Toggle) : Int64 =
+  if n <= 0s64 then old.left * 10s64 + t.left
+  else save((n - 1s64), ({ t with left = t.left + 1s64 }), t)
+
+let t = Toggle { left = 3s64, right = 0s64, active = true } in save(3s64, t, t) = 56s64
+
+// A worker would need nine floating-point argument registers. Keep the tuple.
+let wide (state: (Float * Float * Float * Float * Float * Float * Float * Float)) (z: Float) (n: Int64) : Float =
+  let (a, b, c, d, e, f, g, h) = state in
+  if n <= 0s64 then a + b + c + d + e + f + g + h + z
+  else wide((b, c, d, e, f, g, h, z), (a + 1.0), (n - 1s64))
+
+wide((1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0), 9.0, 7s64) = 52.0 disable_opt_inline=true
+
+// A returned accumulator must be rebuilt from the final fields, including
+// the zero-iteration path. The borrowed input can still be read afterwards.
+let increment (state: LoopState<Int64>) (n: Int64) : LoopState<Int64> =
+  if n <= 0s64 then state
+  else
+    let items = store(state.items, 0s64, state.count) in
+    increment(({ state with items = items, count = state.count + 1s64 }), (n - 1s64))
+
+let xs = LoopState { items = [9s64, 8s64], count = 2s64 } in let ys = increment(xs, 0s64) in (ys.items, ys.count) = ([9s64, 8s64], 2s64)
+let xs = LoopState { items = [9s64, 8s64], count = 2s64 } in let ys = increment(xs, 4s64) in (xs.items, ys.items, ys.count) = ([9s64, 8s64], [5s64, 8s64], 6s64) disable_opt_inline=true
+
+let rotate (n: Int64) (pair: (Int64 * Float)) : (Int64 * Float) =
+  if n <= 0s64 then pair
+  else
+    let (a, b) = pair in
+    rotate((n - 1s64), (a + 1s64, b + 0.5))
+
+rotate(9s64, (2s64, 1.0)) = (11s64, 5.5)
