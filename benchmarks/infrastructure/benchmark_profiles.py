@@ -7,6 +7,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from application_inputs import application_input
+
 
 SUITES = {
     "apps": "Applications",
@@ -80,11 +82,18 @@ def load_invocation(benchmarks_dir: Path, profile: str, benchmark: str) -> Bench
         raise ValueError(f"no {mode} workload declared for {benchmark}")
     args = invocation.get("args")
     expected = invocation.get("expected_stdout")
-    if not isinstance(args, list) or not args or not all(isinstance(arg, str) and arg for arg in args):
-        raise ValueError(f"{benchmark} {mode} args must be non-empty strings")
+    if not isinstance(args, list) or not args:
+        raise ValueError(f"{benchmark} {mode} requires arguments")
+    resolved = []
+    for arg in args:
+        if isinstance(arg, dict) and arg.keys() == {"input_rows"}:
+            arg = application_input(problem_dir(benchmarks_dir, benchmark), arg["input_rows"])
+        if not isinstance(arg, str) or not arg or "\0" in arg:
+            raise ValueError(f"{benchmark} {mode} args must be non-empty strings without NUL")
+        resolved.append(arg)
     if not isinstance(expected, str) or not expected.endswith("\n"):
         raise ValueError(f"{benchmark} {mode} expected_stdout must end in a newline")
-    return BenchmarkInvocation(benchmark, tuple(args), expected)
+    return BenchmarkInvocation(benchmark, tuple(resolved), expected)
 
 
 def informational_rust(benchmarks_dir: Path) -> set[str]:
@@ -150,12 +159,16 @@ def main() -> int:
             invocation = load_invocation(benchmarks_dir, sys.argv[2], sys.argv[3])
             if sys.argv[1] == "arguments":
                 print("\n".join(invocation.args))
+            elif sys.argv[1] == "arguments0":
+                # Preserve newlines and tabs within each argv element for Bash mapfile.
+                for arg in invocation.args:
+                    sys.stdout.buffer.write(arg.encode("utf-8") + b"\0")
             elif sys.argv[1] == "expected":
                 print(invocation.expected_stdout, end="")
             else:
                 raise ValueError(f"unknown operation: {sys.argv[1]}")
         else:
-            raise ValueError("expected PROFILE, directory NAME, or suite|arguments|expected PROFILE NAME")
+            raise ValueError("expected PROFILE, directory NAME, or suite|arguments|arguments0|expected PROFILE NAME")
     except (OSError, ValueError, json.JSONDecodeError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1

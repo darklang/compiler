@@ -7,11 +7,11 @@ Verification means both, for the active development target:
 - All tests pass.
 - Each [benchmark suite](../../benchmarks/problems/README.md) passes its regression gate and each full-profile workload stays below the individual loss threshold.
 
-CircleCI compares `benchmarks/problems/*/*/dark/` with the PR base before
-building. An intentional change to a canonical Darklang workload or its inputs
-requires explicit maintainer review of the exact change. Reference implementations,
-benchmark infrastructure, profiles, and generated results can change through
-ordinary review.
+Before building, CircleCI compares the Dark benchmark sources, shared application
+input files and application input generator with the PR base. An intentional change
+to a canonical Darklang workload or its inputs requires explicit maintainer
+review of the exact change. Reference implementations, benchmark infrastructure,
+profiles, and generated results can change through ordinary review.
 
 The active target is the host unless the work explicitly declares another
 target. For ordinary host-target compiler changes, the default verification

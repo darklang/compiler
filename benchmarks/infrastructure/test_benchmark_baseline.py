@@ -65,7 +65,8 @@ class SuiteSelectionTests(unittest.TestCase):
     def test_regression_profiles_include_the_new_programs_once(self) -> None:
         root = Path(__file__).resolve().parents[1]
         additions = {"astar", "base64_decode", "base64_encode", "constant_fold", "deriv",
-                     "dissimilar", "jql", "json_decode", "lru", "pulldown_cmark", "words_trie"}
+                     "dissimilar", "jql", "json_decode", "lru", "pulldown_cmark", "words_trie",
+                     "search_engine", "csv_analytics", "css_minify"}
         for profile in ("full", "quick"):
             names = load_profile(root, profile, "arm64")
             self.assertTrue(additions.issubset(names))

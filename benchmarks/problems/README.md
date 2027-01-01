@@ -19,6 +19,11 @@ root. Use `quick` for smaller inputs or add `--list` to inspect the selection.
 The [implementation notes](../IMPLEMENTATIONS.md#regression-workloads)
 describe the workload inputs, algorithms and limits of each comparison.
 
+The ARM64 regression profiles include seven applications. They cover search,
+CSV analytics, CSS minification, document comparison, JSON queries, Markdown
+rendering and templates. The standalone `--suite apps` run adds the static site
+generator for eight applications in total.
+
 ## Static site generator
 
 This original Dark and Rust pair builds a journal. The timed workload

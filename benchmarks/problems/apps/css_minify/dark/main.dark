@@ -1,0 +1,86 @@
+// Parse flat component styles, compact values and merge adjacent equivalent rules.
+type Declaration = { property: String, value: String }
+type Rule = { selectors: List<String>, declarations: List<Declaration> }
+
+let nonempty (text: String) (separator: String) : List<String> =
+    Stdlib.String.split(text, separator)
+    |> Stdlib.List.map(Stdlib.String.trim)
+    |> Stdlib.List.filter(fun part -> part != "")
+
+let declaration (text: String) : Declaration =
+    match Stdlib.String.split(text, ":") with
+    | [property, value] ->
+        Declaration { property = Stdlib.String.trim(property), value = Stdlib.String.trim(value) }
+    | _ -> Builtin.crash("Invalid CSS declaration")
+
+// Comments occur between rules. The workload excludes strings, at-rules and nested blocks.
+let parseRule (text: String) : Rule =
+    let source =
+        match Stdlib.String.split(text, "*/") with
+        | [_, body] -> body
+        | [body] -> body
+        | _ -> Builtin.crash("Invalid CSS comment") in
+    match Stdlib.String.split(source, "{") with
+    | [head, body] ->
+        Rule {
+            selectors = nonempty(head, ","),
+            declarations = nonempty(body, ";") |> Stdlib.List.map(declaration)
+        }
+    | _ -> Builtin.crash("Invalid CSS rule")
+
+let color (value: String) : String =
+    let lower = Stdlib.String.toLowercase(value) in
+    match Stdlib.String.toList(lower) with
+    | ['#', r, r2, g, g2, b, b2] when r == r2 && g == g2 && b == b2 ->
+        Stdlib.String.fromList(['#', r, g, b])
+    | _ -> lower
+
+let spacing (value: String) : String =
+    let sides = nonempty(value, " ") |> Stdlib.List.map(fun side -> if side == "0px" then "0" else side) in
+    let short =
+        match sides with
+        | [top, right, bottom, left] when right == left ->
+            if top != bottom then [top, right, bottom]
+            else if top == right then [top]
+            else [top, right]
+        | _ -> sides in
+    Stdlib.String.join(short, " ")
+
+let compact (decl: Declaration) : Declaration =
+    let value =
+        match decl.property with
+        | "color" | "background-color" -> color(decl.value)
+        | "margin" | "padding" -> spacing(decl.value)
+        | _ -> decl.value in
+    { decl with value = value }
+
+let optimize (rules: List<Rule>) (rule: Rule) : List<Rule> =
+    let selectors = Stdlib.List.map(rule.selectors, fun s -> Stdlib.String.replaceAll(s, " > ", ">")) in
+    let declarations = Stdlib.List.map(rule.declarations, compact) in
+    match rules with
+    | prev :: rest when prev.declarations == declarations ->
+        Stdlib.List.prepend(rest, { prev with selectors = prev.selectors @ selectors })
+    | _ -> Stdlib.List.prepend(rules, Rule { selectors = selectors, declarations = declarations })
+
+let render (rule: Rule) : String =
+    let body =
+        Stdlib.List.map(rule.declarations, fun decl -> decl.property + ":" + decl.value)
+        |> Stdlib.String.join(";") in
+    Stdlib.String.join(rule.selectors, ",") + "{" + body + "}"
+
+let checksum (output: String) : Int64 =
+    Stdlib.Utf8.encode(output)
+    |> Stdlib.Bytes.toList
+    |> Stdlib.List.fold(0s64, fun acc byte ->
+        (acc * 131s64 + Stdlib.UInt8.toInt64(byte)) % 1000000007s64)
+
+match Stdlib.Cli.__Args.get(0s64) with
+| Ok(css) ->
+    let rules =
+        nonempty(css, "}")
+        |> Stdlib.List.map(parseRule)
+        |> Stdlib.List.fold([], optimize)
+        |> Stdlib.List.reverse in
+    let output = Stdlib.List.map(rules, render) |> Stdlib.String.join("") in
+    Stdlib.printLine(Stdlib.display(Stdlib.List.length(rules)) + " " + Stdlib.display(checksum(output)))
+| Error(message) -> Stdlib.printLine(message)

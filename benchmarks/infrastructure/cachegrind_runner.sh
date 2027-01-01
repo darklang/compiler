@@ -26,8 +26,8 @@ PROBLEM_DIR=$(python3 "$SCRIPT_DIR/benchmark_profiles.py" directory "$BENCHMARK"
 DARK_BINARY="${DARK_BINARY:-$PROBLEM_DIR/dark/main}"
 EXPECTED=$(python3 "$SCRIPT_DIR/benchmark_profiles.py" expected "$PROFILE" "$BENCHMARK")
 # Regular files also work in minimal VMs without /dev/fd process substitution.
-python3 "$SCRIPT_DIR/benchmark_profiles.py" arguments "$PROFILE" "$BENCHMARK" > "$OUTPUT_DIR/${BENCHMARK}_arguments.txt"
-mapfile -t BENCHMARK_ARGUMENTS < "$OUTPUT_DIR/${BENCHMARK}_arguments.txt"
+python3 "$SCRIPT_DIR/benchmark_profiles.py" arguments0 "$PROFILE" "$BENCHMARK" > "$OUTPUT_DIR/${BENCHMARK}_arguments.bin"
+mapfile -d '' -t BENCHMARK_ARGUMENTS < "$OUTPUT_DIR/${BENCHMARK}_arguments.bin"
 
 # Check for valgrind
 if ! command -v valgrind &> /dev/null; then

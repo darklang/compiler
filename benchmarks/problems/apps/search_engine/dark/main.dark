@@ -1,0 +1,78 @@
+// Index title/body documents and rank Boolean search results by weighted term frequency.
+type Hit = { doc: Int64, score: Int64 }
+type Operation = Union | Intersect | Exclude
+
+let postings (index: Dict<String, List<Hit>>) (term: String) : List<Hit> =
+    Stdlib.Dict.get(index, term) |> Stdlib.Option.withDefault([])
+
+// Documents arrive in order, so only the newest posting can need an update.
+let addField (index: Dict<String, List<Hit>>) (doc: Int64) (weight: Int64) (field: String) : Dict<String, List<Hit>> =
+    let words = field |> Stdlib.String.toLowercase |> Stdlib.String.split(" ") in
+    Stdlib.List.fold(words, index, fun acc term ->
+        let hits = postings(acc, term) in
+        let updated =
+            match hits with
+            | hit :: rest when hit.doc == doc ->
+                Stdlib.List.prepend(rest, { hit with score = hit.score + weight })
+            | _ -> Stdlib.List.prepend(hits, Hit { doc = doc, score = weight }) in
+        Stdlib.Dict.set(acc, term, updated))
+
+let addDocument (index: Dict<String, List<Hit>>) (entry: Int64 * String) : Dict<String, List<Hit>> =
+    let (doc, row) = entry in
+    match Stdlib.String.split(row, "\t") with
+    | [title, body] -> addField(index, doc, 3s64, title) |> addField(doc, 1s64, body)
+    | _ -> Builtin.crash("Expected title and body")
+
+// Merge descending posting lists. An exclusion never contributes to the score.
+let merge (op: Operation) (left: List<Hit>) (right: List<Hit>) : List<Hit> =
+    match (left, right) with
+    | ([], _) -> if op == Union then right else []
+    | (_, []) -> if op == Intersect then [] else left
+    | (a :: xs, b :: ys) ->
+        if a.doc == b.doc then
+            let rest = merge(op, xs, ys) in
+            if op == Exclude then rest
+            else Stdlib.List.prepend(rest, { a with score = a.score + b.score })
+        else if a.doc > b.doc then
+            let rest = merge(op, xs, right) in
+            if op == Intersect then rest else Stdlib.List.prepend(rest, a)
+        else
+            let rest = merge(op, left, ys) in
+            if op == Union then Stdlib.List.prepend(rest, b) else rest
+
+let search (index: Dict<String, List<Hit>>) (query: String) : String =
+    let weighted = fun term ->
+        let hits = postings(index, term) in
+        let weight = 10000s64 / (Stdlib.List.length(hits) + 1s64) in
+        Stdlib.List.map(hits, fun hit -> { hit with score = hit.score * weight }) in
+    let clause = fun text ->
+        match Stdlib.String.split(text, " ") with
+        | [] -> []
+        | first :: terms ->
+            Stdlib.List.fold(terms, weighted(first), fun hits term ->
+                if Stdlib.String.startsWith(term, "-") then
+                    merge(Exclude, hits, postings(index, Stdlib.String.dropFirst(term, 1s64)))
+                else merge(Intersect, hits, weighted(term))) in
+    let matches =
+        Stdlib.String.toLowercase(query)
+        |> Stdlib.String.split("|")
+        |> Stdlib.List.map(clause)
+        |> Stdlib.List.fold([], fun hits group -> merge(Union, hits, group)) in
+    let best =
+        Stdlib.List.sortBy(matches, fun hit -> (0s64 - hit.score, hit.doc))
+        |> Stdlib.List.take(5s64)
+        |> Stdlib.List.map(fun hit -> Stdlib.display(hit.doc) + ":" + Stdlib.display(hit.score))
+        |> Stdlib.String.join(",") in
+    Stdlib.display(Stdlib.List.length(matches)) + "[" + best + "]"
+
+match (Stdlib.Cli.__Args.get(0s64), Stdlib.Cli.__Args.get(1s64)) with
+| (Ok(source), Ok(queries)) ->
+    let index =
+        Stdlib.String.split(source, "\n")
+        |> Stdlib.List.indexedMap(fun i row -> (i, row))
+        |> Stdlib.List.fold(Stdlib.Dict.empty, addDocument) in
+    Stdlib.String.split(queries, ";")
+    |> Stdlib.List.map(fun query -> search(index, query))
+    |> Stdlib.String.join(";")
+    |> Stdlib.printLine
+| _ -> Stdlib.printLine("Expected a corpus and queries")

@@ -1,6 +1,6 @@
 # Reference implementation provenance
 
-Rust, Roc and Python implement all 40 ARM64 regression workloads. Haskell,
+Rust, Roc and Python implement all 43 ARM64 regression workloads. Haskell,
 Koka, OCaml and Node implement the original 29. The interpreter uses the
 Dark sources through the argument and compatibility adapter. `profiles.json`
 owns arguments and expected stdout for both the quick and full profiles.
@@ -32,15 +32,15 @@ retained in the Haskell sources.
 
 ## Regression workloads
 
-The following 11 programs run in both ARM64 regression profiles.
+The following 14 programs run in both ARM64 regression profiles.
 See [Dark, Rust and Roc instruction counts](RESULTS.md) or run
-`./benchmarks/bench status`. All 11 enter the Dark regression checks.
+`./benchmarks/bench status`. All 14 enter the Dark regression checks.
 The four components and the derivative workload also enter the audited
-Dark/Rust averages. The three applications and three library operations
+Dark/Rust averages. The six applications and three library operations
 have informational Rust comparisons.
 Each program handles one input per invocation. All four languages share the
 input parameters, transformations and expected output. The Rust drivers
-use locked Cargo dependencies for the three applications and three library
+use locked Cargo dependencies for Dissimilar, JQL, Pulldown Cmark and three library
 operations. The other Rust programs build with `rustc` alone. Python supplies
 an independent output check, including `difflib` for the controlled document
 edits and `OrderedDict` for cache recency.
@@ -51,7 +51,47 @@ The typed decoder and JQL use [roc-json 0.13.0](https://github.com/lukewilliambo
 JQL also uses [roc-json-value 0.0.2](https://github.com/Enkidatron/roc-json-value/releases/tag/0.0.2)
 for dynamic values. Each source pins its dependencies by content hash.
 
-The applications take generated documents through to final output. Each
+### Search, CSV analytics and CSS minification
+
+These original programs exercise workflows from the Rust benchmarks linked
+below. All four ports implement the same bounded operations. The Rust ports use
+the standard library. The results measure these ports, without the upstream
+engines or their additional features. Rust ratios await algorithm parity review.
+
+The [input loader](infrastructure/application_inputs.py) prepares the text
+once outside Cachegrind. Each program receives the same bytes via argv and
+processes them once. The figures include parsing, computation and output.
+
+| Application | Quick / full | Work per invocation |
+|---|---|---|
+| [Search engine](problems/apps/search_engine/) | 16 / 183 documents | Build a single-threaded inverted index as in [Tantivy's indexing benchmark](https://github.com/quickwit-oss/tantivy/blob/757207b0dd169741c081e50e376c0efc62a85874/benches/index-bench.rs), then run nine Boolean queries. Print the match count and top five document IDs and scores per query. |
+| [CSV analytics](problems/apps/csv_analytics/) | 64 / 1,536 requests | Join synthetic 311 requests to ten service targets and pivot by borough and agency, inspired by [qsv's join and pivot workloads](https://github.com/dathere/qsv/blob/db77dec489d4e66a2999f7f8ea02d653d275ea39/scripts/benchmarks.sh). Print sorted groups with pending, on-time and late counts and total elapsed hours. |
+| [CSS minification](problems/apps/css_minify/) | 18 / 320 rules | Parse, optimize and serialize a stylesheet as in [Lightning CSS's transform benchmark](https://github.com/parcel-bundler/lightningcss/blob/1e7ccaad1b313978f4a2aad444447692dfd0158f/benches/transform.rs). Print the final rule count and a rolling checksum over every byte. |
+
+The [frozen corpus](problems/apps/search_engine/input.txt) pairs headings and
+paragraphs from [the compiler docs at cab8deefc](https://github.com/darklang/compiler/tree/cab8deefcd7b51a9972b67f225dd1c1fa3623904/docs).
+Each line has two tab-separated fields of space-separated ASCII words. The index
+lowercases words and counts title occurrences three times and body occurrences
+once. Multiply each term's count by `floor(10000 / (1 + document frequency))`.
+Spaces intersect terms, a leading minus on a subsequent term excludes matches,
+and a vertical bar unions clauses. Add matching scores and break ties by lower
+zero-based document ID. For example, `compiler -test` excludes every document
+containing `test`.
+
+CSV records fit on one line and support quoted commas and doubled quotes.
+Unmatched requests drop out of the join. A blank duration means pending and
+a duration equal to the target counts as on time.
+
+The stylesheet uses flat rules, optional comments between rules, selector
+lists and simple declarations. It excludes strings, nested rules and at-rules.
+The optimizer removes spaces around child combinators, shortens hex colors,
+zero pixel lengths and four-sided spacing, then combines adjacent rules with
+identical declarations. For example, `a { color: #AABBCC } b { color: #abc }`
+becomes `a,b{color:#abc}`.
+
+### Document processing with Rust crates
+
+The next three applications take generated documents through to final output. Each
 prints a rolling checksum over every output byte. The Dark and Roc ports cover the
 input languages below. The Rust drivers run the published crates, so these
 comparisons remain diagnostic.
@@ -62,6 +102,8 @@ comparisons remain diagnostic.
 | [jql](problems/apps/jql/) | Parse repository records, evaluate the query supplied in argv and serialize the result. The full query returns separate owner and repository name arrays. | [JQL runner 9.0.6](https://docs.rs/jql-runner/9.0.6/jql_runner/) executes the groups serially. Dark and Roc support quoted keys, array pipes and comma-separated groups for these inputs. Keep groups below eight to stay on the serial path. |
 | [pulldown_cmark](problems/apps/pulldown_cmark/) | Convert Markdown release notes into HTML, including escaped code, ampersands and a Unicode check mark. | Based on [Pulldown-cmark's combined parse and render benchmark](https://github.com/pulldown-cmark/pulldown-cmark/blob/a9dc6d93641238c5256e6e7a6a6ed072483c6e5e/bench/benches/html_rendering.rs). Rust uses 0.13.0. Dark and Roc handle the generated headings, paragraphs, tight lists and flat strong, code and link spans. |
 
+### Components and games
+
 | Component or game | Origin and workload |
 |---|---|
 | `astar` | Adapt the [pathfinding grid cases](https://github.com/evenfurther/pathfinding/blob/2694c0f4298856fb3458011b56bc39c7187ffc5e/benches/iai_algos.rs) to alternating wall openings. Search two distinct grids with Manhattan distance and a binary heap with row-major tie breaking. The full input yields `470 unreachable` for the open and sealed walls. |
@@ -69,6 +111,8 @@ comparisons remain diagnostic.
 | `lru` | Use the [Programming Language Benchmarks key streams](https://github.com/hanabi1224/Programming-Language-Benchmarks/blob/ad18b203dd1769724f4eea94fc3ac1e99f6593e0/bench/algorithm/lru/1.rs) with links stored by key. Each iteration inserts or promotes a key, then probes another. Print hits and misses. [MIT notice](licenses/Programming-Language-Benchmarks-MIT.txt). |
 | `words_trie` | Adapt [Morphic's word index](https://github.com/morphic-lang/morphic/blob/da679c49a33655f2562c58d7d8314659b81dea0c/samples/rust_samples/bench_words_trie.rs) to generated words. Traverse the low nibble first and checksum exact frequencies including a miss. [MIT notice](licenses/Morphic-MIT.txt). |
 | `deriv` | Apply [Roc deriv](https://github.com/roc-lang/roc/blob/d73ea109cc21442da01387c1e5e911607c74692d/crates/cli/tests/benchmarks/deriv.roc) to a single variable raised to itself. Preserve the simplifying constructors and count leaves after the last derivative. Both Roc adaptations use the [Roc license](licenses/Roc-UPL-1.0.txt). |
+
+### Library microbenchmarks
 
 The `base64_encode` and `base64_decode` microbenchmarks prepare matching padded
 vectors, encode or decode once, verify the complete result and print the raw

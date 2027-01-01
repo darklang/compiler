@@ -153,6 +153,16 @@ class BenchmarkSourceGateTests(unittest.TestCase):
         self.assertEqual(changed_benchmark_sources(self.repo, self.base),
                          ("benchmarks/problems/example/dark/data/input.txt",))
 
+    def test_rejects_changes_to_shared_application_inputs(self) -> None:
+        inputs = ("benchmarks/infrastructure/application_inputs.py",
+                  "benchmarks/problems/apps/search_engine/input.txt")
+        for relative in inputs:
+            path = self.repo / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("changed input\n", encoding="utf-8")
+        self.commit("change shared application inputs")
+        self.assertEqual(changed_benchmark_sources(self.repo, self.base), inputs)
+
     def test_only_allows_the_exact_argument_index_migration(self) -> None:
         relative = "benchmarks/problems/example/dark/main.dark"
         source = self.repo / relative

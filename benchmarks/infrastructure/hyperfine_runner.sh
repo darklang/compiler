@@ -20,7 +20,8 @@ fi
 
 PROBLEM_DIR=$(python3 "$SCRIPT_DIR/benchmark_profiles.py" directory "$BENCHMARK") || exit 1
 DARK_BINARY="${DARK_BINARY:-$PROBLEM_DIR/dark/main}"
-mapfile -t BENCHMARK_ARGUMENTS < <(python3 "$SCRIPT_DIR/benchmark_profiles.py" arguments "$PROFILE" "$BENCHMARK")
+python3 "$SCRIPT_DIR/benchmark_profiles.py" arguments0 "$PROFILE" "$BENCHMARK" > "$OUTPUT_DIR/$BENCHMARK.arguments.bin"
+mapfile -d '' -t BENCHMARK_ARGUMENTS < "$OUTPUT_DIR/$BENCHMARK.arguments.bin"
 
 benchmark_command() {
     local binary="$1"
@@ -53,6 +54,7 @@ fi
 pretty_section "Running hyperfine benchmark for $BENCHMARK..."
 
 hyperfine \
+    --shell=bash \
     --warmup 3 \
     --runs 10 \
     --export-json "$OUTPUT_DIR/${BENCHMARK}_hyperfine.json" \
