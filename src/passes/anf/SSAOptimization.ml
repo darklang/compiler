@@ -325,7 +325,14 @@ let rewriteByteOptionMatches (context : C.optimizeContext)
            func.S.blocks ->
       let predecessors = predecessorCounts func in
       let uses = useCounts func in
-      let rewrite label (block : S.block) ((current : S.functionDef), next) =
+      let rewrite label _ ((current : S.functionDef), next) =
+        (* A Some successor can itself end in a checked read. Keep the
+           payload load installed by an earlier rewrite of its predecessor. *)
+        let block =
+          match S.LabelMap.find_opt label current.S.blocks with
+          | Some block -> block
+          | None -> Crash.crash "SSA optimization: missing byte match block"
+        in
         let candidate =
           match (List.rev block.S.operations, block.S.terminator) with
           | ( ( condition,
