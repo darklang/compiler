@@ -1,0 +1,19 @@
+// Disable early inlining to keep the two library calls. With recycling off, materializing
+// a pair each iteration would exhaust the remaining MiB.
+(let sumPairs (n: Int64) (total: Int64) : Int64 =
+   if n <= 0s64 then total
+   else
+     let pair = (n, n + 1s64) in
+     let left = Stdlib.Tuple2.first(pair) in
+     let right = Stdlib.Tuple2.second(pair) in
+     sumPairs(n - 1s64, total + left + right)
+ let bytes = 4293918720s64 in
+ let padding = __raw_alloc(bytes) in
+ let result = sumPairs(100000s64, 0s64) in
+ let _ = __raw_free_sized(padding, bytes) in
+ result) = stdout="10000200000\n" stderr="" isolated=true disable_opt_inline=true disable_opt_freelist=true
+
+// A managed payload still has to outlive the wrapper.
+(let pair = (Stdlib.display(123s64), 5s64) in
+ let text = Stdlib.Tuple2.first(pair) in
+ text + Stdlib.display(Stdlib.Tuple2.second(pair))) = "1235"

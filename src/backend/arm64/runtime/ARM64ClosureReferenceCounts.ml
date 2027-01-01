@@ -200,7 +200,6 @@ let generateRecursiveNominalRefCountDecHelper
         let freeRoot =
           if payloadSize >= 0 && payloadSize < freeListSize then
             [
-              Symbolic.LDR (Symbolic.X0, Symbolic.SP, 0);
               Symbolic.LDR (Symbolic.X2, Symbolic.X27, int16 payloadSize);
               Symbolic.STR (Symbolic.X2, Symbolic.X0, 0);
               Symbolic.STR (Symbolic.X0, Symbolic.X27, int16 payloadSize);
@@ -215,7 +214,9 @@ let generateRecursiveNominalRefCountDecHelper
           Symbolic.CBNZ (Symbolic.X1, doneLabel);
           Symbolic.STP_pre (Symbolic.X0, Symbolic.X30, Symbolic.SP, -16);
         ]
-        @ payloadReleases @ freeRoot
+        @ payloadReleases
+        @ [ Symbolic.LDP_post (Symbolic.X0, Symbolic.X30, Symbolic.SP, 16) ]
+        @ freeRoot
         @ (if ctx.options.enableLeakCheck then
              let labelRef = dataLabel leakCounterLabel in
              [
@@ -226,10 +227,7 @@ let generateRecursiveNominalRefCountDecHelper
                Symbolic.STR (Symbolic.X16, Symbolic.X17, 0);
              ]
            else [])
-        @ [
-            Symbolic.LDP_post (Symbolic.X0, Symbolic.X30, Symbolic.SP, 16);
-            Symbolic.Label doneLabel;
-          ]
+        @ [ Symbolic.Label doneLabel ]
     | unsupported ->
         Crash.crash
           (Printf.sprintf
@@ -238,10 +236,10 @@ let generateRecursiveNominalRefCountDecHelper
              (planText unsupported))
   and releaseField (path : string) (index : int)
       (MemoryModel.FieldRelease (offset, plan)) : Symbolic.instr list =
-    [
-      Symbolic.LDR (Symbolic.X0, Symbolic.SP, 0);
-      Symbolic.LDR (Symbolic.X0, Symbolic.X0, int16 offset);
-    ]
+    (* X0 is still the parent on the first field. A preceding field's
+       release can replace it, so subsequent loads use the saved root. *)
+    (if index = 0 then [] else [ Symbolic.LDR (Symbolic.X0, Symbolic.SP, 0) ])
+    @ [ Symbolic.LDR (Symbolic.X0, Symbolic.X0, int16 offset) ]
     @ releaseFromX0 (Printf.sprintf "%s_field_%d" path index) plan
   and releaseFields (path : string) (fields : MemoryModel.rcFieldRelease list) :
       Symbolic.instr list =
@@ -265,8 +263,6 @@ let generateRecursiveNominalRefCountDecHelper
                    label (Printf.sprintf "%s_variant_%d_next" path index)
                  in
                  [
-                   Symbolic.LDR (Symbolic.X0, Symbolic.SP, 0);
-                   Symbolic.LDR (Symbolic.X1, Symbolic.X0, 0);
                    Symbolic.CMP_imm (Symbolic.X1, uint16 variant.MemoryModel.tag);
                    Symbolic.B_cond_label (Symbolic.NE, nextLabel);
                  ]
@@ -276,7 +272,12 @@ let generateRecursiveNominalRefCountDecHelper
                  @ [ Symbolic.B_label doneLabel; Symbolic.Label nextLabel ])
           |> List.concat
         in
-        cases @ [ Symbolic.Label doneLabel ]
+        (* No release runs on a failed comparison. X0 and the tag in X1
+           survive until a match, which exits the dispatch. *)
+        if isEmpty cases then []
+        else
+          Symbolic.LDR (Symbolic.X1, Symbolic.X0, 0)
+          :: cases @ [ Symbolic.Label doneLabel ]
     | unsupported ->
         Crash.crash
           (Printf.sprintf
@@ -591,7 +592,6 @@ let generateClosureRefCountDecHelper
     ctx.closureCaptureTypes |> StringOrder.Map.bindings
     |> List.mapi (fun index (funcName, captureTypes) ->
         let nextCase = label (Printf.sprintf "captures_next_%d" index) in
-        let releaseLabel = label (Printf.sprintf "captures_release_%d" index) in
         let releaseInstrs =
           captureTypes
           |> List.mapi (fun captureIndex captureType ->
@@ -650,15 +650,30 @@ let generateClosureRefCountDecHelper
                   | _ -> []))
           |> List.concat
         in
-        loadCodeAddress Symbolic.X11 funcName
-        @ [
-          Symbolic.CMP_reg (Symbolic.X9, Symbolic.X11);
-          Symbolic.B_cond_label (Symbolic.NE, nextCase);
-          Symbolic.Label releaseLabel;
-        ]
-        @ releaseInstrs
-        @ [ Symbolic.B_label capturesReleased; Symbolic.Label nextCase ])
+        (* Unmanaged captures need exactly the ordinary fallthrough path.
+           Comparing their code pointers just delays every later match. *)
+        match releaseInstrs with
+        | [] -> []
+        | _ ->
+            loadCodeAddress Symbolic.X11 funcName
+            @ [
+                Symbolic.CMP_reg (Symbolic.X9, Symbolic.X11);
+                Symbolic.B_cond_label (Symbolic.NE, nextCase);
+              ]
+            @ releaseInstrs
+            @ [ Symbolic.B_label capturesReleased; Symbolic.Label nextCase ])
     |> List.concat
+  in
+  let releaseCaptures =
+    match releaseCaptureCases with
+    | [] -> []
+    | _ ->
+        (* Only a release can clobber X10. On a miss the comparisons
+           preserved the payload size used to locate the count. *)
+        let recycle = label "recycle" in
+        releaseCaptureCases
+        @ [ Symbolic.B_label recycle; Symbolic.Label capturesReleased ]
+        @ loadClosurePayloadSize @ [ Symbolic.Label recycle ]
   in
   (* the capture cases can pass the 1 MiB reach of CBZ, so return early *)
   let released = label "released" in
@@ -678,10 +693,7 @@ let generateClosureRefCountDecHelper
       Symbolic.RET;
       Symbolic.Label released;
     ]
-  @ releaseCaptureCases
-  @ [ Symbolic.Label capturesReleased ]
-  (* releasing a captured closure clobbers X10, so look the size up again *)
-  @ loadClosurePayloadSize
+  @ releaseCaptures
   @ [
       Symbolic.LSR_imm (Symbolic.X13, Symbolic.X10, 13);
       Symbolic.CBNZ (Symbolic.X13, skipFreelist);
@@ -691,8 +703,7 @@ let generateClosureRefCountDecHelper
       Symbolic.STR (Symbolic.X0, Symbolic.X13, 0);
       Symbolic.Label skipFreelist;
     ]
-  @ leakDec
-  @ [ Symbolic.RET ]
+  @ leakDec @ [ Symbolic.RET ]
 
 let generateStreamRefCountDecHelper (ctx : codeGenContext) : Symbolic.instr list
     =

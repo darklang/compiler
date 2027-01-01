@@ -23,7 +23,7 @@ type functionSummary = {
   version : functionVersion option;
   purity : MIROptimizationFacts.puritySummary;
   constantReturn : (AST.semanticType * MIR.operand) option;
-  freshResult : MIRKnownCounts.storage option;
+  returnFact : MIRKnownCounts.returnFact option;
   arm64Writes : ARM64CalleeClobbers.writes option;
   x64Writes : X64CalleeClobbers.writes option;
 }

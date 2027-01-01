@@ -1,0 +1,16 @@
+// Both closures share a signature. Only one must release a captured buffer.
+let make (n: Int64) : Int64 -> String =
+  if n % 2s64 == 0s64 then
+    (fun x -> Stdlib.display(n + x))
+  else
+    let text = Stdlib.display(n) in
+    (fun x -> text + Stdlib.display(x))
+
+let check (n: Int64) : Bool =
+  if n <= 0s64 then true
+  else
+    let f = make(n) in
+    let expected = if n % 2s64 == 0s64 then Stdlib.display(n + 1s64) else Stdlib.display(n) + "1" in
+    if f(1s64) == expected then check(n - 1s64) else false
+
+Stdlib.printLine(Stdlib.display(check(5000s64)))

@@ -1,0 +1,21 @@
+// Alternate a leaf, a unary node and two binary variants. Repeated children
+// must stay live across both releases, including nested strings.
+type Tree = Leaf of String | Fork of Tree * Tree | Single of Tree | Other of Tree * Tree
+
+let join (tree: Tree) : String =
+  match tree with
+  | Leaf(s) -> s
+  | Fork(l, r) -> join(l) + join(r)
+  | Single(t) -> join(t)
+  | Other(l, r) -> join(r) + join(l)
+
+let check (n: Int64) : Bool =
+  if n <= 0s64 then true
+  else
+    let text = Stdlib.display(n) in
+    let leaf = Leaf(text) in
+    let wrapped = Single(leaf) in
+    let tree = if n % 2s64 == 0s64 then Fork(wrapped, leaf) else Other(leaf, wrapped) in
+    if join(tree) == text + text && join(leaf) == text then check(n - 1s64) else false
+
+Stdlib.printLine(Stdlib.display(check(5000s64)))
