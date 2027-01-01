@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-01T23:07:45+00:00",
+  "generated_at": "2027-01-01T23:37:05+00:00",
   "compiler": {
-    "commit": "f9c9cd6cd70368ff40add22396908365ac057b9d",
-    "subject": "Reuse the root and tag while dispatching recursive ARM64 releases"
+    "commit": "ff6001d7a1ba94122c79a0c0658c663f263875f1",
+    "subject": "Decode ARM64 list tags directly and recycle fixed-size nodes at final release"
   },
   "benchmarks": [
     {
@@ -30,7 +30,7 @@
     },
     {
       "name": "edigits",
-      "instructions": 1887129
+      "instructions": 1781965
     },
     {
       "name": "factorial",
@@ -38,15 +38,15 @@
     },
     {
       "name": "fannkuch",
-      "instructions": 6946609
+      "instructions": 6509287
     },
     {
       "name": "fasta",
-      "instructions": 979985
+      "instructions": 977404
     },
     {
       "name": "fft",
-      "instructions": 658285
+      "instructions": 643012
     },
     {
       "name": "fib",
@@ -54,7 +54,7 @@
     },
     {
       "name": "huffman",
-      "instructions": 5338960
+      "instructions": 5104283
     },
     {
       "name": "leibniz",
@@ -66,7 +66,7 @@
     },
     {
       "name": "matmul",
-      "instructions": 210467
+      "instructions": 202937
     },
     {
       "name": "merkletrees",
@@ -98,19 +98,19 @@
     },
     {
       "name": "quicksort",
-      "instructions": 2132139
+      "instructions": 1998896
     },
     {
       "name": "raytracer",
-      "instructions": 1466204
+      "instructions": 1466191
     },
     {
       "name": "regex_lite",
-      "instructions": 323282
+      "instructions": 313472
     },
     {
       "name": "spectral_norm",
-      "instructions": 1008317
+      "instructions": 973245
     },
     {
       "name": "string_equality",
@@ -126,7 +126,7 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 1501466
+      "instructions": 1497823
     },
     {
       "name": "warden",
@@ -134,7 +134,7 @@
     },
     {
       "name": "astar",
-      "instructions": 1099635
+      "instructions": 1087952
     },
     {
       "name": "base64_decode",
@@ -154,15 +154,15 @@
     },
     {
       "name": "dissimilar",
-      "instructions": 1548304
+      "instructions": 1545106
     },
     {
       "name": "jql",
-      "instructions": 469935
+      "instructions": 464385
     },
     {
       "name": "json_decode",
-      "instructions": 147764
+      "instructions": 147606
     },
     {
       "name": "lru",
@@ -170,39 +170,39 @@
     },
     {
       "name": "pulldown_cmark",
-      "instructions": 1268287
+      "instructions": 1243655
     },
     {
       "name": "words_trie",
-      "instructions": 2619381
+      "instructions": 2493116
     },
     {
       "name": "search_engine",
-      "instructions": 16854537
+      "instructions": 16696230
     },
     {
       "name": "csv_analytics",
-      "instructions": 5518160
+      "instructions": 5416649
     },
     {
       "name": "css_minify",
-      "instructions": 3000972
+      "instructions": 2952835
     },
     {
       "name": "source_stats",
-      "instructions": 1232328
+      "instructions": 1225377
     },
     {
       "name": "python_lint",
-      "instructions": 6778347
+      "instructions": 6630652
     },
     {
       "name": "js_minify",
-      "instructions": 6328950
+      "instructions": 6239126
     },
     {
       "name": "svg_render",
-      "instructions": 5706566
+      "instructions": 5688461
     }
   ]
 }
