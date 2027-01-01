@@ -300,6 +300,10 @@ def main() -> int:
     server.add_argument("--record", action="store_true", help="save the measured pair and regenerate reports")
     report_parser = commands.add_parser("report", help="regenerate reports without running benchmarks")
     report_parser.add_argument("--check", action="store_true", help="check consistency without writing files")
+    dashboard = commands.add_parser("dashboard", help="watch ARM64 full results and the latest 20 PR wins on main")
+    dashboard.add_argument("--once", action="store_true", help="print all rows once (automatic when piped)")
+    dashboard.add_argument("--offline", action="store_true", help="read local origin/main without fetching")
+    dashboard.add_argument("--interval", type=int, default=300, help="seconds between updates (default: 300)")
     status_parser = commands.add_parser("status", help="show stored versions and coverage without executing toolchains")
     status_parser.add_argument("--profile", choices=("full", "quick"), default="full")
     commands.add_parser("import-legacy", help="import historical reference files without measuring")
@@ -334,6 +338,11 @@ def main() -> int:
             for path in changed:
                 print(f"{'Out of date' if args.check else 'Generated'}: {path.relative_to(root)}")
             return 1 if args.check and changed else 0
+        elif args.command == "dashboard":
+            from benchmark_dashboard import run
+            if args.interval <= 0:
+                parser.error("--interval must be positive")
+            return run(root.parent, args)
         elif args.command == "status":
             status(root, args.profile)
         elif args.command == "import-legacy":

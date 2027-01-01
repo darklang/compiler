@@ -6,6 +6,33 @@ remain available for diagnostics but do not contribute canonical ratios.
 See [APPLICATION-BENCHMARKS.md](APPLICATION-BENCHMARKS.md) for the research and
 selection criteria behind full-application workloads.
 
+## Terminal dashboard
+
+Run `./benchmarks/bench dashboard` in a terminal at least 80 columns wide.
+It fetches `origin/main` on startup and every five minutes. It reads stored
+ARM64 full Cachegrind measurements without switching branches, building or
+running benchmarks. A failed fetch leaves the cached view visible until retry.
+
+- The left column shows Dark instructions and the Dark / Rust and Dark / Roc
+  multipliers. Lower is better. A value of 0.500× means Dark used half as many
+  instructions. A dash marks an unavailable or stale reference.
+- The right column shows the latest 20 PRs that reduced the geometric mean of
+  Dark instruction counts. Each row gives the UTC merge date, PR number,
+  overall reduction and the benchmark with the largest percentage reduction.
+  The dashboard compares each main snapshot with its first parent and skips
+  changes to the workload contract or measurement policy. Shallow clones can
+  show fewer wins.
+
+Pages advance every 12 seconds. Use **←** and **→** to change pages, **Space**
+to pause or resume paging, **r** to refresh and **q** to quit. At 96 columns
+you get exact instruction counts and merge times.
+
+```bash
+./benchmarks/bench dashboard --interval 60  # refresh every minute
+./benchmarks/bench dashboard --offline      # follow the local origin/main ref
+./benchmarks/bench dashboard --once         # print all rows once, also the default when piped
+```
+
 ## Suites
 
 The [workload directories](problems/README.md) define four suites. The
