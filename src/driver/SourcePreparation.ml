@@ -723,6 +723,10 @@ let prepareSpecializedProgramForSSA baseTypeReg baseVariantLookup baseFuncNames
     measure recorder "AST -> SSA Preparation: Indexed Bool lists" (fun () ->
         SpecializeBitmapWorkers.run monomorphized)
   in
+  let monomorphized =
+    measure recorder "AST -> SSA Preparation: String scanners" (fun () ->
+        SpecializeStringScanners.run ~calledFunctions ~mapCalls monomorphized)
+  in
   let needsLowering =
     measure recorder "AST -> SSA Preparation: Lambda Analysis" (fun () ->
         let _, topLevels = C.viewProgram monomorphized in

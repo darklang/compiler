@@ -1,0 +1,90 @@
+// A stateful scanner must consume a long input without growing the native stack.
+type ScanMode = Outside | Inside of Char
+
+let walkText (mode: ScanMode) (cs: List<Char>) (stop: Bool) (n: Int64) : Int64 =
+    match (mode, cs) with
+    | (_, []) -> n
+    | (Inside(_), '\\' :: _ :: rest) -> walkText(mode, rest, stop, n)
+    | (Inside(q), c :: rest) -> walkText(if c == q then Outside else mode, rest, stop, n)
+    | (Outside, '/' :: '/' :: _) when stop -> n
+    | (Outside, ' ' :: rest) | (Outside, '\t' :: rest) -> walkText(mode, rest, stop, n)
+    | (Outside, '"' :: rest) -> walkText(Inside('"'), rest, stop, n)
+    | (Outside, _ :: rest) -> walkText(mode, rest, stop, n + 1s64)
+
+let countText (s: String) (stop: Bool) : Int64 =
+    walkText(Outside, Stdlib.String.toList(s), stop, 0s64)
+
+countText(Stdlib.String.repeat("x", 160000s64), true) = 160000s64
+countText("", true) = 0s64
+countText("a \t/", true) = 2s64
+countText("a//b", false) = 4s64
+countText("a//b", true) = 1s64
+countText("a\"b\\\"c\"d", true) = 2s64
+countText("a\"b\\", true) = 1s64
+countText("a\r\nb", false) = 3s64
+countText("a/́/b", true) = 4s64
+countText("👩‍💻é", true) = 2s64
+walkText(Outside, ['a', 'b'], true, 5s64) = 7s64
+
+// A suffix that escapes is still a persistent list.
+let keepRest (cs: List<Char>) : List<Char> =
+    match cs with
+    | [] -> []
+    | ':' :: rest -> rest
+    | _ :: rest -> keepRest(rest)
+
+keepRest(Stdlib.String.toList("key:ab")) = ['a', 'b']
+
+// Search across word boundaries, overlapping prefixes and incomplete suffixes.
+Stdlib.String.split("1234567@@@ab@@@c@@", "@@@") = ["1234567", "ab", "c@@"]
+Stdlib.String.split("12345678aaab12aab", "aab") = ["12345678a", "12", ""]
+Stdlib.String.split("1234567\n@@\nx\n@@\n", "\n@@\n") = ["1234567", "x", ""]
+Stdlib.String.split("abc\r\ndef\nghi", "\n") = ["abc\r\ndef", "ghi"]
+Stdlib.String.split("abcdefghij/́/k", "/") = ["abcdefghij/́", "k"]
+Stdlib.String.split("abcdefghéijké", "é") = ["abcdefgh", "ijk", ""]
+Stdlib.String.split("abcdefg:tail:", ":") = ["abcdefg", "tail", ""]
+Stdlib.String.split("abcdefgh", "abcdefghij") = ["abcdefgh"]
+
+// Consume two graphemes only on a complete match and keep the last bound
+// character alive after the input string has gone out of scope.
+let lastVisible (cs: List<Char>) (last: Char) : Char =
+    match cs with
+    | [] -> last
+    | '-' :: '-' :: rest -> lastVisible(rest, last)
+    | c :: rest -> lastVisible(rest, c)
+
+let finalChar (s: String) : Char = lastVisible(Stdlib.String.toList(s), '?')
+finalChar("--é--") = 'é'
+finalChar("--👩‍💻--") = '👩‍💻'
+finalChar("abc-") = '-'
+finalChar("----") = '?'
+
+// The same owned state can survive a loop or be replaced. If a separate
+// argument keeps its old payload, the payload must survive replacement.
+type HeldText = Vacant | Held of String
+
+let carry (state: HeldText) (saved: String) (n: Int64) : String =
+    match state with
+    | Vacant -> saved
+    | Held(s) ->
+        if n == 0s64 then s
+        else if n == 1s64 then carry(Vacant, saved, 0s64)
+        else if n == 2s64 then carry(state, s, 1s64)
+        else carry(state, saved, n - 1s64)
+
+carry(Held(Stdlib.String.repeat("abc", 10s64)), "old", 3000s64) = "abcabcabcabcabcabcabcabcabcabc"
+carry(Held("new"), "old", 1s64) = "old"
+
+// A failed field test can enter the same fallback as a failed tag test.
+// The tag is known on just one of these incoming edges.
+let classifyPair (a: HeldText) (b: HeldText) : Int64 =
+    match (a, b) with
+    | (Held(_), Held(_)) -> 1s64
+    | (Held("ok"), _) -> 2s64
+    | (_, Held("ok")) -> 3s64
+    | _ -> 4s64
+
+classifyPair(Held("x"), Held("ok")) = 1s64
+classifyPair(Held("ok"), Vacant) = 2s64
+classifyPair(Vacant, Held("ok")) = 3s64
+classifyPair(Held("x"), Vacant) = 4s64

@@ -135,11 +135,12 @@ let rec leadingRetainedParams paramIds = function
    insertion marks this shape by retaining the initial parameter and releasing
    the previous parameter before the call. The post-call release belongs to the
    ordinary recursive frame; a loop instead adopts that argument's ownership.
-   A call whose only cleanup releases an owned list parameter it hands on unchanged
+   A call whose only cleanup releases an owned list or sum it hands on unchanged
    is the same shape: the next iteration keeps that parameter's ownership.
 *)
 let canTransferOwnedSelfTailArguments aliasRoots borrowRoots ownedParams
-    releasedTemps typedParams tailCall operations =
+    releasedTemps (func : S.functionDef) tailCall operations =
+  let typedParams = func.S.typedParams in
   let cleanups =
     if
       List.for_all
@@ -157,12 +158,39 @@ let canTransferOwnedSelfTailArguments aliasRoots borrowRoots ownedParams
             | RefCountDecString (Var released) ) );
         ] -> (
         match tailCall with
-        | TailCall (_, args) ->
+        | TailCall (target, args) ->
+            (* A scanner may carry the same sum (including an owned payload)
+               through a transition. Only an entry retain survives the jump.
+               A second argument must neither alias nor borrow that state. *)
+            let unchangedSum () =
+              target = func.S.id
+              && List.mem released func.S.entryRetained
+              && (not (Set.mem released releasedTemps))
+              &&
+              let others =
+                List.filter_map Fun.id
+                  (List.map2
+                     (fun (param : typedParam) arg ->
+                       if param.id = released then None else Some arg)
+                     typedParams args)
+              in
+              not
+                (Set.mem released
+                   (tailCallArgTempIds aliasRoots borrowRoots Set.empty
+                      (TailCall (target, others))))
+            in
             List.exists2
               (fun (param : typedParam) arg ->
                 arg = Var released && param.id = released
-                && (match param.typ with AST.TList _ -> true | _ -> false)
-                && Set.mem param.id ownedParams)
+                && Set.mem param.id ownedParams
+                &&
+                match param.typ with
+                | AST.TList _ -> true
+                | AST.TSum _ ->
+                    (* Match loopStateParams. A constructor accumulator hands
+                       its root back to the caller and must keep its cleanup. *)
+                    param.typ <> func.S.returnType && unchangedSum ()
+                | _ -> false)
               typedParams args
         | _ -> false)
     | _ -> false
@@ -436,8 +464,7 @@ let incomingFacts (func : S.functionDef) =
   in
   settle (S.LabelMap.singleton func.S.entry emptyFacts) (Pending.singleton 0)
 
-let rewriteReturningBlock isCurrentMember typedParams owned returned facts
-    operations =
+let rewriteReturningBlock isCurrentMember func owned returned facts operations =
   let rec rewrite facts = function
     | [] -> []
     | ((id, operation) as binding) :: rest ->
@@ -457,7 +484,7 @@ let rewriteReturningBlock isCurrentMember typedParams owned returned facts
             match tailCall with
             | TailCall (target, _) when isCurrentMember target ->
                 canTransferOwnedSelfTailArguments facts.aliases facts.borrows
-                  owned facts.released typedParams tailCall remaining
+                  owned facts.released func tailCall remaining
             | _ -> false
           in
           if remaining = [] || transfers then movable @ [ (id, tailCall) ]
@@ -495,8 +522,8 @@ let detect recursiveMembers (func : S.functionDef) =
       match (block.S.terminator, S.LabelMap.find_opt label facts) with
       | S.Return value, Some facts ->
           let operations =
-            rewriteReturningBlock isCurrentMember func.S.typedParams owned value
-              facts block.S.operations
+            rewriteReturningBlock isCurrentMember func owned value facts
+              block.S.operations
           in
           { block with S.operations }
       | _ -> block

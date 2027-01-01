@@ -78,20 +78,43 @@ let __compareBytes(left: String, leftStart: Int64, right: String, rightStart: In
     else if Stdlib.String.__byteAtUnchecked(left, leftStart) != Stdlib.String.__byteAtUnchecked(right, rightStart) then false
     else Stdlib.String.__compareBytes(left, leftStart + 1, right, rightStart + 1, count - 1)
 
-let __byteIndexOfSingleFrom(value: String, searchByte: Int64, offset: Int64, valueLength: Int64): Stdlib.Option.Option<Int64> =
-    if offset >= valueLength then None
-    else if Stdlib.String.__byteAtUnchecked(value, offset) == searchByte then Some(offset)
-    else Stdlib.String.__byteIndexOfSingleFrom(value, searchByte, offset + 1, valueLength)
+// Look for a zero byte in the XOR with eight copies of the needle. The
+// subtraction can mark adjacent bytes too, so confirm a hit in source order.
+let __findByte(value: String, needle: Int64, repeated: Int64, offset: Int64, limit: Int64): Int64 =
+    if offset + 8 <= limit then
+        let word = __raw_get<Int64>(__string_to_rawptr(value), offset + 16) in
+        let diff = Stdlib.Int64.__bitwiseXor(word, repeated) in
+        let hits = Stdlib.Int64.__bitwiseAnd(diff - 72340172838076673, 0 - diff - 1) in
+        if Stdlib.Int64.__bitwiseAnd(hits, -9187201950435737472) == 0 then
+            Stdlib.String.__findByte(value, needle, repeated, offset + 8, limit)
+        else Stdlib.String.__findByteTail(value, needle, offset, offset + 8)
+    else Stdlib.String.__findByteTail(value, needle, offset, limit)
+
+let __findByteTail(value: String, needle: Int64, offset: Int64, limit: Int64): Int64 =
+    if offset >= limit then -1
+    else if Stdlib.String.__byteAtUnchecked(value, offset) == needle then offset
+    else Stdlib.String.__findByteTail(value, needle, offset + 1, limit)
+
+// The last possible start is limit - 1. On a partial match resume one
+// byte later so an overlapping prefix can still start a complete match.
+let __findSubstring(value: String, search: String, width: Int64, first: Int64, repeated: Int64, offset: Int64, limit: Int64): Int64 =
+    let at = Stdlib.String.__findByte(value, first, repeated, offset, limit) in
+    if at < 0 then -1
+    else if Stdlib.String.__compareBytes(value, at + 1, search, 1, width - 1) then at
+    else Stdlib.String.__findSubstring(value, search, width, first, repeated, at + 1, limit)
+
+let __findFrom(value: String, search: String, width: Int64, length: Int64, offset: Int64): Int64 =
+    if width == 0 then offset
+    else if offset + width > length then -1
+    else
+        let first = Stdlib.String.__byteAtUnchecked(search, 0) in
+        let repeated = first * 72340172838076673 in
+        if width == 1 then Stdlib.String.__findByte(value, first, repeated, offset, length)
+        else Stdlib.String.__findSubstring(value, search, width, first, repeated, offset, length - width + 1)
 
 let __byteIndexOfFrom(value: String, search: String, offset: Int64): Stdlib.Option.Option<Int64> =
-    let valueLength = Stdlib.String.__byteLength(value) in
-    let searchLength = Stdlib.String.__byteLength(search) in
-    if searchLength == 0 then Some(offset)
-    else if offset + searchLength > valueLength then None
-    else if searchLength == 1 then
-        Stdlib.String.__byteIndexOfSingleFrom(value, Stdlib.String.__byteAtUnchecked(search, 0), offset, valueLength)
-    else if Stdlib.String.__compareBytes(value, offset, search, 0, searchLength) then Some(offset)
-    else Stdlib.String.__byteIndexOfFrom(value, search, offset + 1)
+    let index = Stdlib.String.__findFrom(value, search, Stdlib.String.__byteLength(search), Stdlib.String.__byteLength(value), offset) in
+    if index < 0 then None else Some(index)
 
 let __byteIndexOf(value: String, search: String): Stdlib.Option.Option<Int64> =
     Stdlib.String.__byteIndexOfFrom(value, search, 0)
@@ -240,6 +263,11 @@ let __clusterEnd(value: String, index: Int64, length: Int64): Int64 =
         else
             Stdlib.String.__clusterEndFrom(value, index + Stdlib.String.__utf8Width(byte), length, [Stdlib.String.__codepointAt(value, index)])
 
+// A scanner can compare a one-byte literal without allocating a Char.
+// A multi-byte grapheme cannot equal any such literal.
+let __singleByteCluster(value: String, start: Int64, finish: Int64): Int64 =
+    if finish == start + 1 then Stdlib.String.__byteAtUnchecked(value, start) else -1
+
 let __clusterEndFrom(value: String, index: Int64, length: Int64, previous: List<Int64>): Int64 =
     if index >= length then length
     else
@@ -310,9 +338,9 @@ let __isClusterStart(value: String, index: Int64): Bool =
 // The first byte match of `search` at or after `from` that is whole clusters, or -1. `at` is a
 // cluster start at or before `from`.
 let __clusterMatchFrom(value: String, search: String, searchLength: Int64, length: Int64, from: Int64, at: Int64): Int64 =
-    match Stdlib.String.__byteIndexOfFrom(value, search, from) with
-    | None -> -1
-    | Some(index) ->
+    let index = Stdlib.String.__findFrom(value, search, searchLength, length, from) in
+    if index < 0 then -1
+    else
         let start = Stdlib.String.__clusterStartFrom(value, at, index, length) in
         if start == index && Stdlib.String.__clusterStartFrom(value, index, index + searchLength, length) == index + searchLength then index
         else Stdlib.String.__clusterMatchFrom(value, search, searchLength, length, index + 1, start)
