@@ -21,3 +21,13 @@ let selectEndpoint (a: Int64) (b: Int64) (c: Int64) (d: Int64) (e: Int64) (f: In
   if a < i then b + c + d + e + f + g + h + i else a
 
 selectEndpoint(1s64, 2s64, 3s64, 4s64, 5s64, 6s64, 7s64, 8s64, 9s64) = 44s64
+
+// Both integer and floating-point values survive nested calls and multiple returns.
+let weightedTree (depth: Int64) (left: Int64) (right: Int64) (weight: Float) : (Int64 * Float) =
+  if depth == 0s64 then (left - right, weight)
+  else
+    let (a, x) = weightedTree(depth - 1s64, right, left, weight + 1.0) in
+    let (b, y) = weightedTree(depth - 1s64, left, right, weight + 2.0) in
+    (a + b + left, x + y + weight)
+
+weightedTree(3s64, 2s64, 5s64, 1.0) = (23s64, 66.0)
