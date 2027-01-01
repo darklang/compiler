@@ -81,6 +81,26 @@
         "status": "comparable"
       }
     },
+    "css_minify": {
+      "status": "incomparable",
+      "reason": "Pending review of Dark and Rust algorithm parity.",
+      "dark_sha256": "0f0e69faf69f9a1ecaac136c993bacb3ca8a2ee57e1b256057a94ba473e6ad65",
+      "rust_sha256": "a869f05c53e8e7f338a0e4dd6d057ca561fcf5cedf5e2bd0e4180171ecb4ac2b",
+      "quick": {
+        "status": "incomparable",
+        "reason": "Pending review of Dark and Rust algorithm parity."
+      }
+    },
+    "csv_analytics": {
+      "status": "incomparable",
+      "reason": "Pending review of Dark and Rust algorithm parity.",
+      "dark_sha256": "d46c2d810b98d789fa2c551d569788f2e2b3044052ad7b1eb00eb5793d010474",
+      "rust_sha256": "171ddba0c0a99c9b366d89fcd4a657ffc6cf64942cd8b27f7161af35b5bb950d",
+      "quick": {
+        "status": "incomparable",
+        "reason": "Pending review of Dark and Rust algorithm parity."
+      }
+    },
     "deriv": {
       "status": "comparable",
       "dark_sha256": "bed8783e47963ed5ed163a1f8926e04f30ab85bafe6a021df94bd0bdef6eb661",
@@ -442,6 +462,16 @@
       "dark_shared_collection_names_sha256": "370162e3118db3bb50740db3691518eb8760eb881c2d8c1d1880efbe6cc8d838",
       "dark_shared_numeric_text_names_sha256": "3c2ca6082874062ec79858e9c3902aeb3748111bd73adca50c973c58839da16b",
       "dark_rebased_stdlib_traits_sha256": "59e6ed94002421c6a3d532f160de9a1559b1a53d4c2bcead81c448ec5e7710db"
+    },
+    "search_engine": {
+      "status": "incomparable",
+      "reason": "Pending review of Dark and Rust algorithm parity.",
+      "dark_sha256": "a0a2a1e2ed3aa05f350ad7529157e89699da47903f5a1a2451c7074b6495866a",
+      "rust_sha256": "ada11510fc3f1b92fd364b967209175dd580c360a57fd70b4f1ab94b7f94978e",
+      "quick": {
+        "status": "incomparable",
+        "reason": "Pending review of Dark and Rust algorithm parity."
+      }
     },
     "spectral_norm": {
       "status": "comparable",

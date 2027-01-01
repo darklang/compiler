@@ -11,7 +11,7 @@ from pathlib import Path
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks/infrastructure"))
-from benchmark_profiles import problem_dirs
+from benchmark_profiles import load_invocation, problem_dirs
 
 
 def main() -> int:
@@ -24,7 +24,6 @@ def main() -> int:
         help="Compiler executable (default: checkout's dark launcher)",
     )
     args = parser.parse_args()
-    profiles = json.loads((root / "benchmarks/profiles.json").read_text())
     artifacts = root / "TestResults/ai/compiled-leak-gate"
     binaries = artifacts / "binaries"
     binaries.mkdir(parents=True, exist_ok=True)
@@ -52,10 +51,10 @@ def main() -> int:
     results = []
     for name in names:
         for profile in ("quick", "full"):
-            workload = profiles["workloads"][name][profile]
+            workload = load_invocation(root / "benchmarks", profile, name)
             try:
                 run = subprocess.run(
-                    [str(binaries / name), *workload["args"]],
+                    [str(binaries / name), *workload.args],
                     cwd=root,
                     capture_output=True,
                     text=True,
@@ -68,7 +67,7 @@ def main() -> int:
                     "stdout": run.stdout,
                     "stderr": run.stderr,
                     "passed": run.returncode == 0
-                    and run.stdout == workload["expected_stdout"]
+                    and run.stdout == workload.expected_stdout
                     and run.stderr == "",
                 }
             except subprocess.TimeoutExpired:

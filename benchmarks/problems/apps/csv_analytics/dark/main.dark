@@ -1,0 +1,72 @@
+// Join service requests to response targets and pivot outcomes by borough and agency.
+type Service = { agency: String, target: Int64 }
+type Totals = { pending: Int64, onTime: Int64, late: Int64, hours: Int64 }
+
+// The two input tables have one record per line. A doubled quote inside a
+// quoted field denotes a literal quote, and commas there are data.
+let field (chars: List<Char>) : String = Stdlib.String.fromList(Stdlib.List.reverse(chars))
+
+let scan (chars: List<Char>) (quoted: Bool) (value: List<Char>) (fields: List<String>) : List<String> =
+    match chars with
+    | [] when quoted -> Builtin.crash("Unclosed CSV field")
+    | [] -> Stdlib.List.reverse(Stdlib.List.prepend(fields, field(value)))
+    | '"' :: '"' :: rest when quoted -> scan(rest, true, Stdlib.List.prepend(value, '"'), fields)
+    | '"' :: rest -> scan(rest, !quoted, value, fields)
+    | ',' :: rest when !quoted -> scan(rest, false, [], Stdlib.List.prepend(fields, field(value)))
+    | c :: rest -> scan(rest, quoted, Stdlib.List.prepend(value, c), fields)
+
+let parseRow (row: String) : List<String> = scan(Stdlib.String.toList(row), false, [], [])
+
+let hours (value: String) : Int64 =
+    match Stdlib.Int64.parse(value) with
+    | Ok(n) -> n
+    | Error(_) -> Builtin.crash("Invalid hour count")
+
+let service (row: String) : String * Service =
+    match parseRow(row) with
+    | [complaint, agency, target] -> (complaint, Service { agency = agency, target = hours(target) })
+    | _ -> Builtin.crash("Invalid service")
+
+let record (total: Totals) (target: Int64) (elapsed: String) : Totals =
+    if elapsed == "" then { total with pending = total.pending + 1s64 }
+    else
+        let n = hours(elapsed) in
+        if n <= target then { total with onTime = total.onTime + 1s64, hours = total.hours + n }
+        else { total with late = total.late + 1s64, hours = total.hours + n }
+
+let summarize (services: Dict<String, Service>) (groups: Dict<String, Totals>) (row: String) : Dict<String, Totals> =
+    match parseRow(row) with
+    | [_, borough, complaint, elapsed] ->
+        match Stdlib.Dict.get(services, complaint) with
+        | None -> groups
+        | Some(rule) ->
+            let key = borough + "/" + rule.agency in
+            let empty = Totals { pending = 0s64, onTime = 0s64, late = 0s64, hours = 0s64 } in
+            let total = Stdlib.Dict.get(groups, key) |> Stdlib.Option.withDefault(empty) in
+            Stdlib.Dict.set(groups, key, record(total, rule.target, elapsed))
+    | _ -> Builtin.crash("Invalid request")
+
+let render (groups: Dict<String, Totals>) (key: String) : String =
+    match Stdlib.Dict.get(groups, key) with
+    | None -> Builtin.crash("Missing group")
+    | Some(t) ->
+        Stdlib.String.join([key, Stdlib.display(t.pending), Stdlib.display(t.onTime),
+            Stdlib.display(t.late), Stdlib.display(t.hours)], ",")
+
+match Stdlib.Cli.__Args.get(0s64) with
+| Ok(input) ->
+    match Stdlib.String.split(input, "\n\n") with
+    | [lookup, requests] ->
+        let services =
+            Stdlib.String.split(lookup, "\n")
+            |> Stdlib.List.map(service)
+            |> Stdlib.Dict.fromEntries in
+        let groups =
+            Stdlib.String.split(requests, "\n")
+            |> Stdlib.List.fold(Stdlib.Dict.empty, fun acc row -> summarize(services, acc, row)) in
+        Stdlib.Dict.keys(groups)
+        |> Stdlib.List.map(fun key -> render(groups, key))
+        |> Stdlib.String.join(";")
+        |> Stdlib.printLine
+    | _ -> Builtin.crash("Expected two CSV tables")
+| Error(message) -> Stdlib.printLine(message)
