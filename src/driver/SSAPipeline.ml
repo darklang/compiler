@@ -200,6 +200,7 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   let ssaBeforeSpecialization = ssaBeforeSpecialization @ fallbackWorkers in
   recordPassTiming passTimingRecorder "SSA Optimizations"
     (elapsed () -. ssaOptStart);
+  let fusionStart = elapsed () in
   let ssaBeforeSpecialization, mapFoldWorkers =
     if options.disableSSAOpt then (ssaBeforeSpecialization, [])
     else
@@ -223,6 +224,7 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   let workers = mapFoldWorkers @ bytesFoldWorkers @ partitionWorkers in
   let initialSSA = initialSSA @ workers in
   let ssaBeforeSpecialization = ssaBeforeSpecialization @ workers in
+  recordPassTiming passTimingRecorder "SSA Fusion" (elapsed () -. fusionStart);
   let externals =
     if options.disableInlining || FunctionIdMap.isEmpty externalInlineCandidates
     then FunctionIdMap.empty

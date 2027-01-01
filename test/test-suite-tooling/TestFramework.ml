@@ -280,6 +280,7 @@ let buildPassTimingColumns passTimings _passTimingOrder unaccountedTime =
       ("Print Insertion", "2.2", "Print Insertion");
       ("SSA Accumulator Lowering", "2.3", "Accumulator Helper Lowering");
       ("SSA Optimizations", "2.4.1", "SSA Optimizations");
+      ("SSA Fusion", "2.4.4", "SSA Fusion");
       ("SSA Inlining", "2.4.5", "SSA Inlining");
       ("SSA Index Bounds", "2.4.6", "SSA Index Bounds");
       ( "SSA Higher-Order Specialization",
