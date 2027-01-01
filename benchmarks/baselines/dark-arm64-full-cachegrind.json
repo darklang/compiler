@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-01T19:27:58+00:00",
+  "generated_at": "2027-01-01T20:27:56.937Z",
   "compiler": {
-    "commit": "87ff85423b3415e64ceb16fe3254146c350064cb",
-    "subject": "Keep measured startup consistent across serial and parallel workers"
+    "commit": "4049a0886aaf20a20f4cc3dd9d1525390eaed4a6",
+    "subject": "Avoid temporary BigInts and list tails in common reads"
   },
   "benchmarks": [
     {
@@ -86,7 +86,7 @@
     },
     {
       "name": "nsieve",
-      "instructions": 1031200
+      "instructions": 130474
     },
     {
       "name": "pisum",
@@ -158,11 +158,11 @@
     },
     {
       "name": "jql",
-      "instructions": 521363
+      "instructions": 513867
     },
     {
       "name": "json_decode",
-      "instructions": 2676070
+      "instructions": 150322
     },
     {
       "name": "lru",
@@ -202,7 +202,7 @@
     },
     {
       "name": "svg_render",
-      "instructions": 12147740
+      "instructions": 5885336
     }
   ]
 }

@@ -59,11 +59,11 @@ Lower instruction ratios are better.
 
 | Architecture | Suite                  | Workloads | Audited Rust pairs | Dark / Rust |
 | ------------ | ---------------------- | --------: | -----------------: | ----------: |
-| arm64        | Applications           |        11 |                 11 |      7.259x |
+| arm64        | Applications           |        11 |                 11 |      6.787x |
 | arm64        | Application components |        10 |                 10 |      1.780x |
-| arm64        | Benchmark games        |        14 |                 14 |      1.526x |
-| arm64        | Microbenchmarks        |        12 |                 12 |      0.448x |
-| arm64        | All workloads          |        47 |                 47 |      1.661x |
+| arm64        | Benchmark games        |        14 |                 14 |      1.316x |
+| arm64        | Microbenchmarks        |        12 |                 12 |      0.352x |
+| arm64        | All workloads          |        47 |                 47 |      1.472x |
 | x86_64       | Applications           |         1 |                  1 |    110.198x |
 | x86_64       | Application components |         6 |                  6 |      4.755x |
 | x86_64       | Benchmark games        |        13 |                 13 |      6.447x |
@@ -86,7 +86,7 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | ---------------------- | --------------- | ---------: | --------: | ---------: | ----------: | ---------: | ----------- |
 | Applications           | tinytemplate    | 24,692,109 |   412,477 |  1,251,758 |     59.863× |    19.726× | audited     |
 | Applications           | dissimilar      |  1,561,248 |   567,276 |  1,729,049 |      2.752× |     0.903× | audited     |
-| Applications           | jql             |    521,363 |   992,719 |    696,898 |      0.525× |     0.748× | audited     |
+| Applications           | jql             |    513,867 |   992,719 |    696,898 |      0.518× |     0.737× | audited     |
 | Applications           | pulldown_cmark  |  1,489,095 |   423,927 |    586,744 |      3.513× |     2.538× | audited     |
 | Applications           | search_engine   | 35,281,371 | 4,187,121 |  8,451,224 |      8.426× |     4.175× | audited     |
 | Applications           | csv_analytics   |  9,990,361 |   811,128 |  1,514,752 |     12.317× |     6.595× | audited     |
@@ -94,7 +94,7 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | Applications           | source_stats    |  6,888,108 |   469,668 |  1,258,761 |     14.666× |     5.472× | audited     |
 | Applications           | python_lint     |  6,905,339 |   601,230 |  1,203,454 |     11.485× |     5.738× | audited     |
 | Applications           | js_minify       | 10,895,750 |   749,672 |  1,614,613 |     14.534× |     6.748× | audited     |
-| Applications           | svg_render      | 12,147,740 | 1,323,791 |  2,839,896 |      9.176× |     4.278× | audited     |
+| Applications           | svg_render      |  5,885,336 | 1,323,791 |  2,839,896 |      4.446× |     2.072× | audited     |
 | Application components | fft             |    658,654 |   448,823 |    428,983 |      1.468× |     1.535× | audited     |
 | Application components | huffman         |  5,347,237 |   867,237 | 11,684,368 |      6.166× |     0.458× | audited     |
 | Application components | myers_diff      |    939,556 |   681,326 |  5,087,238 |      1.379× |     0.185× | audited     |
@@ -114,7 +114,7 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | Benchmark games        | merkletrees     |    485,901 |   547,026 | 10,098,270 |      0.888× |     0.048× | audited     |
 | Benchmark games        | nbody           |  1,037,589 |   659,962 |  3,211,143 |      1.572× |     0.323× | audited     |
 | Benchmark games        | nqueen          |  1,470,208 | 1,465,553 | 63,362,290 |      1.003× |     0.023× | audited     |
-| Benchmark games        | nsieve          |  1,031,200 |   282,921 |    265,644 |      3.645× |     3.882× | audited     |
+| Benchmark games        | nsieve          |    130,474 |   282,921 |    265,644 |      0.461× |     0.491× | audited     |
 | Benchmark games        | primes          |    435,740 |   696,274 |    835,929 |      0.626× |     0.521× | audited     |
 | Benchmark games        | quicksort       |  2,133,716 |   834,415 |    644,646 |      2.557× |     3.310× | audited     |
 | Benchmark games        | spectral_norm   |  1,092,817 |   403,820 |  1,627,437 |      2.706× |     0.671× | audited     |
@@ -130,7 +130,7 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | Microbenchmarks        | tak             |  1,228,798 | 1,265,266 |  1,137,797 |      0.971× |     1.080× | audited     |
 | Microbenchmarks        | base64_decode   |    220,502 |   278,197 |    352,273 |      0.793× |     0.626× | audited     |
 | Microbenchmarks        | base64_encode   |    178,296 |   277,367 |    373,118 |      0.643× |     0.478× | audited     |
-| Microbenchmarks        | json_decode     |  2,676,070 |   283,150 |    309,560 |      9.451× |     8.645× | audited     |
+| Microbenchmarks        | json_decode     |    150,322 |   283,150 |    309,560 |      0.531× |     0.486× | audited     |
 
 ## HTTP throughput relative to Rust
 
