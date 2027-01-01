@@ -708,9 +708,9 @@ let lowerToAllocatedLirWithKnownGroups ?contracts ?afterTailCalls
                               (FunctionIdMap.tryFind callee knownTypedConstants)
                               summary.C.constantReturn
                           in
-                          let freshMatches =
-                            MIRKnownCounts.freshStorage countSummaries callee
-                            = summary.C.freshResult
+                          let resultMatches =
+                            MIRKnownCounts.returnFact countSummaries callee
+                            = summary.C.returnFact
                           in
                           let writesMatch =
                             Option.value ~default:allWrites
@@ -720,18 +720,18 @@ let lowerToAllocatedLirWithKnownGroups ?contracts ?afterTailCalls
                           in
                           if
                             not
-                              (purityMatches && constantMatches && freshMatches
+                              (purityMatches && constantMatches && resultMatches
                              && writesMatch)
                           then
                             Crash.crash
                               (Printf.sprintf
                                  "Call graph facts for %s's callee %s disagree \
                                   with its saved summary (purity=%s, \
-                                  constant=%s, fresh=%s, writes=%s)"
+                                  constant=%s, result=%s, writes=%s)"
                                  func.MIR.name (functionIdString callee)
                                  (string_of_bool purityMatches)
                                  (string_of_bool constantMatches)
-                                 (string_of_bool freshMatches)
+                                 (string_of_bool resultMatches)
                                  (string_of_bool writesMatch))))
                       (CallGraphSchedule.directCallees func))
                   scc)
@@ -828,8 +828,8 @@ let lowerToAllocatedLirWithKnownGroups ?contracts ?afterTailCalls
                       purity;
                       constantReturn =
                         FunctionIdMap.tryFind func.LIR.id typedConstants;
-                      freshResult =
-                        MIRKnownCounts.freshStorage countSummaries func.LIR.id;
+                      returnFact =
+                        MIRKnownCounts.returnFact countSummaries func.LIR.id;
                       arm64Writes =
                         (match arch with
                         | Platform.ARM64 -> writes
@@ -868,13 +868,15 @@ let lowerToAllocatedLirWithKnownGroups ?contracts ?afterTailCalls
             Option.map (fun value -> (id, value)) summary.C.constantReturn)
         |> FunctionIdMap.ofList
       in
-      let initialFresh =
+      let initialResults =
         FunctionIdMap.toList externalSummaries
         |> List.filter_map (fun (id, (summary : C.functionSummary)) ->
-            Option.map (fun storage -> (id, storage)) summary.C.freshResult)
+            Option.map (fun fact -> (id, fact)) summary.C.returnFact)
         |> FunctionIdMap.ofList
       in
-      let countSummaries = MIRKnownCounts.initialize initialFresh components in
+      let countSummaries =
+        MIRKnownCounts.initialize initialResults components
+      in
       let initialWrites =
         FunctionIdMap.toList externalSummaries
         |> List.filter_map (fun (id, summary) ->
