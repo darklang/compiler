@@ -256,14 +256,21 @@ let testGenericMixedBoxedSumPayloadDispatchSkipsRemainingCases () =
   let* instrs =
     generate (releaseInstr 16 L.GenericHeap (sumMetadata registry typ)) registry
   in
-  let rec branch seen = function
+  (* A nonzero tag must land at the next comparison. The jump just
+     before that comparison must join the second case's miss edge. *)
+  let rec dispatch = function
     | [] -> false
-    | S.CMP_imm (S.X10, 0) :: rest -> branch true rest
-    | S.CMP_imm (S.X10, 1) :: _ when seen -> false
-    | S.B _ :: _ when seen -> true
-    | _ :: rest -> branch seen rest
+    | S.CBNZ_offset (S.X10, skip) :: rest
+    | S.CMP_imm (S.X10, 0) :: S.B_cond (S.NE, skip) :: rest -> (
+        skip > 2
+        &&
+        match List.drop (skip - 2) rest with
+        | S.B finish :: S.CMP_imm (S.X10, 1) :: S.B_cond (S.NE, miss) :: _ ->
+            miss > 1 && finish = miss + 2
+        | _ -> false)
+    | _ :: rest -> dispatch rest
   in
-  require (branch false instrs)
+  require (dispatch instrs)
     "Generic mixed boxed-sum payload release did not branch past remaining \
      variant cases after a match"
 
