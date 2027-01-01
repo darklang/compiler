@@ -548,6 +548,46 @@ let addSharedCallees graph roots =
     (fun roots id callers -> if callers >= 3 then Ids.add id roots else roots)
     roots counts
 
+(* Both views have the same allocated bodies. Select the output functions
+   once, then assemble them with the flags required by each group of tests. *)
+let planNativeLibrary arm stdlib =
+  let module X = CompilationContexts in
+  let roots =
+    List.filter_map
+      (fun name -> M.find_opt name stdlib.X.stdlibFunctionIds)
+      ValueRendering.runtimeFunctionNames
+    |> SpecializationIdentity.FunctionSet.of_list
+  in
+  let graph = stdlib.X.stdlibCallGraph in
+  let functionsFor roots =
+    DeadCodeElimination.findReachable graph roots
+    |> SpecializationIdentity.FunctionSet.elements
+    |> List.filter_map (fun id ->
+        match FunctionIdMap.tryFind id stdlib.X.callGraphSummaries with
+        | Some { FunctionSummary.version = Some version; _ } ->
+            Some version.FunctionSummary.body
+        | _ -> None)
+  in
+  let outputFunctions = functionsFor roots in
+  let registries = stdlib.X.context.X.registries in
+  fun ~fullSuite (disableFreeList, enableLeakCheck) ->
+  (* Only the main leak-checked mode amortizes the wider selection. *)
+  let functions =
+    if fullSuite && enableLeakCheck && not disableFreeList then
+      functionsFor (addSharedCallees graph roots)
+    else outputFunctions
+  in
+  let flags =
+    {
+      ARM64CodeGenTypes.defaultOptions with
+      ARM64CodeGenTypes.disableFreeList;
+      enableLeakCheck;
+    }
+  in
+  Backend_Arm64_CodeGen.prepareLibrary (ARM64.targetConfigFor arm) flags
+    registries.AST_to_SSA.releaseTypes graph stdlib.X.arm64Writes functions
+    stdlib.X.work
+
 let runTestsWithProgressReporter completedTestReporter args =
   if TestRunnerArgs.hasHelpArg args then (
     printHelp ();
@@ -693,7 +733,8 @@ let runTestsWithProgressReporter completedTestReporter args =
       getTestFiles "formatting-roundtrip" "roundtrip"
     and syntaxTestFiles = getTestFiles "syntax" "syntax" in
     let unitStdlibSuites = [ "Stdlib Compile Tests"; "Preamble Build Tests" ] in
-    let buildUnitTests stdlib =
+    let layoutSuite = "Memory Layout Fixture Tests" in
+    let buildUnitTests stdlib layoutStdlib =
       [|
         { F.name = "Parser Tests"; tests = ParserTests.tests };
         { F.name = "Platform Tests"; tests = PlatformTests.tests };
@@ -819,8 +860,8 @@ let runTestsWithProgressReporter completedTestReporter args =
           tests = IRFormatSnapshotTestRunner.tests irFormatSnapshotTestFiles;
         };
         {
-          F.name = "Memory Layout Fixture Tests";
-          tests = MemoryLayoutTestRunner.tests stdlib memoryLayoutTestFiles;
+          F.name = layoutSuite;
+          tests = MemoryLayoutTestRunner.tests layoutStdlib memoryLayoutTestFiles;
         };
         {
           F.name = "LIR Execution DSL Tests";
@@ -1024,7 +1065,6 @@ let runTestsWithProgressReporter completedTestReporter args =
     let stdlibElapsed = elapsed start in
     recordPhaseOverhead "Stdlib Build Overhead" stdlibElapsed before
       (passTimingTotal ());
-    let allUnitTests = buildUnitTests stdlib in
     let unitSuiteSupportsTarget name =
       let arm64 =
         [
@@ -1417,67 +1457,62 @@ let runTestsWithProgressReporter completedTestReporter args =
       end
     in
 
+    let timeNativePreparation prepare =
+      let start = now () in
+      let result = prepare () in
+      recordNonPassTiming "Suite Native Library" (elapsed start);
+      result
+    in
+    let nativeTarget =
+      match target with
+      | Platform.ARM64Backend arm when Option.is_none codegenProfileJsonPath ->
+          Some arm
+      | Platform.ARM64Backend _ | Platform.LinuxX86_64 | Platform.MacOSX86_64 ->
+          None
+    in
+    (* Layout probes still render the result with leak checks disabled.
+       Prepare their output library before building the test closures. *)
+    let layoutMode =
+      let options = MemoryLayoutTestRunner.baseOptions in
+      (options.O.disableFreeList, options.O.enableLeakCheck)
+    in
+    let layoutPlan =
+      match nativeTarget with
+      | Some arm
+        when Array.length memoryLayoutTestFiles > 0
+             && TestRunnerArgs.matchesFilter filter layoutSuite ->
+          timeNativePreparation (fun () ->
+              let prepare = planNativeLibrary arm stdlib in
+              Some (prepare, prepare ~fullSuite:false layoutMode))
+      | _ -> None
+    in
+    let layoutStdlib =
+      match layoutPlan with
+      | None -> stdlib
+      | Some (_, library) ->
+          { stdlib with CompilationContexts.nativeLibraries = [ library ] }
+    in
+    let allUnitTests = buildUnitTests stdlib layoutStdlib in
     let runE2ESuite ~fullSuite suiteName progressLabel testsArray =
       let module X = CompilationContexts in
-      let start = now () in
       let nativeLibraries =
-        match target with
-        | Platform.LinuxX86_64 | Platform.MacOSX86_64 -> []
-        | Platform.ARM64Backend _
-          when Option.is_some codegenProfileJsonPath
-               || Array.length testsArray < 2 ->
-            []
-        | Platform.ARM64Backend arm ->
-            (* Both views share the same library bodies. Only prepare the
-               larger set for the usual full-suite flags. Filtered runs and
-               uncommon modes rarely amortize it. *)
-            let modes =
-              Array.to_list testsArray
-              |> List.map (fun test ->
-                  (test.E.disableFreeList, not test.E.disableLeakCheck))
-              |> List.sort_uniq compare
-            in
-            let roots =
-              List.filter_map
-                (fun name -> M.find_opt name stdlib.X.stdlibFunctionIds)
-                ValueRendering.runtimeFunctionNames
-              |> SpecializationIdentity.FunctionSet.of_list
-            in
-            let graph = stdlib.X.stdlibCallGraph in
-            let functionsFor roots =
-              DeadCodeElimination.findReachable graph roots
-              |> SpecializationIdentity.FunctionSet.elements
-              |> List.filter_map (fun id ->
-                  match
-                    FunctionIdMap.tryFind id stdlib.X.callGraphSummaries
-                  with
-                  | Some { FunctionSummary.version = Some version; _ } ->
-                      Some version.FunctionSummary.body
-                  | _ -> None)
-            in
-            let outputFunctions = functionsFor roots in
-            let registries = stdlib.X.context.X.registries in
-            List.map
-              (fun (disableFreeList, enableLeakCheck) ->
-                let functions =
-                  if fullSuite && enableLeakCheck && not disableFreeList then
-                    functionsFor (addSharedCallees graph roots)
-                  else outputFunctions
+        match nativeTarget with
+        | Some arm when Array.length testsArray >= 2 ->
+            timeNativePreparation (fun () ->
+                let prepare =
+                  match layoutPlan with
+                  | None -> planNativeLibrary arm stdlib ~fullSuite
+                  | Some (prepare, library) ->
+                      fun mode ->
+                        if mode = layoutMode then library
+                        else prepare ~fullSuite mode
                 in
-                let flags =
-                  {
-                    ARM64CodeGenTypes.defaultOptions with
-                    ARM64CodeGenTypes.disableFreeList;
-                    enableLeakCheck;
-                  }
-                in
-                Backend_Arm64_CodeGen.prepareLibrary
-                  (ARM64.targetConfigFor arm)
-                  flags registries.AST_to_SSA.releaseTypes graph
-                  stdlib.X.arm64Writes functions stdlib.X.work)
-              modes
+                Array.to_list testsArray
+                |> List.map (fun test ->
+                    (test.E.disableFreeList, not test.E.disableLeakCheck))
+                |> List.sort_uniq compare |> List.map prepare)
+        | _ -> []
       in
-      recordNonPassTiming "Suite Native Library" (elapsed start);
       let stdlib = { stdlib with X.nativeLibraries } in
       let importedStdlib = { importedStdlib with X.nativeLibraries } in
       (* Consume the checked plan before looking at another file. Carry
