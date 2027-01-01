@@ -12,9 +12,9 @@ The [workload directories](problems/README.md) define four suites. The
 [main comparison](RESULTS.md) leads with applications and reports application
 components, benchmark games and microbenchmarks separately. The application
 suite runs TinyTemplate inventory rendering, static site generation, document
-comparison, JSON queries and Markdown rendering. TinyTemplate and Static Site have
-audited Dark/Rust ratios. The ARM64 regression profiles include all of these
-applications except the static site generator, which runs in the application suite.
+comparison, JSON queries and Markdown rendering. The ARM64 regression profiles
+include all of these applications except the static site generator, which runs
+in the application suite.
 
 The [HTTP server benchmarks](server/README.md) include TechEmpower Plaintext
 and JSON. Run them separately to measure throughput, latency and memory.
@@ -40,11 +40,10 @@ done
 ```
 
 These runs save `references/<track>/applications.json` independently of
-regression snapshots. Each row tracks the source and input hashes. The average
-requires a complete run and includes the audited TinyTemplate and Static Site
-pairs. The three new applications remain informational. The default
-`--suite all full` measures every canonical workload and can
-advance the full snapshot. Verification, reset and refresh require the complete
+regression snapshots. Each row tracks the source and input hashes. Each
+application ratio is informational. A geometric mean requires a complete run
+and at least one audited pair. The default `--suite all full` measures every
+canonical workload and can advance the full snapshot. Verification, reset and refresh require the complete
 full profile. Use `quick_check.sh` for quick snapshot comparisons and recording.
 
 Use `all` for every workload at full input size, including the static site generator. For example,
@@ -164,9 +163,10 @@ unknown Rust versions and build flags are not guessed. `bench import-legacy`
 can split historical shared diagnostic files and the old Rust Markdown table
 without measurements; it never overwrites an existing independent reference.
 
-Measurement refresh does not approve algorithm parity. Dark/Rust remain
-covered by `PARITY.json`. Reviewed reference-language audits belong in
-`REFERENCE-PARITY.json`, keyed by benchmark and language:
+`PARITY.json` records the reviewed Dark and Rust sources and workload status.
+The `informational_rust` list in `profiles.json` can withhold a pair from
+scoring while preserving its measurement contract. Reviewed reference-language
+audits belong in `REFERENCE-PARITY.json`, keyed by benchmark and language:
 
 ```json
 {

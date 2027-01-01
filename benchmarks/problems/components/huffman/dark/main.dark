@@ -6,7 +6,7 @@ type HuffmanTree =
     | Leaf of (Int64 * Int64)
     | Branch of ((Int64 * Int64) * (HuffmanTree * HuffmanTree))
 
-type Codec = { tree: HuffmanTree, codes: Dict<Int64, Int64> }
+type Codec = { tree: HuffmanTree, codes: List<Option<Int64>> }
 
 let symbolKey (symbol: Int64) : Int64 =
     if symbol < 0s64 || symbol >= 32s64 then Builtin.crash("Huffman symbol is out of range")
@@ -65,13 +65,16 @@ let mergeMinimumTrees (queue: List<HuffmanTree>) : Stdlib.Option.Option<HuffmanT
                 (first, second))) in
         mergeMinimumTrees (insertTree(combined, tail))
 
-// Codes pack the bit pattern above its six-bit length so the dictionary holds
-// a primitive value. The benchmark alphabet is capped at 32 symbols.
-let buildCodes (tree: HuffmanTree) (bits: Int64) (length: Int64) (codes: Dict<Int64, Int64>) : Dict<Int64, Int64> =
+// The 32 possible symbols index the code table directly. Each present code
+// packs the bit pattern above its six-bit length.
+let buildCodes (tree: HuffmanTree) (bits: Int64) (length: Int64) (codes: List<Option<Int64>>) : List<Option<Int64>> =
     match tree with
     | Leaf ((symbol, _)) ->
         let codeLength = if length == 0s64 then 1s64 else length in
-        Stdlib.Dict.set(codes, (symbolKey(symbol)), (bits * 64s64 + codeLength))
+        let code = Some(bits * 64s64 + codeLength) in
+        match Stdlib.List.setAt(codes, symbol, code) with
+        | Ok(updated) -> updated
+        | Error(_) -> Builtin.crash("Huffman symbol is out of range")
     | Branch ((_, (left, right))) ->
         let afterLeft = buildCodes(left, (bits * 2s64), (length + 1s64), codes) in
         buildCodes(right, (bits * 2s64 + 1s64), (length + 1s64), afterLeft)
@@ -81,7 +84,7 @@ let buildCodec (data: List<Int64>) : Stdlib.Option.Option<Codec> =
     let queue = frequenciesToQueue(0s64, frequencies, []) in
     match mergeMinimumTrees(queue) with
     | None -> None
-    | Some(tree) -> Some (Codec { tree = tree, codes = buildCodes(tree, 0s64, 0s64, Stdlib.Dict.empty) })
+    | Some(tree) -> Some (Codec { tree = tree, codes = buildCodes(tree, 0s64, 0s64, Stdlib.List.repeat(32s64, None)) })
 
 let prependCodeToReversed (bits: Int64) (index: Int64) (reversed: List<Int64>) : List<Int64> =
     if index < 0s64 then reversed
@@ -89,15 +92,15 @@ let prependCodeToReversed (bits: Int64) (index: Int64) (reversed: List<Int64>) :
         let bit = Stdlib.BitwiseAnd.bitwiseAnd((Stdlib.ShiftRight.shiftRight(bits, index)), 1s64) in
         prependCodeToReversed(bits, (index - 1s64), (Stdlib.List.prepend(reversed, bit)))
 
-let encodeReversed (data: List<Int64>) (codes: Dict<Int64, Int64>) (reversed: List<Int64>) : Stdlib.Result.Result<List<Int64>, String> =
+let encodeReversed (data: List<Int64>) (codes: List<Option<Int64>>) (reversed: List<Int64>) : Stdlib.Result.Result<List<Int64>, String> =
     match data with
     | [] -> Ok (Stdlib.List.reverse(reversed))
     | symbol :: rest ->
-        match Stdlib.Dict.get(codes, (symbolKey(symbol))) with
-        | None -> Error("symbol missing from Huffman code table")
-        | Some(code) ->
+        match Stdlib.List.getAt(codes, symbol) with
+        | Some(Some(code)) ->
             let length = code % 64s64 in
             encodeReversed(rest, codes, (prependCodeToReversed((code / 64s64), (length - 1s64), reversed)))
+        | _ -> Error("symbol missing from Huffman code table")
 
 let encode (data: List<Int64>) (codec: Codec) : Stdlib.Result.Result<List<Int64>, String> =
     encodeReversed(data, codec.codes, [])

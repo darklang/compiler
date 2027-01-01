@@ -23,6 +23,7 @@ DARK_EQUIVALENT_SOURCE_HASHES = (
     "dark_rebased_stdlib_traits_sha256",
     "dark_public_list_set_at_sha256",
     "dark_list_swaps_and_folds_sha256",
+    "dark_workload_alignment_sha256",
 )
 
 
@@ -56,6 +57,13 @@ def load_contract(benchmarks_dir: Path) -> dict[str, dict[str, object]]:
     if data.get("schema") != 3 or not isinstance(data.get("benchmarks"), dict):
         raise ValueError("PARITY.json must use schema 3 and contain a benchmarks object")
     return data["benchmarks"]
+
+
+def rust_comparison_status(benchmarks_dir: Path, benchmark: str, status: str) -> str:
+    """Apply the scoring policy to the recorded workload status."""
+    if status == "comparable" and benchmark in informational_rust(benchmarks_dir):
+        return "incomparable"
+    return status
 
 
 def validate_entry(
@@ -168,7 +176,8 @@ def main() -> int:
         if not isinstance(selected_entry, dict):
             print(f"Error: no quick parity contract for {benchmark}")
             return 1
-        print(selected_entry.get("status", "invalid"))
+        status = selected_entry.get("status", "invalid")
+        print(rust_comparison_status(benchmarks_dir, benchmark, status))
         return 0
 
     failures = [

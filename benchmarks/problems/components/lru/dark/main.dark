@@ -1,9 +1,11 @@
 // Promote and evict LRU entries while consuming two deterministic key streams.
 type Links = { older: Stdlib.Option.Option<Int64>, newer: Stdlib.Option.Option<Int64> }
+// Count entries as they enter and leave the cache, alongside the end links.
 type Cache = {
     first: Stdlib.Option.Option<Int64>,
     last: Stdlib.Option.Option<Int64>,
-    entries: Dict<Int64, Links>
+    entries: Dict<Int64, Links>,
+    count: Int64
 }
 
 let links (entries: Dict<Int64, Links>) (key: Int64) : Links =
@@ -25,7 +27,7 @@ let unlink (cache: Cache) (key: Int64) (node: Links) : Cache =
         | Some(k) ->
             let next = links(left, k) in
             (cache.last, Stdlib.Dict.set(left, k, { next with older = node.older })) in
-    Cache { first = first, last = last, entries = both }
+    Cache { first = first, last = last, entries = both, count = cache.count - 1s64 }
 
 let push (cache: Cache) (key: Int64) : Cache =
     let (first, entries) =
@@ -35,13 +37,13 @@ let push (cache: Cache) (key: Int64) : Cache =
             let prev = links(cache.entries, k) in
             (cache.first, Stdlib.Dict.set(cache.entries, k, { prev with newer = Some(key) })) in
     let node = Links { older = cache.last, newer = None } in
-    Cache { first = first, last = Some(key), entries = Stdlib.Dict.set(entries, key, node) }
+    Cache { first = first, last = Some(key), entries = Stdlib.Dict.set(entries, key, node), count = cache.count + 1s64 }
 
 let put (cache: Cache) (capacity: Int64) (key: Int64) : Cache =
     match Stdlib.Dict.get(cache.entries, key) with
     | Some(node) -> unlink(cache, key, node) |> push(key)
     | None ->
-        if Stdlib.Dict.size(cache.entries) < capacity then push(cache, key)
+        if cache.count < capacity then push(cache, key)
         else
             match cache.first with
             | Some(k) -> unlink(cache, k, links(cache.entries, k)) |> push(key)
@@ -65,7 +67,7 @@ let process (cache: Cache) (capacity: Int64) (remaining: Int64) (a: Int64) (b: I
 
 match (Stdlib.Cli.__Args.int64(0s64), Stdlib.Cli.__Args.int64(1s64)) with
 | (Ok(capacity), Ok(requests)) when capacity > 0s64 && requests >= 0s64 ->
-    let empty = Cache { first = None, last = None, entries = Stdlib.Dict.empty } in
+    let empty = Cache { first = None, last = None, entries = Stdlib.Dict.empty, count = 0s64 } in
     let hits = process(empty, capacity, requests, 0s64, 1s64, 0s64) in
     Stdlib.printLine(Stdlib.display(hits) + " " + Stdlib.display(requests - hits))
 | _ -> Stdlib.printLine("Expected a positive capacity and a nonnegative request count")

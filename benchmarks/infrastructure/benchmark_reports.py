@@ -304,7 +304,7 @@ def report_outputs(root: Path) -> dict[Path, str]:
         index.extend(["## Applications relative to Rust", "",
                       "These separate `--suite apps` runs include all applications. Their compiler versions and counts can differ from the regression profile below.",
                       "Lower instruction ratios are better. The full profile is the primary comparison.",
-                      "Informational pairs await human review and are excluded from averages.", "", *app_results])
+                      "Only audited pairs enter the geometric mean.", "", *app_results])
     if full_results:
         index.extend(["## Regression profile relative to Rust", "",
                       "Every workload counts toward Dark regressions. Only audited pairs enter the Rust geometric mean.",

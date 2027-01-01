@@ -33,16 +33,11 @@ let makeCumulative (table: List<(Int64 * Float)>) (running: Float) : List<(Int64
             Stdlib.List.prepend(restCum, ((c, newRunning)))
 
 // Select element from cumulative table
-let selectRandom (table: List<(Int64 * Float)>) (r: Float) (idx: Int64) : Int64 =
-    match Stdlib.List.getAt(table, idx) with
-    | None -> 0s64
-    | Some(item) ->
-        let c = Stdlib.Tuple2.first(item) in
-        let p = Stdlib.Tuple2.second(item) in
-        if r < p then c
-        else
-            if idx + 1s64 >= Stdlib.List.length(table) then c
-            else selectRandom(table, r, (idx + 1s64))
+let selectRandom (table: List<(Int64 * Float)>) (r: Float) : Int64 =
+    match table with
+    | [] -> 0s64
+    | [(c, _)] -> c
+    | (c, p) :: rest -> if r < p then c else selectRandom(rest, r)
 
 // Generate random fasta checksum - returns (checksum, seed)
 let makeRandomFasta (n: Int64) (table: List<(Int64 * Float)>) (seed: Int64) (i: Int64) (checksum: Int64) : (Int64 * Int64) =
@@ -50,7 +45,7 @@ let makeRandomFasta (n: Int64) (table: List<(Int64 * Float)>) (seed: Int64) (i: 
     else
         let newSeed = (seed * 3877s64 + 29573s64) % 139968s64 in
         let r = Stdlib.Int64.toFloat64(newSeed) / 139968.0 in
-        let c = selectRandom(table, r, 0s64) in
+        let c = selectRandom(table, r) in
         let newChecksum = (checksum + c * (i + 1s64)) % 1000000007s64 in
         makeRandomFasta(n, table, newSeed, (i + 1s64), newChecksum)
 

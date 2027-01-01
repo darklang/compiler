@@ -39,6 +39,8 @@ REVIEWED_SUITE_DIRECTORIES_DIFF = "83b5026f4dba0f820326d8c7113bcad89c3cbad4b0305
 REVIEWED_DIAGNOSTIC_ADDITIONS_DIFF = "4916ce3e946eb831593cd27c4eda846eea61210ae8b4c2ac1b30a6d61d00174d"
 # Only the initial addition of the diagnostic static site generator.
 STATIC_SITE_ADDITION_DIFF = "97044a74f2f3524fbbd34f280349604390463c7b9ffb7c714da06c49f38c738d"
+# The reviewed alignment of FASTA, Huffman, LRU, and Matmul with their reference work.
+REVIEWED_WORKLOAD_ALIGNMENT_DIFF = "3e2358d0e3180b524c56b85cd1d11d9dd2a88bd162efeb0c35472e22e96f9eb7"
 DARK_WORKLOAD_PATHSPEC = ":(glob)benchmarks/problems/**/dark/**"
 
 
@@ -110,6 +112,7 @@ def changed_benchmark_sources(repo: Path, base: str) -> tuple[str, ...]:
         REVIEWED_FANNKUCH_PREFIX_RESTORE_DIFF, REVIEWED_SUITE_DIRECTORIES_DIFF,
         REVIEWED_DIAGNOSTIC_ADDITIONS_DIFF,
         STATIC_SITE_ADDITION_DIFF,
+        REVIEWED_WORKLOAD_ALIGNMENT_DIFF,
     ):
         return ()
     # With rename detection disabled, raw diff records alternate metadata and path.

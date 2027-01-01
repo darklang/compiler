@@ -159,7 +159,8 @@
       },
       "dark_shared_collection_names_sha256": "582b4d93b38ed7f2dd5278493976da730580bd7c6f3a690b2112e405010d0ac4",
       "dark_shared_numeric_text_names_sha256": "55ae37802beed6b7ab450eb6523dd5f337cee5d407943f944009b89749319efc",
-      "dark_rebased_stdlib_traits_sha256": "a1e5898363671e12505e257cca856ecc46e114df48504266a7b28ed945499247"
+      "dark_rebased_stdlib_traits_sha256": "a1e5898363671e12505e257cca856ecc46e114df48504266a7b28ed945499247",
+      "dark_workload_alignment_sha256": "b10a13f9ded851f59038f6fb5e00bdb28b6c6ac00d3091e38b346037684346a8"
     },
     "fft": {
       "status": "comparable",
@@ -204,7 +205,8 @@
       },
       "dark_shared_collection_names_sha256": "3e729d037cb42b56cb853723e490f06b6923bd6ba73131d8838592555647c27f",
       "dark_shared_numeric_text_names_sha256": "94da63d064c52adfbf2eaa0892db440d9ded2ca77bf7018de1bacb86773ed5c7",
-      "dark_rebased_stdlib_traits_sha256": "cc2a4b4b9865b5b6cd6f9626663f6bc531e5a54ee718809e524b2c5e50c0f7fe"
+      "dark_rebased_stdlib_traits_sha256": "cc2a4b4b9865b5b6cd6f9626663f6bc531e5a54ee718809e524b2c5e50c0f7fe",
+      "dark_workload_alignment_sha256": "8ec8d1dea550b896b17ed5440d503cae0139c230f9aede5fd0c7e08cbc0214f3"
     },
     "jql": {
       "status": "reduced",
@@ -249,7 +251,8 @@
       "rust_sha256": "c2baeb397f1a27862e69fb86a4634e6c85c9eb7412e1f00e478a103553571b23",
       "quick": {
         "status": "comparable"
-      }
+      },
+      "dark_workload_alignment_sha256": "937deabd9089f0e0b5cba75c1cdfea5516112dc3de1d9136e53186715202e233"
     },
     "mandelbrot": {
       "status": "comparable",
@@ -279,7 +282,8 @@
       },
       "dark_shared_collection_names_sha256": "ba143ea9997c437ea0f99175d5152dd0ec4f3ea19df299ef3660e7ae6c6f6eb0",
       "dark_shared_numeric_text_names_sha256": "092b31a0d189ee88b55325cf9db4f938603aca2fb1a17385789092283e0c2aae",
-      "dark_rebased_stdlib_traits_sha256": "5dc9ff8b3237d0fe710ae9a178268d441df7d82a204fb9c1c7e6d624f5df33f7"
+      "dark_rebased_stdlib_traits_sha256": "5dc9ff8b3237d0fe710ae9a178268d441df7d82a204fb9c1c7e6d624f5df33f7",
+      "dark_workload_alignment_sha256": "d7398780cc6463c62dbb85a71e88554c9ff495736aaba8034de79d1cbc38f21f"
     },
     "merkletrees": {
       "status": "comparable",
@@ -353,7 +357,8 @@
       },
       "dark_shared_collection_names_sha256": "30560350d05d2f2211be89e4635c513eb49984fd4058ec2ff3f7de158a105f1d",
       "dark_shared_numeric_text_names_sha256": "d38d4597bdfb12bf6873ec933d19b52bc595574eca23f229dcc000dae45046ff",
-      "dark_rebased_stdlib_traits_sha256": "91d2da6b681d517ee3be51ff0fffb6e653fa76d3b3d98a0be8ae5b86b2db4e19"
+      "dark_rebased_stdlib_traits_sha256": "91d2da6b681d517ee3be51ff0fffb6e653fa76d3b3d98a0be8ae5b86b2db4e19",
+      "rust_comparison_reason": "Dark marks composites in a sparse dictionary and counts primes in a separate pass. Rust uses a dense flag array and counts primes while marking."
     },
     "pisum": {
       "status": "comparable",
@@ -461,7 +466,8 @@
       "rust_sha256": "def13aafe0653c3311ae8ac41ca72de33f4f9cef2ac12619a72c15a844e6c33d",
       "quick": {
         "status": "comparable"
-      }
+      },
+      "rust_comparison_reason": "Dark builds and serializes an HTML node tree. Rust formats HTML strings directly. Both write and verify the same pages."
     },
     "string_equality": {
       "status": "comparable",
@@ -519,7 +525,8 @@
       },
       "dark_shared_collection_names_sha256": "5069bffd0e53c108388d34c041bd270528928b765157e4773ea0dee00c65718a",
       "dark_shared_numeric_text_names_sha256": "b6378279ea2e722887285044f3e7edbb22867554db5092bb0dbcbe40410b383c",
-      "dark_rebased_stdlib_traits_sha256": "17ea551ec1604be08a8a5bb99a1ca43eb77419f71b75ad614072483d2df20437"
+      "dark_rebased_stdlib_traits_sha256": "17ea551ec1604be08a8a5bb99a1ca43eb77419f71b75ad614072483d2df20437",
+      "rust_comparison_reason": "Rust compiles lookup paths, converts its context on every render, and writes into a buffer. Dark prepares its context once, resolves paths during rendering, and concatenates the output."
     },
     "warden": {
       "status": "comparable",
