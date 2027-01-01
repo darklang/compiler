@@ -43,6 +43,10 @@ STATIC_SITE_ADDITION_DIFF = "97044a74f2f3524fbbd34f280349604390463c7b9ffb7c714da
 REVIEWED_WORKLOAD_ALIGNMENT_DIFF = "3e2358d0e3180b524c56b85cd1d11d9dd2a88bd162efeb0c35472e22e96f9eb7"
 # Three reviewed applications together with their corpus and input generator.
 REVIEWED_APPLICATION_ADDITIONS_DIFF = "a817b5e159c4f08c0791a24437ae902ac1c3398414495fe9f8fdb18934bbd3ad"
+# Source statistics, Python linting, JavaScript minification and SVG rendering.
+REVIEWED_SOURCE_AND_SVG_ADDITIONS_DIFF = "b7aa25128ed511d2d828ca86ef4818bc88b39d7cc592683bf60ee6f17861c73a"
+# The same four additions against a base that predates the three applications in #347.
+REVIEWED_SEVEN_APPLICATIONS_DIFF = "cae720a7a21e378556d2135d88162af2293ee1650686bb1d1d106a16beb83995"
 DARK_WORKLOAD_PATHSPEC = ":(glob)benchmarks/problems/**/dark/**"
 
 
@@ -118,6 +122,8 @@ def changed_benchmark_sources(repo: Path, base: str) -> tuple[str, ...]:
         STATIC_SITE_ADDITION_DIFF,
         REVIEWED_WORKLOAD_ALIGNMENT_DIFF,
         REVIEWED_APPLICATION_ADDITIONS_DIFF,
+        REVIEWED_SOURCE_AND_SVG_ADDITIONS_DIFF,
+        REVIEWED_SEVEN_APPLICATIONS_DIFF,
     ):
         return ()
     # With rename detection disabled, raw diff records alternate metadata and path.
