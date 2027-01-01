@@ -247,6 +247,14 @@ This requires a local projection of each field and no escaping use of the
 tuple. If the helper returns `(xs, xs)`, ownership analysis still accounts
 for both references before either list can be updated.
 
+After inlining, `SSAIndexBounds` can turn a direct match on
+`List.getAt(xs, i)` for a `List<Int64>` into a test of
+`0 <= i && i < List.length(xs)`. The success path reads the integer before
+any subsequent write. Both arms keep their original computations. This
+requires a single incoming edge to the success arm and no other uses of
+the option beyond testing its tag and extracting its payload. Returning
+the option to a caller still produces the complete value.
+
 ## Pass 2.4.6: Known Closure Specialization (`src/passes/anf/SSAHigherOrderSpecialization.ml`)
 
 **Input**: Typed SSA blocks
@@ -365,8 +373,13 @@ the verifier can follow the ownership of the suffix.
 
 After insertion, `RcSSAExclusiveLists` can specialize a consuming worker
 with one or more `List<Int64>` inputs and a list or scalar result. Each
-input must originate from a distinct private range or repeat. A length
-read preserves that proof. For example, both arms of `if flag then
+input must originate from a distinct private range or repeat. Reading the
+length or copying an integer by index preserves that proof. For example,
+a loop that reads `xs[i]` then writes the incremented value can keep the
+same storage across iterations. A checked read can also keep its separate
+`Option<Int64>` box through a tag test, projection and release. The source
+and helper types must agree because an erased word could hold a pointer.
+Both arms of `if flag then
 paint(xs, n) else paint(xs, n + 1)` can consume a private `xs`. A retain,
 capture or unknown use ends the proof for that operand. Calls and jumps
 move the input owners together so a swap cannot use a newly assigned

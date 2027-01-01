@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "6982337dd160a3ba6e816ccbb21c00bb5ba6c94ea1a57513c0a0181c37638b9d",
-  "generated_at": "2027-01-01T13:22:52+00:00",
+  "generated_at": "2027-01-01T15:22:58+00:00",
   "compiler": {
-    "commit": "f6746926652ff3f0799a6255248fb0594ee88d84",
-    "subject": "Keep cursor dispatch symbols separate from MIR entry labels"
+    "commit": "77f77f06694647147f8945caedbd7df502de46e5",
+    "subject": "Keep indexed Int64 reads private and unbox immediate getAt matches"
   },
   "benchmarks": [
     {
@@ -98,7 +98,7 @@
     },
     {
       "name": "quicksort",
-      "instructions": 22534088
+      "instructions": 22453700
     },
     {
       "name": "raytracer",

@@ -1,0 +1,75 @@
+let put (xs: List<Int64>) (i: Int64) (v: Int64) : List<Int64> =
+  match Stdlib.List.setAt(xs, i, v) with
+  | Ok(next) -> next
+  | Error(_) -> xs
+
+let bump (xs: List<Int64>) (i: Int64) (n: Int64) : List<Int64> =
+  if n <= 0s64 then xs
+  else
+    let x = match Stdlib.List.getAt(xs, i) with | Some(value) -> value | None -> 0s64 in
+    bump((put(xs, i, (x + 1s64))), i, (n - 1s64))
+
+// Each read must see the previous write, including the last valid slot.
+bump((Stdlib.List.range(10s64, 12s64)), 2s64, 10001s64) = [10s64, 11s64, 10013s64]
+bump((Stdlib.List.repeat(3s64, 7s64)), 0s64, 3s64) = [10s64, 7s64, 7s64] disable_opt_inline=true
+bump((Stdlib.List.range(10s64, 12s64)), 1s64, 2s64) = [10s64, 13s64, 12s64] disable_opt_tco=true
+bump((Stdlib.List.range(1s64, 0s64)), 0s64, 3s64) = []
+bump((Stdlib.List.range(10s64, 12s64)), -1s64, 4s64) = [10s64, 11s64, 12s64]
+bump((Stdlib.List.range(10s64, 12s64)), 3s64, 4s64) = [10s64, 11s64, 12s64]
+
+// A saved input must not observe updates, even after a successful read.
+let saved (i: Int64) : (List<Int64> * List<Int64>) =
+  let xs = Stdlib.List.range(10s64, 12s64) in
+  let next = bump(xs, i, 4s64) in
+  (xs, next)
+
+saved(1s64) = ([10s64, 11s64, 12s64], [10s64, 15s64, 12s64])
+
+let paint (xs: List<Int64>) (n: Int64) : List<Int64> =
+  if n <= 0s64 then xs
+  else paint((put(xs, 0s64, n)), (n - 1s64))
+
+let readFirst (i: Int64) (n: Int64) : List<Int64> =
+  let xs = Stdlib.List.range(10s64, 12s64) in
+  let x = match Stdlib.List.getAt(xs, i) with | Some(value) -> value | None -> 0s64 in
+  paint(xs, (n + x))
+
+// Only Some supplies enough iterations to modify the list.
+readFirst(2s64, -11s64) = [1s64, 11s64, 12s64] disable_opt_inline=true
+readFirst(3s64, -11s64) = [10s64, 11s64, 12s64] disable_opt_inline=true
+readFirst(-1s64, -11s64) = [10s64, 11s64, 12s64]
+
+// The missing arm can do work, and can appear first.
+let pick (xs: List<Int64>) (i: Int64) : Int64 =
+  match Stdlib.List.getAt(xs, i) with
+  | None -> Stdlib.List.length(xs) - 7s64
+  | Some(v) -> v + 1s64
+
+let xs = [9s64, 11s64] in (pick(xs, -9223372036854775808s64), pick(xs, 1s64), pick(xs, 9223372036854775807s64), pick([], 0s64)) = (-5s64, 12s64, -5s64, -7s64)
+
+// The result escapes, so a later write must not change its payload.
+let observe (xs: List<Int64>) (i: Int64) : (Stdlib.Option.Option<Int64> * List<Int64>) =
+  let original = Stdlib.List.getAt(xs, i) in
+  (original, bump(xs, i, 3s64))
+
+observe((Stdlib.List.range(10s64, 12s64)), 1s64) = (Some(11s64), [10s64, 14s64, 12s64])
+observe((Stdlib.List.range(10s64, 12s64)), 3s64) = (None, [10s64, 11s64, 12s64])
+
+// The success arm can itself end in another checked read.
+let pair (xs: List<Int64>) (i: Int64) (j: Int64) : Int64 =
+  match Stdlib.List.getAt(xs, i) with
+  | None -> -8s64
+  | Some(x) ->
+    match Stdlib.List.getAt(xs, j) with
+    | None -> -9s64
+    | Some(y) -> x + y
+
+let xs = [9s64, 11s64] in (pair(xs, 0s64, 1s64), pair(xs, -1s64, 1s64), pair(xs, 0s64, 2s64)) = (20s64, -8s64, -9s64)
+
+// A managed element can outlive both the lookup and the update.
+let keep (xs: List<String>) (i: Int64) : (String * List<String> * List<String>) =
+  let v = match Stdlib.List.getAt(xs, i) with | Some(x) -> x | None -> "unknown" in
+  let ys = match Stdlib.List.setAt(xs, 0s64, "new") with | Ok(next) -> next | Error(_) -> xs in
+  (v, xs, ys)
+
+keep((Stdlib.List.repeat(2s64, Stdlib.String.append("te", "st"))), 0s64) = ("test", ["test", "test"], ["new", "test"]) // leak_check

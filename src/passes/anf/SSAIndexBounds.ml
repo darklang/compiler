@@ -873,6 +873,88 @@ let optimize names stringLength blobLength listReads version
            ]
           @ extra)
 
+(* A direct match needs neither an Option allocation nor an owned payload.
+   Preserve both continuations and read the integer before anything in
+   the Some arm can change the list. A second incoming edge could bypass
+   the bounds check. *)
+let unboxReads length listReads (func : S.functionDef) =
+  let module B = S.LabelMap in
+  let uses = lazy (SSAOptimization.useCounts func) in
+  let incoming = lazy (SSAOptimization.predecessorCounts func) in
+  let used id count = M.find_opt id (Lazy.force uses) = Some count in
+  let replace blocks fresh block branch yes no =
+    match List.rev block.S.operations with
+    | ( condition,
+        A.Prim
+          (((A.Eq | A.Neq) as op), A.Var tested, A.IntLiteral (A.Int64 case)) )
+      :: (tag, A.TupleGet (A.Var option, 0))
+      :: (result, A.Call (lookup, [ A.Var source; index ]))
+      :: prefix
+      when condition = branch && tested = tag && option = result
+           && (case = 0L || case = 1L) -> (
+        let* read, element = F.tryFind lookup listReads in
+        let found, missing =
+          if op = A.Eq = (case = 0L) then (yes, no) else (no, yes)
+        in
+        let* success = B.find_opt found blocks in
+        match (success.S.parameters, success.S.operations) with
+        | [], (payload, A.TupleGet (A.Var value, 1)) :: rest
+          when value = result && element = AST.TInt64
+               && M.find_opt source func.S.freshValueTypes
+                  = Some (AST.TList element)
+               && M.find_opt payload func.S.freshValueTypes = Some element
+               && used result 2 && used tag 1 && used condition 1
+               && found <> func.S.entry && found <> block.S.label
+               && B.find_opt found (Lazy.force incoming) = Some 1 ->
+            let bind = SSAListBounds.bind in
+            let ((size, _) as len), state =
+              bind
+                (A.Call (length, [ A.Var source ]))
+                AST.TInt64 (Lazy.force fresh)
+            in
+            let ((lo, _) as lower), state =
+              bind (A.Prim (A.Gte, index, zero)) AST.TBool state
+            in
+            let ((hi, _) as upper), (gen, types) =
+              bind (A.Prim (A.Lt, index, A.Var size)) AST.TBool state
+            in
+            let guard = (branch, A.Prim (A.And, A.Var lo, A.Var hi)) in
+            let operations =
+              List.rev_append prefix [ len; lower; upper; guard ]
+            in
+            let block =
+              {
+                block with
+                S.operations;
+                terminator = S.Branch (A.Var branch, found, missing);
+              }
+            in
+            let load = (payload, A.Call (read, [ A.Var source; index ])) in
+            let success = { success with S.operations = load :: rest } in
+            let blocks =
+              B.add found success (B.add block.S.label block blocks)
+            in
+            Some (blocks, lazy (gen, M.remove result (M.remove tag types)))
+        | _ -> None)
+    | _ -> None
+  in
+  let rewrite label original ((blocks, fresh) as state) =
+    match original.S.terminator with
+    | S.Branch (A.Var branch, yes, no) when yes <> no ->
+        (* A previous match can have changed the first operation here. *)
+        let block =
+          match B.find_opt label blocks with
+          | Some b -> b
+          | None -> Crash.crash "Missing list lookup block"
+        in
+        Option.value ~default:state (replace blocks fresh block branch yes no)
+    | _ -> state
+  in
+  let initial = lazy (S.freshValueGenerator func, func.S.freshValueTypes) in
+  let blocks, fresh = B.fold rewrite func.S.blocks (func.S.blocks, initial) in
+  if blocks == func.S.blocks then func
+  else { func with S.blocks; freshValueTypes = snd (Lazy.force fresh) }
+
 let apply (context : ANFConstants.optimizeContext) options ~functionRegistry
     ~version functions =
   let names =
@@ -953,6 +1035,19 @@ let apply (context : ANFConstants.optimizeContext) options ~functionRegistry
     in
     { func with S.blocks }
   in
+  let unbox =
+    match
+      StringOrder.Map.find_opt "Darklang.Stdlib.List.__length_i64"
+        context.ANFConstants.functionIds
+    with
+    | Some length
+      when F.tryFind length functionRegistry
+           = Some
+               ( "Darklang.Stdlib.List.__length_i64",
+                 AST.TFunction ([ AST.TList AST.TInt64 ], AST.TInt64) ) ->
+        unboxReads length listReads
+    | _ -> Fun.id
+  in
   List.concat_map
     (fun func ->
       match optimize names stringLength blobLength listReads version func with
@@ -960,6 +1055,6 @@ let apply (context : ANFConstants.optimizeContext) options ~functionRegistry
           (* Once folding removes a check, its typed extent call has no effects
              to preserve. Keep the general rule for arbitrary SSA calls. *)
           SSAOptimization.optimizeFunctions context options functions
-          |> List.map discardUnusedLengths
-      | None -> [ func ])
+          |> List.map (fun f -> unbox (discardUnusedLengths f))
+      | None -> [ unbox func ])
     functions
