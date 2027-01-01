@@ -16,8 +16,8 @@ Every workload counts toward Dark regressions. Only audited pairs enter the Rust
 
 | Suite                  | Workloads | Rust pairs | Darklang / Rust | Included programs                                                                                                                                                   |
 | ---------------------- | --------: | ---------: | --------------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Applications           |         4 |          1 |         83.327x | `tinytemplate`                                                                                                                                                      |
-| Application components |        10 |         10 |          2.850x | `fft`, `huffman`, `myers_diff`, `raytracer`, `regex_lite`, `warden`, `astar`, `constant_fold`, `lru`, `words_trie`                                                  |
+| Applications           |         4 |          1 |         61.255x | `tinytemplate`                                                                                                                                                      |
+| Application components |        10 |         10 |          2.835x | `fft`, `huffman`, `myers_diff`, `raytracer`, `regex_lite`, `warden`, `astar`, `constant_fold`, `lru`, `words_trie`                                                  |
 | Benchmark games        |        14 |         14 |          3.137x | `binary_trees`, `edigits`, `fannkuch`, `fasta`, `mandelbrot`, `matmul`, `merkletrees`, `nbody`, `nqueen`, `nsieve`, `primes`, `quicksort`, `spectral_norm`, `deriv` |
 | Microbenchmarks        |        12 |          9 |          0.347x | `ackermann`, `collatz`, `factorial`, `fib`, `leibniz`, `pisum`, `string_equality`, `sum_to_n`, `tak`                                                                |
 
@@ -25,7 +25,7 @@ Every workload counts toward Dark regressions. Only audited pairs enter the Rust
 
 | Language             | Version / compiler commit                                                          | Measured                         | Current rows | Audited current rows | Build flags                                              | Runtime flags       |
 | -------------------- | ---------------------------------------------------------------------------------- | -------------------------------- | ------------ | -------------------- | -------------------------------------------------------- | ------------------- |
-| Darklang             | de6c55ef4741db9aa42e3570e59217dc6e73bd19                                           | 2027-01-01T12:30:04+00:00        | 40/40        | 34/40                | not recorded                                             | not recorded        |
+| Darklang             | 786388ece18c56606b607694dad83550b33f83ec                                           | 2027-01-01T12:48:32+00:00        | 40/40        | 34/40                | not recorded                                             | not recorded        |
 | Rust                 | rustc 1.100.1 (20ddd0171 2026-11-25)                                               | 2027-01-01T02:23:24.057446+00:00 | 40/40        | 34/40                | rustc -C opt-level=3; Cargo --release --locked --offline | not recorded        |
 | Haskell              | The Glorious Glasgow Haskell Compilation System, version 9.10.3                    | 2026-09-30T23:16:41.656847+00:00 | 29/40        | 0/29                 | -O2, -j1, -fno-full-laziness                             | not recorded        |
 | Python               | Python 3.14.4                                                                      | 2027-01-01T02:36:44.242846+00:00 | 40/40        | 0/40                 | not recorded                                             | not recorded        |
@@ -77,18 +77,18 @@ Output validation alone does not establish algorithm parity.
 | string_equality |   1,167,998 |   1,471,990 |            194,765,556 |     65,666,868 |            543,387,761 |   6,804,974 |              2,981,067 |              5,951,367 |     769,239,043 (stale source) |
 | sum_to_n        |      52,990 |     264,848 |             10,940,691 |    942,207,233 |            901,837,453 |   4,251,701 |              9,547,733 |              9,589,288 |  26,390,505,010 (stale source) |
 | tak             |  48,001,584 | 391,113,610 |            431,125,109 | 10,869,013,875 |          2,843,356,975 | 359,864,354 |            499,215,239 |            692,436,379 | 474,568,017,657 (stale source) |
-| tinytemplate    |  34,577,249 |     414,960 |              2,164,752 |     65,352,720 |            538,603,746 |   1,252,079 |              1,258,729 |              2,850,619 |   5,677,129,280 (stale source) |
-| warden          |     264,148 |     274,340 |                737,195 |     58,218,932 |            530,637,964 |     250,195 |                645,878 |                583,637 |     292,693,946 (stale source) |
+| tinytemplate    |  25,418,475 |     414,960 |              2,164,752 |     65,352,720 |            538,603,746 |   1,252,079 |              1,258,729 |              2,850,619 |   5,677,129,280 (stale source) |
+| warden          |     250,292 |     274,340 |                737,195 |     58,218,932 |            530,637,964 |     250,195 |                645,878 |                583,637 |     292,693,946 (stale source) |
 | astar           |  11,881,198 |   1,778,557 | missing implementation |     61,460,895 | missing implementation |  14,643,130 | missing implementation | missing implementation |                   not measured |
 | base64_decode   |   1,898,504 |     370,850 | missing implementation |     36,888,963 | missing implementation |   1,252,095 | missing implementation | missing implementation |                   not measured |
 | base64_encode   |   1,447,656 |     345,424 | missing implementation |     36,726,018 | missing implementation |   1,405,942 | missing implementation | missing implementation |                   not measured |
 | constant_fold   |   3,948,495 |  15,892,451 | missing implementation |     95,389,457 | missing implementation |   5,686,425 | missing implementation | missing implementation |                   not measured |
 | deriv           |  15,295,591 |  38,082,719 | missing implementation |    610,416,860 | missing implementation |  40,199,576 | missing implementation | missing implementation |                   not measured |
-| dissimilar      |   8,263,248 |   1,424,812 | missing implementation |    110,786,762 | missing implementation |   7,219,882 | missing implementation | missing implementation |                   not measured |
-| jql             |  14,368,810 |  12,298,182 | missing implementation |     68,676,199 | missing implementation |   7,842,546 | missing implementation | missing implementation |                   not measured |
-| json_decode     |  14,412,407 |     346,142 | missing implementation |     84,418,168 | missing implementation |     672,012 | missing implementation | missing implementation |                   not measured |
+| dissimilar      |   8,217,096 |   1,424,812 | missing implementation |    110,786,762 | missing implementation |   7,219,882 | missing implementation | missing implementation |                   not measured |
+| jql             |  14,195,123 |  12,298,182 | missing implementation |     68,676,199 | missing implementation |   7,842,546 | missing implementation | missing implementation |                   not measured |
+| json_decode     |  14,396,681 |     346,142 | missing implementation |     84,418,168 | missing implementation |     672,012 | missing implementation | missing implementation |                   not measured |
 | lru             | 229,572,211 |   8,550,219 | missing implementation |    143,120,377 | missing implementation |  65,772,227 | missing implementation | missing implementation |                   not measured |
-| pulldown_cmark  |  20,617,529 |   1,564,256 | missing implementation |     80,716,646 | missing implementation |   4,160,777 | missing implementation | missing implementation |                   not measured |
+| pulldown_cmark  |  19,108,124 |   1,564,256 | missing implementation |     80,716,646 | missing implementation |   4,160,777 | missing implementation | missing implementation |                   not measured |
 | words_trie      |  27,112,533 |   1,912,308 | missing implementation |     88,923,139 | missing implementation |  22,668,244 | missing implementation | missing implementation |                   not measured |
 
 ## Instructions relative to Rust
@@ -124,18 +124,18 @@ Ratios for unaudited implementations are informational comparisons of validated 
 | string_equality |   0.793x | 1.000x |    132.314x |   44.611x |    369.152x |  4.623x |      2.025x |      4.043x |          unavailable |
 | sum_to_n        |   0.200x | 1.000x |     41.309x | 3557.540x |   3405.113x | 16.053x |     36.050x |     36.207x |          unavailable |
 | tak             |   0.123x | 1.000x |      1.102x |   27.790x |      7.270x |  0.920x |      1.276x |      1.770x |          unavailable |
-| tinytemplate    |  83.327x | 1.000x |      5.217x |  157.492x |   1297.965x |  3.017x |      3.033x |      6.870x |          unavailable |
-| warden          |   0.963x | 1.000x |      2.687x |  212.215x |   1934.235x |  0.912x |      2.354x |      2.127x |          unavailable |
+| tinytemplate    |  61.255x | 1.000x |      5.217x |  157.492x |   1297.965x |  3.017x |      3.033x |      6.870x |          unavailable |
+| warden          |   0.912x | 1.000x |      2.687x |  212.215x |   1934.235x |  0.912x |      2.354x |      2.127x |          unavailable |
 | astar           |   6.680x | 1.000x | unavailable |   34.557x | unavailable |  8.233x | unavailable | unavailable |          unavailable |
 | base64_decode   |   5.119x | 1.000x | unavailable |   99.471x | unavailable |  3.376x | unavailable | unavailable |          unavailable |
 | base64_encode   |   4.191x | 1.000x | unavailable |  106.322x | unavailable |  4.070x | unavailable | unavailable |          unavailable |
 | constant_fold   |   0.248x | 1.000x | unavailable |    6.002x | unavailable |  0.358x | unavailable | unavailable |          unavailable |
 | deriv           |   0.402x | 1.000x | unavailable |   16.029x | unavailable |  1.056x | unavailable | unavailable |          unavailable |
-| dissimilar      |   5.800x | 1.000x | unavailable |   77.755x | unavailable |  5.067x | unavailable | unavailable |          unavailable |
-| jql             |   1.168x | 1.000x | unavailable |    5.584x | unavailable |  0.638x | unavailable | unavailable |          unavailable |
-| json_decode     |  41.637x | 1.000x | unavailable |  243.883x | unavailable |  1.941x | unavailable | unavailable |          unavailable |
+| dissimilar      |   5.767x | 1.000x | unavailable |   77.755x | unavailable |  5.067x | unavailable | unavailable |          unavailable |
+| jql             |   1.154x | 1.000x | unavailable |    5.584x | unavailable |  0.638x | unavailable | unavailable |          unavailable |
+| json_decode     |  41.592x | 1.000x | unavailable |  243.883x | unavailable |  1.941x | unavailable | unavailable |          unavailable |
 | lru             |  26.850x | 1.000x | unavailable |   16.739x | unavailable |  7.692x | unavailable | unavailable |          unavailable |
-| pulldown_cmark  |  13.180x | 1.000x | unavailable |   51.601x | unavailable |  2.660x | unavailable | unavailable |          unavailable |
+| pulldown_cmark  |  12.215x | 1.000x | unavailable |   51.601x | unavailable |  2.660x | unavailable | unavailable |          unavailable |
 | words_trie      |  14.178x | 1.000x | unavailable |   46.500x | unavailable | 11.854x | unavailable | unavailable |          unavailable |
 
 ## Aggregate comparisons
@@ -149,7 +149,7 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              9.288x |         77,826,836 |          4/4 | unaudited  |
+| Darklang             |              8.401x |         66,938,818 |          4/4 | unaudited  |
 | Rust                 |              1.000x |         15,702,210 |          4/4 | unaudited  |
 | Haskell              |         unavailable |        unavailable |          1/4 | incomplete |
 | Python               |             43.341x |        325,532,327 |          4/4 | unaudited  |
@@ -165,7 +165,7 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              2.850x |        312,905,430 |        10/10 | audited    |
+| Darklang             |              2.835x |        312,891,574 |        10/10 | audited    |
 | Rust                 |              1.000x |         36,591,531 |        10/10 | audited    |
 | Haskell              |         unavailable |        unavailable |         6/10 | incomplete |
 | Python               |             64.064x |      2,664,190,125 |        10/10 | unaudited  |
@@ -197,7 +197,7 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              0.797x |        267,470,426 |        12/12 | unaudited  |
+| Darklang             |              0.797x |        267,454,700 |        12/12 | unaudited  |
 | Rust                 |              1.000x |        582,277,076 |        12/12 | unaudited  |
 | Haskell              |         unavailable |        unavailable |         9/12 | incomplete |
 | Python               |            125.724x |     30,431,690,724 |        12/12 | unaudited  |
@@ -213,7 +213,7 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              2.263x |        879,227,780 |        40/40 | unaudited  |
+| Darklang             |              2.237x |        868,310,180 |        40/40 | unaudited  |
 | Rust                 |              1.000x |        778,090,132 |        40/40 | unaudited  |
 | Haskell              |         unavailable |        unavailable |        29/40 | incomplete |
 | Python               |             79.864x |     40,499,110,072 |        40/40 | unaudited  |
