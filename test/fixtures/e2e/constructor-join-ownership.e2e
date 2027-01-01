@@ -1,0 +1,39 @@
+// Both paths reach the same update. Only one path gives it a fresh record.
+type JoinEntry = { items: List<String>, count: Int64 }
+
+let keepInput (useInput: Bool) (x: String) : (Int64 * List<String> * Int64 * List<String>) =
+  let original = JoinEntry { items = [x], count = 10s64 } in
+  let chosen = if useInput then original else JoinEntry { items = [], count = 20s64 } in
+  let delta = if chosen.count > 15s64 then 2s64 else 1s64 in
+  let items = if delta == 1s64 then [] else [x] in
+  let updated = { chosen with count = chosen.count + delta, items = items } in
+  (original.count, original.items, updated.count, updated.items)
+
+keepInput(true, "old") = (10s64, ["old"], 11s64, []) disable_opt_inline=true
+keepInput(false, "new") = (10s64, ["new"], 22s64, ["new"])
+
+// A saved copy on just one arm prevents overwriting the dominating record.
+let keepHistory (save: Bool) (n: Int64) : (Int64 * Int64) =
+  let original = JoinEntry { items = [], count = n } in
+  let history = if save then [original] else [] in
+  let delta = if n < 0s64 then -1s64 else 1s64 in
+  let items = if save then ["saved"] else [] in
+  let updated = { original with count = original.count + delta, items = items } in
+  let before = match history with | [] -> 0s64 | old :: _ -> old.count in
+  (before, updated.count)
+
+keepHistory(true, 7s64) = (7s64, 8s64) disable_opt_inline=true
+keepHistory(false, -2s64) = (0s64, -3s64)
+
+// A field projected in only one arm may outlive the write after a second join.
+let keepField (save: Bool) (x: String) : (List<String> * List<String>) =
+  let original = JoinEntry { items = [Stdlib.String.append(x, "!")], count = 1s64 } in
+  let before = if save then original.items else [x] in
+  let delta = if save then original.count + 1s64 else original.count + 2s64 in
+  let value = if delta == 2s64 then "two" else "three" in
+  let suffix = if save then "!" else "?" in
+  let updated = { original with items = [Stdlib.String.append(value, suffix)] } in
+  (before, updated.items)
+
+keepField(true, "old") = (["old!"], ["two!"]) disable_opt_inline=true
+keepField(false, "kept") = (["kept"], ["three?"])

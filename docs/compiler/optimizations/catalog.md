@@ -188,14 +188,26 @@ record or sum cycles remain ineligible.
 
 For example, after constructing `pair`, the expression
 `if change then { pair with value = n + 1s64 } else pair` can overwrite
-the block in the first arm. The other arm returns the original. Each branch
-successor with a single predecessor inherits the proof independently,
-including through nested conditions. Any call, capture, storage or raw use
-of the parent ends that proof on the current path. A jump also ends the
-search for a replacement. Liveness still includes uses after a join, so
-returning `(updated, pair)` or keeping a borrowed child across the write
-prevents reuse. The tests in `branch-constructor-reuse.e2e` and
-`branch-constructor-ownership.e2e` cover the heap bound and saved values.
+the block in the first arm. The other arm returns the original. Each arm has
+its own ownership proof, which ends if the parent escapes through a call,
+capture, storage or raw operation.
+
+When both arms construct fresh records of the same layout, SSA can also
+update the selected block after the arms rejoin. For example, given
+`let chosen = if flag then Box { count = a } else Box { count = b }`,
+a later `{ chosen with count = chosen.count + 1s64 }` can overwrite the
+selected box. Each incoming edge must either transfer its unique
+block to the same parameter or preserve the same original owner through
+the join. A second transfer or a surviving copy of a transferred value
+prevents reuse. Boxed sums must agree on the payload layout to release.
+An unresolved backedge cannot establish ownership on its own.
+
+Borrowed fields follow their block arguments. A borrow from any incoming
+path that remains live after the write prevents overwriting the parent.
+For example, saving `chosen.items` on one arm and returning it beside
+the new record preserves the old list. The `branch-constructor` and
+`constructor-join` fixtures cover heap limits, saved parents and projected
+fields. The stream cases also check when disposal occurs.
 
 ## Indexed list loops
 

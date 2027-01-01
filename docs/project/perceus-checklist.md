@@ -20,12 +20,13 @@ general reuse across calls and recursive functions.
   metadata through ANF and reuse the same two-word block with source-layout
   cleanup before target-layout stores. Complete sum metadata admits safe nested
   and regular recursive payloads through typed release-plan back-edges.
-  Record constructors, record updates and boxed sums can reuse storage in
-  individual arms of nested branches. Each arm proves the old value and
-  borrowed fields are dead after the write, including uses beyond a join.
-  Remaining work includes carrying reuse opportunities through shared joins,
-  type-growing record or sum cycles, closures and interprocedural reuse.
-  Streams and containers holding them remain excluded.
+  Record constructors, updates and boxed sums can reuse storage in nested
+  branches and after shared joins. Every incoming path must supply a unique
+  block of the same layout. A saved parent or borrowed field that survives
+  the write prevents reuse. Streams and containers holding them remain
+  excluded. Remaining work includes joins with different payload cleanup
+  requirements, type-growing record or sum cycles, closures and reuse
+  across calls.
 - [ ] **Support managed elements and observable destruction.** Extend reuse to
   collections containing managed values and broader function bodies. Track
   destruction effects so cleanup preserves Stream finalizers and other

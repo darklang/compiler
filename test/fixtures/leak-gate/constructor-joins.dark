@@ -1,0 +1,46 @@
+// Keep the selected managed fields alive through the update. Alternate
+// between variants with matching and incompatible cleanup requirements.
+type Packet = { left: List<String>, right: List<String> }
+type Reply = First of List<String> | Second of List<String> | Number of Int64
+
+let swap (n: Int64) (xs: List<String>) (ys: List<String>) : Packet =
+  let chosen =
+    if n % 2s64 == 0s64 then Packet { left = xs, right = ys }
+    else Packet { left = ys, right = xs }
+  in
+  let left = if n % 3s64 == 0s64 then chosen.left else chosen.right in
+  let right = if n % 2s64 == 0s64 then chosen.left else chosen.right in
+  { chosen with left = left, right = right }
+
+let pick (n: Int64) (xs: List<String>) (ys: List<String>) : Reply =
+  let chosen = if n % 2s64 == 0s64 then First(xs) else Second(ys) in
+  let items = match chosen with | First(v) -> v | Second(v) -> v | Number(_) -> [] in
+  let extra = if n % 3s64 == 0s64 then xs else ys in
+  Second(Stdlib.List.concat(items, extra))
+
+let mixed (n: Int64) (xs: List<String>) : Reply =
+  let chosen = if n % 2s64 == 0s64 then First(xs) else Number(n) in
+  let items = match chosen with | First(v) -> v | Second(v) -> v | Number(v) -> [Stdlib.display(v)] in
+  let extra = if n % 3s64 == 0s64 then xs else [] in
+  Second(Stdlib.List.concat(items, extra))
+
+let check (n: Int64) : Bool =
+  let xs = [Stdlib.display(n)] in
+  let ys = [Stdlib.display(n + 1s64)] in
+  let packet = swap(n, xs, ys) in
+  let first = if n % 2s64 == 0s64 then xs else ys in
+  let second = if n % 2s64 == 0s64 then ys else xs in
+  let expected = if n % 3s64 == 0s64 then first else second in
+  let extra = if n % 3s64 == 0s64 then xs else ys in
+  let more = if n % 3s64 == 0s64 then xs else [] in
+  packet.left == expected && packet.right == xs
+  && pick(n, xs, ys) == Second(Stdlib.List.concat(first, extra))
+  && mixed(n, xs) == Second(Stdlib.List.concat(xs, more))
+  && xs == [Stdlib.display(n)] && ys == [Stdlib.display(n + 1s64)]
+
+let loop (n: Int64) : Bool =
+  if n <= 0s64 then true
+  else if check(n) then loop(n - 1s64)
+  else false
+
+Stdlib.printLine(Stdlib.display(loop(600s64)))

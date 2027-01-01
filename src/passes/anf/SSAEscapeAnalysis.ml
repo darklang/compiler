@@ -842,76 +842,172 @@ let mayBorrow = function
       true
   | operation -> RcValueFacts.isBorrowingExpr operation
 
-(* Follow each fresh block until it escapes or transfers to a constructor.
-   A split gives each arm its own proof. Only a sole predecessor can supply
-   such a proof, while liveness includes uses beyond any subsequent join. *)
+type reuseProof = {
+  owner : A.tempId;
+  descriptor : A.recordDescriptor;
+  aliases : Set.t;
+  projections : Set.t;
+}
+
+(* A jump either moves the unique block into one parameter or leaves it
+   available under its dominating name. Passing a second copy, or keeping
+   the old name live alongside the parameter, makes the block shared.
+   Rename borrowed children too, since the *next* join may still use one. *)
+let jumpProof (proof : reuseProof) live parameters args =
+  let surviving ids = Set.filter (fun id -> Set.mem id live) ids in
+  let aliases = surviving proof.aliases in
+  let rec transfer moved projections parameters args =
+    match (parameters, args) with
+    | [], [] -> (
+        match moved with
+        | Some owner ->
+            Some
+              { proof with owner; aliases = Set.singleton owner; projections }
+        | None when Set.is_empty aliases && Set.is_empty projections -> None
+        | None -> Some { proof with aliases; projections })
+    | (p : A.typedParam) :: ps, arg :: rest -> (
+        if Set.mem p.A.id proof.aliases || Set.mem p.A.id proof.projections then
+          None
+        else
+          match arg with
+          | A.Var id when Set.mem id proof.aliases ->
+              if
+                Option.is_some moved
+                || (not (Set.is_empty aliases))
+                || p.A.typ <> proof.descriptor.A.valueType
+              then None
+              else transfer (Some p.A.id) projections ps rest
+          | A.Var id when Set.mem id proof.projections ->
+              transfer moved (Set.add p.A.id projections) ps rest
+          | _ -> transfer moved projections ps rest)
+    | _ -> Crash.crash "Constructor reuse: jump arity mismatch"
+  in
+  transfer None (surviving proof.projections) parameters args
+
+(* Each owner can cross a join once, when distinct predecessors have
+   supplied all its incoming edges. A missing proof (including an unresolved
+   backedge) or a layout disagreement leaves the join incomplete. A borrow
+   from any arm constrains the write. *)
+type incomingProof = { proof : reuseProof; seen : unit B.t; remaining : int }
+
+let joinProof pending predecessor label count proof =
+  let byOwner = Option.value ~default:M.empty (B.find_opt label pending) in
+  let record proof seen remaining =
+    let incoming = { proof; seen = B.add predecessor () seen; remaining } in
+    let pending = B.add label (M.add proof.owner incoming byOwner) pending in
+    (pending, if remaining = 0 then Some proof else None)
+  in
+  match M.find_opt proof.owner byOwner with
+  | None -> record proof B.empty (count - 1)
+  | Some prior
+    when prior.remaining > 0
+         && (not (B.mem predecessor prior.seen))
+         && prior.proof.descriptor = proof.descriptor
+         && Set.equal prior.proof.aliases proof.aliases ->
+      let projections = Set.union prior.proof.projections proof.projections in
+      record { proof with projections } prior.seen (prior.remaining - 1)
+  | Some _ -> (pending, None)
+
 let reuseConstructors typeReg sumReg (func : S.functionDef) =
   let predecessors = lazy (SSAOptimization.predecessorCounts func) in
   let liveness = lazy (reuseLiveness func) in
-  let plan (initial, sourceId, source, tail) plans =
-    let rec scan plans aliases projections block = function
+  let blockLive facts label =
+    match B.find_opt label facts with
+    | Some ids -> ids
+    | None -> Crash.crash "Missing liveness at a constructor edge"
+  in
+  let plan (initial, owner, descriptor, tail) state =
+    let rec scan ((plans, pending) as state) (proof : reuseProof) block =
+      function
       | [] -> (
           match block.S.terminator with
           | S.Branch (condition, yes, no)
-            when not (Set.exists (fun id -> atomUses id condition) aliases) ->
+            when not
+                   (Set.exists (fun id -> atomUses id condition) proof.aliases)
+            ->
               let live =
-                match
-                  B.find_opt block.S.label
-                    (Lazy.force liveness).Live.atTerminator
-                with
-                | Some ids -> ids
-                | None -> Crash.crash "Missing liveness at a constructor branch"
+                blockLive (Lazy.force liveness).Live.atTerminator block.S.label
               in
-              (* Do not extend an already dead allocation into the arms. *)
-              if Set.disjoint live aliases && Set.disjoint live projections then
-                plans
+              if
+                Set.disjoint live proof.aliases
+                && Set.disjoint live proof.projections
+              then state
               else
-                let follow label plans =
-                  if
-                    label = initial.S.label || label = func.S.entry
-                    || B.find_opt label (Lazy.force predecessors) <> Some 1
-                  then plans
-                  else
-                    match B.find_opt label func.S.blocks with
-                    | Some child ->
-                        scan plans aliases projections child child.S.operations
-                    | None ->
-                        Crash.crash "Missing successor of a constructor branch"
-                in
-                plans |> follow yes |> follow no
-          | _ -> plans)
+                state |> follow proof block yes [] |> follow proof block no []
+          | S.Jump (label, args) -> follow proof block label args state
+          | _ -> state)
       | (id, operation) :: rest -> (
           let lastUse () =
             match M.find_opt id (Lazy.force liveness).Live.afterDefinition with
             | Some live ->
-                Set.disjoint aliases live && Set.disjoint projections live
+                Set.disjoint proof.aliases live
+                && Set.disjoint proof.projections live
             | None -> Crash.crash "Missing liveness after a constructor"
           in
           match
-            reuseTarget typeReg sumReg sourceId source aliases operation
+            reuseTarget typeReg sumReg proof.owner proof.descriptor
+              proof.aliases operation
           with
-          (* An unrelated constructor can match the layout while this source
-             is still live. Keep looking until it escapes or is consumed. *)
+          (* A matching layout alone does not consume a live source. Keep
+             looking past unrelated constructors until its last use. *)
           | Some replacement when (not (M.mem id plans)) && lastUse () ->
-              M.add id replacement plans
+              (M.add id replacement plans, pending)
           | _ -> (
               match operation with
               | (A.Atom (A.Var origin) | A.TypedAtom (A.Var origin, _))
-                when Set.mem origin aliases ->
-                  scan plans (Set.add id aliases) projections block rest
+                when Set.mem origin proof.aliases ->
+                  scan state
+                    { proof with aliases = Set.add id proof.aliases }
+                    block rest
               | (A.TupleGet (A.Var origin, _) | A.RecordGet (_, A.Var origin, _))
-                when Set.mem origin aliases ->
-                  scan plans aliases (Set.add id projections) block rest
-              | _ when usesAny aliases operation -> plans
+                when Set.mem origin proof.aliases ->
+                  scan state
+                    { proof with projections = Set.add id proof.projections }
+                    block rest
+              | _ when usesAny proof.aliases operation -> state
               | _ ->
-                  let projections =
-                    if mayBorrow operation && usesAny projections operation then
-                      Set.add id projections
-                    else projections
+                  let proof =
+                    if
+                      mayBorrow operation && usesAny proof.projections operation
+                    then
+                      { proof with projections = Set.add id proof.projections }
+                    else proof
                   in
-                  scan plans aliases projections block rest))
+                  scan state proof block rest))
+    and follow proof block label args ((plans, pending) as state) =
+      if label = initial.S.label || label = func.S.entry then state
+      else
+        match
+          ( B.find_opt label func.S.blocks,
+            B.find_opt label (Lazy.force predecessors) )
+        with
+        | Some child, Some 1 when args = [] ->
+            scan state proof child child.S.operations
+        | Some child, Some count -> (
+            let live = blockLive (Lazy.force liveness).Live.atEntry label in
+            match jumpProof proof live child.S.parameters args with
+            | None -> state
+            | Some proof when count = 1 ->
+                scan state proof child child.S.operations
+            | Some proof -> (
+                let pending, ready =
+                  joinProof pending block.S.label label count proof
+                in
+                match ready with
+                | None -> (plans, pending)
+                | Some proof ->
+                    scan (plans, pending) proof child child.S.operations))
+        | _ -> Crash.crash "Missing successor of a constructor edge"
     in
-    scan plans (Set.singleton sourceId) Set.empty initial tail
+    let proof =
+      {
+        owner;
+        descriptor;
+        aliases = Set.singleton owner;
+        projections = Set.empty;
+      }
+    in
+    scan state proof initial tail
   in
   (* Most functions have no pair of allocations. Skip destruction and
      liveness analysis for them. The tails share the original operation lists. *)
@@ -931,16 +1027,16 @@ let reuseConstructors typeReg sumReg (func : S.functionDef) =
     in
     visit sites block.S.operations
   in
-  let plans =
+  let plans, _ =
     match B.fold collect func.S.blocks [] with
-    | [] | [ _ ] -> M.empty
+    | [] | [ _ ] -> (M.empty, B.empty)
     | sites ->
         List.fold_left
-          (fun plans ((_, _, source, _) as site) ->
+          (fun state ((_, _, source, _) as site) ->
             if E.descriptorHasNonObservableDestruction typeReg sumReg source
-            then plan site plans
-            else plans)
-          M.empty (List.rev sites)
+            then plan site state
+            else state)
+          (M.empty, B.empty) (List.rev sites)
   in
   if M.is_empty plans then func
   else
