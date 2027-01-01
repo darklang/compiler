@@ -1,0 +1,48 @@
+// The inner loop permutes two lists. Run enough outer iterations to
+// expose growth in the number of live references and stack frames.
+let rotate (xs: List<Int64>) (ys: List<Int64>) (i: Int64) : (List<Int64> * List<Int64>) =
+  if i <= 0s64 then (xs, ys)
+  else rotate(ys, xs, (i - 1s64))
+
+let sum (xs: List<Int64>) : Int64 =
+  Stdlib.List.fold(xs, 0s64, (fun acc x -> acc + x))
+
+let repeatSwap (xs: List<Int64>) (ys: List<Int64>) (n: Int64) : Int64 =
+  if n <= 0s64 then sum(xs) * 100s64 + sum(ys)
+  else
+    let pair = rotate(xs, ys, 3s64) in
+    let left = Stdlib.Tuple2.first(pair) in
+    let right = Stdlib.Tuple2.second(pair) in
+    repeatSwap(left, right, (n - 1s64))
+
+repeatSwap((Stdlib.List.range(10s64, 11s64)), (Stdlib.List.range(20s64, 21s64)), 500001s64) = 4121s64
+repeatSwap([10s64, 11s64], [20s64, 21s64], 2s64) = 2141s64
+repeatSwap([], [20s64, 21s64], 3s64) = 4100s64
+let xs = Stdlib.List.range(10s64, 11s64) in let score = repeatSwap(xs, xs, 101s64) in (score, sum(xs)) = (2121s64, 21s64)
+repeatSwap([10s64], [20s64], 3s64) = 2010s64 disable_opt_inline=true
+
+// One backedge bypasses the inner loop. Another passes one field twice.
+// A duplicate must remain usable in both positions and by the caller.
+let chooseSwap (xs: List<Int64>) (ys: List<Int64>) (n: Int64) : Int64 =
+  if n <= 0s64 then sum(xs) * 100s64 + sum(ys)
+  else if n == 1s64 then chooseSwap(xs, ys, 0s64)
+  else
+    let pair = rotate(xs, ys, 1s64) in
+    let left = Stdlib.Tuple2.first(pair) in
+    let right = Stdlib.Tuple2.second(pair) in
+    if n == 2s64 then chooseSwap(left, left, 1s64)
+    else chooseSwap(left, right, (n - 1s64))
+
+chooseSwap([10s64], [20s64], 1s64) = 1020s64
+let xs = Stdlib.List.range(10s64, 11s64) in let ys = Stdlib.List.range(20s64, 21s64) in let score = chooseSwap(xs, ys, 4s64) in (score, sum(xs), sum(ys)) = (4141s64, 21s64, 41s64)
+chooseSwap([10s64], [20s64], 3s64) = 1010s64 disable_opt_tco=true
+
+// A borrowed field enters the same inner cycle as the loop inputs.
+let useSaved (xs: List<Int64>) (ys: List<Int64>) (saved: List<Int64> * Int64) (n: Int64) : Int64 =
+  if n <= 0s64 then sum(xs) * 100s64 + sum(ys)
+  else
+    let next = if n == 1s64 then Stdlib.Tuple2.first(saved) else xs in
+    let pair = rotate(next, ys, 1s64) in
+    useSaved((Stdlib.Tuple2.first(pair)), (Stdlib.Tuple2.second(pair)), saved, (n - 1s64))
+
+let saved = (Stdlib.List.range(30s64, 31s64), 1s64) in let score = useSaved([10s64], [20s64], saved, 4s64) in (score, sum((Stdlib.Tuple2.first(saved)))) = (1061s64, 61s64)

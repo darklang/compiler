@@ -517,6 +517,71 @@ let incomingArguments (func : S.functionDef) =
       | S.Return _ | S.Branch _ -> incoming)
     func.S.blocks M.empty
 
+(* An inlined helper may permute its inputs on a backedge, e.g.
+   x = phi(xs, y), y = phi(ys, x). Each block argument already carries
+   one reference. Let the outer loop adopt those references on its own
+   backedge instead of releasing them after a recursive call.
+
+   First reach forward from actual function inputs. Then remove values
+   with any unsupported predecessor, including the outer backedges.
+   This rejects both a cycle with no source and a join that hides a borrow. *)
+let forwardedListParams ctx (func : S.functionDef) operations incoming candidates =
+  let inputs =
+    List.fold_left
+      (fun inputs ((param : A.typedParam), args) ->
+        if Calls.scalarList func param.A.id then M.add param.A.id args inputs
+        else inputs)
+      M.empty candidates
+  in
+  if
+    M.is_empty inputs || M.is_empty incoming
+    || not (EscapeAnalysisFacts.isScalarType func.S.returnType)
+  then Set.empty
+  else
+    let types = func.S.freshValueTypes in
+    let rec root id =
+      match M.find_opt id operations with
+      | Some (A.Atom (A.Var source) | A.TypedAtom (A.Var source, _))
+        when M.find_opt id types = M.find_opt source types ->
+          root source
+      | _ -> id
+    in
+    let throughBlock = function
+      | A.Var id -> M.mem (root id) incoming
+      | _ -> false
+    in
+    let inputs = M.filter (fun _ args -> List.exists throughBlock args) inputs in
+    if M.is_empty inputs then Set.empty
+    else
+      let transferable = Calls.transferable ctx func in
+      let forwards values id = function
+        | A.Var source ->
+            M.find_opt id types = M.find_opt source types
+            && Set.mem (root source) values
+        | _ -> false
+      in
+      let rec settle step values =
+        let next = step values in
+        if Set.equal values next then values else settle step next
+      in
+      let roots = M.fold (fun id _ set -> Set.add id set) inputs Set.empty in
+      let reach values =
+        M.fold
+          (fun id args values ->
+            if List.exists (forwards values id) args then Set.add id values
+            else values)
+          incoming values
+      in
+      let sources = M.fold M.add inputs incoming in
+      let prune values =
+        Set.filter
+          (fun id ->
+            Set.mem id transferable
+            && exists (List.for_all (forwards values id)) (M.find_opt id sources))
+          values
+      in
+      Set.inter roots (settle prune (settle reach roots))
+
 (* An ordinary entry can own replaceable state when every backedge can
    transfer it. An owning entry can also retain a projection of dying state.
    Analyze each specialized body, including every incoming argument at a join. *)
@@ -695,6 +760,11 @@ let loopStateParams ctx (func : S.functionDef) =
                  (allOrigins (projectsFresh owned ~fieldsOnly) Set.empty)
                  args)
       in
+      let forwarded =
+        forwardedListParams ctx func operations incoming candidates
+      in
+      let ordinary = Set.union ordinary forwarded in
+      let owning = Set.union owning forwarded in
       (ordinary, if Set.subset owning ordinary then Set.empty else owning)
 
 (* Live values often share a source, so each source is walked once. *)
@@ -1291,11 +1361,11 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
               (* Only a self call whose result the block returns becomes a
                  backedge; any other self call retains at entry like a
                  caller, so this frame still releases what it passed. *)
-              let frontierCandidates =
-                match tailCall with
-                | Some (returned, target, args)
+              let frontierCandidates, copies =
+                match (tailCall, operation) with
+                | Some (returned, target, args), A.Call (callee, _)
                   when target = func.S.id && returned = id
-                       && Option.is_none ownedJump ->
+                       && callee = target && Option.is_none ownedJump ->
                     let owners =
                       List.filter_map
                         (fun ((param : A.typedParam), argument) ->
@@ -1306,10 +1376,20 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
                           else None)
                         (List.combine func.S.typedParams args)
                     in
-                    let distinct = Set.of_list owners in
-                    if Set.cardinal distinct = List.length owners then distinct
-                    else Set.empty
-                | _ -> Set.empty
+                    (* A jump skips the entry retains. Move a dying list once
+                       and retain it once per additional destination, even
+                       when two aliases were defined in an earlier block. *)
+                    let moved, copies =
+                      List.fold_left
+                        (fun (moved, copies) owner ->
+                          if Set.mem owner moved then (moved, owner :: copies)
+                          else (Set.add owner moved, copies))
+                        (Set.empty, []) owners
+                    in
+                    if List.for_all (Calls.scalarList func) copies then
+                      (moved, copies)
+                    else (Set.empty, [])
+                | _ -> (Set.empty, [])
               in
               (* The next iteration releases its loop state once that state
                  is dead, so no other argument may point into it. *)
@@ -1339,6 +1419,17 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
               in
               let frontierTransfer =
                 if Set.is_empty otherDead then frontierCandidates else Set.empty
+              in
+              let stateBindings, next, types =
+                if Set.is_empty frontierTransfer then (stateBindings, next, types)
+                else
+                  List.fold_left
+                    (fun (bindings, next, types) owner ->
+                      let binding, next, (id, typ) =
+                        retain ctx definitions owner next
+                      in
+                      (binding :: bindings, next, M.add id typ types))
+                    (stateBindings, next, types) copies
               in
               let transferred =
                 Set.union transferred
