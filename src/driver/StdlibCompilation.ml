@@ -11,21 +11,6 @@ module Specs = SpecializationIdentity.SpecSet
 
 let ( let* ) = Result.bind
 
-(* Parse embedded sources, each with its per-item compiler annotations. *)
-let parseEmbedded files =
-  let* reasons =
-    CompilerAnnotations.parseReasons EmbeddedStdlib.compilerReasons
-  in
-  let load (filename, text) =
-    SourceInventory.parse
-      ~reasons
-      (ContentEncoding.decodeContent None text)
-    |> Result.map_error (fun error ->
-        "Error parsing " ^ filename ^ ": " ^ error)
-    |> Result.map (fun source -> (filename, source))
-  in
-  ResultList.traverse load files
-
 type kind = Compiler | Tests
 
 let sourcesFor kind sources =
@@ -33,7 +18,25 @@ let sourcesFor kind sources =
   | Tests -> sources
   | Compiler -> List.filter (fun (path, _) -> not (U.isTestFile path)) sources
 
-let parse upstream supplements () = parseEmbedded (upstream @ supplements)
+(* Give the host the upstream parse while source ranges and tokens are
+   available. Only the compiler inventory survives into selection. *)
+let parse ?onUpstream upstream supplements () =
+  let* reasons =
+    CompilerAnnotations.parseReasons EmbeddedStdlib.compilerReasons
+  in
+  let load inspect (filename, text) =
+    let* parsed =
+      SourceInventory.parseWithTokens ~reasons
+        (ContentEncoding.decodeContent None text)
+      |> Result.map_error (fun error ->
+          "Error parsing " ^ filename ^ ": " ^ error)
+    in
+    Option.iter (fun visit -> visit filename parsed) inspect;
+    Ok (filename, parsed.SourceInventory.inventory)
+  in
+  let* sources = ResultList.traverse (load onUpstream) upstream in
+  let* additions = ResultList.traverse (load None) supplements in
+  Ok (sources @ additions)
 
 let select upstream supplements sources =
   let* graph = UpstreamGraph.decode EmbeddedStdlib.upstreamGraph in
@@ -239,12 +242,13 @@ let buildCheckedStdlib ~recorder target checked =
   in
   lower target
 
-let prepareStdlib ?(progress = ignore) kind recorder =
+let prepareStdlib ?(progress = ignore) ?onUpstream kind recorder =
   let upstream = sourcesFor kind EmbeddedStdlib.upstreamSources in
   let supplements = sourcesFor kind EmbeddedStdlib.sources in
   let* sources =
     measure progress recorder "parse"
-      "Stdlib detail: Source loading and parsing" (parse upstream supplements)
+      "Stdlib detail: Source loading and parsing"
+      (parse ?onUpstream upstream supplements)
   in
   let* selection =
     measure progress recorder "type-check"

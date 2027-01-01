@@ -100,9 +100,10 @@ let write kind target path (library : CompilationContexts.stdlibResult) =
 let stage progress name =
   progress (Stage { stage = name; percent = stagePercent name })
 
-let build ?recorder progress kind target =
+let build ?recorder ?onUpstream progress kind target =
   let* lower =
-    StdlibCompilation.prepareStdlib ~progress:(stage progress) kind recorder
+    StdlibCompilation.prepareStdlib ~progress:(stage progress) ?onUpstream kind
+      recorder
   in
   lower target
 
@@ -116,10 +117,10 @@ let prepare ?(progress = ignore) kind target path =
   progress Ready;
   Ok ()
 
-let compile ?(progress = ignore) ?recorder kind target input =
+let compile ?(progress = ignore) ?recorder ?onUpstream kind target input =
   let* library =
     match input with
-    | None -> build ?recorder progress kind target
+    | None -> build ?recorder ?onUpstream progress kind target
     | Some path -> read kind target path
   in
   progress Ready;

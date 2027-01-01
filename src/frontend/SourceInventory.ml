@@ -23,6 +23,15 @@ type entry = {
 
 type source = { tree : W.sourceFile; entries : entry list }
 
+(* Transient parser output. Keep only the inventory after consumers have
+   extracted source ranges and applied their own annotation policy. *)
+type parsed = {
+  text : string;
+  reasons : string list;
+  tokens : Lexer.spannedToken list;
+  inventory : source;
+}
+
 let ( let* ) = Result.bind
 
 let kindName = function
@@ -140,7 +149,7 @@ let attach ~reasons annotations entries =
                    entries)))
     (Ok entries) annotations
 
-let parse ?(annotations = []) ~reasons source =
+let parseWithTokens ~reasons source =
   let lexed = Lexer.tokenize source in
   let parsed =
     match lexed with
@@ -158,15 +167,23 @@ let parse ?(annotations = []) ~reasons source =
           entries
       in
       let* inline = A.readTokens ~reasons ~items tokens source in
-      let* entries =
-        attach ~reasons annotations
-          (List.map
-             (fun entry ->
-               { entry with disposition = A.at inline entry.position })
-             entries)
+      let entries =
+        List.map
+          (fun entry -> { entry with disposition = A.at inline entry.position })
+          entries
       in
-      Ok { tree; entries }
+      Ok { text = source; reasons; tokens; inventory = { tree; entries } }
   | diagnostics, (None | Some (W.SourceFile _)) ->
       Error
         (String.concat "\n"
            (List.map (Parser.renderDiagnostic source) diagnostics))
+
+let annotated parsed annotations =
+  let* entries =
+    attach ~reasons:parsed.reasons annotations parsed.inventory.entries
+  in
+  Ok { parsed.inventory with entries }
+
+let parse ?(annotations = []) ~reasons source =
+  let* parsed = parseWithTokens ~reasons source in
+  annotated parsed annotations

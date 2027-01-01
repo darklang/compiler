@@ -759,8 +759,8 @@ let testPreservesLegacyModuleScopes () =
             "Different module scopes shared a batch"
       | _ -> Error "Scoped equality assertions were not batch eligible")
 
-let testCanonicalNamedResultReporter () =
-  withTempFile "test grouped = (\n  Stdlib.Test.pass ()\n)\n" (fun path ->
+let withImportedFile contents operation =
+  withTempFile contents (fun path ->
       let directory = Filename.concat (Filename.dirname path) "upstream" in
       Unix.mkdir directory 0o700;
       let imported = Filename.concat directory "test.dark" in
@@ -769,31 +769,90 @@ let testCanonicalNamedResultReporter () =
         ~finally:(fun () ->
           Unix.rename imported path;
           Unix.rmdir directory)
-        (fun () ->
-          match parseE2ETestFile imported with
-          | Error message -> Error message
-          | Ok [ test ] ->
-              let* () =
-                parsesBatch test.source "imported named test reporter"
-              in
-              let* () =
-                require
-                  (Text.contains test.source "Stdlib.Test.pass ()\n  )")
-                  "Named test body lost its closing parenthesis"
-              in
-              let* () =
-                require
-                  (Text.contains test.source "Imported test failed")
-                  "Named test reporter lost the failure diagnostic"
-              in
-              require
-                (Option.is_some (tryPrepareBatchTest test))
-                "A named imported test could not share a compilation"
-          | Ok _ -> Error "Expected exactly one canonical named test"))
+        (fun () -> operation imported))
+
+let testSharedDiscovery () =
+  let contents =
+    "\"a=b\" = \"a=b\"\ntest grouped = (\n  Stdlib.Test.pass ()\n)\n"
+  in
+  withImportedFile contents (fun path ->
+      let* parsed =
+        SourceInventory.parseWithTokens ~reasons:[ "test-counter" ] contents
+      in
+      let* sidecar = CompilerAnnotations.parseSidecar "" in
+      let* tests = testsFromUpstream sidecar path parsed in
+      let* standalone = parseE2ETestFile path in
+      let* () =
+        require
+          (List.length tests = 2 && tests = standalone)
+          "Shared discovery changed a mixed assertion and named test"
+      in
+      let* annotations =
+        CompilerAnnotations.parseSidecar
+          "test.dark\tgrouped\tblocked: test-counter"
+      in
+      let* annotated = testsFromUpstream annotations path parsed in
+      let* () =
+        match annotated with
+        | [ assertion; named ] ->
+            require
+              (assertion.skipReason = None
+              && named.skipReason = Some "blocked: test-counter")
+              "A sidecar decision must apply only to its named test"
+        | _ -> Error "Sidecar changed the number of tests"
+      in
+      let* again = testsFromUpstream sidecar path parsed in
+      let* () =
+        require (again = standalone)
+          "Sidecar leaked into the compiler inventory"
+      in
+      Out_channel.with_open_bin path (fun file ->
+          output_string file "2s64 = 2s64\n");
+      let* edited = testsFromUpstream sidecar path parsed in
+      let* disk = parseE2ETestFile path in
+      require
+        (List.length edited = 1 && edited = disk)
+        "Edited upstream input must take precedence over embedded tests")
+
+let testStaleSidecarWithoutTests () =
+  let contents = "let identity (n: Int64) : Int64 = n\n" in
+  withImportedFile contents (fun path ->
+      let* parsed = SourceInventory.parseWithTokens ~reasons:[] contents in
+      let* sidecar =
+        CompilerAnnotations.parseSidecar "test.dark\tremoved\trun"
+      in
+      match testsFromUpstream sidecar path parsed with
+      | Error message when Text.contains message "removed" -> Ok ()
+      | _ -> Error "Missing item in a file without tests was not diagnosed")
+
+let testCanonicalNamedResultReporter () =
+  withImportedFile "test grouped = (\n  Stdlib.Test.pass ()\n)\n"
+    (fun imported ->
+      match parseE2ETestFile imported with
+      | Error message -> Error message
+      | Ok [ test ] ->
+          let* () = parsesBatch test.source "imported named test reporter" in
+          let* () =
+            require
+              (Text.contains test.source "Stdlib.Test.pass ()\n  )")
+              "Named test body lost its closing parenthesis"
+          in
+          let* () =
+            require
+              (Text.contains test.source "Imported test failed")
+              "Named test reporter lost the failure diagnostic"
+          in
+          require
+            (Option.is_some (tryPrepareBatchTest test))
+            "A named imported test could not share a compilation"
+      | Ok _ -> Error "Expected exactly one canonical named test")
 
 let tests =
-  ( "canonical named result reporter parses and preserves the body",
-    testCanonicalNamedResultReporter )
+  ("upstream discovery preserves tests and edits", testSharedDiscovery)
+  :: ( "upstream discovery validates files without tests",
+       testStaleSidecarWithoutTests )
+  :: ( "canonical named result reporter parses and preserves the body",
+       testCanonicalNamedResultReporter )
   :: [
        ( "compiler error-message overrides require the annotated phase and \
           diagnostic",

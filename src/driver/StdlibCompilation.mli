@@ -13,6 +13,7 @@ val buildCheckedStdlib :
    SSA bodies used by the runner. *)
 val prepareStdlib :
   ?progress:(string -> unit) ->
+  ?onUpstream:(string -> SourceInventory.parsed -> unit) ->
   kind ->
   CompilerOptions.passTimingRecorder option ->
   ( Platform.target -> (CompilationContexts.stdlibResult, string) result,

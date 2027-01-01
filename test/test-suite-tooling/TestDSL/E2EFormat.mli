@@ -46,5 +46,12 @@ type e2eTest = {
   preambleNames : Dark_compiler.StringOrder.Set.t;
 }
 
+(* Use an embedded parse only for the same on-disk input. *)
+val testsFromUpstream :
+  Dark_compiler.CompilerAnnotations.sidecar ->
+  string ->
+  Dark_compiler.SourceInventory.parsed ->
+  (e2eTest list, string) result
+
 val parseE2ETestFile : string -> (e2eTest list, string) result
 val parseE2ETest : string -> (e2eTest, string) result

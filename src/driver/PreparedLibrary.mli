@@ -17,6 +17,7 @@ val prepare :
 val compile :
   ?progress:(progress -> unit) ->
   ?recorder:CompilerOptions.passTimingRecorder ->
+  ?onUpstream:(string -> SourceInventory.parsed -> unit) ->
   kind ->
   Platform.target ->
   string option ->
