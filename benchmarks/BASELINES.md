@@ -10,4 +10,5 @@ Independent stored reference measurements, including version and workload proven
 - [OCaml 5 / arm64-full-cachegrind](references/arm64-full-cachegrind/ocaml.json)
 - [Koka / arm64-full-cachegrind](references/arm64-full-cachegrind/koka.json)
 - [Darklang interpreter / arm64-full-cachegrind](references/arm64-full-cachegrind/darklang-interpreter.json)
+- [Rust / arm64-quick-cachegrind](references/arm64-quick-cachegrind/rust.json)
 - [Rust / x86_64-full-cachegrind](references/x86_64-full-cachegrind/rust.json)

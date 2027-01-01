@@ -30,7 +30,7 @@ def load_reference_counts(benchmarks_dir: Path, profile: str) -> dict:
                 counts.setdefault(name, []).append({
                     "language": language,
                     "instructions": row["instructions"],
-                    "informational": not audited(benchmarks_dir, name, language, profile),
+                    "informational": not audited(benchmarks_dir, name, language),
                 })
     return counts
 
@@ -188,7 +188,7 @@ def main():
         for name, rows in results.items():
             for row in rows:
                 if row["language"].lower() == "rust":
-                    row["informational"] = not audited(benchmarks_dir, name, "dark", args.profile)
+                    row["informational"] = not audited(benchmarks_dir, name, "dark")
 
     if args.apps or args.record_apps:
         from benchmark_baseline import machine_architecture
@@ -199,7 +199,7 @@ def main():
             if name in results:
                 results[name] = [row for row in results[name] if row["language"] != "rust"]
                 results[name].append({"language": "rust", "instructions": count,
-                                      "informational": not audited(benchmarks_dir, name, "dark", args.profile)})
+                                      "informational": not audited(benchmarks_dir, name, "dark")})
 
     generate_summary(results, results_dir, quiet=args.quiet)
     # bench report owns current-state reports; this file writes run-local summaries.
