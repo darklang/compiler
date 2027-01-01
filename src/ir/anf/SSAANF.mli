@@ -29,6 +29,10 @@ type functionDef = {
           state. Other entry retains belong to each iteration. *)
 }
 
+val returnsValue : block LabelMap.t -> block -> ANF.tempId -> bool
+(** Whether the operations after the given definition only forward that value
+    through pure aliases and unconditional joins to a return. *)
+
 val freshValueGenerator : functionDef -> ANF.varGen
 
 val extendRegistry :

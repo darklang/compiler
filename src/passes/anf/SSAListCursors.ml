@@ -1225,7 +1225,7 @@ let stringWorker ids names clusterEnd byteSlice countClusters argument source
           let* offset, depth = position tail in
           if
             offset = index
-            || block.S.terminator <> S.Return (var result)
+            || not (S.returnsValue func.S.blocks block result)
             || not
                  (List.for_all Fun.id
                     (List.mapi

@@ -371,7 +371,7 @@ let optimize names stringLength blobLength listReads version
                 match expr with
                 | (A.Call (target, args) | A.BorrowedCall (target, args))
                   when target = func.S.id ->
-                    (label, block.S.terminator, id, args) :: calls
+                    (label, block, id, args) :: calls
                 | _ -> calls)
               calls block.S.operations)
           func.S.blocks []
@@ -381,13 +381,10 @@ let optimize names stringLength blobLength listReads version
         let worker target facts =
           if not (knownEdge target) then None
           else
-            let validCall (label, terminator, call, args) =
+            let validCall (label, block, call, args) =
               dominates target label
               && List.length args = List.length parameters
-              &&
-              match terminator with
-              | S.Return value -> resolve value = A.Var call
-              | _ -> false
+              && S.returnsValue func.S.blocks block call
             in
             if not (List.for_all validCall recursive) then None
             else
@@ -544,7 +541,12 @@ let optimize names stringLength blobLength listReads version
                 |> List.sort_uniq compare
               in
               match counters with
-              | [ counter ] ->
+              | [ counter ]
+                when S.LabelMap.cardinal func.S.blocks <= 48
+                     || List.exists
+                          (fun proof ->
+                            match proof.upper with Affine _ -> true | _ -> false)
+                          requirements ->
                   let prove label rel =
                     if
                       dominates target label
@@ -572,7 +574,7 @@ let optimize names stringLength blobLength listReads version
         List.find_map (fun (target, facts) -> worker target facts) edges
     in
     match
-      if version && S.LabelMap.cardinal func.S.blocks <= 48 then attempt ()
+      if version && S.LabelMap.cardinal func.S.blocks <= 96 then attempt ()
       else None
     with
     | None when localCount = 0 -> None
