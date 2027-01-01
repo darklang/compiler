@@ -12,14 +12,14 @@ Snapshots are independent. Stale values are retained for provenance and excluded
 
 ## Darklang instructions relative to Rust
 
-Applications are the primary comparison. Each row uses the geometric mean of audited ratios.
+Every workload counts toward Dark regressions. Only audited pairs enter the Rust geometric mean.
 
-| Suite                  | Workloads | Darklang / Rust | Included programs                                                                                                                                          |
-| ---------------------- | --------: | --------------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Applications           |         1 |        110.198x | `tinytemplate`                                                                                                                                             |
-| Application components |         6 |          4.755x | `fft`, `huffman`, `myers_diff`, `raytracer`, `regex_lite`, `warden`                                                                                        |
-| Benchmark games        |        13 |          6.447x | `binary_trees`, `edigits`, `fannkuch`, `fasta`, `mandelbrot`, `matmul`, `merkletrees`, `nbody`, `nqueen`, `nsieve`, `primes`, `quicksort`, `spectral_norm` |
-| Microbenchmarks        |         9 |          0.560x | `ackermann`, `collatz`, `factorial`, `fib`, `leibniz`, `pisum`, `string_equality`, `sum_to_n`, `tak`                                                       |
+| Suite                  | Workloads | Rust pairs | Darklang / Rust | Included programs                                                                                                                                          |
+| ---------------------- | --------: | ---------: | --------------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Applications           |         1 |          1 |        110.198x | `tinytemplate`                                                                                                                                             |
+| Application components |         6 |          6 |          4.755x | `fft`, `huffman`, `myers_diff`, `raytracer`, `regex_lite`, `warden`                                                                                        |
+| Benchmark games        |        13 |         13 |          6.447x | `binary_trees`, `edigits`, `fannkuch`, `fasta`, `mandelbrot`, `matmul`, `merkletrees`, `nbody`, `nqueen`, `nsieve`, `primes`, `quicksort`, `spectral_norm` |
+| Microbenchmarks        |         9 |          9 |          0.560x | `ackermann`, `collatz`, `factorial`, `fib`, `leibniz`, `pisum`, `string_equality`, `sum_to_n`, `tak`                                                       |
 
 ## Stored versions and coverage
 

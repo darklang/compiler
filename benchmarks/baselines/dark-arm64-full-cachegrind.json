@@ -9,11 +9,11 @@
     "backend": "cachegrind",
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
-  "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2027-01-01T02:58:43+00:00",
+  "contract_sha256": "6982337dd160a3ba6e816ccbb21c00bb5ba6c94ea1a57513c0a0181c37638b9d",
+  "generated_at": "2027-01-01T12:30:04+00:00",
   "compiler": {
-    "commit": "723e61c1007d1f09e2c74135b7925cd9cd96aefc",
-    "subject": "Pass projected tuple results directly from tail-recursive list loops"
+    "commit": "de6c55ef4741db9aa42e3570e59217dc6e73bd19",
+    "subject": "Ensure CI can read the prior profile and distinguish application runs"
   },
   "benchmarks": [
     {
@@ -131,6 +131,50 @@
     {
       "name": "warden",
       "instructions": 264148
+    },
+    {
+      "name": "astar",
+      "instructions": 11881198
+    },
+    {
+      "name": "base64_decode",
+      "instructions": 1898504
+    },
+    {
+      "name": "base64_encode",
+      "instructions": 1447656
+    },
+    {
+      "name": "constant_fold",
+      "instructions": 3948495
+    },
+    {
+      "name": "deriv",
+      "instructions": 15295591
+    },
+    {
+      "name": "dissimilar",
+      "instructions": 8263248
+    },
+    {
+      "name": "jql",
+      "instructions": 14368810
+    },
+    {
+      "name": "json_decode",
+      "instructions": 14412407
+    },
+    {
+      "name": "lru",
+      "instructions": 229572211
+    },
+    {
+      "name": "pulldown_cmark",
+      "instructions": 20617529
+    },
+    {
+      "name": "words_trie",
+      "instructions": 27112533
     }
   ]
 }

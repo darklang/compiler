@@ -9,128 +9,172 @@
     "backend": "cachegrind",
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
-  "contract_sha256": "47284575765ee3555a953897da759f7cb5994263dfa1d2ab564b227eefe307c4",
-  "generated_at": "2026-09-13T22:26:19+00:00",
+  "contract_sha256": "f91c0735b4569dda5c5fb3c0f4a266286e6219797656f731a122ee81dd21e060",
+  "generated_at": "2027-01-01T12:32:08+00:00",
   "compiler": {
-    "commit": "59042c7fea57a6cd8783131ecbd53900d35ad81b",
-    "subject": "Add five runtime application benchmarks"
+    "commit": "de6c55ef4741db9aa42e3570e59217dc6e73bd19",
+    "subject": "Ensure CI can read the prior profile and distinguish application runs"
   },
   "benchmarks": [
     {
       "name": "ackermann",
-      "instructions": 2245077
+      "instructions": 1894081
     },
     {
       "name": "binary_trees",
-      "instructions": 859053
+      "instructions": 794943
     },
     {
       "name": "collatz",
-      "instructions": 403754
+      "instructions": 300349
     },
     {
       "name": "edigits",
-      "instructions": 4555967
+      "instructions": 619460
     },
     {
       "name": "factorial",
-      "instructions": 13905
+      "instructions": 3260
     },
     {
       "name": "fannkuch",
-      "instructions": 589671
+      "instructions": 125837
     },
     {
       "name": "fasta",
-      "instructions": 1805086
+      "instructions": 245469
     },
     {
       "name": "fft",
-      "instructions": 414397748
+      "instructions": 660175
     },
     {
       "name": "fib",
-      "instructions": 289956
+      "instructions": 264258
     },
     {
       "name": "huffman",
-      "instructions": 5696732
+      "instructions": 886241
     },
     {
       "name": "leibniz",
-      "instructions": 856762
+      "instructions": 851947
     },
     {
       "name": "mandelbrot",
-      "instructions": 962368
+      "instructions": 949806
     },
     {
       "name": "matmul",
-      "instructions": 46792
+      "instructions": 17869
     },
     {
       "name": "merkletrees",
-      "instructions": 615017
+      "instructions": 606659
     },
     {
       "name": "myers_diff",
-      "instructions": 313299302
+      "instructions": 452407
     },
     {
       "name": "nbody",
-      "instructions": 152362
+      "instructions": 106522
     },
     {
       "name": "nqueen",
-      "instructions": 370110
+      "instructions": 342403
     },
     {
       "name": "nsieve",
-      "instructions": 14665
+      "instructions": 96389
     },
     {
       "name": "pisum",
-      "instructions": 92514
+      "instructions": 83383
     },
     {
       "name": "primes",
-      "instructions": 74565
+      "instructions": 57463
     },
     {
       "name": "quicksort",
-      "instructions": 454164
+      "instructions": 108254
     },
     {
       "name": "raytracer",
-      "instructions": 1797142
+      "instructions": 580013
     },
     {
       "name": "regex_lite",
-      "instructions": 14690492
+      "instructions": 121191
     },
     {
       "name": "spectral_norm",
-      "instructions": 289958
+      "instructions": 59358
     },
     {
       "name": "string_equality",
-      "instructions": 640040
+      "instructions": 589988
     },
     {
       "name": "sum_to_n",
-      "instructions": 61600
+      "instructions": 52947
     },
     {
       "name": "tak",
-      "instructions": 48017153
+      "instructions": 48001541
     },
     {
       "name": "tinytemplate",
-      "instructions": 1021356010
+      "instructions": 56189781
     },
     {
       "name": "warden",
-      "instructions": 13543032
+      "instructions": 109260
+    },
+    {
+      "name": "astar",
+      "instructions": 114636
+    },
+    {
+      "name": "base64_decode",
+      "instructions": 34051
+    },
+    {
+      "name": "base64_encode",
+      "instructions": 26747
+    },
+    {
+      "name": "constant_fold",
+      "instructions": 204731
+    },
+    {
+      "name": "deriv",
+      "instructions": 100059
+    },
+    {
+      "name": "dissimilar",
+      "instructions": 806184
+    },
+    {
+      "name": "jql",
+      "instructions": 102750
+    },
+    {
+      "name": "json_decode",
+      "instructions": 1806968
+    },
+    {
+      "name": "lru",
+      "instructions": 4902783
+    },
+    {
+      "name": "pulldown_cmark",
+      "instructions": 309575
+    },
+    {
+      "name": "words_trie",
+      "instructions": 524678
     }
   ]
 }
