@@ -9,11 +9,11 @@
     "backend": "cachegrind",
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
-  "contract_sha256": "f0badba8c772656f95c5fbdc7e9cb3e3bcc44ed6c6079c4e69fdbf8c301d832b",
-  "generated_at": "2027-01-01T16:18:40+00:00",
+  "contract_sha256": "f83eb41389ea2dbe7bca46c3e7bcd9b55cd9ab44857f43578d8e74c57a0c0fe5",
+  "generated_at": "2027-01-01T16:31:59+00:00",
   "compiler": {
-    "commit": "5271d05bd073f93dc349c0a08eb204849899b3c9",
-    "subject": "Test multiline inputs and document application scope and scoring"
+    "commit": "ff91f92bbe69fc781624b248f1363c018e2acaaa",
+    "subject": "Record the four reviewed Dark applications and inputs in the source gate"
   },
   "benchmarks": [
     {
@@ -187,6 +187,22 @@
     {
       "name": "css_minify",
       "instructions": 1975194
+    },
+    {
+      "name": "source_stats",
+      "instructions": 3498582
+    },
+    {
+      "name": "python_lint",
+      "instructions": 5223698
+    },
+    {
+      "name": "js_minify",
+      "instructions": 5422798
+    },
+    {
+      "name": "svg_render",
+      "instructions": 5240388
     }
   ]
 }
