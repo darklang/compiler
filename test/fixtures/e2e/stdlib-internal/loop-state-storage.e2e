@@ -1,29 +1,23 @@
 // Leave 1 MiB of the 4 GiB heap available. Without free-list recycling,
 // rebuilding even a two-field accumulator 100,000 times would exhaust it.
+// Compile each loop with its caller. The shared fixture preamble is a
+// separate library and does not specialize internal function signatures.
 type CounterState = { items: List<Int64>, count: Int64 }
 
-let advance (state: CounterState) (remaining: Int64) : Int64 =
-  if remaining <= 0s64 then state.count + Stdlib.List.length(state.items)
-  else advance(({ state with count = state.count + 1s64 }), (remaining - 1s64))
+(let advance (state: CounterState) (remaining: Int64) : Int64 =
+   if remaining <= 0s64 then state.count + Stdlib.List.length(state.items)
+   else advance(({ state with count = state.count + 1s64 }), (remaining - 1s64))
+ let bytes = 4293918720s64 in
+ let padding = __raw_alloc(bytes) in
+ let result = advance((CounterState { items = [1s64, 2s64], count = 0s64 }), 100000s64) in
+ let _ = __raw_free_sized(padding, bytes) in
+ result) = stdout="100002\n" stderr="" isolated=true disable_opt_freelist=true
 
-let boundedLoop () : Int64 =
-  let bytes = 4293918720s64 in
-  let padding = __raw_alloc(bytes) in
-  let result = advance((CounterState { items = [1s64, 2s64], count = 0s64 }), 100000s64) in
-  let _ = __raw_free_sized(padding, bytes) in
-  result
-
-boundedLoop() = stdout="100002\n" stderr="" isolated=true disable_opt_freelist=true
-
-let finish (state: CounterState) (remaining: Int64) : CounterState =
-  if remaining <= 0s64 then state
-  else finish(({ state with count = state.count + 1s64 }), (remaining - 1s64))
-
-let boundedResult () : Int64 =
-  let bytes = 4293918720s64 in
-  let padding = __raw_alloc(bytes) in
-  let result = finish((CounterState { items = [1s64, 2s64], count = 0s64 }), 100000s64) in
-  let _ = __raw_free_sized(padding, bytes) in
-  result.count + Stdlib.List.length(result.items)
-
-boundedResult() = stdout="100002\n" stderr="" isolated=true disable_opt_freelist=true
+(let finish (state: CounterState) (remaining: Int64) : CounterState =
+   if remaining <= 0s64 then state
+   else finish(({ state with count = state.count + 1s64 }), (remaining - 1s64))
+ let bytes = 4293918720s64 in
+ let padding = __raw_alloc(bytes) in
+ let result = finish((CounterState { items = [1s64, 2s64], count = 0s64 }), 100000s64) in
+ let _ = __raw_free_sized(padding, bytes) in
+ result.count + Stdlib.List.length(result.items)) = stdout="100002\n" stderr="" isolated=true disable_opt_freelist=true
