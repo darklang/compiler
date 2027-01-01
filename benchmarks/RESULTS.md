@@ -40,7 +40,7 @@ Lower is better. These ratios do not measure elapsed time.
 | ---------------------- | --------: | ------: | -------: |
 | Applications           |         1 | 82.045x | 110.198x |
 | Application components |         6 |  1.941x |   4.755x |
-| Benchmark games        |        13 |  3.668x |   6.447x |
+| Benchmark games        |        13 |  3.667x |   6.447x |
 | Microbenchmarks        |         9 |  0.344x |   0.560x |
 
 Regression profile applications include `tinytemplate`.
