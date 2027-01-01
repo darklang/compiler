@@ -5,18 +5,23 @@
 val evalTypeArgText : AST.semanticType -> string
 val runtimeFunctionNames : string list
 
+(* Structural names before applying the current view's trait aliases. *)
+type shapes
+
+val prepareShapes : Types.typeCheckEnv -> shapes
+
 val rewriteProgram :
   ?isCompiled:(string -> bool) ->
   ?probe:bool ->
-  Types.indexedTypeRegistry ->
-  Types.indexedSumTypeRegistry ->
+  shapes ->
+  Types.typeCheckEnv ->
   AST.semanticType ->
   CheckedAST.program ->
   CheckedAST.program
 
 val rewriteDiagnosticRenderers :
   ?isCompiled:(string -> bool) ->
-  Types.indexedTypeRegistry ->
-  Types.indexedSumTypeRegistry ->
+  shapes ->
+  Types.typeCheckEnv ->
   CheckedAST.program ->
   CheckedAST.program

@@ -753,11 +753,11 @@ let prepareProgramForSSA ?prepare ~available mode baseTypeReg baseVariantLookup
 (* Declaration compilation can create concrete diagnostic renderers before any entry
    expression is compiled. Close their generated collection dependencies here,
    before lambda lowering or reusable native code can preserve the placeholder. *)
-let prepareDiagnosticRenderers env definitions isCompiled registry program =
+let prepareDiagnosticRenderers libraryShapes env definitions isCompiled registry
+    program =
   let rec materialize registry externalSpecs program =
     let symbols, tops =
-      ValueRendering.rewriteDiagnosticRenderers env.Types.indexedTypeReg
-        env.Types.indexedSumTypeReg program
+      ValueRendering.rewriteDiagnosticRenderers libraryShapes env program
       |> C.viewProgram
     in
     let symbols, tops =
@@ -873,6 +873,7 @@ let buildRegistriesForProgram recorder baseSymbols symbols
   (merged, localRegistries, resolvedFunctions)
 
 type declarationConversion = {
+  libraryShapes : ValueRendering.shapes;
   specRegistry : SpecializationIdentity.specRegistry;
   symbols : C.symbols;
   functions : SSAANF.functionDef list;
@@ -986,8 +987,14 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
     specializeProgram ~prepare ~available mode inheritedValues recorder
       typedProgram
   in
+  let libraryShapes =
+    match baseContext with
+    | None -> ValueRendering.prepareShapes env
+    | Some base -> base.X.libraryShapes
+  in
   let* specialized, specRegistry =
-    prepareDiagnosticRenderers env definitions isCompiled specs specialized
+    prepareDiagnosticRenderers libraryShapes env definitions isCompiled specs
+      specialized
   in
   let* liftedProgram =
     prepareSpecializedProgramForSSA baseTypeReg baseVariantLookup baseFuncNames
@@ -1047,6 +1054,7 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
   Ok
     {
       symbols;
+      libraryShapes;
       specRegistry;
       functions = converted.AST_to_SSA.functions;
       registries;
@@ -1218,8 +1226,8 @@ let materializeDependencies plan
       let symbols, specializedTopLevels =
         C.programFromCheckedParts (symbols, specializedTopLevels)
         |> ValueRendering.rewriteDiagnosticRenderers
-             ~isCompiled:(isKnown localNames) typeCheckEnv.Types.indexedTypeReg
-             typeCheckEnv.Types.indexedSumTypeReg
+             ~isCompiled:(isKnown localNames) baseContext.X.libraryShapes
+             typeCheckEnv
         |> C.viewProgram
       in
       let symbols, materializedTopLevels =
@@ -1283,8 +1291,7 @@ let lowerUserProgram ?work recorder plan =
   let typedProgram =
     ValueRendering.rewriteDiagnosticRenderers
       ~isCompiled:(providedHelper baseContext mode)
-      typeCheckEnv.Types.indexedTypeReg typeCheckEnv.Types.indexedSumTypeReg
-      typedProgram
+      baseContext.X.libraryShapes typeCheckEnv typedProgram
   in
   (* Specializing can reach inspect and interpolation renderers that the
      rewrite above has not seen; render them as the program closes. A
@@ -1315,8 +1322,7 @@ let lowerUserProgram ?work recorder plan =
       else
         ValueRendering.rewriteDiagnosticRenderers
           ~isCompiled:(providedHelper baseContext mode)
-          typeCheckEnv.Types.indexedTypeReg typeCheckEnv.Types.indexedSumTypeReg
-          program
+          baseContext.X.libraryShapes typeCheckEnv program
     in
     let symbols, tops = C.viewProgram program in
     let symbols, tops =

@@ -58,7 +58,7 @@ let buildCheckedContext (stdlib : X.stdlibResult)
       stdlib.X.context.X.checkedValues
   in
   let context =
-    X.buildContext
+    X.buildContext ~libraryShapes:conversion.P.libraryShapes
       ~parent:
         (stdlib.X.context, conversion.P.localReturnTypes, conversion.P.functions)
       stdlib.X.context.X.target conversion.P.symbols env values merged
@@ -182,7 +182,7 @@ let buildPreambleContextFromAnalysis ~sourceFile (stdlib : X.stdlibResult)
       stdlib.X.context.X.checkedValues
   in
   let context =
-    X.buildContext
+    X.buildContext ~libraryShapes:conversion.P.libraryShapes
       ~parent:
         (stdlib.X.context, conversion.P.localReturnTypes, conversion.P.functions)
       stdlib.X.context.X.target conversion.P.symbols env

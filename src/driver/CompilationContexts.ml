@@ -138,6 +138,7 @@ type pipelineContext = {
   symbols : CheckedAST.symbols;
   target : Platform.target;
   typeCheckEnv : Types.typeCheckEnv;
+  libraryShapes : ValueRendering.shapes;
   writtenEnvironment : WrittenChecking.environment option;
   checkedValues : checkedValueArtifact M.t;
   keyFunctions : CheckedAST.functionDef FunctionIdMap.t;
@@ -300,8 +301,8 @@ let extendLiftFunctions base (registries : AST_to_SSA.registries) localReturns
       else add f.SSAANF.id f.SSAANF.name f.SSAANF.returnType catalog)
     declared functions
 
-let buildContext ?parent target symbols (typeCheckEnv : Types.typeCheckEnv)
-    checkedValues genericFuncDefs specRegistry
+let buildContext ?parent ~libraryShapes target symbols
+    (typeCheckEnv : Types.typeCheckEnv) checkedValues genericFuncDefs specRegistry
     (registries : AST_to_SSA.registries) baseFuncNames returnTypes =
   let lambdaLiftTypeReg, lambdaLiftVariantLookup =
     LiftFunctions.prepareLambdaLiftBaseTypes registries.AST_to_SSA.typeReg
@@ -315,6 +316,7 @@ let buildContext ?parent target symbols (typeCheckEnv : Types.typeCheckEnv)
         typeCheckEnv with
         Types.functionCatalog = CheckedAST.functionCatalog symbols;
       };
+    libraryShapes;
     writtenEnvironment = None;
     checkedValues;
     keyFunctions = FunctionIdMap.empty;
