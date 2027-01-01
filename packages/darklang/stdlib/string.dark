@@ -459,35 +459,44 @@ let __appendNormalized(left: String, right: String): String =
 
 let __append(left: String, right: String): String = Stdlib.String.__appendNormalized(left, right)
 
-let __joinedByteLength(strings: List<String>, separatorLength: Int64, first: Bool, total: Int64): Int64 =
+// Count a separator with each piece and remove the last one once per join.
+let __joinedByteLength(strings: List<String>, separatorLength: Int64, total: Int64): Int64 =
     match strings with
-    | [] -> total
+    | [] -> if total == 0 then 0 else total - separatorLength
     | value :: rest ->
-        let next = total + Stdlib.String.__byteLength(value) + (if first then 0 else separatorLength) in
-        Stdlib.String.__joinedByteLength(rest, separatorLength, false, next)
+        let next = total + Stdlib.String.__byteLength(value) + separatorLength in
+        Stdlib.String.__joinedByteLength(rest, separatorLength, next)
 
-let __copyJoinedStrings(strings: List<String>, separator: String, separatorLength: Int64, pointer: RawPtr, offset: Int64, first: Bool): Unit =
+// Each join starts at the next nonempty piece or separator. If all of them
+// start at NFC boundaries, copying finishes the join without a third scan.
+// Raw joins start with false to skip these checks and ignore the result.
+let __copyJoinedStrings(strings: List<String>, separator: String, separatorLength: Int64, pointer: RawPtr, offset: Int64, first: Bool, allBoundaries: Bool): Bool =
     match strings with
-    | [] -> ()
+    | [] -> allBoundaries
     | value :: rest ->
         let valueOffset =
-            if first then offset
+            if first || separatorLength == 0 then offset
             else
                 let _ = Stdlib.String.__copyBytesToPtr(separator, 0, pointer, offset, separatorLength) in
                 offset + separatorLength in
         let valueLength = Stdlib.String.__byteLength(value) in
         let _ = Stdlib.String.__copyBytesToPtr(value, 0, pointer, valueOffset, valueLength) in
-        Stdlib.String.__copyJoinedStrings(rest, separator, separatorLength, pointer, valueOffset + valueLength, false)
+        let nextSafe = allBoundaries && (valueLength == 0 || Stdlib.String.__Unicode.__isNfcBoundary(value, 0)) in
+        Stdlib.String.__copyJoinedStrings(rest, separator, separatorLength, pointer, valueOffset + valueLength, false, nextSafe)
+
+let __joinBuffer(resultLength: Int64): RawPtr =
+    let pointer = __raw_alloc(16 + Stdlib.String.__alignedDataSize(resultLength)) in
+    let _ = __raw_write_word(pointer, 0, 1) in
+    let _ = __raw_write_word(pointer, 8, resultLength) in
+    pointer
 
 let __joinRaw(strings: List<String>, separator: String): String =
     let separatorLength = Stdlib.String.__byteLength(separator) in
-    let resultLength = Stdlib.String.__joinedByteLength(strings, separatorLength, true, 0) in
+    let resultLength = Stdlib.String.__joinedByteLength(strings, separatorLength, 0) in
     if resultLength == 0 then ""
     else
-        let pointer = __raw_alloc(16 + Stdlib.String.__alignedDataSize(resultLength)) in
-        let _ = __raw_write_word(pointer, 0, 1) in
-        let _ = __raw_write_word(pointer, 8, resultLength) in
-        let _ = Stdlib.String.__copyJoinedStrings(strings, separator, separatorLength, pointer, 16, true) in
+        let pointer = Stdlib.String.__joinBuffer(resultLength) in
+        let _ = Stdlib.String.__copyJoinedStrings(strings, separator, separatorLength, pointer, 16, true, false) in
         __rawptr_to_string(pointer)
 
 let __joinWindows(value: String, strings: List<String>, separatorLength: Int64, offset: Int64, windows: List<(Int64 * Int64)>): List<(Int64 * Int64)> =
@@ -503,8 +512,20 @@ let __joinWindows(value: String, strings: List<String>, separatorLength: Int64, 
             Stdlib.String.__joinWindows(value, rest, separatorLength, pieceEnd + separatorLength, afterSeparator)
 
 let __join(strings: List<String>, separator: String): String =
-    let joined = Stdlib.String.__joinRaw(strings, separator) in
-    Stdlib.String.__Unicode.normalizeJoins(joined, Stdlib.String.__joinWindows(joined, strings, Stdlib.String.__byteLength(separator), 0, []))
+    match strings with
+    | [] -> ""
+    | [only] -> only
+    | _ ->
+        let separatorLength = Stdlib.String.__byteLength(separator) in
+        let resultLength = Stdlib.String.__joinedByteLength(strings, separatorLength, 0) in
+        if resultLength == 0 then ""
+        else
+            let pointer = Stdlib.String.__joinBuffer(resultLength) in
+            let safeSeparator = separatorLength == 0 || Stdlib.String.__Unicode.__isNfcBoundary(separator, 0) in
+            let safe = Stdlib.String.__copyJoinedStrings(strings, separator, separatorLength, pointer, 16, true, safeSeparator) in
+            let joined = __rawptr_to_string(pointer) in
+            if safe then joined
+            else Stdlib.String.__Unicode.normalizeJoins(joined, Stdlib.String.__joinWindows(joined, strings, separatorLength, 0, []))
 
 let __repeatInt(value: String, count: BigInt): String =
     let zero = Stdlib.BigInt.fromInt64(0) in

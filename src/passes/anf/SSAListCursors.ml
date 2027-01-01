@@ -630,14 +630,22 @@ let cursorEntry ids cursors backwards id name fast slow otherWorkers func =
   Some
     { entry; workers = (fast :: otherWorkers) @ vectorWorkers; vectorDispatch }
 
-let plan ids names (func : S.functionDef) =
+let plan ~includeUserFunctions ids names (func : S.functionDef) =
+  (* The entry keeps its original signature even for separately compiled
+     library functions. Limit worker duplication there to string scans,
+     where each materialized tail can own managed payloads. *)
+  let library = String.starts_with ~prefix:"Darklang.Stdlib." func.S.name in
+  let eligible element =
+    if library then element = AST.TString else includeUserFunctions
+  in
   if
-    String.starts_with ~prefix:"Darklang.Stdlib." func.S.name
-    || S.LabelMap.cardinal func.S.blocks > 24
+    S.LabelMap.cardinal func.S.blocks > 24
     || not
          (List.exists
             (fun (p : A.typedParam) ->
-              match p.A.typ with AST.TList _ -> true | _ -> false)
+              match p.A.typ with
+              | AST.TList element -> eligible element
+              | _ -> false)
             func.S.typedParams)
   then None
   else
@@ -655,7 +663,7 @@ let plan ids names (func : S.functionDef) =
         (fun (cursors, state) (argument, (p : A.typedParam)) ->
           match p.A.typ with
           | AST.TList element
-            when recursive <> []
+            when eligible element && recursive <> []
                  && List.for_all
                       (fun args ->
                         Option.bind
@@ -815,11 +823,11 @@ let fuseReversals names plans (func : S.functionDef) =
   in
   { func with S.blocks = S.LabelMap.map rewrite func.S.blocks }
 
-let lower ids names functions =
+let lower ~includeUserFunctions ids names functions =
   let plans =
     List.fold_left
       (fun plans (func : S.functionDef) ->
-        match plan ids names func with
+        match plan ~includeUserFunctions ids names func with
         | Some p -> F.add func.S.id p plans
         | None -> plans)
       F.empty functions

@@ -83,7 +83,13 @@ index calculation and carries the remaining hash through each edge.
 
 `SSAListCursors` replaces non-escaping tails in recursive cons walks with
 an index and an element count. A worker retains access to the original
-list while reading its elements. A single-use reverse feeding an integer
+list while reading its elements. The same rewrite applies to prepared
+standard-library scans over strings. For example, `String.join` can size
+and copy up to 1,024 pieces without constructing and releasing temporary
+list tails. The copy also checks NFC boundaries at nonempty piece starts
+so joins with safe boundaries can skip the normalization scan.
+
+A single-use reverse feeding an integer
 worker starts its cursor at the far end, independently for each input of
 a zip. A long scan of one integer or Float64 vector keeps a borrowed leaf
 across adjacent reads and descends again at the leaf boundary. Fused
