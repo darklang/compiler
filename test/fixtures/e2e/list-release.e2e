@@ -1,0 +1,23 @@
+// Releasing a mixed skew prefix and vector slice must preserve other owners.
+let addReadings (history: List<Int64>) (reading: Int64) : List<Int64> =
+  if reading <= 0s64 then history
+  else addReadings(Stdlib.List.prepend(history, reading), reading - 1s64)
+
+let readingTotal (history: List<Int64>) (acc: Int64) : Int64 =
+  match history with
+  | [] -> acc
+  | h :: t -> readingTotal(t, acc + h)
+
+let compareReadings (old: List<Int64>) (extra: Int64) : (Int64 * Int64) =
+  let current = addReadings(old, extra) in
+  let sum = readingTotal(current, 0s64) in
+  (sum, readingTotal(old, 0s64))
+
+compareReadings([], 0s64) = (0s64, 0s64) disable_opt_inline=true
+compareReadings([10s64], 2s64) = (13s64, 10s64) disable_opt_inline=true
+compareReadings(Stdlib.List.range(1s64, 32s64), 7s64) = (556s64, 528s64) disable_opt_inline=true
+compareReadings(Stdlib.List.range(1s64, 33s64), 7s64) = (589s64, 561s64) disable_opt_inline=true
+let xs = Stdlib.List.range(1s64, 1025s64) in let sums = compareReadings(Stdlib.List.drop(xs, 1023s64), 8s64) in (sums, Stdlib.List.head(xs)) = ((2085s64, 2049s64), Some(1s64)) disable_opt_inline=true
+
+// Nested lists carry owners even when their elements need no release.
+let row = addReadings([], 15s64) in let rows = Stdlib.List.repeat(3s64, row) in let first = Stdlib.Option.withDefault(Stdlib.List.head(rows), []) in (readingTotal(first, 0s64), readingTotal(row, 0s64)) = (120s64, 120s64) disable_opt_inline=true

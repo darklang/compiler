@@ -14,30 +14,21 @@ let uint16 value = value land 65535
 open ARM64CodeGenTypes
 open HeapAllocation
 
-(* The list tag selects both the count word and the destruction path.
-   Keep the size in the instruction's addressing mode. Only a final release
-   needs to materialize the size for recycling. *)
-let listNodes =
-  [
-    (1, 32, `Digit);
-    (2, 8, `Leaf);
-    (3, 24, `Branch);
-    (4, 32, `Vector);
-    (5, 264, `VectorNode);
-    (6, 264, `VectorLeaf);
-  ]
-
-(* The emitted arm for a matching tag always returns or branches away.
-   Null, untagged and spare-tag values never reach a memory access. *)
-let dispatchNode label tagReg otherwise arm =
+(* Decode the three low bits of the original pointer directly. Each arm
+   returns or branches away. Tags 0 and 7 never access a count word. *)
+let dispatchNode label pointer otherwise arm =
   let open Symbolic in
-  List.concat_map
-    (fun (tag, offset, kind) ->
-      let next = label ("after_tag_" ^ string_of_int tag) in
-      [ CMP_imm (tagReg, tag); B_cond_label (NE, next) ]
-      @ arm kind offset @ [ Label next ])
-    listNodes
-  @ [ B_label otherwise ]
+  let split bit name zero one =
+    let target = label name in
+    [ TBNZ_label (pointer, bit, target) ] @ zero @ [ Label target ] @ one
+  in
+  split 2 "vector_tags"
+    (split 1 "tree_tags"
+       (TBZ_label (pointer, 0, otherwise) :: arm `Digit 32)
+       (split 0 "branch" (arm `Leaf 8) (arm `Branch 24)))
+    (split 1 "vector_leaf_tags"
+       (split 0 "vector_node" (arm `Vector 32) (arm `VectorNode 264))
+       (TBNZ_label (pointer, 0, otherwise) :: arm `VectorLeaf 264))
 
 (* X9 is the tagged pointer. Only reserved scratch registers are clobbered. *)
 let generateListRefCountIncHelper () : Symbolic.instr list =
@@ -49,9 +40,8 @@ let generateListRefCountIncHelper () : Symbolic.instr list =
     AND_imm (X11, X9, -8L);
     (* A bare tag 4 is the spare-tag sentinel of a sum, not a vector. *)
     CBZ (X11, doneLabel);
-    AND_imm (X10, X9, 7L);
   ]
-  @ dispatchNode label X10 doneLabel (fun _ offset ->
+  @ dispatchNode label X9 doneLabel (fun _ offset ->
       [
         LDR (X13, X11, offset);
         ADD_imm (X13, X13, 1);
@@ -120,11 +110,11 @@ let generateListRefCountDecHelperWith (helperLabel : string)
   let loopCheck = label "loop_check" in
   let popOrRet = label "pop_or_ret" in
   let helperRet = label "ret" in
-  let collectSingle = label "collect_single" in
+  let invalidTag = label "invalid_tag" in
+  let visitPair = label "visit_pair" in
   let collectTree = label "collect_tree" in
   let leafPayloadDone = label "leaf_payload_done" in
   let freeNode = label "free_node" in
-  let collectVRoot = label "collect_vroot" in
   let collectVNode = label "collect_vnode" in
   let vnodeLoop = label "vnode_loop" in
   let vnodeDone = label "vnode_done" in
@@ -600,8 +590,30 @@ let generateListRefCountDecHelperWith (helperLabel : string)
   let preserveForPayloadRelease instructions =
     if isEmpty releaseLeafPayload then [] else instructions
   in
-  let { ARM64EmitReferenceCounts.tag; node; size; save; restore } =
+  let { ARM64EmitReferenceCounts.node; size; save; restore; _ } =
     ARM64EmitReferenceCounts.collectionTraversal releaseLeafPayload
+  in
+  (* The trailing count offset also selects the free list. When there is
+     no payload traversal, load structural edges before recycling the node
+     and use that offset directly in both accesses to the free-list head. *)
+  let recycle offset next =
+    let open Symbolic in
+    [ LDR (X13, X27, offset); STR (X13, node, 0); STR (node, X27, offset) ]
+    @ leakDec @ [ B_label next ]
+  in
+  let destroy kind offset =
+    let open Symbolic in
+    let collect target = [ MOVZ (size, offset, 0); B_label target ] in
+    match kind with
+    | `Digit -> LDP (X0, X8, node, 16) :: recycle offset visitPair
+    | `Branch when isEmpty releaseLeafPayload ->
+        LDP (X0, X8, node, 8) :: recycle offset visitPair
+    | (`Leaf | `VectorLeaf) when isEmpty releaseLeafPayload ->
+        recycle offset popOrRet
+    | `Vector -> LDR (X0, node, 16) :: recycle offset loopCheck
+    | `VectorNode -> collect collectVNode
+    | `Leaf | `Branch -> collect collectTree
+    | `VectorLeaf -> collect collectLeaf
   in
   [ Symbolic.Label helperLabel ]
   @ save
@@ -614,31 +626,24 @@ let generateListRefCountDecHelperWith (helperLabel : string)
       Symbolic.MOVZ (Symbolic.X1, 0, 0);
       Symbolic.CBZ (Symbolic.X0, popOrRet);
       Symbolic.Label loopCheck;
-      Symbolic.AND_imm (tag, Symbolic.X0, 7L);
       Symbolic.AND_imm (node, Symbolic.X0, 0xFFFFFFFFFFFFFFF8L);
       Symbolic.CMP_reg (node, Symbolic.X27);
       Symbolic.B_cond_label (Symbolic.LT, popOrRet);
       Symbolic.CMP_reg (node, Symbolic.X28);
       Symbolic.B_cond_label (Symbolic.GT, popOrRet);
     ]
-  @ dispatchNode label tag popOrRet (fun kind offset ->
-      let collect =
-        match kind with
-        | `Digit -> collectSingle
-        | `Leaf when isEmpty releaseLeafPayload -> collectLeaf
-        | `Leaf | `Branch -> collectTree
-        | `Vector -> collectVRoot
-        | `VectorNode -> collectVNode
-        | `VectorLeaf -> collectLeaf
-      in
-      let open Symbolic in
+  @ dispatchNode label Symbolic.X0 invalidTag (fun kind offset ->
       ARM64EmitReferenceCounts.decrementCount ~doneLabel:popOrRet ~addr:node
-        ~count:X13 offset
-      @ [ MOVZ (size, offset, 0); B_label collect ])
+        ~count:Symbolic.X13 offset
+      @ destroy kind offset)
+  (* Keep short bit-test branches local even with a large payload destructor. *)
+  @ [ Symbolic.Label invalidTag; Symbolic.B_label popOrRet ]
+  (* A digit always has a tree and a branch always has a left child.
+     Only a digit can have an empty second edge. *)
+  @ [ Symbolic.Label visitPair; Symbolic.CBZ (Symbolic.X8, loopCheck) ]
+  @ ARM64EmitReferenceCounts.pushChild Symbolic.X8
   @ [
-      Symbolic.Label collectVRoot;
-      Symbolic.LDR (Symbolic.X0, node, 16);
-      Symbolic.B_label freeNode;
+      Symbolic.B_label loopCheck;
       (* vector inner node: count at 0, children from 8 *)
       Symbolic.Label collectVNode;
       Symbolic.MOVZ (Symbolic.X0, 0, 0);
@@ -655,15 +660,14 @@ let generateListRefCountDecHelperWith (helperLabel : string)
       Symbolic.B_label vnodeLoop;
       Symbolic.Label vnodeDone;
       Symbolic.B_label freeNode;
-      Symbolic.Label collectLeaf;
-      Symbolic.MOVZ (Symbolic.X0, 0, 0);
     ]
-  (* vector leaf: count at 0, values from 8. Without a payload to release *)
-  (* it is just freed; otherwise the dead refcount word at 264 holds the *)
-  (* next index while each value goes through the leaf payload release. *)
-  @ (if isEmpty releaseLeafPayload then [ Symbolic.B_label freeNode ]
+  (* Only managed payloads need a traversal of leaf values. The dead
+     vector leaf count word holds the next index across payload calls. *)
+  @ (if isEmpty releaseLeafPayload then []
      else
        [
+         Symbolic.Label collectLeaf;
+         Symbolic.MOVZ (Symbolic.X0, 0, 0);
          Symbolic.MOV_reg (Symbolic.X20, node);
          Symbolic.Label vleafNext;
          Symbolic.LDR (Symbolic.X9, Symbolic.X20, 264);
@@ -690,40 +694,26 @@ let generateListRefCountDecHelperWith (helperLabel : string)
            Symbolic.MOV_reg (node, Symbolic.X20);
            Symbolic.MOVZ (size, 264, 0);
            Symbolic.B_label freeNode;
-         ])
-  @ [
-      Symbolic.Label collectSingle;
-      Symbolic.LDP (Symbolic.X0, Symbolic.X8, node, 16);
-    ]
-  @ addChild "digit_rest"
-  @ [ Symbolic.B_label freeNode; Symbolic.Label collectTree ]
-  (* With primitive elements only a branch reaches this point. Load
-     both children directly, as for a digit. With managed elements a
-     nested list may occupy X0 before we visit the structural children. *)
-  @ (if isEmpty releaseLeafPayload then
-       [ Symbolic.LDP (Symbolic.X0, Symbolic.X8, node, 8) ]
-     else
-       [
-         Symbolic.MOVZ (Symbolic.X0, 0, 0);
-         Symbolic.MOV_reg (Symbolic.X19, tag);
-         Symbolic.MOV_reg (Symbolic.X20, node);
-         Symbolic.MOV_reg (Symbolic.X21, size);
-         Symbolic.Label releasePayloadAt;
-       ]
+           Symbolic.Label collectTree;
+           Symbolic.AND_imm (Symbolic.X19, Symbolic.X0, 7L);
+           Symbolic.MOVZ (Symbolic.X0, 0, 0);
+           Symbolic.MOV_reg (Symbolic.X20, node);
+           Symbolic.MOV_reg (Symbolic.X21, size);
+           Symbolic.Label releasePayloadAt;
+         ]
        @ releaseLeafPayload
        @ [
-           Symbolic.MOV_reg (tag, Symbolic.X19);
            Symbolic.MOV_reg (node, Symbolic.X20);
            Symbolic.MOV_reg (size, Symbolic.X21);
-           Symbolic.CMP_imm (tag, 6);
+           Symbolic.CMP_imm (Symbolic.X19, 6);
            Symbolic.B_cond_label (Symbolic.EQ, vleafAfter);
-           Symbolic.CMP_imm (tag, 3);
+           Symbolic.CMP_imm (Symbolic.X19, 3);
            Symbolic.B_cond_label (Symbolic.NE, freeNode);
            Symbolic.LDR (Symbolic.X8, node, 8);
          ]
        @ addChild "node_left"
-       @ [ Symbolic.LDR (Symbolic.X8, node, 16) ])
-  @ addChild "node_right"
+       @ [ Symbolic.LDR (Symbolic.X8, node, 16) ]
+       @ addChild "node_right")
   @ [
       Symbolic.Label freeNode;
       Symbolic.ADD_reg (Symbolic.X12, Symbolic.X27, size);
