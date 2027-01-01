@@ -47,7 +47,7 @@ Lower instruction ratios are better.
 | ------------ | ---------------------- | --------: | ---------: | ----------: |
 | arm64        | Applications           |         4 |          1 |     59.519x |
 | arm64        | Application components |        10 |         10 |      2.756x |
-| arm64        | Benchmark games        |        14 |         14 |      2.992x |
+| arm64        | Benchmark games        |        14 |         14 |      2.991x |
 | arm64        | Microbenchmarks        |        12 |          9 |      0.346x |
 | x86_64       | Applications           |         1 |          1 |    110.198x |
 | x86_64       | Application components |         6 |          6 |      4.755x |
@@ -93,7 +93,7 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | Benchmark games        | nqueen          |   6,923,943 |   5,917,338 | 334,832,070 |      1.170× |     0.021× | audited       |
 | Benchmark games        | nsieve          |   7,815,392 |     372,541 |     468,195 |     20.979× |    16.693× | audited       |
 | Benchmark games        | primes          |   1,074,237 |   1,362,377 |   1,654,947 |      0.789× |     0.649× | audited       |
-| Benchmark games        | quicksort       |  22,534,088 |   5,976,413 |  17,955,378 |      3.771× |     1.255× | audited       |
+| Benchmark games        | quicksort       |  22,453,700 |   5,976,413 |  17,955,378 |      3.757× |     1.251× | audited       |
 | Benchmark games        | spectral_norm   |  26,105,570 |   4,912,899 |  38,000,365 |      5.314× |     0.687× | audited       |
 | Benchmark games        | deriv           |  15,295,509 |  38,082,719 |  40,199,576 |      0.402× |     0.380× | audited       |
 | Microbenchmarks        | ackermann       | 122,786,036 |  89,563,184 | 106,274,661 |      1.371× |     1.155× | audited       |
