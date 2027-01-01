@@ -382,6 +382,24 @@ let eliminateDeadBranches (cfg : cfg) =
         in
         (result, LabelMap.add label result cache)
   in
+  (* Adjacent match arms can reuse a tag or length test after CSE. Only
+     redirect the edge that established the answer. Other predecessors
+     may have failed a guard, and a phi would need a new incoming edge. *)
+  let follow tested outcome target =
+    match LabelMap.find_opt target cfg.blocks with
+    | Some { instrs = []; terminator = Branch (Register other, yes, no); _ }
+      when tested = other -> (
+        let next = if outcome then yes else no in
+        match LabelMap.find_opt next cfg.blocks with
+        | Some block
+          when not
+                 (List.exists
+                    (function Phi _ -> true | _ -> false)
+                    block.instrs) ->
+            next
+        | _ -> target)
+    | _ -> target
+  in
   let blocks, _, changed =
     LabelMap.fold
       (fun label block (blocks, cache, changed) ->
@@ -408,7 +426,22 @@ let eliminateDeadBranches (cfg : cfg) =
             ( LabelMap.add label { block with terminator = Jump target } blocks,
               cache,
               true )
-        | None -> (LabelMap.add label block blocks, cache, changed))
+        | None ->
+            let block, changed =
+              match block.terminator with
+              | Branch ((Register tested as cond), yes, no) when yes <> no ->
+                  let onTrue = follow tested true yes in
+                  let onFalse = follow tested false no in
+                  if onTrue = yes && onFalse = no then (block, changed)
+                  else
+                    let terminator =
+                      if onTrue = onFalse then Jump onTrue
+                      else Branch (cond, onTrue, onFalse)
+                    in
+                    ({ block with terminator }, true)
+              | _ -> (block, changed)
+            in
+            (LabelMap.add label block blocks, cache, changed))
       cfg.blocks
       (LabelMap.empty, LabelMap.empty, false)
   in
