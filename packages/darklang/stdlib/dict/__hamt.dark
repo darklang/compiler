@@ -416,9 +416,10 @@ let __setHelper<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, value: v, leve
             // Unknown tag - return node unchanged
             node
 
-// __setHelper for a node nothing else references once the caller lets go of
-// it: where a node's count is 1, the path is updated in place. A node with
-// another reference or a collision node takes the copying path.
+// Level zero always returns the updated dictionary. A recursive call returns
+// a replacement for its parent's slot, or the empty root if the slot still
+// owns the updated node. Setting a key can never produce an empty subtree.
+// A private parent can still have shared children, so check each node.
 let __setHelperUnique<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, value: v, level: Int64): Dict<k, v> =
     if __dict_is_null<k, v>(node) then Stdlib.Dict.__setHelper<k, v>(node, key, keyHash, value, level, false)
     else
@@ -428,7 +429,7 @@ let __setHelperUnique<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, value: v
             let _ = __raw_take<v>(ptr, 8) in
             let _ = __raw_write_word(ptr, 8, 0) in
             let _ = __raw_slot_init<v>(ptr, 8, value) in
-            node
+            if level == 0 then node else __empty_dict<k, v>()
         else if tag == 1 then
             let chunk = Stdlib.Dict.__hashChunk(keyHash, level) in
             let bitmap = __raw_get<Int64>(ptr, 0) in
@@ -436,11 +437,14 @@ let __setHelperUnique<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, value: v
             if __raw_get<Int64>(ptr, 8 + (count * 8)) != 1 then Stdlib.Dict.__setHelper<k, v>(node, key, keyHash, value, level, false)
             else if Stdlib.Dict.__hasBit(bitmap, chunk) then
                 let offset = 8 + (Stdlib.Dict.__childIndex(bitmap, chunk) * 8) in
-                let newChild = Stdlib.Dict.__setHelperUnique<k, v>(__raw_get<Dict<k, v>>(ptr, offset), key, keyHash, value, level + 1) in
-                let _ = __raw_take<Dict<k, v>>(ptr, offset) in
-                let _ = __raw_write_word(ptr, offset, 0) in
-                let _ = __raw_slot_init<Dict<k, v>>(ptr, offset, newChild) in
-                node
+                let next = Stdlib.Dict.__setHelperUnique(__raw_get<Dict<k, v>>(ptr, offset), key, keyHash, value, level + 1) in
+                let _ = if __dict_is_null<k, v>(next) then ()
+                        else
+                            let _ = __raw_take<Dict<k, v>>(ptr, offset) in
+                            let _ = __raw_write_word(ptr, offset, 0) in
+                            __raw_slot_init<Dict<k, v>>(ptr, offset, next)
+                in
+                if level == 0 then node else __empty_dict<k, v>()
             else
                 // The children move to a node one slot bigger. The old node
                 // keeps null slots, so the caller's release frees only it.

@@ -4,8 +4,6 @@
 [@@@warning "-4"]
 
 let isEmpty xs = xs = []
-let contains value values = List.mem value values
-let optionDefault value = function None -> value | Some result -> result
 
 let int16 value =
   let low = value land 65535 in
@@ -166,11 +164,8 @@ let emitRefCountInc (_ctx : codeGenContext) (addr : LIR.reg) (payloadSize : int)
    (continue)
    Keep this expansion deferred. Most release kinds use a runtime
    helper, and complex generic roots are normally outlined below.
-   Field-release helpers use X10-X15 as scratch registers. Keep a
-   source allocated in that range in X11 while traversing, and
-   reload the generic root from the stack before free-list insertion.
-   Sources in X0-X9 remain directly addressable, which avoids an
-   unnecessary move and preserves the established instruction shape.
+   Field-release helpers preserve X11 for nested parents. X10 holds
+   variant tags and X12-X15 serve as scratch during traversal.
 *)
 let recycleFixedBlock ctx addr payloadSize =
   (if payloadSize >= 0 && payloadSize < freeListSize then
@@ -409,12 +404,15 @@ let emitRefCountDecWithMode destroyOnly (ctx : codeGenContext) (addr : LIR.reg)
                   if isEmpty restInstrs then []
                   else [ Symbolic.B (List.length restInstrs + 1) ]
                 in
-                [
-                  Symbolic.CMP_imm (Symbolic.X10, uint16 tag);
-                  Symbolic.B_cond
-                    ( Symbolic.NE,
-                      List.length releaseInstrs + List.length branchToEnd + 1 );
-                ]
+                let skip =
+                  List.length releaseInstrs + List.length branchToEnd + 1
+                in
+                (if tag = 0 then [ Symbolic.CBNZ_offset (Symbolic.X10, skip) ]
+                 else
+                   [
+                     Symbolic.CMP_imm (Symbolic.X10, uint16 tag);
+                     Symbolic.B_cond (Symbolic.NE, skip);
+                   ])
                 @ releaseInstrs @ branchToEnd @ restInstrs
           in
           let cases = variants |> List.filter_map releaseVariant in
@@ -490,87 +488,47 @@ let emitRefCountDecWithMode destroyOnly (ctx : codeGenContext) (addr : LIR.reg)
               Symbolic.LDP_post (Symbolic.X10, Symbolic.X11, Symbolic.SP, 48);
             ]
         in
-        let fixedBlockFieldReleaseInstrs =
-          releasePlan
-          |> Option.map (function
-            | MemoryModel.RootRelease
-                ( _,
-                  MemoryModel.GenericHeap,
-                  MemoryModel.FixedBlockPayloadRelease (_, fieldReleases) ) ->
-                fieldReleases
-                |> List.concat_map
-                     (fun
-                       (MemoryModel.FieldRelease (fieldOffset, fieldReleasePlan))
-                     ->
-                       releaseFieldPlanFrom Symbolic.X11 fieldOffset
-                         fieldReleasePlan)
-            | _ -> [])
-          |> optionDefault []
+        (* Helper calls save X0-X11 and preserve callee-saved registers.
+           Nested fixed-block releases save X11 before using it as their
+           own base. Only move a root that traversal could overwrite. *)
+        let base =
+          match addrReg with
+          | Symbolic.X0 | Symbolic.X1 | Symbolic.X2 | Symbolic.X3 | Symbolic.X4
+          | Symbolic.X5 | Symbolic.X6 | Symbolic.X7 | Symbolic.X8 | Symbolic.X9
+          | Symbolic.X11 | Symbolic.X19 | Symbolic.X20 | Symbolic.X21
+          | Symbolic.X22 | Symbolic.X23 | Symbolic.X24 | Symbolic.X25
+          | Symbolic.X26 ->
+              addrReg
+          | _ -> Symbolic.X11
         in
-        let releaseSumPayloadInstrs =
+        let fields =
           match releasePlan with
           | Some
               (MemoryModel.RootRelease
                  ( _,
                    MemoryModel.GenericHeap,
+                   MemoryModel.FixedBlockPayloadRelease (_, fields) )) ->
+              List.concat_map
+                (fun (MemoryModel.FieldRelease (offset, plan)) ->
+                  releaseFieldPlanFrom base offset plan)
+                fields
+          | Some
+              (MemoryModel.RootRelease
+                 ( _,
+                   MemoryModel.GenericHeap,
                    MemoryModel.BoxedSumPayloadRelease (_, _, variants) )) ->
-              releaseBoxedSumVariantFieldsFrom Symbolic.X11 variants
+              releaseBoxedSumVariantFieldsFrom base variants
           | _ -> []
         in
-        let fieldReleaseInstrs =
-          fixedBlockFieldReleaseInstrs @ releaseSumPayloadInstrs
-        in
         let stableFieldReleaseInstrs =
-          if isEmpty fieldReleaseInstrs then []
+          if base = addrReg || isEmpty fields then fields
           else
-            let stableBaseReg =
-              if
-                contains addrReg
-                  [
-                    Symbolic.X10;
-                    Symbolic.X11;
-                    Symbolic.X12;
-                    Symbolic.X13;
-                    Symbolic.X14;
-                    Symbolic.X15;
-                  ]
-              then Symbolic.X11
-              else addrReg
-            in
-            let releases =
-              releasePlan
-              |> Option.map (function
-                | MemoryModel.RootRelease
-                    ( _,
-                      MemoryModel.GenericHeap,
-                      MemoryModel.FixedBlockPayloadRelease (_, fieldReleases) )
-                  ->
-                    fieldReleases
-                    |> List.concat_map
-                         (fun
-                           (MemoryModel.FieldRelease
-                              (fieldOffset, fieldReleasePlan))
-                         ->
-                           releaseFieldPlanFrom stableBaseReg fieldOffset
-                             fieldReleasePlan)
-                | MemoryModel.RootRelease
-                    ( _,
-                      MemoryModel.GenericHeap,
-                      MemoryModel.BoxedSumPayloadRelease (_, _, variants) ) ->
-                    releaseBoxedSumVariantFieldsFrom stableBaseReg variants
-                | _ -> [])
-              |> optionDefault []
-            in
-            [ Symbolic.STP_pre (addrReg, Symbolic.X11, Symbolic.SP, -16) ]
-            @ (if stableBaseReg = Symbolic.X11 && addrReg <> Symbolic.X11 then
-                 [ Symbolic.MOV_reg (Symbolic.X11, addrReg) ]
-               else [])
-            @ releases
-            @ [
-                Symbolic.LDR (addrReg, Symbolic.SP, 0);
-                Symbolic.LDR (Symbolic.X11, Symbolic.SP, 8);
-                Symbolic.ADD_imm (Symbolic.SP, Symbolic.SP, 16);
-              ]
+            [
+              Symbolic.STP_pre (addrReg, Symbolic.X11, Symbolic.SP, -16);
+              Symbolic.MOV_reg (Symbolic.X11, addrReg);
+            ]
+            @ fields
+            @ [ Symbolic.LDP_post (addrReg, Symbolic.X11, Symbolic.SP, 16) ]
         in
         let releaseInstrs =
           stableFieldReleaseInstrs @ recycleFixedBlock ctx addrReg payloadSize

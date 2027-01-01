@@ -30,6 +30,9 @@ Primitive scalars are immediate and do not participate in RC.
 owned value whose first owning use is a raw slot and whose aliases are dead
 afterward transfers that edge instead; the pass lowers the move to a
 non-retaining `RawWriteWord` and removes the producer's pending release.
+When the next word store initializes the same slot, lowering can omit the
+intermediate zero write after a take. The displaced value still receives
+its release.
 
 ## Ownership Insertion
 
@@ -112,14 +115,27 @@ A field read forwarded from a fresh block retains
 the original register's identity. For example, reading `triple.a.x` before
 passing the triple to a scalar reader can still leave both blocks private.
 
-Within one basic block, a retain of a borrowed string, byte buffer or
-heap-backed integer guarantees one extra owner. If two fields hold the same
-string, both retain/release pairs can disappear when only scalar readers
-intervene. An unmatched release or a possible count observer ends this proof
-for every register. A raw count read through a second argument must still
-see both field owners if the two arguments alias.
+Within a basic block the incoming count can remain unknown. A retain of a
+managed root or buffer contributes one extra owner. A release of the same
+SSA value with the same counter representation consumes that owner without
+running a destructor. For example, a caller can retain a list, store it in
+a tuple and release the original reference. When nothing can observe the
+temporary increment, the tuple takes over the original reference directly.
+A second field holding that list still needs its own owner.
+
+The pass matches these changes after private block cleanup, including in
+functions with no private allocations. Ordinary payload accesses and verified
+readers preserve pending retains. An unmatched release, raw access or opaque
+call ends the proof for every register because distinct arguments can alias.
+An update that reads a count through a second argument must still observe
+both owners.
 
 ## Backend Lowering
+
+On ARM64, inline field releases preserve the parent when it is already in a
+stable register. For example, releasing a dictionary in a boxed result held
+in X20 leaves X20 available to recycle the result block. A parent held in a
+scratch register still needs protection during field traversal.
 
 Both backends walk the same release-plan dependencies to discover nested
 helper requirements. The targets select the corresponding helper entry points.

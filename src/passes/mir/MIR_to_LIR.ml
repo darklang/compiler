@@ -1988,6 +1988,14 @@ let selectBlocksWithModuloChecks arch (_functionName : string)
     match instrs with
     | [] ->
         Ok (blocksRev, currentLabel, currentInstrsRev, currentState, false)
+    (* After a slot transfer the immediate replacement overwrites all eight
+       bytes. Keep any earlier release and the replacement's own retain. *)
+    | M.RawWriteWord (M.Register ptr, offset, M.Int64Const 0L)
+      :: (((M.RawWriteWord (M.Register base, off, M.Register _)
+           | M.RawSlotInit (M.Register base, off, M.Register _, _))
+          :: _) as rest)
+      when ptr = base && offset = off ->
+        loop rest counter currentLabel currentInstrsRev blocksRev currentState
     | [ M.TailCall (name, [ left; right; addend ], [ AST.TFloat64; AST.TFloat64; AST.TFloat64 ], AST.TFloat64) ]
       when arch = Platform.ARM64 && name = trigFmaId
            && (match block.M.terminator with M.Ret _ -> true | _ -> false) ->

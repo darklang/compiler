@@ -333,12 +333,13 @@ let rec drop reg plan (live, emitted) =
         | Returned -> Error ())
   | _ -> Error ()
 
-(* Each retain adds one guaranteed owner even for a borrowed buffer whose
-   initial count is unknown. A matching release cannot be final if every
-   intervening release was also matched. Treat possible observers as barriers
-   for ALL registers since two different arguments may alias. Leave unmatched
-   operations in place, including the last release of a fresh buffer. *)
-let cancelBufferPairs readers privateRoot instrs =
+type counter = Root of int * rcKind | StringBuffer | BlobBuffer | IntBuffer
+
+(* Each retain adds one owner even if we only know the incoming count
+   symbolically. Match by SSA identity and representation. An unmatched
+   release can destroy an alias, so it invalidates every pending pair.
+   Ordinary field accesses cannot observe counts. Raw accesses can. *)
+let cancelPairs readers instrs =
   let rec scan pending removed index = function
     | [] -> removed
     | instr :: rest -> (
@@ -355,17 +356,17 @@ let cancelBufferPairs readers privateRoot instrs =
           | _ -> next R.empty
         in
         match instr with
-        | RefCountIncString (Register reg) ->
-            retain reg Memory.DynamicStringBuffer
-        | RefCountDecString (Register reg) ->
-            release reg Memory.DynamicStringBuffer
-        | RefCountIncBlob (Register reg) -> retain reg Memory.DynamicBlobBuffer
-        | RefCountDecBlob (Register reg) -> release reg Memory.DynamicBlobBuffer
-        | RefCountIncInt (Register reg) -> retain reg Memory.DynamicIntBuffer
-        | RefCountDecInt (Register reg) -> release reg Memory.DynamicIntBuffer
-        | HeapStore (parent, _, _, _) when privateRoot parent -> next pending
+        | RefCountInc (reg, size, kind, _) -> retain reg (Root (size, kind))
+        | RefCountDec (reg, size, kind, _) -> release reg (Root (size, kind))
+        | RefCountIncString (Register reg) -> retain reg StringBuffer
+        | RefCountDecString (Register reg) -> release reg StringBuffer
+        | RefCountIncBlob (Register reg) -> retain reg BlobBuffer
+        | RefCountDecBlob (Register reg) -> release reg BlobBuffer
+        | RefCountIncInt (Register reg) -> retain reg IntBuffer
+        | RefCountDecInt (Register reg) -> release reg IntBuffer
+        | _ when R.is_empty pending -> next pending
         | Call (_, id, _, _, _) when F.mem id readers -> next pending
-        | Mov _ | BinOp _ | UnaryOp _ | HeapLoad _ | HeapAlloc _
+        | Mov _ | BinOp _ | UnaryOp _ | HeapLoad _ | HeapStore _ | HeapAlloc _
         | RecycleFixedBlock _ | RawAlloc _ | RawFree _ ->
             next pending
         | _ -> next R.empty)
@@ -474,10 +475,7 @@ let privateGraph summaries cfg =
                       (fun work next -> (next, after) :: work)
                       rest successors
                   in
-                  let instrs =
-                    cancelBufferPairs summaries.readers privateRoot
-                      (List.rev reversed)
-                  in
+                  let instrs = List.rev reversed in
                   walk
                     (LabelMap.add label live visited)
                     (LabelMap.add label { block with instrs } blocks)
@@ -702,6 +700,11 @@ let defer summaries cfg =
 
 let optimize summaries func =
   let cfg = privateGraph summaries func.cfg in
+  let simplify block =
+    let instrs = cancelPairs summaries.readers block.instrs in
+    if instrs == block.instrs then block else { block with instrs }
+  in
+  let cfg = { cfg with blocks = LabelMap.map simplify cfg.blocks } in
   let cfg = defer summaries cfg in
   { func with cfg }
 
