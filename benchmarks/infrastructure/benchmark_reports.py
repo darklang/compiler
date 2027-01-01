@@ -241,8 +241,11 @@ def application_table(root: Path, track: str, counts: dict) -> list[str]:
         rows.append([f"`{name}`", f"{dark:,}" if dark else "unavailable",
                      f"{rust:,}" if rust else "unavailable",
                      f"{dark / rust:.3f}x" if dark and rust else "unavailable", review])
-    if names and set(names) == reviewed == counts["dark"].keys() == counts["rust"].keys():
-        rows.append(["Geometric mean", "", "", multiplier(counts["dark"], counts["rust"], names), "audited"])
+    informational = informational_rust(root)
+    included = [name for name in names if name not in informational]
+    if included and set(included) == reviewed and set(names) == counts["dark"].keys() == counts["rust"].keys():
+        label = "Geometric mean" if included == names else f"Geometric mean ({len(included)}/{len(names)})"
+        rows.append([label, "", "", multiplier(counts["dark"], counts["rust"], included), "audited"])
     pair = read_json(reference_path(root, track, "applications"))
     return [f"### [Applications · {track}](references/{track}/applications.json)", "",
             f'Measured with Dark `{pair["dark"]["version"][:9]}` and `{pair["rust"]["version"]}`.', "",

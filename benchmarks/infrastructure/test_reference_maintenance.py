@@ -130,8 +130,17 @@ class ReferenceMaintenanceTests(unittest.TestCase):
             self.assertIn("informational", report)
             self.assertIn("2.000x", report)
             self.assertNotIn("Geometric mean", report)
+            profiles = read_json(root / "profiles.json")
+            profiles["informational_rust"] = ["beta"]
+            (root / "profiles.json").write_text(json.dumps(profiles))
+            generate_reports(root)
+            report = (root / "RESULTS.md").read_text()
+            mean = next(line for line in report.splitlines() if "Geometric mean (1/2)" in line)
+            self.assertIn("2.000x", mean)
             (root / "problems/apps/beta/rust/main.rs").write_text("fn main() { return; }")
             self.assertEqual(application_counts(root, track)["rust"], {"alpha": 100})
+            generate_reports(root)
+            self.assertNotIn("Geometric mean", (root / "RESULTS.md").read_text())
 
     def test_server_report_requires_both_successful_measurements(self) -> None:
         result = {"workloads": {

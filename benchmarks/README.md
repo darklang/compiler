@@ -40,8 +40,9 @@ done
 ```
 
 These runs save `references/<track>/applications.json` independently of
-regression snapshots. Each row tracks the source and input hashes. A full
-suite average requires human review of every pair. The default
+regression snapshots. Each row tracks the source and input hashes. The average
+requires a complete run and includes the audited TinyTemplate and Static Site
+pairs. The three new applications remain informational. The default
 `--suite all full` measures every canonical workload and can
 advance the full snapshot. Verification, reset and refresh require the complete
 full profile. Use `quick_check.sh` for quick snapshot comparisons and recording.

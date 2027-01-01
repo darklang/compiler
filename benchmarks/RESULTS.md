@@ -16,25 +16,27 @@ Informational pairs await human review and are excluded from averages.
 
 Measured with Dark `340c932d4` and `rustc 1.100.1 (20ddd0171 2026-11-25)`.
 
-| Program          | Dark instructions | Rust instructions | Dark / Rust | Parity        |
-| ---------------- | ----------------: | ----------------: | ----------: | ------------- |
-| `dissimilar`     |         8,550,736 |         1,428,569 |      5.986x | informational |
-| `jql`            |        14,523,734 |        12,298,119 |      1.181x | informational |
-| `pulldown_cmark` |        21,207,885 |         1,564,374 |     13.557x | informational |
-| `static_site`    |       327,129,416 |        17,566,594 |     18.622x | audited       |
-| `tinytemplate`   |        35,446,689 |           415,220 |     85.368x | audited       |
+| Program              | Dark instructions | Rust instructions | Dark / Rust | Parity        |
+| -------------------- | ----------------: | ----------------: | ----------: | ------------- |
+| `dissimilar`         |         8,550,736 |         1,428,569 |      5.986x | informational |
+| `jql`                |        14,523,734 |        12,298,119 |      1.181x | informational |
+| `pulldown_cmark`     |        21,207,885 |         1,564,374 |     13.557x | informational |
+| `static_site`        |       327,129,416 |        17,566,594 |     18.622x | audited       |
+| `tinytemplate`       |        35,446,689 |           415,220 |     85.368x | audited       |
+| Geometric mean (2/5) |                   |                   |     39.872x | audited       |
 
 ### [Applications · arm64-quick-cachegrind](references/arm64-quick-cachegrind/applications.json)
 
 Measured with Dark `340c932d4` and `rustc 1.100.1 (20ddd0171 2026-11-25)`.
 
-| Program          | Dark instructions | Rust instructions | Dark / Rust | Parity        |
-| ---------------- | ----------------: | ----------------: | ----------: | ------------- |
-| `dissimilar`     |           833,682 |           412,650 |      2.020x | informational |
-| `jql`            |           104,194 |           358,368 |      0.291x | informational |
-| `pulldown_cmark` |           318,578 |           323,578 |      0.985x | informational |
-| `static_site`    |         5,369,468 |           530,474 |     10.122x | audited       |
-| `tinytemplate`   |        57,513,990 |           613,541 |     93.741x | audited       |
+| Program              | Dark instructions | Rust instructions | Dark / Rust | Parity        |
+| -------------------- | ----------------: | ----------------: | ----------: | ------------- |
+| `dissimilar`         |           833,682 |           412,650 |      2.020x | informational |
+| `jql`                |           104,194 |           358,368 |      0.291x | informational |
+| `pulldown_cmark`     |           318,578 |           323,578 |      0.985x | informational |
+| `static_site`        |         5,369,468 |           530,474 |     10.122x | audited       |
+| `tinytemplate`       |        57,513,990 |           613,541 |     93.741x | audited       |
+| Geometric mean (2/5) |                   |                   |     30.803x | audited       |
 
 ## Regression profile relative to Rust
 
