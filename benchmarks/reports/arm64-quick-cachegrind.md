@@ -14,18 +14,18 @@ Snapshots are independent. Stale values are retained for provenance and excluded
 
 Every workload counts toward Dark regressions. Only audited pairs enter the Rust geometric mean.
 
-| Suite                  | Workloads | Rust pairs | Darklang / Rust | Included programs                                                                                                                                                   |
-| ---------------------- | --------: | ---------: | --------------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Applications           |         4 |          1 |     unavailable | `tinytemplate`                                                                                                                                                      |
-| Application components |        10 |         10 |     unavailable | `fft`, `huffman`, `myers_diff`, `raytracer`, `regex_lite`, `warden`, `astar`, `constant_fold`, `lru`, `words_trie`                                                  |
-| Benchmark games        |        14 |         14 |     unavailable | `binary_trees`, `edigits`, `fannkuch`, `fasta`, `mandelbrot`, `matmul`, `merkletrees`, `nbody`, `nqueen`, `nsieve`, `primes`, `quicksort`, `spectral_norm`, `deriv` |
-| Microbenchmarks        |        12 |          9 |     unavailable | `ackermann`, `collatz`, `factorial`, `fib`, `leibniz`, `pisum`, `string_equality`, `sum_to_n`, `tak`                                                                |
+| Suite                  | Workloads | Rust pairs | Darklang / Rust | Included programs                                                                                                                                         |
+| ---------------------- | --------: | ---------: | --------------: | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Applications           |         4 |          0 |     unavailable |                                                                                                                                                           |
+| Application components |        10 |         10 |     unavailable | `fft`, `huffman`, `myers_diff`, `raytracer`, `regex_lite`, `warden`, `astar`, `constant_fold`, `lru`, `words_trie`                                        |
+| Benchmark games        |        14 |         13 |     unavailable | `binary_trees`, `edigits`, `fannkuch`, `fasta`, `mandelbrot`, `matmul`, `merkletrees`, `nbody`, `nqueen`, `primes`, `quicksort`, `spectral_norm`, `deriv` |
+| Microbenchmarks        |        12 |          9 |     unavailable | `ackermann`, `collatz`, `factorial`, `fib`, `leibniz`, `pisum`, `string_equality`, `sum_to_n`, `tak`                                                      |
 
 ## Stored versions and coverage
 
 | Language             | Version / compiler commit                | Measured                  | Current rows | Audited current rows | Build flags  | Runtime flags |
 | -------------------- | ---------------------------------------- | ------------------------- | ------------ | -------------------- | ------------ | ------------- |
-| Darklang             | de6c55ef4741db9aa42e3570e59217dc6e73bd19 | 2027-01-01T12:32:08+00:00 | 40/40        | 34/40                | not recorded | not recorded  |
+| Darklang             | de6c55ef4741db9aa42e3570e59217dc6e73bd19 | 2027-01-01T12:32:08+00:00 | 40/40        | 32/40                | not recorded | not recorded  |
 | Rust                 | not recorded                             | not recorded              | 0/40         | 0/0                  | not recorded | not recorded  |
 | Haskell              | not recorded                             | not recorded              | 0/40         | 0/0                  | not recorded | not recorded  |
 | Python               | not recorded                             | not recorded              | 0/40         | 0/0                  | not recorded | not recorded  |
