@@ -1,0 +1,9 @@
+// The same case name can appear in separate enums whose old native tags collided.
+type FoxtrotOrdinalChoice = SharedOrdinalCase | FoxtrotOnly
+type ThetaOrdinalChoice = SharedOrdinalCase of Int64 | ThetaOnly
+
+let foxtrotValue (value: FoxtrotOrdinalChoice): Int64 = match value with | SharedOrdinalCase -> 10s64 | FoxtrotOnly -> 11s64
+let thetaValue (value: ThetaOrdinalChoice): Int64 = match value with | SharedOrdinalCase(number) -> number | ThetaOnly -> 21s64
+
+(foxtrotValue(FoxtrotOrdinalChoice.SharedOrdinalCase), thetaValue(ThetaOrdinalChoice.SharedOrdinalCase(20s64))) = (10s64, 20s64)
+(foxtrotValue(FoxtrotOrdinalChoice.FoxtrotOnly), thetaValue(ThetaOrdinalChoice.ThetaOnly)) = (11s64, 21s64)

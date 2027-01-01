@@ -133,79 +133,35 @@ let duplicate names =
 (* Declaration validity belongs to the same source checker as body validity.
    Preserve rejection of malformed declarations after removing the AST checker. *)
 let[@warning "-4"] validateTypes types =
-  let colliding = collidingCaseNames types in
-  let _, errors =
-    M.fold
-      (fun owner entry (tags, errors) ->
-        match
-            match duplicate entry.params with
+  let validate owner entry =
+    match duplicate entry.params with
+    | Some name -> Error ("Duplicate type parameter: " ^ name ^ " in " ^ owner)
+    | None -> (
+        match entry.definition with
+        | WT.TDRecord [] ->
+            Error ("Record declaration must contain at least one field: " ^ owner)
+        | WT.TDEnum [] ->
+            Error ("Enum declaration must contain at least one case: " ^ owner)
+        | WT.TDEnum cases -> (
+            let names =
+              List.map
+                (fun (_, (case : WT.enumCaseSyntax)) -> snd case.WT.name)
+                cases
+            in
+            match duplicate names with
             | Some name ->
-                Error ("Duplicate type parameter: " ^ name ^ " in " ^ owner)
-            | None -> (
-                match entry.definition with
-                | WT.TDRecord [] ->
-                    Error
-                      ("Record declaration must contain at least one field: "
-                     ^ owner)
-                | WT.TDEnum [] ->
-                    Error
-                      ("Enum declaration must contain at least one case: "
-                     ^ owner)
-                | WT.TDEnum cases -> (
-                    let names =
-                      List.map
-                        (fun (_, (case : WT.enumCaseSyntax)) ->
-                          snd case.WT.name)
-                        cases
-                    in
-                    match duplicate names with
-                    | Some name ->
-                        Error
-                          ("Duplicate constructor declaration: " ^ owner ^ "."
-                         ^ name)
-                    | None ->
-                        List.fold_left
-                          (fun result (index, name) ->
-                            bind result (fun tags ->
-                                let tag = caseTag colliding types owner name index in
-                                let identity = owner ^ "." ^ name in
-                                (* A hashed tag tells apart the cases that
-                                   share a name (A.Error, B.Error), and the
-                                   cases of one sum. Other cases never meet,
-                                   so they may share a tag: with thousands of
-                                   cases in 4094 slots, some do. *)
-                                let keys =
-                                  [ "case " ^ name ^ "#" ^ string_of_int tag;
-                                    "type " ^ owner ^ "#" ^ string_of_int tag ]
-                                in
-                                if not (S.mem name colliding) then Ok tags
-                                else
-                                  match
-                                    List.find_map
-                                      (fun key ->
-                                        match M.find_opt key tags with
-                                        | Some existing when existing <> identity ->
-                                            Some existing
-                                        | _ -> None)
-                                      keys
-                                  with
-                                  | Some existing ->
-                                      Error
-                                        ("Constructor identity collision "
-                                       ^ string_of_int tag ^ ": " ^ existing
-                                       ^ ", " ^ identity)
-                                  | None ->
-                                      Ok
-                                        (List.fold_left
-                                           (fun tags key -> M.add key identity tags)
-                                           tags keys)))
-                          (Ok tags)
-                          (List.mapi (fun index name -> (index, name)) names))
-                | _ -> Ok tags)
-        with
-        | Ok tags -> (tags, errors)
-        | Error error -> (tags, (owner ^ ": " ^ error) :: errors))
-      types (M.empty, [])
+                Error
+                  ("Duplicate constructor declaration: " ^ owner ^ "." ^ name)
+            | None -> Ok ())
+        | _ -> Ok ())
+  in
+  let errors =
+    M.fold
+      (fun owner entry errors ->
+        match validate owner entry with
+        | Ok () -> errors
+        | Error error -> (owner ^ ": " ^ error) :: errors)
+      types []
   in
   match errors with
   | [] -> Ok types
@@ -244,7 +200,7 @@ let[@warning "-4"] predeclareTypes items =
        (Ok M.empty) items)
     validateTypes
 
-let checkTypeDeclaration internalAccess types colliding symbols path
+let checkTypeDeclaration internalAccess types symbols path
     (declaration : WT.typeDecl) =
   let name = String.concat "." (path @ [ declaration.WT.name.WT.name ])
   and typeParams = List.map fst declaration.WT.typeParams in
@@ -323,18 +279,7 @@ let checkTypeDeclaration internalAccess types colliding symbols path
             List.fold_left
               (fun symbols (index, (variant : AST.variant)) ->
                 snd
-                  (C.internConstructor name variant.AST.name
-                     (if S.mem variant.AST.name colliding then
-                        AST.constructorRuntimeIdentity name variant.AST.name index
-                          (List.length variants)
-                          (List.filter_map
-                             (fun (other : AST.variant) ->
-                               if S.mem other.AST.name colliding then
-                                 Some other.AST.name
-                               else None)
-                             variants)
-                      else index)
-                     symbols))
+                  (C.internConstructor name variant.AST.name index symbols))
               symbols
               (List.mapi (fun index value -> (index, value)) variants)
         | AST.TypeAlias _ -> symbols
@@ -856,11 +801,6 @@ let prepareDeclarations baseEnvironment allowInternal savedMethods savedBounds
     predeclareFunctions internalAccess types items baseSymbols
   in
   let functions = M.fold M.add localFunctions baseGlobals.functions in
-  (* Hidden library cases still determined the layout of shared code. *)
-  let colliding =
-    if M.is_empty localTypes then baseGlobals.collidingCases
-    else S.union baseGlobals.collidingCases (collidingCaseNames types)
-  in
   let nonReturningFunctions =
     (* A source unit can replace an earlier declaration with the
        same identity. Check the new body before applying its facts. *)
@@ -875,7 +815,6 @@ let prepareDeclarations baseEnvironment allowInternal savedMethods savedBounds
       functions;
       nonReturningFunctions;
       types;
-      collidingCases = colliding;
       internalAccess;
       modulePath = [];
       typeParams = S.empty;
@@ -1041,7 +980,7 @@ let checkItems ~optional ?(useNonReturningBody = fun _ -> true)
                 (fun (definition, symbols) ->
                   (globals, symbols, definition :: reversed, entryType))
                 (checkTypeDeclaration globals.internalAccess globals.types
-                   globals.collidingCases symbols path declaration)
+                   symbols path declaration)
         in
         Result.map_error (fun error -> itemName ^ ": " ^ error) checked
       in

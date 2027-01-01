@@ -441,13 +441,9 @@ let[@warning "-4"] rec checkMatchPattern ?(coverage = false) globals symbols
                         (fun types ->
                           map
                             (fun (fields, bindings, symbols) ->
-                              let tag =
-                                caseTag globals.collidingCases globals.types canonical
-                                  caseName ordinal
-                              in
                               let id, symbols =
                                 WrittenCheckingState.internConstructor canonical
-                                  caseName tag symbols
+                                  caseName ordinal symbols
                               in
                               (C.PConstructor (id, fields), bindings, symbols))
                             (children symbols M.empty []
@@ -658,11 +654,8 @@ let[@warning "-4"] matchIsExhaustive globals symbols scrutineeType scrutinee
                 List.mapi
                   (fun ordinal (_, (variant : WT.enumCaseSyntax)) ->
                     let name = snd variant.WT.name in
-                    let tag =
-                      caseTag globals.collidingCases globals.types canonical name ordinal
-                    in
                     let id, _ =
-                      WrittenCheckingState.internConstructor canonical name tag
+                      WrittenCheckingState.internConstructor canonical name ordinal
                         symbols
                     in
                     C.PConstructor

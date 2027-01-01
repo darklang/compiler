@@ -599,8 +599,7 @@ let typeCatalog (symbols : symbols) : typeCatalog =
         symbols.baseTypes.ids;
   }
 
-(* A case has one semantic identity across programs. Its runtime tag belongs
-   to the checked program whose variant layout will be used for lowering. *)
+(* Tags are local to the declaring enum. The constructor ID carries its owner. *)
 let constructorTag id (symbols : symbols) =
   match ConstructorIdMap.find_opt id symbols.constructorTags with
   | Some _ as tag -> tag

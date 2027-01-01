@@ -238,8 +238,7 @@ let tryFindVariantByTag owner tag sums =
         (List.find_opt (fun (_, case) -> case.tag = tag) (M.bindings cases)))
 
 (*
-   Resolve the checked owner and case in the layout for this program.
-   An imported unit can assign a different tag to the same declaration.
+   Resolve the checked case against its own enum's native layout.
 *)
 let tryFindVariantByConstructorId expected owner constructor variants =
   if AST.compareTypeId (AST.constructorIdOwner constructor) expected <> 0 then

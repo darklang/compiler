@@ -74,7 +74,6 @@ type globals = {
   unavailableDeclarations : string M.t;
   values : locals;
   types : typeInventory;
-  collidingCases : S.t;
   internalAccess : internalAccess;
   typeParams : S.t;
   modulePath : string list;
@@ -99,7 +98,6 @@ let emptyGlobals =
     unavailableDeclarations = M.empty;
     values = M.empty;
     types = M.empty;
-    collidingCases = S.empty;
     internalAccess = { compilerSource = false; darkDeclared = S.empty };
     typeParams = S.empty;
     modulePath = [];
@@ -109,42 +107,6 @@ let emptyGlobals =
     freeNames = StringOrder.Set.empty;
     itemNames = StringOrder.Set.empty;
   }
-
-let[@warning "-4"] collidingCaseNames types =
-  let byName =
-    M.fold
-      (fun owner entry grouped ->
-        match entry.definition with
-        | WT.TDEnum cases ->
-            List.fold_left
-              (fun grouped (_, (item : WT.enumCaseSyntax)) ->
-                let name = snd item.WT.name in
-                M.add name
-                  (owner :: Option.value (M.find_opt name grouped) ~default:[])
-                  grouped)
-              grouped cases
-        | _ -> grouped)
-      types M.empty
-  in
-  M.fold
-    (fun name owners result ->
-      if S.cardinal (S.of_list owners) > 1 then S.add name result else result)
-    byName S.empty
-
-let caseTag colliding (types : typeInventory) owner caseName ordinal =
-  if S.mem caseName colliding then
-    let names =
-      match M.find_opt owner types with
-      | Some { definition = WT.TDEnum cases; _ } ->
-          List.map
-            (fun (_, (case : WT.enumCaseSyntax)) -> snd case.WT.name)
-            cases
-      | Some { definition = WT.TDAlias _ | WT.TDRecord _; _ } | None ->
-          [ caseName ]
-    in
-    AST.constructorRuntimeIdentity owner caseName ordinal (List.length names)
-      (List.filter (fun name -> S.mem name colliding) names)
-  else ordinal
 
 let qualifiedFnName (name : WT.qualifiedFnIdentifier) =
   List.map

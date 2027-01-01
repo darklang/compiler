@@ -105,9 +105,7 @@ let check checkExpression globals locals state expected operand =
           if owner = optionName then ("Some", "None") else ("Ok", "Error")
         in
         let constructor name ordinal state =
-          State.internConstructor owner name
-            (caseTag globals.collidingCases globals.types owner name ordinal)
-            state
+          State.internConstructor owner name ordinal state
         in
         let successId, state = constructor successName 0 state in
         let failureId, state = constructor failureName 1 state in

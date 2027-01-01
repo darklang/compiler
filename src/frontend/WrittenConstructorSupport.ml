@@ -241,10 +241,7 @@ let check checkExpression literal globals locals symbols expected
                           let args = List.map (Types.applySubst subst) args in
                           let constructorId, symbols =
                             WrittenCheckingState.internConstructor canonical
-                              caseName
-                              (caseTag globals.collidingCases globals.types canonical caseName
-                                 ordinal)
-                              symbols
+                              caseName ordinal symbols
                           in
                           let typeId, symbols =
                             WrittenCheckingState.internType canonical symbols
