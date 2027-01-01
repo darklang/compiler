@@ -29,3 +29,54 @@ let xs = [true, false] in let ys = Stdlib.List.map(xs, fun x -> let _ = Builtin.
 
 // The set bits move from 0, 62 and 64 to 64, 2 and 0, across two words.
 let xs = [true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, true] in Stdlib.List.fold(Stdlib.List.reverse(xs), 0s64, fun i x -> if x == (i == 0s64 || i == 2s64 || i == 64s64) then i + 1s64 else -100s64) = 65s64
+
+// Set every other bit, then read the last flag from the same private list.
+let setOddBits (index: Int64) (n: Int64) (flags: List<Bool>) : List<Bool> =
+    if index >= n then flags
+    else
+        match Stdlib.List.setAt(flags, index, true) with
+        | Ok(updated) -> setOddBits((index + 2s64), n, updated)
+        | Error(_) -> Builtin.crash("invalid index")
+let readLastBit (n: Int64) (flags: List<Bool>) : Int64 =
+    match Stdlib.List.getAt((setOddBits(1s64, n, flags)), (n - 1s64)) with
+    | Some(true) -> 1s64
+    | Some(false) -> 0s64
+    | None -> -1s64
+let oddBits (n: Int64) : Int64 = readLastBit(n, (Stdlib.List.repeat(n, false)))
+// Runtime-sized bitmaps use the recyclable 256-byte block. Bits 1 and 3 give 10.
+let seedIndexedBitmap () : RawPtr = let p = __raw_alloc(256s64) in let _ = __raw_write_word(p, 0s64, 1s64) in let _ = __raw_write_word(p, 8s64, 240s64) in let _ = __raw_write_word(p, 24s64, 999s64) in let s = __rawptr_to_string(p) in let _ = Stdlib.String.__byteLength(s) in p
+let inspectIndexedBitmap () : Int64 = let p = __raw_alloc(256s64) in let _ = __raw_write_word(p, 0s64, 1s64) in let _ = __raw_write_word(p, 8s64, 240s64) in let s = __rawptr_to_string(p) in __raw_get<Int64>(__string_to_rawptr(s), 24s64)
+let _ = seedIndexedBitmap() in let last = oddBits(4s64) in last + inspectIndexedBitmap() = stdout="11\n" stderr="" disable_opt_inline=true
+oddBits(0s64) = -1s64
+oddBits(64s64) = 1s64
+oddBits(65s64) = 0s64
+oddBits(1794s64) = 1s64
+
+// Repeated assignments are idempotent and padding is out of bounds.
+let clearBitTwice (i: Int64) (xs: List<Bool>) : Int64 =
+    match Stdlib.List.setAt(xs, i, false) with
+    | Ok(once) ->
+        match Stdlib.List.setAt(once, i, false) with
+        | Ok(twice) ->
+            match Stdlib.List.getAt(twice, i) with
+            | Some(true) -> 1s64
+            | Some(false) -> 0s64
+            | None -> -1s64
+        | Error(_) -> -2s64
+    | Error(_) -> -3s64
+let clearBit (i: Int64) : Int64 = clearBitTwice(i, (Stdlib.List.repeat(65s64, true)))
+clearBit(-1s64) = -3s64
+clearBit(63s64) = 0s64
+clearBit(64s64) = 0s64
+clearBit(65s64) = -3s64
+
+// Reading an old version after a write must preserve the original value.
+let oldBit (xs: List<Bool>) : Bool =
+    match Stdlib.List.setAt(xs, 0s64, false) with
+    | Ok(updated) ->
+        match Stdlib.List.getAt(xs, 0s64) with
+        | Some(value) -> value
+        | None -> false
+    | Error(_) -> false
+let keepOriginal (n: Int64) : Bool = oldBit(Stdlib.List.repeat(n, true))
+keepOriginal(1s64) = true

@@ -113,6 +113,21 @@ let __bitmapGet(buffer: RawPtr, index: Int64): Bool =
     let bits = __raw_get<Int64>(buffer, 24 + (index >> 6) * 8) in
     (bits & (1 << (index & 63))) != 0
 
+// Indexed workers retain the public logical bounds, including the last partial word.
+let __bitmapGetAt(buffer: RawPtr, index: Int64): Stdlib.Option.Option<Bool> =
+    if index < 0 || index >= __raw_get<Int64>(buffer, 16) then None
+    else Some(Stdlib.List.__bitmapGet(buffer, index))
+
+let __bitmapTrySet(buffer: RawPtr, index: Int64, value: Bool): Bool =
+    if index < 0 || index >= __raw_get<Int64>(buffer, 16) then false
+    else
+        let offset = 24 + (index >> 6) * 8 in
+        let bits = __raw_get<Int64>(buffer, offset) in
+        let mask = 1 << (index & 63) in
+        let updated = if value then bits | mask else bits & (mask ^ -1) in
+        let _ = __raw_write_word(buffer, offset, updated) in
+        true
+
 let __bitmapFlip(buffer: RawPtr, index: Int64): Unit =
     let offset = 24 + (index >> 6) * 8 in
     let bits = __raw_get<Int64>(buffer, offset) in

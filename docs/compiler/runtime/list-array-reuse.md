@@ -26,6 +26,26 @@ operations and managed elements/captures retain the existing
 persistent skew-list implementation. This is a supported representation
 choice, not a conversion shim. There are no array/skew conversions.
 
+### Indexed Boolean lists
+
+After monomorphization, `SpecializeBitmapWorkers` also recognizes a function
+whose body passes a fresh `List.repeat` as the last argument to a scalar-returning
+worker. For example, `nsieve(5000)` passes 5,001 true flags to a recursive
+sieve. The specialized workers share 79 payload words. The caller releases
+the buffer once the count is available.
+
+The pass clones only workers with a single trailing Boolean list parameter
+and scalar arguments. Each path can read the current version with a matched
+`getAt`, transfer it to another eligible worker, or match `setAt`. Success
+transfers ownership to the updated binding. Failure keeps the original.
+A list-returning worker returns the same buffer, and the caller cannot use
+the previous version after a consuming call. An unsupported use anywhere
+in the chain discards the specialization. Other callers keep the original
+persistent functions. Bounds use the logical length, so index 65 in a
+65-element list fails even though the second word has room.
+
+### Storage selection
+
 The initial selection rule is an eligibility rule, not an interprocedural cost
 model. Operations on literal `Int64` arrays of up to 28 elements are unrolled.
 Bitmaps, larger arrays and runtime-sized arrays use shared tail-recursive kernels in
