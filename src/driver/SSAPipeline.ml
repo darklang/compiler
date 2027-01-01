@@ -257,6 +257,10 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
         inliningConfig externals nonInlineableFunctionNames initialSSA
         ssaBeforeSpecialization
   in
+  let inlineElapsed = elapsed () -. inlineStart in
+  recordPassTiming passTimingRecorder "SSA Inlining" inlineElapsed;
+  elapsedDetail true inlineElapsed;
+  let boundsStart = elapsed () in
   let ssaInlined =
     if options.disableSSAOpt || not specializeInternalSignatures then ssaInlined
     else
@@ -264,9 +268,8 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
         ~functionRegistry:preSpecializationContext.RcTypeFacts.funcReg
         ~version:(not options.disableTCO) ssaInlined
   in
-  let inlineElapsed = elapsed () -. inlineStart in
-  recordPassTiming passTimingRecorder "SSA Inlining" inlineElapsed;
-  elapsedDetail true inlineElapsed;
+  recordPassTiming passTimingRecorder "SSA Index Bounds"
+    (elapsed () -. boundsStart);
   if verbosity >= 1 && specializeInternalSignatures then
     Output.println
       "  [ssa.specialize-closures] SSA Higher-Order Specialization...";

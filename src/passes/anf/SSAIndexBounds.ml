@@ -11,9 +11,6 @@ let ( let* ) = Option.bind
 let int value = A.IntLiteral (A.Int64 value)
 let zero = int 0L
 
-let family prefix name =
-  name = prefix || String.starts_with ~prefix:(prefix ^ "_") name
-
 type extent = { receiver : A.atom; length : AST.functionId }
 type relation = { index : A.atom; limit : A.atom; below : bool }
 type edgeFacts = { target : S.label; facts : relation list }
@@ -957,35 +954,36 @@ let unboxReads length listReads (func : S.functionDef) =
 
 let apply (context : ANFConstants.optimizeContext) options ~functionRegistry
     ~version functions =
-  let names =
-    StringOrder.Map.fold
-      (fun name id names ->
-        if
-          name = "Darklang.Stdlib.String.__byteLength"
-          || name = "Darklang.Stdlib.__Bytes.__byteLength"
-          || family "Darklang.Stdlib.List.__length" name
-          || family "Darklang.Stdlib.List.length" name
-        then F.add id () names
-        else names)
-      context.ANFConstants.functionIds F.empty
+  let ids = context.ANFConstants.functionIds in
+  (* Only the unsuffixed function and its underscore specializations belong
+     to a family. A longer name with the same stem can be unrelated. *)
+  let foldFamily prefix step init =
+    let init =
+      match StringOrder.Map.find_opt prefix ids with
+      | None -> init
+      | Some id -> step prefix id init
+    in
+    StringOrder.foldPrefix (prefix ^ "_") step ids init
   in
   let stringLength =
-    StringOrder.Map.find_opt "Darklang.Stdlib.String.__byteLength"
-      context.ANFConstants.functionIds
+    StringOrder.Map.find_opt "Darklang.Stdlib.String.__byteLength" ids
   in
   let blobLength =
-    StringOrder.Map.find_opt "Darklang.Stdlib.__Bytes.__byteLength"
-      context.ANFConstants.functionIds
+    StringOrder.Map.find_opt "Darklang.Stdlib.__Bytes.__byteLength" ids
   in
-  let listReads =
-    StringOrder.Map.fold
+  let names =
+    let add _ id names = F.add id () names in
+    List.fold_left
+      (fun names id -> F.add id () names)
+      F.empty
+      (List.filter_map Fun.id [ stringLength; blobLength ])
+    |> foldFamily "Darklang.Stdlib.List.__length" add
+    |> foldFamily "Darklang.Stdlib.List.length" add
+  in
+  let addReads prefix reads =
+    foldFamily prefix
       (fun name id reads ->
         let lookup =
-          let* prefix =
-            List.find_opt
-              (fun prefix -> family prefix name)
-              [ "Builtin.listGetAt"; "Darklang.Stdlib.List.getAt" ]
-          in
           let suffix =
             String.sub name (String.length prefix)
               (String.length name - String.length prefix)
@@ -993,7 +991,7 @@ let apply (context : ANFConstants.optimizeContext) options ~functionRegistry
           let* read =
             StringOrder.Map.find_opt
               ("Darklang.Stdlib.List.__digitsGetAt" ^ suffix)
-              context.ANFConstants.functionIds
+              ids
           in
           match
             (F.tryFind id functionRegistry, F.tryFind read functionRegistry)
@@ -1014,7 +1012,12 @@ let apply (context : ANFConstants.optimizeContext) options ~functionRegistry
           | _ -> None
         in
         match lookup with Some read -> F.add id read reads | None -> reads)
-      context.ANFConstants.functionIds F.empty
+      reads
+  in
+  let listReads =
+    F.empty
+    |> addReads "Builtin.listGetAt"
+    |> addReads "Darklang.Stdlib.List.getAt"
   in
   let discardUnusedLengths (func : S.functionDef) =
     let used = SSAOptimization.useCounts func in
