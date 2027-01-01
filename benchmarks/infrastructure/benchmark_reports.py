@@ -299,6 +299,7 @@ def report_outputs(root: Path) -> dict[Path, str]:
                 baseline_index.append(f"- [{LANGUAGES[language]} / {track}]({reference.relative_to(root).as_posix()})")
     if app_results:
         index.extend(["## Applications relative to Rust", "",
+                      "These separate `--suite apps` runs include all applications. Their compiler versions and counts can differ from the regression profile below.",
                       "Lower instruction ratios are better. The full profile is the primary comparison.",
                       "Informational pairs await human review and are excluded from averages.", "", *app_results])
     if full_results:
