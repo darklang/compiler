@@ -591,7 +591,6 @@ let generateClosureRefCountDecHelper
     ctx.closureCaptureTypes |> StringOrder.Map.bindings
     |> List.mapi (fun index (funcName, captureTypes) ->
         let nextCase = label (Printf.sprintf "captures_next_%d" index) in
-        let releaseLabel = label (Printf.sprintf "captures_release_%d" index) in
         let releaseInstrs =
           captureTypes
           |> List.mapi (fun captureIndex captureType ->
@@ -650,15 +649,30 @@ let generateClosureRefCountDecHelper
                   | _ -> []))
           |> List.concat
         in
-        loadCodeAddress Symbolic.X11 funcName
-        @ [
-          Symbolic.CMP_reg (Symbolic.X9, Symbolic.X11);
-          Symbolic.B_cond_label (Symbolic.NE, nextCase);
-          Symbolic.Label releaseLabel;
-        ]
-        @ releaseInstrs
-        @ [ Symbolic.B_label capturesReleased; Symbolic.Label nextCase ])
+        (* Unmanaged captures need exactly the ordinary fallthrough path.
+           Comparing their code pointers just delays every later match. *)
+        match releaseInstrs with
+        | [] -> []
+        | _ ->
+            loadCodeAddress Symbolic.X11 funcName
+            @ [
+                Symbolic.CMP_reg (Symbolic.X9, Symbolic.X11);
+                Symbolic.B_cond_label (Symbolic.NE, nextCase);
+              ]
+            @ releaseInstrs
+            @ [ Symbolic.B_label capturesReleased; Symbolic.Label nextCase ])
     |> List.concat
+  in
+  let releaseCaptures =
+    match releaseCaptureCases with
+    | [] -> []
+    | _ ->
+        (* Only a release can clobber X10. On a miss the comparisons
+           preserved the payload size used to locate the count. *)
+        let recycle = label "recycle" in
+        releaseCaptureCases
+        @ [ Symbolic.B_label recycle; Symbolic.Label capturesReleased ]
+        @ loadClosurePayloadSize @ [ Symbolic.Label recycle ]
   in
   (* the capture cases can pass the 1 MiB reach of CBZ, so return early *)
   let released = label "released" in
@@ -678,10 +692,7 @@ let generateClosureRefCountDecHelper
       Symbolic.RET;
       Symbolic.Label released;
     ]
-  @ releaseCaptureCases
-  @ [ Symbolic.Label capturesReleased ]
-  (* releasing a captured closure clobbers X10, so look the size up again *)
-  @ loadClosurePayloadSize
+  @ releaseCaptures
   @ [
       Symbolic.LSR_imm (Symbolic.X13, Symbolic.X10, 13);
       Symbolic.CBNZ (Symbolic.X13, skipFreelist);
@@ -691,8 +702,7 @@ let generateClosureRefCountDecHelper
       Symbolic.STR (Symbolic.X0, Symbolic.X13, 0);
       Symbolic.Label skipFreelist;
     ]
-  @ leakDec
-  @ [ Symbolic.RET ]
+  @ leakDec @ [ Symbolic.RET ]
 
 let generateStreamRefCountDecHelper (ctx : codeGenContext) : Symbolic.instr list
     =
