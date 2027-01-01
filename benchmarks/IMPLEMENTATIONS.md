@@ -101,7 +101,7 @@ the input before measurement. The counts measure these implementations alone.
 | Application | Quick / full | Work per invocation |
 |---|---|---|
 | [Source statistics](problems/apps/source_stats/) | 15 / 30 files | Classify source lines by language as in [Tokei](https://github.com/XAMPPRocky/tokei/blob/c14f744716272fadeb27a74443cdffa0af35f82f/benchmark.sh). Print file, code, comment and blank counts by language. |
-| [Python linting](problems/apps/python_lint/) | 15 / 30 functions | Resolve names in a module and report four diagnostics inspired by [Ruff](https://github.com/astral-sh/ruff/blob/966b71f24aff954519d73d7147be9f4369ce1560/crates/ruff_benchmark/README.md). |
+| [Python linting](problems/apps/python_lint/) | 15 / 20 functions | Resolve names in a module and report four diagnostics inspired by [Ruff](https://github.com/astral-sh/ruff/blob/966b71f24aff954519d73d7147be9f4369ce1560/crates/ruff_benchmark/README.md). |
 | [JavaScript minification](problems/apps/js_minify/) | 12 / 24 functions | Tokenize, fold constants, rename bindings and emit compact source as in [Oxc’s pipeline](https://github.com/oxc-project/oxc/blob/df455252c2fa9a51fa1f7961df8317cbaa2e9542/tasks/benchmark/benches/pipeline.rs). Print byte length and checksum. |
 | [SVG rendering](problems/apps/svg_render/) | 24 / 48 shapes | Parse the scene and rasterize it into 128 × 96 pixels, inspired by [rustc-perf’s resvg workload](https://github.com/rust-lang/rustc-perf/blob/4d654bd749c2fda8fc609bec612696c5eadd2dee/collector/runtime-benchmarks/svg/src/main.rs). Print covered pixel count and checksum. |
 

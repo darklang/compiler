@@ -25,3 +25,21 @@ counts below for the four workloads whose counts increased.
 | `fannkuch` | 154,756,443 | 166,541,177 | +7.615% |
 | `fft` | 1,806,774 | 1,812,656 | +0.326% |
 | `spectral_norm` | 173,132,287 | 184,365,153 | +6.488% |
+
+## January 1, 2027 ARM64 input reset
+
+The [input policy](README.md#cachegrind-mode-default) changed at `55b5d6f86`.
+At `87ff85423`, serial and parallel workers also began using the same initial
+signal dispositions. The full and quick snapshots start new comparisons at
+that revision. All 47 regression programs remain in each profile.
+
+| Profile | Previous inputs | New inputs | Programs doing less work |
+| --- | ---: | ---: | ---: |
+| Full | 1,289,988,843 | 162,781,961 | 42 |
+| Quick | 140,920,889 | 59,964,868 | 16 |
+
+Both columns count Dark instructions using the same executable for each
+program. For example, the full LRU stream fell from 10,000 requests to 300
+and still produced 19 hits, 281 misses and 257 evictions. The counts measure
+a change in workload size. On identical inputs the parent and candidate
+compilers produced byte-identical programs in all 47 cases.

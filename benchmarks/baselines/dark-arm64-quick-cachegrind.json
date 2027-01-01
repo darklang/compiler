@@ -9,200 +9,200 @@
     "backend": "cachegrind",
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
-  "contract_sha256": "f83eb41389ea2dbe7bca46c3e7bcd9b55cd9ab44857f43578d8e74c57a0c0fe5",
-  "generated_at": "2027-01-01T16:31:59+00:00",
+  "contract_sha256": "876309b4f669f820fb71dc3aa50e0b8c439a61d9874c3ab8f2b2c438f6d27995",
+  "generated_at": "2027-01-01T19:29:26+00:00",
   "compiler": {
-    "commit": "ff91f92bbe69fc781624b248f1363c018e2acaaa",
-    "subject": "Record the four reviewed Dark applications and inputs in the source gate"
+    "commit": "87ff85423b3415e64ceb16fe3254146c350064cb",
+    "subject": "Keep measured startup consistent across serial and parallel workers"
   },
   "benchmarks": [
     {
       "name": "ackermann",
-      "instructions": 1894005
+      "instructions": 467752
     },
     {
       "name": "binary_trees",
-      "instructions": 794859
+      "instructions": 168318
     },
     {
       "name": "collatz",
-      "instructions": 300287
+      "instructions": 300268
     },
     {
       "name": "edigits",
-      "instructions": 615322
+      "instructions": 615284
     },
     {
       "name": "factorial",
-      "instructions": 3160
+      "instructions": 3026
     },
     {
       "name": "fannkuch",
-      "instructions": 125541
+      "instructions": 125250
     },
     {
       "name": "fasta",
-      "instructions": 217668
+      "instructions": 217651
     },
     {
       "name": "fft",
-      "instructions": 658944
+      "instructions": 115323
     },
     {
       "name": "fib",
-      "instructions": 264212
+      "instructions": 264193
     },
     {
       "name": "huffman",
-      "instructions": 864470
+      "instructions": 522268
     },
     {
       "name": "leibniz",
-      "instructions": 851869
+      "instructions": 86802
     },
     {
       "name": "mandelbrot",
-      "instructions": 949714
+      "instructions": 392548
     },
     {
       "name": "matmul",
-      "instructions": 17455
+      "instructions": 17436
     },
     {
       "name": "merkletrees",
-      "instructions": 606575
+      "instructions": 123405
     },
     {
       "name": "myers_diff",
-      "instructions": 430655
+      "instructions": 441814
     },
     {
       "name": "nbody",
-      "instructions": 106468
+      "instructions": 106041
     },
     {
       "name": "nqueen",
-      "instructions": 342365
+      "instructions": 84749
     },
     {
       "name": "nsieve",
-      "instructions": 90395
+      "instructions": 85293
     },
     {
       "name": "pisum",
-      "instructions": 83275
+      "instructions": 10901
     },
     {
       "name": "primes",
-      "instructions": 57401
+      "instructions": 57382
     },
     {
       "name": "quicksort",
-      "instructions": 77311
+      "instructions": 77217
     },
     {
       "name": "raytracer",
-      "instructions": 532089
+      "instructions": 530745
     },
     {
       "name": "regex_lite",
-      "instructions": 119958
+      "instructions": 119836
     },
     {
       "name": "spectral_norm",
-      "instructions": 56510
+      "instructions": 56472
     },
     {
       "name": "string_equality",
-      "instructions": 589698
+      "instructions": 12025
     },
     {
       "name": "sum_to_n",
-      "instructions": 52831
+      "instructions": 7651
     },
     {
       "name": "tak",
-      "instructions": 48001373
+      "instructions": 37633
     },
     {
       "name": "tinytemplate",
-      "instructions": 43448120
+      "instructions": 20939182
     },
     {
       "name": "warden",
-      "instructions": 98549
+      "instructions": 95703
     },
     {
       "name": "astar",
-      "instructions": 112969
+      "instructions": 108840
     },
     {
       "name": "base64_decode",
-      "instructions": 31152
+      "instructions": 31128
     },
     {
       "name": "base64_encode",
-      "instructions": 25677
+      "instructions": 25658
     },
     {
       "name": "constant_fold",
-      "instructions": 204617
+      "instructions": 203502
     },
     {
       "name": "deriv",
-      "instructions": 99993
+      "instructions": 98293
     },
     {
       "name": "dissimilar",
-      "instructions": 719112
+      "instructions": 702300
     },
     {
       "name": "jql",
-      "instructions": 92918
+      "instructions": 92214
     },
     {
       "name": "json_decode",
-      "instructions": 1787150
+      "instructions": 896600
     },
     {
       "name": "lru",
-      "instructions": 4322657
+      "instructions": 398041
     },
     {
       "name": "pulldown_cmark",
-      "instructions": 242280
+      "instructions": 242145
     },
     {
       "name": "words_trie",
-      "instructions": 518552
+      "instructions": 518354
     },
     {
       "name": "search_engine",
-      "instructions": 3950323
+      "instructions": 3950188
     },
     {
       "name": "csv_analytics",
-      "instructions": 5273831
+      "instructions": 5273182
     },
     {
       "name": "css_minify",
-      "instructions": 1975194
+      "instructions": 1972075
     },
     {
       "name": "source_stats",
-      "instructions": 3498582
+      "instructions": 3487853
     },
     {
       "name": "python_lint",
-      "instructions": 5223698
+      "instructions": 5221463
     },
     {
       "name": "js_minify",
-      "instructions": 5422798
+      "instructions": 5421481
     },
     {
       "name": "svg_render",
-      "instructions": 5240388
+      "instructions": 5239383
     }
   ]
 }
