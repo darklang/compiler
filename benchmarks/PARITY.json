@@ -239,6 +239,16 @@
         "reason": "The Dark evaluator implements the field, group and array-pipe grammar used here. Rust runs the published JQL parser and runner."
       }
     },
+    "js_minify": {
+      "status": "incomparable",
+      "reason": "Pending review of Dark and Rust algorithm parity.",
+      "dark_sha256": "e37eddacdefa33d59c44d31123d3d86496d5d8bc1bd26a658dfebf58232e3f0b",
+      "rust_sha256": "301b270b1e421f35c87156b0397d57fe939875581e3503019940a084b95f3bfd",
+      "quick": {
+        "status": "incomparable",
+        "reason": "Pending review of Dark and Rust algorithm parity."
+      }
+    },
     "json_decode": {
       "status": "incomparable",
       "reason": "The generated Dark typed decoder and Serde use different parsing and validation strategies.",
@@ -419,6 +429,16 @@
         "reason": "Dark parses the release-note block and span grammar. Rust uses the complete CommonMark event parser."
       }
     },
+    "python_lint": {
+      "status": "incomparable",
+      "reason": "Pending review of Dark and Rust algorithm parity.",
+      "dark_sha256": "a953311b79d1aa35a99ebacd9210c41ece8d9cfd7bcd7d7b6cc1592e16fe0037",
+      "rust_sha256": "1c21adff368a62173f80e4b269946eac83c30c8d046099f43d299dd59479426e",
+      "quick": {
+        "status": "incomparable",
+        "reason": "Pending review of Dark and Rust algorithm parity."
+      }
+    },
     "quicksort": {
       "status": "comparable",
       "dark_sha256": "820c66011fde9f79939bcd59e385b22b1ac1f67ef8b3cf73855793303837110f",
@@ -468,6 +488,16 @@
       "reason": "Pending review of Dark and Rust algorithm parity.",
       "dark_sha256": "a0a2a1e2ed3aa05f350ad7529157e89699da47903f5a1a2451c7074b6495866a",
       "rust_sha256": "ada11510fc3f1b92fd364b967209175dd580c360a57fd70b4f1ab94b7f94978e",
+      "quick": {
+        "status": "incomparable",
+        "reason": "Pending review of Dark and Rust algorithm parity."
+      }
+    },
+    "source_stats": {
+      "status": "incomparable",
+      "reason": "Pending review of Dark and Rust algorithm parity.",
+      "dark_sha256": "94b889b882817bb865c3767bd2ec20c31bd396673c5771c854b39965c0fd7492",
+      "rust_sha256": "2333cea2347c2d029181942030545912dab9ea1a0f67cbba2570ac37931f52d4",
       "quick": {
         "status": "incomparable",
         "reason": "Pending review of Dark and Rust algorithm parity."
@@ -526,6 +556,16 @@
       },
       "dark_shared_numeric_text_names_sha256": "077c03f1202782a780d6b65bf4f77625a666aa23b90fe8acf59156117a2295ec",
       "dark_rebased_stdlib_traits_sha256": "6d207568f4020afbeed52461659d3c3417d6d723449ca40321d27f194c0ad3be"
+    },
+    "svg_render": {
+      "status": "incomparable",
+      "reason": "Pending review of Dark and Rust algorithm parity.",
+      "dark_sha256": "4c565ce0f5fda10fa5eb4194b0c70cddb064e0d45b687472dd9a50502fd8084c",
+      "rust_sha256": "754bca31506e38bbb3c28dfad066110ea0ab4bf4abe09bc137420cf498069aad",
+      "quick": {
+        "status": "incomparable",
+        "reason": "Pending review of Dark and Rust algorithm parity."
+      }
     },
     "tak": {
       "status": "comparable",

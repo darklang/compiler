@@ -1,0 +1,85 @@
+// Minify straight-line JavaScript functions by folding constants and renaming local bindings.
+type Context = { names: Dict<String, String>, next: Int64, output: List<String> }
+
+let text (reversed: List<Char>) : String = Stdlib.String.fromList(Stdlib.List.reverse(reversed))
+
+let quoted (chars: List<Char>) (acc: List<Char>) : String * List<Char> =
+    match chars with
+    | [] -> Builtin.crash("Unterminated string")
+    | '"' :: rest -> (text(Stdlib.List.prepend(acc, '"')), rest)
+    | '\\' :: c :: rest -> quoted(rest, Stdlib.List.prepend(Stdlib.List.prepend(acc, '\\'), c))
+    | c :: rest -> quoted(rest, Stdlib.List.prepend(acc, c))
+
+let flush (word: List<Char>) (tokens: List<String>) : List<String> =
+    match word with
+    | [] -> tokens
+    | _ -> Stdlib.List.prepend(tokens, text(word))
+
+// Parentheses and commas occur only in parameter lists. Braces and semicolons
+// are restored by the emitter. A quoted label can contain spaces and slashes.
+let lex (chars: List<Char>) (word: List<Char>) (tokens: List<String>) : List<String> =
+    match chars with
+    | [] | '/' :: '/' :: _ -> Stdlib.List.reverse(flush(word, tokens))
+    | '"' :: rest ->
+        let (literal, tail) = quoted(rest, ['"']) in
+        lex(tail, [], Stdlib.List.prepend(flush(word, tokens), literal))
+    | c :: rest ->
+        match c with
+        | ' ' | '\t' | ',' | '(' | ')' | '{' | ';' -> lex(rest, [], flush(word, tokens))
+        | '=' | '*' | '+' | '}' ->
+            lex(rest, [], Stdlib.List.prepend(flush(word, tokens), Stdlib.String.fromList([c])))
+        | _ -> lex(rest, Stdlib.List.prepend(word, c), tokens)
+
+let emit (ctx: Context) (line: String) : Context =
+    { ctx with output = Stdlib.List.prepend(ctx.output, line) }
+
+let bind (ctx: Context) (name: String) : Context =
+    match Stdlib.String.slice("abcdefghijklmnopqrstuvwxyz", ctx.next, ctx.next + 1s64) with
+    | Ok(short) -> { ctx with names = Stdlib.Dict.set(ctx.names, name, short), next = ctx.next + 1s64 }
+    | Error(_) -> Builtin.crash("Too many locals")
+
+let resolve (ctx: Context) (token: String) : String =
+    Stdlib.Dict.get(ctx.names, token) |> Stdlib.Option.withDefault(token)
+
+let expression (ctx: Context) (tokens: List<String>) : String =
+    Stdlib.List.map(tokens, fun token -> resolve(ctx, token)) |> Stdlib.String.join("")
+
+let constant (tokens: List<String>) : Stdlib.Option.Option<Int64> =
+    match tokens with
+    | [a, "*", b] ->
+        match (Stdlib.Int64.parse(a), Stdlib.Int64.parse(b)) with
+        | (Ok(x), Ok(y)) -> Some(x * y)
+        | _ -> None
+    | _ -> None
+
+let transform (ctx: Context) (line: String) : Context =
+    match lex(Stdlib.String.toList(line), [], []) with
+    | [] -> ctx
+    | "function" :: name :: args ->
+        let fresh = { ctx with names = Stdlib.Dict.empty, next = 0s64 } in
+        let bound = Stdlib.List.fold(args, fresh, bind) in
+        let params = Stdlib.List.map(args, fun arg -> resolve(bound, arg)) |> Stdlib.String.join(",") in
+        emit(bound, "function " + name + "(" + params + "){")
+    | "const" :: name :: "=" :: tokens ->
+        match constant(tokens) with
+        | Some(n) -> { ctx with names = Stdlib.Dict.set(ctx.names, name, Stdlib.display(n)) }
+        | None ->
+            let bound = bind(ctx, name) in
+            emit(bound, "const " + resolve(bound, name) + "=" + expression(ctx, tokens) + ";")
+    | "return" :: tokens -> emit(ctx, "return " + expression(ctx, tokens))
+    | ["}"] -> emit(ctx, "}")
+    | _ -> Builtin.crash("Unsupported JavaScript statement")
+
+let checksum (output: String) : Int64 =
+    Stdlib.Utf8.encode(output)
+    |> Stdlib.Bytes.toList
+    |> Stdlib.List.fold(0s64, fun acc byte ->
+        (acc * 131s64 + Stdlib.UInt8.toInt64(byte)) % 1000000007s64)
+
+match Stdlib.Cli.__Args.get(0s64) with
+| Ok(source) ->
+    let start = Context { names = Stdlib.Dict.empty, next = 0s64, output = [] } in
+    let ctx = Stdlib.String.split(source, "\n") |> Stdlib.List.fold(start, transform) in
+    let output = Stdlib.List.reverse(ctx.output) |> Stdlib.String.join("") in
+    Stdlib.printLine(Stdlib.display(Stdlib.String.length(output)) + " " + Stdlib.display(checksum(output)))
+| Error(message) -> Stdlib.printLine(message)
