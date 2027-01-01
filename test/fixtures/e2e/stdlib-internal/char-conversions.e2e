@@ -1,0 +1,73 @@
+// Repeated reversal into text must fit in the remaining MiB without recycling.
+// The input stays live across calls, so each result must preserve its order.
+(let count (xs: List<Char>) (n: Int64) (acc: Int64) : Int64 =
+   if n == 0s64 then acc
+   else
+     let s = Stdlib.String.fromList(Stdlib.List.reverse(xs)) in
+     count(xs, n - 1s64, acc + Stdlib.String.length(s))
+ let bytes = 4293918720s64 in
+ let padding = __raw_alloc(bytes) in
+ let result = count(Stdlib.List.repeat(48s64, 'x'), 2000s64, 0s64) in
+ let _ = __raw_free_sized(padding, bytes) in
+ result) = stdout="96000\n" stderr="" isolated=true disable_opt_freelist=true
+
+Stdlib.String.fromList(Stdlib.List.reverse(['b', 'a', '👩‍🔬'])) = "👩‍🔬ab" // leak_check
+Stdlib.String.fromList(Stdlib.List.reverse(['́', 'e'])) = "é" // leak_check
+Stdlib.String.toList("a\r\nb\rc\n") = ['a', '\r\n', 'b', '\r', 'c', '\n']
+Stdlib.String.toList("a👩‍🔬b") = ['a', '👩‍🔬', 'b']
+
+(let classify (c: Char) : String =
+   match c with
+   | 'x' | '\r' | '=' when c != '=' -> "one"
+   | '\r\n' -> "pair"
+   | other -> Stdlib.String.fromChar(other)
+ Stdlib.List.map(['\r', '\r\n', '=', 'x́', 'x'], classify)) = ["one", "pair", "=", "x́", "one"] // leak_check
+
+let xs = Stdlib.String.toList("a👩‍🔬b") in let ys = Stdlib.List.map(xs, Stdlib.String.fromChar) in (Stdlib.String.fromList(xs), Stdlib.String.join(ys, "-")) = ("a👩‍🔬b", "a-👩‍🔬-b") // leak_check
+
+// A read-only scan keeps a contiguous prefix even when inspecting a delimiter.
+(let prefix (xs: List<Char>) (acc: List<Char>) : String =
+   match xs with
+   | [] | ':' :: _ -> Stdlib.String.fromList(Stdlib.List.reverse(acc))
+   | x :: tail -> prefix(tail, Stdlib.List.prepend(acc, x))
+ let input = Stdlib.String.repeat("ab", 10000s64) + ":tail" in
+ let bytes = 4293918720s64 in
+ let padding = __raw_alloc(bytes) in
+ let result = prefix(Stdlib.String.toList(input), []) in
+ let _ = __raw_free_sized(padding, bytes) in
+ Stdlib.String.length(result)) = stdout="20000\n" stderr="" isolated=true
+
+// A multi-character terminator may be cut short, and a quoted subscan
+// returns a suffix which the outer scan must resume exactly once.
+(let take (xs: List<Char>) (acc: List<Char>) : String * List<Char> =
+   match xs with
+   | [] -> Builtin.crash("missing closing bracket")
+   | '>' :: rest -> (Stdlib.String.fromList(Stdlib.List.reverse(acc)), rest)
+   | '\\' :: c :: rest -> take(rest, Stdlib.List.prepend(Stdlib.List.prepend(acc, '\\'), c))
+   | x :: rest -> take(rest, Stdlib.List.prepend(acc, x))
+ let parts (xs: List<Char>) (acc: List<Char>) (out: List<String>) : List<String> =
+   match xs with
+   | [] | '-' :: '-' :: _ -> Stdlib.List.prepend(out, Stdlib.String.fromList(Stdlib.List.reverse(acc)))
+   | '<' :: rest ->
+       let (chunk, tail) = take(rest, []) in
+       parts(tail, [], Stdlib.List.prepend(out, chunk))
+   | c :: rest -> parts(rest, Stdlib.List.prepend(acc, c), out)
+ let run (s: String) : List<String> = parts(Stdlib.String.toList(s), [], [])
+ let input = "foo>bar" in
+ let (text, rest) = take(Stdlib.String.toList(input), []) in
+ (text, Stdlib.String.fromList(rest), run("<a\\>b>cd--ignored"), run("<x>y-"), run("👩‍🔬--"), run("a\r\nb"))) = ("foo", "bar", ["cd", "a\\>b"], ["y-", "x"], ["👩‍🔬"], ["a\r\nb"]) // leak_check
+
+// A transformed run is no longer a slice of the input.
+(let unescape (xs: List<Char>) (acc: List<Char>) : String =
+   match xs with
+   | [] -> Stdlib.String.fromList(Stdlib.List.reverse(acc))
+   | ':' :: ':' :: rest -> unescape(rest, Stdlib.List.prepend(acc, ':'))
+   | c :: rest -> unescape(rest, Stdlib.List.prepend(acc, c))
+ let s = "a::b" in
+ unescape(Stdlib.String.toList(s), [])) = "a:b" // leak_check
+
+// Host strings can contain decomposed text inside one grapheme. Reversing
+// [a + acute, b] must yield the three UTF-8 bytes of "bá".
+(let input = Stdlib.String.__fromCodepointsRaw([97s64, 769s64, 98s64]) in
+ let chars = Stdlib.String.toList(input) in
+ Stdlib.String.__byteLength(Stdlib.String.fromList(Stdlib.List.reverse(chars)))) = 3s64 // leak_check

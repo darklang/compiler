@@ -27,3 +27,4 @@ Stdlib.String.fromChar('a') = "a"
 Stdlib.display('a') + "b" = "ab"
 "a" + Stdlib.display('b') = "ab"
 let value = Stdlib.String.head ("a" + "b") in match value with | Some(char) -> (Stdlib.display(char), Stdlib.display(char)) | None -> ("", "") = ("a", "a")
+__char_list_to_strings(['a']) = compileerror="Internal identifier not allowed in user code"

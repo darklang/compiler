@@ -651,7 +651,15 @@ let materializeProgramValues program =
                }))
       currentValues
   in
-  C.programFromCheckedParts (symbols, List.rev materialized @ helpers)
+  (* Reuse the call list above to skip unrelated bodies during character
+     specialization. Wrapping a source definition only adds calls to fresh
+     materializers or twins. Always inspect generated bodies themselves. *)
+  let mayCall id matches =
+    match FunctionIdMap.tryFind id threadable with
+    | Some (_, calls) -> List.exists matches calls
+    | None -> true
+  in
+  (C.programFromCheckedParts (symbols, List.rev materialized @ helpers), mayCall)
 
 (* Inherited values the program names but doesn't define. *)
 let missingInheritedValues inheritedValues program =
@@ -715,7 +723,7 @@ and specializeOnce ?prepare ~available mode recorder program =
 
 let prepareSpecializedProgramForSSA baseTypeReg baseVariantLookup baseFuncNames
     baseFunctions recorder monomorphized =
-  let monomorphized =
+  let monomorphized, mayCall =
     measure recorder "AST -> SSA Preparation: Value Materialization" (fun () ->
         materializeProgramValues monomorphized)
   in
@@ -724,12 +732,22 @@ let prepareSpecializedProgramForSSA baseTypeReg baseVariantLookup baseFuncNames
         SpecializeBitmapWorkers.run monomorphized)
   in
   let monomorphized =
-    measure recorder "AST -> SSA Preparation: String scanners" (fun () ->
-        SpecializeStringScanners.run ~calledFunctions ~mapCalls monomorphized)
-  in
-  let monomorphized =
+    (* Recognize byte ranges before fusing their reverse/fromList finish.
+       Try contiguous runs before lowering remaining scans to grapheme cursors. *)
     measure recorder "AST -> SSA Preparation: ASCII range copy" (fun () ->
         AsciiRangeCopy.run monomorphized)
+  in
+  let monomorphized =
+    measure recorder "AST -> SSA Preparation: Character lists" (fun () ->
+        CharacterLists.run ~mayCall monomorphized)
+  in
+  let monomorphized =
+    measure recorder "AST -> SSA Preparation: String walks" (fun () ->
+        SpecializeStringWalks.run ~mayCall monomorphized)
+  in
+  let monomorphized =
+    measure recorder "AST -> SSA Preparation: String scanners" (fun () ->
+        SpecializeStringScanners.run ~calledFunctions ~mapCalls monomorphized)
   in
   let needsLowering =
     measure recorder "AST -> SSA Preparation: Lambda Analysis" (fun () ->

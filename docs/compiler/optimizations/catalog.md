@@ -93,7 +93,7 @@ existing child slot or move the surviving slots into a smaller node.
 `SSAListCursors` replaces non-escaping tails in recursive cons walks with
 an index and an element count. A worker retains access to the original
 list while reading its elements. The same rewrite applies to prepared
-standard-library scans over strings. For example, `String.join` can size
+standard-library scans over strings and characters. For example, `String.join` can size
 and copy up to 1,024 pieces without constructing and releasing temporary
 list tails. The copy also checks NFC boundaries at nonempty piece starts
 so joins with safe boundaries can skip the normalization scan. A string
@@ -141,6 +141,32 @@ evaluation-order restrictions. Managed-value forwarding retains ownership
 restrictions. Allocations, mutable-memory observations, managed and Float
 record projections, calls, and ownership operations are not merged. Focused
 negative fixtures are part of each transformation's contract.
+
+## Character lists and string scans
+
+Before closure lifting, `CharacterLists` recognizes the checked identities of
+`String.fromList([c])` and `List.map(chars, String.fromChar)`. Both can share
+the grapheme buffers. The latter can also share the immutable list nodes.
+The same pass recognizes `String.fromList(List.reverse(chars))` early so
+the scanner analysis can see where a run finishes. Other callers use the
+same normalized reverse copy as the SSA optimization. Normalizing the
+completed buffer also handles decomposed text within a single grapheme.
+
+`SpecializeStringWalks` looks for recursive scans starting with
+`scan(String.toList(input), [], ...)`. The worker carries the source, the
+position of the unread suffix and the start of the accumulated run. Each
+recursive step must reset the run or extend it with the consumed characters
+in order. For example, after consuming `abc` in `abc:def`, finishing the
+reversed accumulator copies the range [0, 3). A helper can return its next
+position when its caller immediately resumes the scan. A scan that replaces
+`::` with `:` cannot use this representation.
+
+The worker requires single-byte graphemes. Non-ASCII input and carriage
+returns use the original functions, including the CR LF grapheme rule.
+Ordinary ASCII `String.toList` builds the list backwards and groups CR LF.
+For matches against one-byte character literals, lowering shares the byte
+and length tests across alternatives. A multi-byte grapheme beginning with
+the same byte still reaches the remaining alternatives.
 
 ## Direct-call specialization
 
