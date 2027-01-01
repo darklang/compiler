@@ -1468,11 +1468,12 @@ let batchResults tests aggregateRun =
 
 (* A successful dispatch yields an individual result even if the selected
    program exits abnormally. Only compilation failures need batch splitting. *)
-let runNamedBatch tests target binary compileTime =
+let runNamedBatch ~beforeDispatch tests target binary compileTime =
   let count = List.length tests in
   let dispatch execute =
     List.mapi
-      (fun index prepared ->
+      (fun index (position, prepared) ->
+        beforeDispatch position;
         let selector = string_of_int index ^ "\n" in
         let compile = splitDuration count index compileTime in
         (prepared.test, execute index selector compile))
@@ -1484,17 +1485,23 @@ let runNamedBatch tests target binary compileTime =
         (* Attribute an executable setup error to the batch and a process
            error only to its selected case. Evaluate expectations outside
            the host exception boundary. *)
+        let dispatchCaptured setup run =
+          let execute index selector compile =
+            tryCapture (fun () ->
+                run [] [] (CompilerOptions.Bytes (stdinBytes selector)))
+            |> capturedRun compile (splitDuration count index setup)
+          in
+          (* Keep scheduler exceptions separate from setup errors. Retrying
+             dispatch could replay an intervening test. *)
+          try Ok (dispatch execute) with exn -> Error exn
+        in
         match
           tryCapture (fun () ->
               CompilerExecution.withCapturedProgram target 0 binary
-                (fun setup run ->
-                  dispatch (fun index selector compile ->
-                      tryCapture (fun () ->
-                          run [] []
-                            (CompilerOptions.Bytes (stdinBytes selector)))
-                      |> capturedRun compile (splitDuration count index setup))))
+                dispatchCaptured)
         with
-        | Ok runs -> runs
+        | Ok (Ok runs) -> runs
+        | Ok (Error exn) -> raise exn
         | Error error ->
             dispatch (fun _ _ compile -> capturedRun compile 0L (Error error)))
     | _ ->
@@ -1512,8 +1519,9 @@ let runNamedBatch tests target binary compileTime =
   in
   { aggregateRun = Ran (0, "", "", compileTime, runtime); results }
 
-let runE2ETestBatchWithPreambleContext context codegenProfile tests
-    passTimingRecorder =
+let runE2ETestBatchWithPreambleContext ~beforeDispatch context codegenProfile
+    indexed passTimingRecorder =
+  let tests = List.map snd indexed in
   match tests with
   | [] ->
       {
@@ -1552,7 +1560,7 @@ let runE2ETestBatchWithPreambleContext context codegenProfile tests
       | Error error ->
           batchResults tests (CompileFailed (1, error, compileTime))
       | Ok binary when named first ->
-          runNamedBatch tests target binary compileTime
+          runNamedBatch ~beforeDispatch indexed target binary compileTime
       | Ok binary ->
           batchResults tests (runBinary target [] [] Closed binary compileTime))
 

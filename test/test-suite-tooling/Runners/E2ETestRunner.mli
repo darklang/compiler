@@ -94,10 +94,13 @@ val exportE2ETest :
 
 val canBatchTogether : preparedE2EBatchTest -> preparedE2EBatchTest -> bool
 
+(* For named tests, call beforeDispatch with the file index immediately
+   before executing each case. Compilation failures dispatch no cases. *)
 val runE2ETestBatchWithPreambleContext :
+  beforeDispatch:(int -> unit) ->
   testContext ->
   CodegenProfile.t option ->
-  preparedE2EBatchTest list ->
+  (int * preparedE2EBatchTest) list ->
   CompilerOptions.passTimingRecorder option ->
   e2eBatchExecution
 
