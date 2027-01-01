@@ -522,8 +522,9 @@ let incomingArguments (func : S.functionDef) =
    one reference. Let the outer loop adopt those references on its own
    backedge instead of releasing them after a recursive call.
 
-   First reach forward from actual function inputs. Then remove values
-   with any unsupported predecessor, including the outer backedges.
+   First reach forward from function inputs and owned call results, such
+   as x' = replace(x, i). Then remove values with any unsupported
+   predecessor, including the outer backedges.
    This rejects both a cycle with no source and a join that hides a borrow. *)
 let forwardedListParams ctx (func : S.functionDef) operations incoming candidates =
   let inputs =
@@ -554,10 +555,20 @@ let forwardedListParams ctx (func : S.functionDef) operations incoming candidate
     if M.is_empty inputs then Set.empty
     else
       let transferable = Calls.transferable ctx func in
+      (* A call that produces an owned list supplies a new unit even if it
+         returned the same storage. Borrowed projections do not. *)
+      let produced id =
+        Set.mem id transferable
+        &&
+        match M.find_opt id operations with
+        | Some (A.Call _ as op) -> ownedOperation ctx types id op
+        | _ -> false
+      in
       let forwards values id = function
         | A.Var source ->
+            let origin = root source in
             M.find_opt id types = M.find_opt source types
-            && Set.mem (root source) values
+            && (Set.mem origin values || produced origin)
         | _ -> false
       in
       let rec settle step values =
@@ -1419,6 +1430,15 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
               in
               let frontierTransfer =
                 if Set.is_empty otherDead then frontierCandidates else Set.empty
+              in
+              (* This transfer already relies on jumping past the entry
+                 retains. Make the jump explicit before verification, since
+                 a nested consuming call can put these units in its domain. *)
+              let operation =
+                match operation with
+                | A.Call (target, args) when not (Set.is_empty frontierTransfer) ->
+                    A.TailCall (target, args)
+                | _ -> operation
               in
               let stateBindings, next, types =
                 if Set.is_empty frontierTransfer then (stateBindings, next, types)
