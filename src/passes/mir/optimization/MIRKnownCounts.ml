@@ -495,7 +495,14 @@ let adjust change = function
   | Exact n -> Exact (n + change)
   | AtLeast n -> AtLeast (n + change)
 
-type known = { storage : storage; count : count; written : int }
+type tag = Equal of int64 | Different of int64
+
+type known = {
+  storage : storage;
+  count : count;
+  written : int;
+  tag : tag option;
+}
 
 type emission = {
   reversed : instr list;
@@ -549,15 +556,20 @@ let finish output =
   if R.is_empty output.initialCounts then List.rev output.reversed
   else List.rev_map initialize output.reversed
 
-(* Every variant must be free of managed edges, even when only one tag
-   reaches a particular decrement. *)
-let emptyPayload = function
-  | Memory.FixedBlockPayloadRelease (_, []) -> true
-  | Memory.BoxedSumPayloadRelease (_, [], variants) ->
-      List.for_all (fun variant -> variant.Memory.fieldReleases = []) variants
-  | _ -> false
+(* The tag check must read this root, with no possible intervening write.
+   A negative test can narrow a two-case result on its fall-through edge. *)
+let tagTest terminator reversed =
+  match (terminator, reversed) with
+  | ( Branch (Register condition, yes, no),
+      BinOp
+        (dest, ((Eq | Neq) as op), Register tag, Int64Const value, AST.TInt64)
+      :: HeapLoad (tested, root, 0, _)
+      :: _ )
+    when yes <> no && condition = dest && tag = tested ->
+      Some (root, (if op = Eq then yes else no), value)
+  | _ -> None
 
-let trivialDrop = function
+let dropPayload = function
   | RefCountDec
       ( reg,
         size,
@@ -568,9 +580,62 @@ let trivialDrop = function
               Some (Memory.RootRelease (bytes, Memory.GenericHeap, payload));
             _;
           } )
-    when size = bytes && emptyPayload payload ->
-      Some reg
+    when size = bytes ->
+      Some (reg, payload)
   | _ -> None
+
+let retained child plan instr =
+  match (plan, instr) with
+  | ( Memory.RootRelease (size, Memory.GenericHeap, _),
+      RefCountInc (r, bytes, GenericHeap, _) )
+  | ( Memory.RootRelease (size, Memory.TaggedList, _),
+      RefCountInc (r, bytes, TaggedList, _) )
+  | ( Memory.RootRelease (size, Memory.DictHeap, _),
+      RefCountInc (r, bytes, DictHeap, _) ) ->
+      child = r && size = bytes
+  | ( Memory.DynamicBufferRelease Memory.DynamicStringBuffer,
+      RefCountIncString (Register r) )
+  | ( Memory.DynamicBufferRelease Memory.DynamicBlobBuffer,
+      RefCountIncBlob (Register r) )
+  | ( Memory.DynamicBufferRelease Memory.DynamicIntBuffer,
+      RefCountIncInt (Register r) ) ->
+      child = r
+  | _ -> false
+
+type finalDrop = Empty | Transfer | Dynamic
+
+(* A last owner can give its sole managed field to a projection. For
+   Ok(pair) -> pair, the load stays but the parent's pending release and
+   the child's retain cancel. Every possible variant must agree. *)
+let finalDrop reg tag reversed payload =
+  let action = function
+    | [] -> Empty
+    | [ Memory.FieldRelease (off, plan) ] -> (
+        match reversed with
+        | inc :: HeapLoad (child, parent, offset, _) :: _
+          when parent = reg && off = offset && retained child plan inc ->
+            Transfer
+        | _ -> Dynamic)
+    | _ -> Dynamic
+  in
+  match payload with
+  | Memory.FixedBlockPayloadRelease (_, fields) -> action fields
+  | Memory.BoxedSumPayloadRelease (_, [], []) -> Empty
+  | Memory.BoxedSumPayloadRelease (_, _, variants) -> (
+      let possible (variant : Memory.rcBoxedSumVariantRelease) =
+        match tag with
+        | None -> true
+        | Some (Equal value) -> Int64.of_int variant.Memory.tag = value
+        | Some (Different value) -> Int64.of_int variant.Memory.tag <> value
+      in
+      match List.filter possible variants with
+      | [] -> Dynamic
+      | active :: rest ->
+          let result = action active.Memory.fieldReleases in
+          if List.for_all (fun v -> action v.Memory.fieldReleases = result) rest
+          then result
+          else Dynamic)
+  | _ -> Dynamic
 
 let adjustment = function
   | RefCountInc (reg, size, GenericHeap, _) -> Some (reg, Fixed size, 1)
@@ -585,10 +650,12 @@ let defer summaries cfg =
       (fun regs instr ->
         match adjustment instr with
         | Some (reg, _, 1) -> S.add reg regs
-        | _ ->
-            Option.fold ~none:regs
-              ~some:(fun reg -> S.add reg regs)
-              (trivialDrop instr))
+        | _ -> (
+            match dropPayload instr with
+            | Some (reg, Memory.BoxedSumPayloadRelease _)
+            | Some (reg, Memory.FixedBlockPayloadRelease (_, ([] | [ _ ]))) ->
+                S.add reg regs
+            | _ -> regs))
       S.empty cfg
   in
   if S.is_empty tracked then cfg
@@ -612,10 +679,20 @@ let defer summaries cfg =
         | _ -> Facts.foldInstrUses expose state instr
       in
       let known =
+        match instr with
+        | HeapStore (reg, 0, _, _) when R.mem reg known ->
+            R.update reg
+              (Option.map (fun (root : known) -> { root with tag = None }))
+              known
+        | _ -> known
+      in
+      let known =
         match allocation summaries.fresh instr with
         | Some (reg, storage) when S.mem reg tracked && offset storage <= 8192
           ->
-            R.add reg { storage; count = Exact 1; written = 1 } known
+            R.add reg
+              { storage; count = Exact 1; written = 1; tag = None }
+              known
         | _ -> known
       in
       let output =
@@ -634,10 +711,23 @@ let defer summaries cfg =
             when root.storage = storage && minimum root.count + change > 0 ->
               ( R.add reg { root with count = adjust change root.count } known,
                 emitted )
-          | Some { storage = Fixed size; count = Exact 1; _ }
-            when storage = Fixed size && change = -1
-                 && trivialDrop instr = Some reg ->
-              (R.remove reg known, emit (RecycleFixedBlock (reg, size)) emitted)
+          | Some { storage = Fixed size; count = Exact 1; tag; _ }
+            when storage = Fixed size && change = -1 -> (
+              let recycle reversed =
+                ( R.remove reg known,
+                  emit (RecycleFixedBlock (reg, size)) { emitted with reversed }
+                )
+              in
+              let action =
+                match dropPayload instr with
+                | Some (_, payload) ->
+                    finalDrop reg tag emitted.reversed payload
+                | None -> Dynamic
+              in
+              match (action, emitted.reversed) with
+              | Empty, reversed -> recycle reversed
+              | Transfer, _ :: reversed -> recycle reversed
+              | _ -> ordinary state instr)
           | _ -> ordinary state instr)
       | None -> ordinary state instr
     in
@@ -645,12 +735,16 @@ let defer summaries cfg =
       let output =
         { reversed = []; initialCounts = R.empty; local = S.empty; next }
       in
-      let known, reversed = List.fold_left step (entry, output) block.instrs in
-      let reversed = R.fold publish known reversed in
+      let known, output = List.fold_left step (entry, output) block.instrs in
+      let tested =
+        if R.is_empty known then None
+        else tagTest block.terminator output.reversed
+      in
+      let reversed = R.fold publish known output in
       let after =
         R.map (fun root -> { root with written = minimum root.count }) known
       in
-      (after, finish reversed, reversed.next)
+      (after, finish reversed, reversed.next, tested)
     in
     (* SSA identity and storage must agree. Keep the weakest guaranteed
        owner count at a join and revisit successors whenever it decreases. *)
@@ -660,9 +754,12 @@ let defer summaries cfg =
           match (x, y) with
           | Some a, Some b when a = b -> x
           | Some a, Some b when a.storage = b.storage ->
-              let bound = min (minimum a.count) (minimum b.count) in
-              Some
-                { storage = a.storage; count = AtLeast bound; written = bound }
+              let count =
+                if a.count = b.count then a.count
+                else AtLeast (min (minimum a.count) (minimum b.count))
+              in
+              let tag = if a.tag = b.tag then a.tag else None in
+              Some { storage = a.storage; count; written = minimum count; tag }
           | _ -> None)
         left right
     in
@@ -681,10 +778,24 @@ let defer summaries cfg =
               | Some block -> block
               | None -> Crash.crash "Missing MIR count successor"
             in
-            let after, instrs, next = run next entry block in
+            let after, instrs, next, tested = run next entry block in
             let pending =
               List.fold_left
-                (fun work next -> (next, after) :: work)
+                (fun work next ->
+                  let edge =
+                    match tested with
+                    | Some (reg, equal, value) ->
+                        let tag =
+                          Some
+                            (if equal = next then Equal value
+                             else Different value)
+                        in
+                        R.update reg
+                          (Option.map (fun (root : known) -> { root with tag }))
+                          after
+                    | None -> after
+                  in
+                  (next, edge) :: work)
                 rest
                 (MIRGraphAnalysis.getSuccessors block)
             in

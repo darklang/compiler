@@ -1,0 +1,34 @@
+// Take one field out of a fresh result. On success both the caller and the
+// result own the same pair. On failure the string has no other owner.
+let selectPair (n: Int64) (pair: (String * String)) : Result<(String * String), String> =
+  if n % 2s64 == 0s64 then Ok(pair)
+  else Error(Stdlib.display(n + 1s64))
+
+let extract (n: Int64) (pair: (String * String)) : (String * String) =
+  match selectPair(n, pair) with
+  | Ok(value) -> value
+  | Error(message) -> (message, message)
+
+// A borrowed result still has an owner after the projection.
+let read (result: Result<(String * String), String>) : (String * String) =
+  match result with
+  | Ok(value) -> value
+  | Error(message) -> (message, message)
+
+let check (n: Int64) : Bool =
+  let text = Stdlib.display(n) in
+  let pair = (text, text) in
+  let selected = extract(n, pair) in
+  let saved = selectPair(n + 1s64, pair) in
+  let first = read(saved) in
+  let second = read(saved) in
+  let expected = if n % 2s64 == 0s64 then text else Stdlib.display(n + 1s64) in
+  let other = if n % 2s64 == 0s64 then Stdlib.display(n + 2s64) else text in
+  selected == (expected, expected) &&
+    first == (other, other) && second == first && pair == (text, text)
+
+let loop (n: Int64) : Bool =
+  if n <= 0s64 then true
+  else if check(n) then loop(n - 1s64) else false
+
+Stdlib.printLine(Stdlib.display(loop(5000s64)))
