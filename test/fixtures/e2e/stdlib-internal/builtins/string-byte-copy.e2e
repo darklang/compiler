@@ -1,0 +1,50 @@
+// Exercise a byte stream converted to one scalar per byte, including the
+// distinction between UTF-8 bytes and original codepoints for non-ASCII text.
+let readScalarByte (source: String) (index: Int64) : Int64 =
+  match Stdlib.String.getByteAt(source, index) with
+  | Some(b) -> Stdlib.Int64.fromUInt8(b)
+  | None -> Builtin.crash("read beyond input")
+
+let collectBytes (text: String) (at: Int64) (stop: Int64) (acc: List<Char>) : String =
+  if at >= stop then Stdlib.String.fromList (Stdlib.List.reverse(acc))
+  else
+    match Stdlib.Char.fromCodepoint (Builtin.unwrap (Stdlib.UInt32.fromInt64 (readScalarByte(text, at)))) with
+    | Some(c) -> collectBytes(text, at + 1s64, stop, Stdlib.List.prepend(acc, c))
+    | None -> Builtin.crash("invalid scalar")
+
+collectBytes("0123456789abcdef", 1s64, 15s64, []) = "123456789abcde"
+collectBytes("é", 0s64, 2s64, []) = "Ã©"
+collectBytes("1234567é", 0s64, 8s64, []) = "1234567Ã"
+collectBytes("a", 0s64, 1s64, ['y', 'x']) = "xya"
+collectBytes("", 1s64, 0s64, []) = ""
+collectBytes("ab", 0s64, 3s64, []) = error="read beyond input"
+collectBytes("ab", -1s64, 1s64, []) = error="read beyond input"
+
+// Even an ASCII input must go through a reader that changes the byte.
+let incrementByte (source: String) (index: Int64) : Int64 =
+  match Stdlib.String.getByteAt(source, index) with
+  | Some(b) -> Stdlib.Int64.fromUInt8(b) + 1s64
+  | None -> Builtin.crash("read beyond input")
+
+let shiftedBytes (text: String) (at: Int64) (stop: Int64) (acc: List<Char>) : String =
+  if at >= stop then Stdlib.String.fromList (Stdlib.List.reverse(acc))
+  else
+    match Stdlib.Char.fromCodepoint (Builtin.unwrap (Stdlib.UInt32.fromInt64 (incrementByte(text, at)))) with
+    | Some(c) -> shiftedBytes(text, at + 1s64, stop, Stdlib.List.prepend(acc, c))
+    | None -> Builtin.crash("invalid scalar")
+
+shiftedBytes("abc", 0s64, 3s64, []) = "bcd"
+
+// Reversal preserves each grapheme's bytes and normalizes new adjacencies.
+let reverseChars (xs: List<Char>) : String = Stdlib.String.fromList (Stdlib.List.reverse(xs))
+reverseChars(['👩‍👩‍👧‍👦', 'é', 'x']) = "xé👩‍👩‍👧‍👦"
+reverseChars(['\u0301', 'e']) = "é"
+reverseChars([]) = ""
+(Stdlib.Char.fromCodepoint(0u32), Stdlib.Char.fromCodepoint(127u32), Stdlib.Char.fromCodepoint(128u32), Stdlib.Char.fromCodepoint(55296u32)) = (Some('\u0000'), Some('\u007f'), Some('\u0080'), None)
+
+// A short prefix misaligns the following words. The remaining bytes can
+// include the end of a multibyte scalar.
+let stitch (a: String) (b: String) (c: String) : String = a + b + c
+stitch("a", "12345678", "1234567é") = "a123456781234567é"
+stitch("", "1234567", "abcdefgh12345678") = "1234567abcdefgh12345678"
+stitch("12345678", "", "") = "12345678"

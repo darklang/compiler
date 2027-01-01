@@ -423,14 +423,25 @@ let __charListByteLength(chars: List<Char>, total: Int64): Int64 =
     | char :: rest ->
         Stdlib.String.__charListByteLength(rest, total + Stdlib.String.__byteLength(Stdlib.Char.__toString(char)))
 
-let __copyCharList(chars: List<Char>, pointer: RawPtr, offset: Int64): Unit =
+// Copy each grapheme intact, filling the buffer from the end. Adjacent
+// graphemes may compose after reversal, so normalize the completed string.
+let __copyReversedChars(chars: List<Char>, pointer: RawPtr, end_: Int64): Unit =
     match chars with
     | [] -> ()
     | char :: rest ->
         let value = Stdlib.Char.__toString(char) in
         let length = Stdlib.String.__byteLength(value) in
-        let _ = Stdlib.String.__copyBytesToPtr(value, 0, pointer, offset, length) in
-        Stdlib.String.__copyCharList(rest, pointer, offset + length)
+        let start = end_ - length in
+        let _ = Stdlib.String.__copyBytesToPtr(value, 0, pointer, start, length) in
+        Stdlib.String.__copyReversedChars(rest, pointer, start)
+
+let __fromReversedChars(chars: List<Char>): String =
+    let length = Stdlib.String.__charListByteLength(chars, 0) in
+    if length == 0 then ""
+    else
+        let pointer = Stdlib.String.__joinBuffer(length) in
+        let _ = Stdlib.String.__copyReversedChars(chars, pointer, 16 + length) in
+        Stdlib.String.__Unicode.normalizeValid(__rawptr_to_string(pointer))
 
 let fromList(lst: List<Char>): String =
     Stdlib.String.join(Stdlib.List.map(lst, Stdlib.Char.__toString), "")
@@ -446,6 +457,11 @@ let __isAsciiAt(value: String, index: Int64, length: Int64): Bool =
 
 let __isAscii(value: String): Bool =
     Stdlib.String.__isAsciiAt(value, 0, Stdlib.String.__byteLength(value))
+
+// Only ASCII bytes have the same encoding when interpreted as scalar values.
+let __canCopyAsciiRange(value: String, start_: Int64, end_: Int64, prefix: List<Char>): Bool =
+    Stdlib.List.isEmpty(prefix) && start_ >= 0 && end_ <= Stdlib.String.__byteLength(value) &&
+    Stdlib.String.__isAsciiAt(value, start_, end_)
 
 let __normalizeAfterConcat(combined: String): String = Stdlib.String.__Unicode.normalizeValid(combined)
 

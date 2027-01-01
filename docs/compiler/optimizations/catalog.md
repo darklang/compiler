@@ -102,6 +102,18 @@ pair of text and suffix. Projection-only match tuples can carry that cursor.
 Equality with an ASCII character reads a byte only when the cursor span is
 one byte, preserving CRLF and multi-codepoint graphemes.
 
+When a loop builds a reversed list of characters by converting each byte
+to a Unicode scalar, `AsciiRangeCopy` checks that the reader returns the
+unmodified byte and the loop consumes one byte per step. With an empty
+accumulator and an in-bounds ASCII range, it copies the range directly.
+The original loop handles all other inputs. For example, the UTF-8 bytes
+of `é` become the two scalars `Ã©` in this loop.
+
+SSA fuses a single-use `List.reverse` feeding `String.fromList` by sizing
+one buffer and filling it backwards. Each grapheme retains its internal
+byte order. The result is normalized because reversal can bring a base
+character and a combining mark together.
+
 A single-use reverse feeding an integer
 worker starts its cursor at the far end, independently for each input of
 a zip. A long scan of one integer or Float64 vector keeps a borrowed leaf
@@ -346,6 +358,15 @@ has no managed result. They establish the proof boundary for future HIR
 reordering and reuse passes; no optimizer treats opaque AST operands as pure.
 
 ## LIR, allocation, and backend optimization
+
+ARM64 string concatenation copies eight bytes at a time and finishes
+with byte loads and stores. The destination can be unaligned after a
+short prefix, and neither loop reads beyond the source.
+
+ARM64 also pairs adjacent field loads when both read the same base and
+the first destination leaves that base intact. For example, a tuple's
+two fields can share a load, but reading a nested tuple pointer and then
+its second field still requires two dependent loads.
 
 MIR lowering uses the allocator's known initial count for constant, aligned
 raw blocks of 16 through 8192 bytes. For example, allocating 24 bytes writes

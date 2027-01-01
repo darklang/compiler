@@ -173,79 +173,30 @@ let allocateStringBuffer (ctx : codeGenContext) =
       Symbolic.LDP_post (Symbolic.X30, Symbolic.X15, Symbolic.SP, 16);
     ]
 
-(*
-   String concatenation:
-   Dynamic and literal strings share [refcount:8][length:8][data:N].
-   Register usage:
-   X9  = left data address (for literal: string address, for heap: addr+8)
-   X10 = left length
-   X11 = right data address
-   X12 = right length
-   X13 = total length
-   X14 = result pointer
-   X15 = temp for byte copy
-   Algorithm:
-   1. Load left address and length into X9, X10
-   2. Load right address and length into X11, X12
-   3. Calculate total length: X13 = X10 + X12
-   4. Allocate: total + 16 bytes using bump allocator
-   5. Store refcount and total length in the fixed header
-   6. Copy left bytes to [X14+16]
-   7. Copy right bytes after the left bytes
-   9. Move result to dest
-   Helper: load operand address and length into registers
-   Literal string: address via ADRP+ADD, length from UTF-8 bytes
-   Skip the literal's fixed header to get its data address.
-   Dynamic string: length at [reg+8], data at [reg+16].
-   Load both operands
-   Calculate total length
-   Allocate: totalLen + 16 bytes (8 for length, 8 for refcount)
-   Using bump allocator (X28 = bump pointer)
-   X14 = total + 16
-   Align up
-   ~7 mask (lower bits)
-   Bits 16-31
-   Bits 32-47
-   Bits 48-63
-   X14 = aligned size
-   X14 = current heap ptr (result)
-   X15 = total + 16
-   Align
-   ~7 mask again (X15 was clobbered)
-   Bump heap pointer
-   Copy left bytes after the fixed header.
-   IMPORTANT: Don't use X0-X7 as temps - they may hold function arguments!
-   Strategy: Use pointer-bumping loops instead of indexed addressing
-   X15 = source pointer (starts at X9, bumped each iteration)
-   X16 = dest pointer (starts at X14+8, bumped each iteration)
-   X13 = remaining count (starts at X10, decremented, reused since we stored total already)
-   0: X15 = src ptr
-   2: X13 = remaining = len1
-   Loop: if X13 == 0, done (skip 7 instructions to exit past B at index 9)
-   3: Skip 7 instructions if done -> index 10 (past end)
-   4: X8 = byte at [X15]
-   5: [X16] = byte
-   6: X15++ (src ptr)
-   7: X16++ (dest ptr)
-   8: X13-- (remaining)
-   9: Loop back to CBZ (index 3)
-   Copy right bytes: loop copying X12 bytes from X11 to [X14+8+X10]
-   X15 = source pointer (starts at X11)
-   X16 = dest pointer (starts at X14+8+X10, already in X16 from copyLeft end)
-   X13 = remaining count (use X12)
-   Note: X16 is already at X14+8+len1 after copyLeft loop ends!
-   0: X15 = src ptr (right string)
-   1: X13 = remaining = len2
-   Loop: if X13 == 0, done (skip 7 instructions to exit past B at index 8)
-   2: Skip 7 instructions if done -> index 9 (past end)
-   3: X8 = byte at [X15]
-   4: [X16] = byte
-   5: X15++ (src ptr)
-   6: X16++ (dest ptr)
-   7: X13-- (remaining)
-   8: Loop back to CBZ (index 2)
-   Move result to dest
-*)
+(* Copy into the fresh suffix at X16, consuming the source pointer and
+   length. A previous operand may leave X16 unaligned. ARM64 permits word
+   accesses to normal memory, but neither end may overrun its byte range. *)
+let copyStringBytes source length =
+  let open Symbolic in
+  [
+    CMP_imm (length, 8);
+    B_cond (LO, 8);
+    LDR (X8, source, 0);
+    STR (X8, X16, 0);
+    ADD_imm (source, source, 8);
+    ADD_imm (X16, X16, 8);
+    SUB_imm (length, length, 8);
+    CMP_imm (length, 8);
+    B_cond (HS, -6);
+    CBZ_offset (length, 7);
+    LDRB_imm (X8, source, 0);
+    STRB_reg (X8, X16);
+    ADD_imm (source, source, 1);
+    ADD_imm (X16, X16, 1);
+    SUBS_imm (length, length, 1);
+    B_cond (NE, -5);
+  ]
+
 let emitStringConcatBinary (ctx : codeGenContext) (dest : LIR.reg)
     (left : LIR.operand) (right : LIR.operand) =
   lirRegToARM64Reg dest
@@ -291,32 +242,10 @@ let emitStringConcatBinary (ctx : codeGenContext) (dest : LIR.reg)
                 ]
               in
               let copyLeft =
-                [
-                  Symbolic.MOV_reg (Symbolic.X15, Symbolic.X9);
-                  Symbolic.ADD_imm (Symbolic.X16, Symbolic.X14, 16);
-                  Symbolic.MOV_reg (Symbolic.X13, Symbolic.X10);
-                  Symbolic.CBZ_offset (Symbolic.X13, 7);
-                  Symbolic.LDRB_imm (Symbolic.X8, Symbolic.X15, 0);
-                  Symbolic.STRB_reg (Symbolic.X8, Symbolic.X16);
-                  Symbolic.ADD_imm (Symbolic.X15, Symbolic.X15, 1);
-                  Symbolic.ADD_imm (Symbolic.X16, Symbolic.X16, 1);
-                  Symbolic.SUB_imm (Symbolic.X13, Symbolic.X13, 1);
-                  Symbolic.B (-6);
-                ]
+                Symbolic.ADD_imm (Symbolic.X16, Symbolic.X14, 16)
+                :: copyStringBytes Symbolic.X9 Symbolic.X10
               in
-              let copyRight =
-                [
-                  Symbolic.MOV_reg (Symbolic.X15, Symbolic.X11);
-                  Symbolic.MOV_reg (Symbolic.X13, Symbolic.X12);
-                  Symbolic.CBZ_offset (Symbolic.X13, 7);
-                  Symbolic.LDRB_imm (Symbolic.X8, Symbolic.X15, 0);
-                  Symbolic.STRB_reg (Symbolic.X8, Symbolic.X16);
-                  Symbolic.ADD_imm (Symbolic.X15, Symbolic.X15, 1);
-                  Symbolic.ADD_imm (Symbolic.X16, Symbolic.X16, 1);
-                  Symbolic.SUB_imm (Symbolic.X13, Symbolic.X13, 1);
-                  Symbolic.B (-6);
-                ]
-              in
+              let copyRight = copyStringBytes Symbolic.X11 Symbolic.X12 in
               let moveResult = [ Symbolic.MOV_reg (destReg, Symbolic.X14) ] in
               leftInstrs @ rightInstrs @ calcTotal @ allocate @ storeHeader
               @ copyLeft @ copyRight @ moveResult @ generateLeakCounterInc ctx)))
@@ -350,19 +279,7 @@ let loadConcatOperand (operand : LIR.operand) =
   | other ->
       Error ("StringConcat requires string operands, got: " ^ operandText other)
 
-let copyConcatOperand loads =
-  loads
-  @ [
-      Symbolic.MOV_reg (Symbolic.X15, Symbolic.X9);
-      Symbolic.MOV_reg (Symbolic.X13, Symbolic.X10);
-      Symbolic.CBZ_offset (Symbolic.X13, 7);
-      Symbolic.LDRB_imm (Symbolic.X8, Symbolic.X15, 0);
-      Symbolic.STRB_reg (Symbolic.X8, Symbolic.X16);
-      Symbolic.ADD_imm (Symbolic.X15, Symbolic.X15, 1);
-      Symbolic.ADD_imm (Symbolic.X16, Symbolic.X16, 1);
-      Symbolic.SUB_imm (Symbolic.X13, Symbolic.X13, 1);
-      Symbolic.B (-6);
-    ]
+let copyConcatOperand loads = loads @ copyStringBytes Symbolic.X9 Symbolic.X10
 
 (*
    Lower a concat tree as one length pass, one allocation, and one ordered copy pass.

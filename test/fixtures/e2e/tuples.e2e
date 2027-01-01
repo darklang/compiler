@@ -25,6 +25,11 @@ let (item0, item1) = (0s64, 1s64) in item1 = 1s64
 // Nested tuple access (single level)
 let (item0, item1) = (100s64, 200s64) in item0 + item1 = 300s64
 
+// Adjacent fields share a base. The nested pair has its own second field.
+let pairDifference (pair: (Int64 * Int64)) : Int64 = let (a, b) = pair in a - b
+let innerSecond (outer: ((Int64 * Int64) * Int64)) : Int64 = let (inner, _) = outer in let (_, b) = inner in b
+(pairDifference((7s64, 3s64)), innerSecond(((7s64, 3s64), 9s64))) = (4s64, 3s64)
+
 // Tuple with boolean values
 let (item0, item1) = (true, false) in item0 = true
 let (item0, item1) = (true, false) in item1 = false
