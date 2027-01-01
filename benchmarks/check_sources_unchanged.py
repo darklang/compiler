@@ -47,6 +47,8 @@ REVIEWED_APPLICATION_ADDITIONS_DIFF = "a817b5e159c4f08c0791a24437ae902ac1c339841
 REVIEWED_SOURCE_AND_SVG_ADDITIONS_DIFF = "b7aa25128ed511d2d828ca86ef4818bc88b39d7cc592683bf60ee6f17861c73a"
 # The same four additions against a base that predates the three applications in #347.
 REVIEWED_SEVEN_APPLICATIONS_DIFF = "cae720a7a21e378556d2135d88162af2293ee1650686bb1d1d106a16beb83995"
+# The reviewed nsieve switch to public Boolean list operations and single-pass counting.
+REVIEWED_NSIEVE_FLAGS_DIFF = "c659d8988686b4887f7a209f1d017fbbc93b92db05a9fcdf515cbb231b0bad7c"
 DARK_WORKLOAD_PATHSPEC = ":(glob)benchmarks/problems/**/dark/**"
 
 
@@ -124,6 +126,7 @@ def changed_benchmark_sources(repo: Path, base: str) -> tuple[str, ...]:
         REVIEWED_APPLICATION_ADDITIONS_DIFF,
         REVIEWED_SOURCE_AND_SVG_ADDITIONS_DIFF,
         REVIEWED_SEVEN_APPLICATIONS_DIFF,
+        REVIEWED_NSIEVE_FLAGS_DIFF,
     ):
         return ()
     # With rename detection disabled, raw diff records alternate metadata and path.

@@ -19,8 +19,7 @@ let elaborateOwnership (L.StorageRegion (L.FunctionalRegion block, layouts)) =
             match operation with
             | H.Branch (result, condition, yes, no) ->
                 let managed (value : H.value) =
-                  if value.H.typ = AST.TList AST.TInt64 then Some value.H.id
-                  else None
+                  if L.isList value.H.typ then Some value.H.id else None
                 in
                 let continuation =
                   match managed result with
@@ -66,7 +65,7 @@ let elaborateOwnership (L.StorageRegion (L.FunctionalRegion block, layouts)) =
                       |> List.filter (fun output -> not (S.mem output live))
                   | H.Call call ->
                       if
-                        call.H.result.H.typ = AST.TList AST.TInt64
+                        L.isList call.H.result.H.typ
                         && not (S.mem call.H.result.H.id live)
                       then [ call.H.result.H.id ]
                       else []

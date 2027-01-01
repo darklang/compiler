@@ -1,6 +1,6 @@
 (*
    Exact piecewise requested-byte budget, excluding OS page rounding.
-   Each runtime buffer costs 256 bytes for n <= 28, otherwise 40 + 8*n.
+   Each runtime buffer costs 256 bytes for n <= 28 words, otherwise 40 + 8*n.
    Terms count physical buffers with the same validated construction extent.
 *)
 (* ListRegion.ml - Typed closed-list region stages, identities, and array layouts. *)
@@ -38,16 +38,22 @@ type functionalRegion = FunctionalRegion of functionalBlock
    It names a construction, never a source variable that could be rebound.
 *)
 type arrayExtent = ConstantLength of int | RuntimeLength of listId
+type arrayLayout = Int64Array of arrayExtent | BoolBitmap of arrayExtent
 
-type arrayLayout =
+type wordStorage =
   | RecycledArray of int
   | MappedArray of int
   | RuntimeArray of listId
 
-let extent = function
-  | RecycledArray length | MappedArray length -> ConstantLength length
-  | RuntimeArray origin -> RuntimeLength origin
+let isList = function AST.TList (AST.TInt64 | AST.TBool) -> true | _ -> false
 
+let layoutFor typ extent =
+  match typ with
+  | AST.TList AST.TInt64 -> Int64Array extent
+  | AST.TList AST.TBool -> BoolBitmap extent
+  | _ -> Crash.crash "List region: unsupported element type"
+
+let extent = function Int64Array size | BoolBitmap size -> size
 let elementOffset index = add 24 (mul index 8)
 let payloadSize length = elementOffset length
 let allocationSize length = add (payloadSize length) 8
@@ -63,7 +69,21 @@ type allocationBytes = { constantBytes : int64; runtimeBuffers : int64 M.t }
 
 let constantBytes value = { constantBytes = value; runtimeBuffers = M.empty }
 
-let requestedBytes = function
+(* The common allocator, copy and RC paths count physical payload words. *)
+let storage layout =
+  match extent layout with
+  | RuntimeLength origin -> RuntimeArray origin
+  | ConstantLength length ->
+      let words =
+        match layout with
+        | Int64Array _ -> length
+        | BoolBitmap _ -> (length + 63) / 64
+      in
+      if words <= recycledCapacityLimit then RecycledArray words
+      else MappedArray words
+
+let requestedBytes layout =
+  match storage layout with
   | RecycledArray length -> constantBytes (Int64.of_int (allocationSize length))
   | MappedArray length ->
       constantBytes (Int64.add (Int64.of_int (allocationSize length)) 8L)

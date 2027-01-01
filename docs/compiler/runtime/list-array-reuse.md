@@ -1,20 +1,18 @@
 # Compiler-selected list arrays
 
-The compiler has an initial closed-region implementation of immutable
-`List<Int64>` computations using mutable array storage. No source syntax,
-ownership annotation, public list type, or external calling convention changes.
+The compiler can store immutable `List<Int64>` computations in word arrays
+and `List<Bool>` computations in packed bitmaps. These buffers stay inside a
+closed region. Source syntax, ownership annotations, public types and external
+calling conventions are unchanged.
 
 ## Implemented boundary
 
 `src/passes/hir/ExtractListRegions.ml` recognizes structured regions beginning with a list literal or
 a supported list operation after monomorphization and lambda lifting, before
-AST-to-ANF lowering destroys collection semantics. Supported operations are
-`List.map<Int64, Int64>`, `List.reverse<Int64>`, and
-`List.fold<Int64, Int64>`, plus runtime-sized construction with
-`List.repeat(count: Int64, value: Int64)`. Literal lengths are no
-longer restricted to the small allocator's 28-element limit. Scalar bindings
-and region results have type `Int64` or `Bool`; the repeat count is a
-constructor-specific managed `BigInt` operand, not a general managed region value.
+AST-to-ANF lowering destroys collection semantics. Both element types support
+literals, `List.repeat` with an `Int64` count, same-type `List.map`, `List.reverse`
+and `List.fold` with an `Int64` accumulator. Boolean lists also support a
+`Bool` accumulator. Scalar bindings and region results have type `Int64` or `Bool`.
 Regions can contain nested `if` expressions with immediate scalar conditions
 and `Int64`/`Bool` results, including scalar bindings used after a join. Each
 branch may construct and consume local lists, or use lists from its enclosing
@@ -28,14 +26,34 @@ operations and managed elements/captures retain the existing
 persistent skew-list implementation. This is a supported representation
 choice, not a conversion shim. There are no array/skew conversions.
 
+### Indexed Boolean lists
+
+After monomorphization, `SpecializeBitmapWorkers` also recognizes a function
+whose body passes a fresh `List.repeat` as the last argument to a scalar-returning
+worker. For example, `nsieve(5000)` passes 5,001 true flags to a recursive
+sieve. The specialized workers share 79 payload words. The caller releases
+the buffer once the count is available.
+
+The pass clones only workers with a single trailing Boolean list parameter
+and scalar arguments. Each path can read the current version with a matched
+`getAt`, transfer it to another eligible worker, or match `setAt`. Success
+transfers ownership to the updated binding. Failure keeps the original.
+A list-returning worker returns the same buffer, and the caller cannot use
+the previous version after a consuming call. An unsupported use anywhere
+in the chain discards the specialization. Other callers keep the original
+persistent functions. Bounds use the logical length, so index 65 in a
+65-element list fails even though the second word has room.
+
+### Storage selection
+
 The initial selection rule is an eligibility rule, not an interprocedural cost
-model. Operations on literal arrays of up to 28 elements are unrolled; larger
-and runtime-sized arrays use shared tail-recursive kernels in
+model. Operations on literal `Int64` arrays of up to 28 elements are unrolled.
+Bitmaps, larger arrays and runtime-sized arrays use shared tail-recursive kernels in
 `packages/darklang/stdlib/list/__listArray.dark`, compiled into loops.
 Literal initialization still emits work proportional to the source literal.
 Literal lengths must fit the existing signed 32-bit layout offsets. Runtime
-lengths use checked 64-bit byte arithmetic. Runtime lengths through 28 use the
-256-byte recyclable class; larger lengths use independent mappings. Growing
+lengths use checked 64-bit byte arithmetic. Runtime payloads through 28 words use the
+256-byte recyclable class. Larger payloads use independent mappings. Growing
 builders and pooled large buffers are not implemented.
 
 ## Typed stages and ownership
@@ -174,9 +192,10 @@ at the region level: element expressions run first in source order, then the
 compiler allocates and initializes the buffer before exposing its identity.
 Map callbacks execute in list order; fold callbacks execute in traversal order.
 Repeat evaluates count and value once, in source order, even for nonpositive
-counts. Negative arbitrary-precision counts normalize to zero before narrowing.
-The checked constructor rejects counts above `(Int64.MaxValue - 40) / 8`
-before conversion or multiplication. That rejection uses the stdlib fatal-error
+counts. Negative counts normalize to zero. A nonempty bitmap needs
+`1 + ((length - 1) >> 6)` words, avoiding overflow even for `Int64.MaxValue`.
+The allocator rejects word counts above `(Int64.MaxValue - 40) / 8`
+before multiplication. That rejection uses the stdlib fatal-error
 mechanism (`Out of heap memory`); an OS allocation failure
 uses the native allocator's fatal path.
 
@@ -187,9 +206,10 @@ and shared continuation separately; it neither sums alternatives nor enumerates
 every execution path. Requested bytes include the mapped allocator's private prefix,
 but exclude OS page rounding. Byte budgets contain a constant term and physical
 runtime-buffer counts keyed by construction identities. Each runtime buffer
-costs `256` for `n <= 28`, otherwise `40 + 8*n`; copies add another buffer with
-the same extent. Here `n` is the validated, nonnegative array length, not the
-original signed count. Distinct runtime constructors retain distinct terms.
+costs `256` for `n <= 28`, otherwise `40 + 8*n`. Copies add another buffer with
+the same extent. Here `n` counts physical payload words, so a bitmap
+of 1,792 elements fits in the recyclable class and 1,793 requires a mapping.
+Distinct runtime constructors retain distinct terms.
 These are piecewise budgets, not an affine approximation. Pass tests check them and
 the resulting native-memory ANF operations. `--dump-ssa` exposes allocations,
 stores, calls, and cleanup.
@@ -219,18 +239,24 @@ outside this conservative slice.
 
 ## Storage contract
 
-The internal layout is `[length][capacity][initialized count][Int64 elements][RC]`,
-with 8-byte words. Capacity equals the length except for small runtime buffers,
-whose capacity is 28. Allocation size is `32 + 8 * capacity`, including the
-refcount word. Empty literals use 32 bytes; empty runtime buffers use the same
-256-byte recyclable class as other small runtime buffers. There is no special
-null-array representation.
+The internal layout is `[word count][word capacity][initialized elements][payload][RC]`,
+with 8-byte words. An `Int64` occupies one payload word. A `Bool` occupies
+bit `i % 64` in word `i / 64`, starting at the least significant bit.
+For example, `[true, false, true, true]` has a single payload word with value
+13. Copying uses the word count. Map, reverse and fold use the logical
+element count and never observe unused tail bits. Capacity equals the word
+count except for small runtime buffers, whose capacity is 28. Allocation
+size is `32 + 8 * capacity`, including the refcount word. Empty literals use
+32 bytes. Empty runtime buffers use the same 256-byte recyclable class as
+other small runtime buffers. There is no special null-array representation.
 
-Storage selection produces `RecycledArray`, `MappedArray`, or `RuntimeArray`. Statically
+Storage selection chooses `Int64Array` or `BoolBitmap` with a logical extent.
+The corresponding word storage is `RecycledArray`, `MappedArray`, or
+`RuntimeArray`. Statically
 sized allocations through 256 bytes use the existing allocator's recyclable
 size classes on both native backends. Their cleanup uses the fixed-block release
 plan with no child destructors. Runtime allocation and release dispatch on
-the validated length. The small branch has RC at offset 248 and uses the same
+the validated word count. The small branch has RC at offset 248 and uses the same
 fixed-block release plan, exposed through an internal array-release intrinsic;
 it never disguises the buffer as a source-level managed value. A shared release
 helper keeps conditional cleanup out of initial region continuations. Larger

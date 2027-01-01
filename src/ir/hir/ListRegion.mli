@@ -17,12 +17,16 @@ type functionalBlock =
 
 type functionalRegion = FunctionalRegion of functionalBlock
 type arrayExtent = ConstantLength of int | RuntimeLength of listId
+type arrayLayout = Int64Array of arrayExtent | BoolBitmap of arrayExtent
 
-type arrayLayout =
+type wordStorage =
   | RecycledArray of int
   | MappedArray of int
   | RuntimeArray of listId
 
+val isList : AST.semanticType -> bool
+val layoutFor : AST.semanticType -> arrayExtent -> arrayLayout
+val storage : arrayLayout -> wordStorage
 val extent : arrayLayout -> arrayExtent
 val elementOffset : int -> int
 val payloadSize : int -> int

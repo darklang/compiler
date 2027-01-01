@@ -1,31 +1,22 @@
-// Nsieve Benchmark - Sieve of Eratosthenes
-// Counts primes up to n using Dict as sparse composite set
+// Nsieve Benchmark - Count primes through n with the sieve of Eratosthenes.
 
-// Mark all multiples of prime as composite
-let markMultiples (j: Int64) (step: Int64) (n: Int64) (composites: Dict<Int64, Bool>) : Dict<Int64, Bool> =
-    if j > n then composites
-    else markMultiples((j + step), step, n, (Stdlib.Dict.set(composites, j, true)))
-
-// Run sieve for numbers from i to n
-let sieveLoop (i: Int64) (n: Int64) (composites: Dict<Int64, Bool>) : Dict<Int64, Bool> =
-    if i > n then composites
+let markMultiples (j: Int64) (step: Int64) (n: Int64) (flags: List<Bool>) : List<Bool> =
+    if j > n then flags
     else
-        let newComposites =
-            if Stdlib.Dict.containsKey(composites, i) then composites
-            else markMultiples((i + i), i, n, composites)
-        in
-        sieveLoop((i + 1s64), n, newComposites)
+        match Stdlib.List.setAt(flags, j, false) with
+        | Ok(updated) -> markMultiples((j + step), step, n, updated)
+        | Error(_) -> Builtin.crash("Sieve index out of range")
 
-// Count primes (numbers not in composites set)
-let countPrimes (i: Int64) (n: Int64) (composites: Dict<Int64, Bool>) (count: Int64) : Int64 =
+let sieveLoop (i: Int64) (n: Int64) (count: Int64) (flags: List<Bool>) : Int64 =
     if i > n then count
     else
-        let newCount = if Stdlib.Dict.containsKey(composites, i) then count else count + 1s64 in
-        countPrimes((i + 1s64), n, composites, newCount)
+        match Stdlib.List.getAt(flags, i) with
+        | Some(true) -> sieveLoop((i + 1s64), n, (count + 1s64), (markMultiples((i + i), i, n, flags)))
+        | Some(false) -> sieveLoop((i + 1s64), n, count, flags)
+        | None -> Builtin.crash("Sieve index out of range")
 
 let nsieve (n: Int64) : Int64 =
-    let composites = sieveLoop(2s64, n, Stdlib.Dict.empty) in
-    countPrimes(2s64, n, composites, 0s64)
+    sieveLoop(2s64, n, 0s64, (Stdlib.List.repeat((n + 1s64), true)))
 
 // The full profile runs one full-size sieve in both Dark and Rust.
 let repeat (remaining: Int64) (n: Int64) (result: Int64) : Int64 =

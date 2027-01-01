@@ -396,8 +396,8 @@
       "dark_shared_collection_names_sha256": "30560350d05d2f2211be89e4635c513eb49984fd4058ec2ff3f7de158a105f1d",
       "dark_shared_numeric_text_names_sha256": "d38d4597bdfb12bf6873ec933d19b52bc595574eca23f229dcc000dae45046ff",
       "dark_rebased_stdlib_traits_sha256": "91d2da6b681d517ee3be51ff0fffb6e653fa76d3b3d98a0be8ae5b86b2db4e19",
-      "rust_comparison_reason": "Dark marks composites in a sparse dictionary and counts primes in a separate pass. Rust uses a dense flag array and counts primes while marking.",
-      "audit": "Both use the sieve of Eratosthenes over the same bounds. Dark records composites in a Dict and counts primes in a second pass. Rust uses a dense Vec<bool> and counts as it sieves."
+      "dark_workload_alignment_sha256": "eea542e05939b17e7937b3a6941357c64f11b2b286f953e493caa8b1247280b5",
+      "audit": "Both allocate n + 1 true flags, scan 2 through n inclusively, count primes as they are found and clear multiples starting at twice the prime. Dark uses public List<Bool> operations and Rust uses Vec<bool>. Both repeat the sieve as requested and print the final count."
     },
     "pisum": {
       "status": "comparable",
