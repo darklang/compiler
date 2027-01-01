@@ -163,9 +163,10 @@ let analyzeWithTrace recordTiming context functions =
   in
   let ownedFunctions = E.functions analysis in
   let ownership = E.semantics analysis in
-  let* () =
+  let* original =
     measure "Ownership detail: Initial HIR and ownership verification"
-      (fun () -> Verification.verifyFunctions hir ownership ownedFunctions)
+      (fun () ->
+        Scheduler.Materialize.verifyOriginal hir ownership ownedFunctions)
     |> Result.map_error (fun error ->
         match error with
         | Verification.OwnershipVerificationFailed _ ->
@@ -188,8 +189,8 @@ let analyzeWithTrace recordTiming context functions =
   in
   let* scheduled =
     measure "Ownership detail: Specialization scheduling" (fun () ->
-        Scheduler.scheduleWithTrace recordTiming S.defaultLimits hir ownership
-          context.functionNames ownedFunctions)
+        Scheduler.scheduleVerified recordTiming S.defaultLimits
+          context.functionNames original)
     |> Result.map_error (fun error -> SpecializationSchedulingFailed error)
   in
   Ok { ownership = analysis; hir; schedule = scheduled }

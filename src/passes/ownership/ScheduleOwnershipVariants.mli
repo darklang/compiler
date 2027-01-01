@@ -54,13 +54,11 @@ module Make (Identity : OwnedIR.Identity) : sig
     'leaf Ownership.semantics ->
     'leaf Ownership.semantics
 
-  val scheduleWithTrace :
+  val scheduleVerified :
     (string -> float -> unit) option ->
     limits ->
-    'leaf VerifyOwnedHIR.hirContracts ->
-    'leaf Ownership.semantics ->
     string FunctionIdMap.t ->
-    ('leaf, Identity.t) OwnedIR.functionDef list ->
+    'leaf Materialize.verified ->
     (('leaf, Identity.t) plan, schedulingError) result
 
   val schedule :

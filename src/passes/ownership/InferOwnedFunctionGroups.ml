@@ -129,25 +129,16 @@ module Make (Identity : O.Identity) = struct
            group"
     | [], _ -> Crash.crash "Owned function discovery returned an empty group"
 
-  (*
-   Discover proof groups without inferring any variants. A function maps back
-   to its complete SCC so a later concrete call demand can be solved atomically.
-*)
-  let prepareWithTrace recordTiming definitions =
-    measure recordTiming "Ownership detail: Candidate SCC discovery" (fun () ->
-        G.discover definitions)
-    |> Result.map_error (fun error -> FunctionGroupingFailed error)
-    |> Result.map (fun groups ->
-        Program
-          (List.fold_left
-             (fun index group ->
-               List.fold_left
-                 (fun index (definition : ('leaf, Identity.t) O.functionDef) ->
-                   F.add definition.O.definition.HIR.id group index)
-                 index (G.functions group))
-             F.empty groups))
-
-  let prepare definitions = prepareWithTrace None definitions
+  (* Index the same groups used for materializing call demands. *)
+  let index groups =
+    Program
+      (List.fold_left
+         (fun index group ->
+           List.fold_left
+             (fun index (definition : ('leaf, Identity.t) O.functionDef) ->
+               F.add definition.O.definition.HIR.id group index)
+             index (G.functions group))
+         F.empty groups)
 
   (*
    Infer at most one best candidate for an actual call demand. Uncalled groups

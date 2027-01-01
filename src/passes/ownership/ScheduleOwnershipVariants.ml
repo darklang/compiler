@@ -150,8 +150,8 @@ module Make (Identity : O.Identity) = struct
    Only calls in original functions to original functions are scheduling
    roots; recursive edges remain atomic inside their selected SCC clone.
 *)
-  let scheduleWithTrace recordTiming limits hir semantics reservedFunctions
-      definitions =
+  let scheduleWithLimits recordTiming limits reservedFunctions original =
+    let { Materialize.semantics; definitions; _ } = original in
     let measure name operation =
       let start = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
       let result = operation () in
@@ -161,15 +161,17 @@ module Make (Identity : O.Identity) = struct
       Option.iter (fun record -> record name elapsed) recordTiming;
       result
     in
-    let* () = validateLimits limits in
     let* programSemantics =
       measure "Ownership detail: Scheduling registry construction" (fun () ->
           withInternalOwnership semantics definitions)
     in
-    let* program =
-      Inference.prepareWithTrace recordTiming definitions
-      |> Result.map_error (fun error -> InferenceFailed error)
+    let* prepared =
+      measure "Ownership detail: Candidate SCC discovery" (fun () ->
+          Materialize.prepare original)
+      |> Result.map_error (fun error ->
+          InferenceFailed (Inference.FunctionGroupingFailed error))
     in
+    let program = Inference.index prepared.Materialize.discovered in
     let originalIds =
       FS.of_list
         (List.map
@@ -232,8 +234,8 @@ module Make (Identity : O.Identity) = struct
         let* materialized =
           measure "Ownership detail: Scheduling materialization round"
             (fun () ->
-              Materialize.materialize hir semantics reservedFunctions
-                definitions orderedRequests)
+              Materialize.materializePrepared prepared reservedFunctions
+                orderedRequests)
           |> Result.map_error (fun error -> MaterializationFailed error)
         in
         let groupCount = List.length (M.groups materialized) in
@@ -340,6 +342,16 @@ module Make (Identity : O.Identity) = struct
     in
     loop 1 Sites.empty [] originalIds
 
+  let scheduleVerified recordTiming limits reservedSymbols original =
+    let* () = validateLimits limits in
+    scheduleWithLimits recordTiming limits reservedSymbols original
+
   let schedule limits hir semantics reservedSymbols definitions =
-    scheduleWithTrace None limits hir semantics reservedSymbols definitions
+    let* () = validateLimits limits in
+    let* original =
+      Materialize.verifyOriginal hir semantics definitions
+      |> Result.map_error (fun error ->
+          MaterializationFailed (Materialize.InvalidOriginalProgram error))
+    in
+    scheduleWithLimits None limits reservedSymbols original
 end

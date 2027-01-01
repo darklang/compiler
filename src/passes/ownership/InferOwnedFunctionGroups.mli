@@ -23,14 +23,9 @@ module Make (Identity : OwnedIR.Identity) : sig
     | GroupInferenceFailed of
         string AST.nonEmptyList * Uniqueness.inferenceError
 
-  val prepareWithTrace :
-    (string -> float -> unit) option ->
-    ('leaf, Identity.t) OwnedIR.functionDef list ->
-    (('leaf, Identity.t) program, inferenceError) result
-
-  val prepare :
-    ('leaf, Identity.t) OwnedIR.functionDef list ->
-    (('leaf, Identity.t) program, inferenceError) result
+  val index :
+    ('leaf, Identity.t) OwnedFunctionGroups.group list ->
+    ('leaf, Identity.t) program
 
   val inferDemandWithTrace :
     (string -> float -> unit) option ->
