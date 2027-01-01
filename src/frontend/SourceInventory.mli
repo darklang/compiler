@@ -19,8 +19,20 @@ type entry = {
 
 type source = { tree : WrittenTypes.sourceFile; entries : entry list }
 
+(* Transient parser output. Keep only the inventory after consumers have
+   extracted source ranges and applied their own annotation policy. *)
+type parsed = private {
+  text : string;
+  reasons : string list;
+  tokens : Lexer.spannedToken list;
+  inventory : source;
+}
+
 val kindName : kind -> string
 val isTest : kind -> bool
+val parseWithTokens : reasons:string list -> string -> (parsed, string) result
+val annotated : parsed -> (string * string) list -> (source, string) result
+
 val parse :
   ?annotations:(string * string) list ->
   reasons:string list ->

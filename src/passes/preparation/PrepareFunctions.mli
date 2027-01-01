@@ -1,11 +1,11 @@
 (* PrepareFunctions.mli - Expose whole-program generic preparation entry points. *)
 val monomorphize :
-  ?prepare:(CheckedAST.program -> CheckedAST.program) ->
+  ?prepare:Monomorphization.preparation ->
   CheckedAST.program ->
   (CheckedAST.program * SpecializationIdentity.specRegistry, string) result
 
 val monomorphizeWithExternalDefs :
-  ?prepare:(CheckedAST.program -> CheckedAST.program) ->
+  ?prepare:Monomorphization.preparation ->
   available:SpecializationIdentity.specRegistry ->
   SpecializationIdentity.genericFuncDefs ->
   CheckedAST.program ->

@@ -56,6 +56,32 @@ module Make (Identity : OwnedIR.Identity) : sig
     'leaf Ownership.semantics ->
     'leaf Ownership.semantics
 
+  type 'leaf verified = private {
+    hir : 'leaf VerifyOwnedHIR.hirContracts;
+    semantics : 'leaf Ownership.semantics;
+    definitions : ('leaf, Identity.t) OwnedIR.functionDef list;
+  }
+
+  val verifyOriginal :
+    'leaf VerifyOwnedHIR.hirContracts ->
+    'leaf Ownership.semantics ->
+    ('leaf, Identity.t) OwnedIR.functionDef list ->
+    ('leaf verified, Verification.verificationError) result
+
+  type 'leaf prepared = private {
+    original : 'leaf verified;
+    discovered : ('leaf, Identity.t) OwnedFunctionGroups.group list;
+  }
+
+  val prepare :
+    'leaf verified -> ('leaf prepared, OwnedFunctionGroups.groupingError) result
+
+  val materializePrepared :
+    'leaf prepared ->
+    string FunctionIdMap.t ->
+    Identity.t request list ->
+    (('leaf, Identity.t) plan, materializationError) result
+
   val materialize :
     'leaf VerifyOwnedHIR.hirContracts ->
     'leaf Ownership.semantics ->

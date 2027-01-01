@@ -1035,10 +1035,10 @@ let runTestsWithProgressReporter completedTestReporter args =
     in
     let input = get (TestRunnerArgs.parsePath "--test-library" args) in
     let before = passTimingTotal () and start = now () in
-    let importedStdlib =
+    let importedStdlib, discoveries =
       get
-        (PreparedLibrary.compile ~recorder:recordPassTiming
-           PreparedLibrary.Tests target input)
+        (E2EDiscovery.prepareLibrary ~recorder:recordPassTiming target input
+           importedFiles)
     in
     let work =
       Option.map (fun path -> (CompilationWork.create target, path)) workPath
@@ -1085,7 +1085,7 @@ let runTestsWithProgressReporter completedTestReporter args =
       in
       not (List.mem name (if isArm then x64 else arm64))
     in
-    let loadE2ETests = E2EDiscovery.loadE2ETests in
+    let loadE2ETests = E2EDiscovery.loadE2ETests ~discovered:discoveries in
     let matchesE2EFilter (test : E.e2eTest) =
       TestRunnerArgs.matchesFilter filter test.E.name
       || TestRunnerArgs.matchesFilter filter test.E.sourceFile
@@ -1897,7 +1897,7 @@ let runTestsWithProgressReporter completedTestReporter args =
           let covered = ref StringOrder.Set.empty in
           Array.iter
             (fun path ->
-              match E.parseE2ETestFile path with
+              match E2EDiscovery.testsForFile discoveries path with
               | Error _ -> ()
               | Ok tests ->
                   List.iter

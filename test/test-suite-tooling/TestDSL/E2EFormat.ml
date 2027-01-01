@@ -1080,8 +1080,7 @@ let collectCompileErrorOverrides lines =
   in
   loop 0 IntMap.empty IntSet.empty
 
-let readLines path =
-  let s = FileIO.readText path in
+let sourceLines s =
   let n = String.length s in
   let rec loop start i rev =
     if i >= n then
@@ -1574,7 +1573,8 @@ let parseE2ETestFileUnannotated path raw =
 
 (* Imported files use parsed declaration ranges: examples in strings are data,
    and each named test remains one case even when it contains many assertions. *)
-let parseCanonicalE2ETestFile path raw (inventory : SourceInventory.source) =
+let parseCanonicalE2ETestFile path raw tokens
+    (inventory : SourceInventory.source) =
   let ( let* ) = Result.bind in
   let module W = WrittenTypes in
   let module T = Tokenizer in
@@ -1593,11 +1593,6 @@ let parseCanonicalE2ETestFile path raw (inventory : SourceInventory.source) =
     |> String.concat "\n"
   in
   let nodes = SourceSelection.nodes path inventory in
-  let tokens =
-    match Lexer.tokenize (String.concat "\n" (Array.to_list raw)) with
-    | Ok (tokens, _) -> tokens
-    | Error _ -> []
-  in
   let declarationRange = function
     | W.DFunction fn -> Some fn.W.range
     | W.DValue value -> Some value.W.range
@@ -1752,71 +1747,7 @@ let parseCanonicalE2ETestFile path raw (inventory : SourceInventory.source) =
     nodes
   |> Result.map (List.filter_map Fun.id)
 
-let parseE2ETestFile path =
-  let ( let* ) = Result.bind in
-  let raw = readLines path in
-  let canonical =
-    Text.contains
-      (String.map (fun c -> if c = '\\' then '/' else c) path)
-      "upstream/"
-    && not (Text.contains path "e2e/upstream/")
-  in
-  let* reasons =
-    CompilerAnnotations.parseReasons EmbeddedStdlib.compilerReasons
-  in
-  let text =
-    Array.map
-      (fun line ->
-        if String.starts_with ~prefix:"#compileerror" (trim line) then
-          String.make (String.length line) ' '
-        else line)
-      raw
-    |> Array.to_list |> String.concat "\n"
-  in
-  let* inventory =
-    if canonical then
-      let* sidecar =
-        CompilerAnnotations.parseSidecar EmbeddedStdlib.upstreamAnnotations
-      in
-      SourceInventory.parse
-        ~annotations:(CompilerAnnotations.forSource sidecar path)
-        ~reasons text
-      |> Result.map Option.some
-    else Ok None
-  in
-  let* tests =
-    match inventory with
-    | Some inventory -> parseCanonicalE2ETestFile path raw inventory
-    | None -> parseE2ETestFileUnannotated path raw
-  in
-  let* annotations =
-    match inventory with
-    | Some inventory ->
-        Ok
-          (List.map
-             (fun entry ->
-               {
-                 CompilerAnnotations.position = entry.SourceInventory.position;
-                 disposition = entry.SourceInventory.disposition;
-               })
-             inventory.SourceInventory.entries)
-    | None when Text.contains text "// @compiler" ->
-        CompilerAnnotations.read ~reasons
-          ~items:
-            (List.map
-               (fun test ->
-                 {
-                   CompilerAnnotations.position =
-                     {
-                       Tokenizer.row = test.sourceLine - 1;
-                       column = countLeadingSpaces raw.(test.sourceLine - 1);
-                     };
-                   isTest = true;
-                 })
-               tests)
-          text
-    | None -> Ok []
-  in
+let applyAnnotations ~canonical raw tests annotations =
   ResultList.traverse
     (fun test ->
       let position =
@@ -1856,6 +1787,93 @@ let parseE2ETestFile path =
       | CompilerAnnotations.Replace _ ->
           Error "Tests cannot have replacement implementations")
     tests
+
+let ( let* ) = Result.bind
+
+let canonicalTests sidecar path (parsed : SourceInventory.parsed) lines =
+  (* The compiler sees inline decisions only. Check the test sidecar even
+     for a file with no tests, so a stale annotation is still an error. *)
+  let* inventory =
+    SourceInventory.annotated parsed
+      (CompilerAnnotations.forSource sidecar path)
+  in
+  if
+    not
+      (List.exists
+         (fun entry -> SourceInventory.isTest entry.SourceInventory.kind)
+         inventory.SourceInventory.entries)
+  then Ok []
+  else
+    let raw = lines () in
+    let* tests =
+      parseCanonicalE2ETestFile path raw parsed.SourceInventory.tokens inventory
+    in
+    let annotations =
+      List.map
+        (fun entry ->
+          {
+            CompilerAnnotations.position = entry.SourceInventory.position;
+            disposition = entry.SourceInventory.disposition;
+          })
+        inventory.SourceInventory.entries
+    in
+    applyAnnotations ~canonical:true raw tests annotations
+
+let parseFileContents path contents =
+  let raw = sourceLines contents in
+  let canonical =
+    Text.contains
+      (String.map (fun c -> if c = '\\' then '/' else c) path)
+      "upstream/"
+    && not (Text.contains path "e2e/upstream/")
+  in
+  let* reasons =
+    CompilerAnnotations.parseReasons EmbeddedStdlib.compilerReasons
+  in
+  let text =
+    Array.map
+      (fun line ->
+        if String.starts_with ~prefix:"#compileerror" (trim line) then
+          String.make (String.length line) ' '
+        else line)
+      raw
+    |> Array.to_list |> String.concat "\n"
+  in
+  if canonical then
+    let* sidecar =
+      CompilerAnnotations.parseSidecar EmbeddedStdlib.upstreamAnnotations
+    in
+    let* parsed = SourceInventory.parseWithTokens ~reasons text in
+    canonicalTests sidecar path parsed (fun () -> raw)
+  else
+    let* tests = parseE2ETestFileUnannotated path raw in
+    let* annotations =
+      if Text.contains text "// @compiler" then
+        CompilerAnnotations.read ~reasons
+          ~items:
+            (List.map
+               (fun test ->
+                 {
+                   CompilerAnnotations.position =
+                     {
+                       Tokenizer.row = test.sourceLine - 1;
+                       column = countLeadingSpaces raw.(test.sourceLine - 1);
+                     };
+                   isTest = true;
+                 })
+               tests)
+          text
+      else Ok []
+    in
+    applyAnnotations ~canonical:false raw tests annotations
+
+let parseE2ETestFile path = parseFileContents path (FileIO.readText path)
+
+let testsFromUpstream sidecar path (parsed : SourceInventory.parsed) =
+  let contents = FileIO.readText path in
+  if contents = parsed.SourceInventory.text then
+    canonicalTests sidecar path parsed (fun () -> sourceLines contents)
+  else parseFileContents path contents
 
 let parseE2ETest _path =
   Error "Old format no longer supported - use parseE2ETestFile instead"

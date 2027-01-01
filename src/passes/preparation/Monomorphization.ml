@@ -1176,10 +1176,16 @@ let replaceTypeAppsInProgramWithRegistry registry program =
   in
   loop tops []
 
+type preparation =
+  | ComparisonHelpers of {
+      env : Types.typeCheckEnv;
+      isCompiled : string -> bool;
+    }
+  | WholeProgram of (CheckedAST.program -> CheckedAST.program)
+
 (* Only concrete bodies have demands at this point. Calls inside a generic
    become concrete as specializeFromSpecs walks the local dependency graph. *)
-let collectProgramSpecs program =
-  let symbols, tops = C.viewProgram program in
+let collectSpecs symbols specs tops =
   List.fold_left
     (fun specs top ->
       match top with
@@ -1189,7 +1195,11 @@ let collectProgramSpecs program =
           SS.union specs (collectTypeApps symbols value.C.body)
       | C.Expression expr -> SS.union specs (collectTypeApps symbols expr)
       | C.FunctionDef _ | C.TypeDef _ -> specs)
-    SS.empty tops
+    specs tops
+
+let collectProgramSpecs program =
+  let symbols, tops = C.viewProgram program in
+  collectSpecs symbols SS.empty tops
 
 type dependencyPlan = { local : S.specializationResult; inherited : SS.t }
 
@@ -1238,37 +1248,62 @@ let monomorphizeWithGenericFuncDefs ?prepare ~available definitions program =
     List.map (fun func -> C.FunctionDef func) functions
     @ C.programTopLevels program
   in
-  let program = C.programFromCheckedParts (symbols, tops) in
-  let rec close registry externalSpecs program =
-    let program =
-      match prepare with None -> program | Some prepare -> prepare program
+  let finish registry externalSpecs symbols tops =
+    let replacements = registryWithExternalSpecs registry externalSpecs in
+    let* program =
+      replaceTypeAppsInProgramWithRegistry replacements
+        (C.programFromCheckedParts (symbols, tops))
+    in
+    Ok (program, registry)
+  in
+  (* All demands in the completed suffix have already been resolved or
+     classified as external. A later round prepends specialized functions
+     and the previous round's generated helpers, in that order. A whole
+     program rewrite can change old bodies, so it retains no such suffix. *)
+  let rec close prepare registry externalSpecs symbols pending completed names =
+    let symbols, generated, rewritten, names =
+      match prepare with
+      | ComparisonHelpers { env; isCompiled } ->
+          let batch =
+            CheckedMaterializeHelpers.materializeBatch ~previous:names
+              ~isCompiled symbols env.Types.aliasReg env.Types.indexedTypeReg
+              env.Types.variantLookup env.Types.indexedSumTypeReg pending
+          in
+          let open CheckedMaterializeHelpers in
+          (batch.symbols, batch.generated, batch.rewritten, batch.names)
+      | WholeProgram rewrite ->
+          let symbols, tops =
+            C.viewProgram
+              (rewrite (C.programFromCheckedParts (symbols, pending)))
+          in
+          (symbols, tops, [], Names.empty)
     in
     let missing =
       SS.filter
         (fun spec -> not (SM.mem spec registry || SS.mem spec externalSpecs))
-        (collectProgramSpecs program)
+        (collectSpecs symbols
+           (collectSpecs symbols SS.empty generated)
+           rewritten)
     in
-    if Option.is_none prepare || SS.is_empty missing then
-      let replacements = registryWithExternalSpecs registry externalSpecs in
-      let* program =
-        replaceTypeAppsInProgramWithRegistry replacements program
-      in
-      Ok (program, registry)
+    let completed =
+      match completed with [] -> rewritten | _ -> rewritten @ completed
+    in
+    if SS.is_empty missing then
+      finish registry externalSpecs symbols
+        (match completed with [] -> generated | _ -> generated @ completed)
     else
       let* specialization =
-        specializeFromSpecs ~available:registry (C.programSymbols program)
-          definitions missing
+        specializeFromSpecs ~available:registry symbols definitions missing
       in
       let symbols, functions =
         S.importSpecializedFunctions specialization.S.symbols
           specialization.S.specializedFuncs
       in
       let existing =
-        C.programTopLevels program
-        |> List.filter_map (function
-          | C.FunctionDef func -> Some func.C.name
-          | _ -> None)
-        |> Names.of_list
+        List.fold_left
+          (fun names -> function
+            | C.FunctionDef func -> Names.add func.C.name names | _ -> names)
+          names generated
       in
       let added =
         List.filter_map
@@ -1277,12 +1312,17 @@ let monomorphizeWithGenericFuncDefs ?prepare ~available definitions program =
             else Some (C.FunctionDef func))
           functions
       in
-      close specialization.S.specRegistry
+      close prepare specialization.S.specRegistry
         (SS.union externalSpecs specialization.S.externalSpecs)
-        (C.programFromCheckedParts
-           (symbols, added @ C.programTopLevels program))
+        symbols (added @ generated) completed names
   in
-  close specialization.S.specRegistry specialization.S.externalSpecs program
+  match prepare with
+  | None ->
+      finish specialization.S.specRegistry specialization.S.externalSpecs
+        symbols tops
+  | Some prepare ->
+      close prepare specialization.S.specRegistry specialization.S.externalSpecs
+        symbols tops [] Names.empty
 
 (*
    Check if a program needs lambda lowering (lambda inlining + lifting)

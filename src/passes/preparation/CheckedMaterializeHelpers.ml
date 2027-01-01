@@ -265,8 +265,17 @@ let checkedGeneratedFunction variants typeReg symbols func =
   | Ok result -> result
   | Error error -> Crash.crash error
 
-let materializeEqHelpersInTopLevelsWithIndexedSums ?(isCompiled = fun _ -> false)
-    symbols aliases typeReg variants indexedSums topLevels =
+(* Newly generated helpers have not been rewritten. Keep them separate so
+   the next specialization round visits them before the already checked tail. *)
+type batch = {
+  symbols : C.symbols;
+  generated : C.topLevel list;
+  rewritten : C.topLevel list;
+  names : Names.t;
+}
+
+let materializeBatch ~previous ~isCompiled symbols aliases typeReg variants
+    indexedSums topLevels =
   let concrete =
     List.filter_map
       (function
@@ -315,10 +324,10 @@ let materializeEqHelpersInTopLevelsWithIndexedSums ?(isCompiled = fun _ -> false
         : HelperDependencies.eqHelperGenerationState)
   in
   let existing =
-    List.filter_map
-      (function C.FunctionDef func -> Some func.C.name | _ -> None)
-      topLevels
-    |> Names.of_list
+    List.fold_left
+      (fun names -> function
+        | C.FunctionDef func -> Names.add func.C.name names | _ -> names)
+      previous topLevels
   in
   let helpers =
     M.union
@@ -375,7 +384,16 @@ let materializeEqHelpersInTopLevelsWithIndexedSums ?(isCompiled = fun _ -> false
         | other -> other)
       topLevels
   in
-  (symbols, List.rev helpers @ rewritten)
+  { symbols; generated = List.rev helpers; rewritten; names = existing }
+
+let materializeEqHelpersInTopLevelsWithIndexedSums
+    ?(isCompiled = fun _ -> false) symbols aliases typeReg variants indexedSums
+    topLevels =
+  let batch =
+    materializeBatch ~previous:Names.empty ~isCompiled symbols aliases typeReg
+      variants indexedSums topLevels
+  in
+  (batch.symbols, batch.generated @ batch.rewritten)
 
 let materializeEqHelpersInTopLevels symbols aliases typeReg variants topLevels =
   materializeEqHelpersInTopLevelsWithIndexedSums symbols aliases typeReg

@@ -558,6 +558,28 @@ module Make (Identity : O.Identity) = struct
     in
     Ok (List.rev groups)
 
+  (* Bind the proof to the exact definitions and both sets of contracts.
+     The scheduler cannot accidentally mix groups or semantics from another
+     compilation with the validated originals. *)
+  type 'leaf verified = {
+    hir : 'leaf VerifyOwnedHIR.hirContracts;
+    semantics : 'leaf Ownership.semantics;
+    definitions : ('leaf, Identity.t) O.functionDef list;
+  }
+
+  let verifyOriginal hir semantics definitions =
+    let* () = Verification.verifyFunctions hir semantics definitions in
+    Ok { hir; semantics; definitions }
+
+  type 'leaf prepared = {
+    original : 'leaf verified;
+    discovered : ('leaf, Identity.t) OwnedFunctionGroups.group list;
+  }
+
+  let prepare original =
+    let* discovered = OwnedFunctionGroups.discover original.definitions in
+    Ok { original; discovered }
+
   (*
    Requests address calls in the supplied original definitions. A recursive
    edge cannot be selected independently: clones route every internal edge
@@ -565,17 +587,8 @@ module Make (Identity : O.Identity) = struct
    The caller reserves all other symbols in the compilation unit. No changes
    escape this pass unless the complete materialized program verifies.
 *)
-  let materializeWithRequests hir semantics reservedFunctions definitions
+  let materializeWithRequests { hir; semantics; definitions } reservedFunctions
       requests =
-    let* discovered =
-      OwnedFunctionGroups.discover definitions
-      |> Result.map_error (fun error -> GroupingFailed error)
-    in
-    let* () = validateRequests definitions discovered semantics requests in
-    let* () =
-      Verification.verifyFunctions hir semantics definitions
-      |> Result.map_error (fun error -> InvalidOriginalProgram error)
-    in
     let* groups =
       cloneGroups hir semantics reservedFunctions definitions requests
     in
@@ -661,22 +674,33 @@ module Make (Identity : O.Identity) = struct
     in
     Ok plan
 
-  (*
-   Empty demand keeps the original program and its validation boundary without
-   rebuilding and re-verifying an identical derived program.
-*)
+  let materializePrepared { original; discovered } reservedFunctions requests =
+    match requests with
+    | [] -> Ok { originals = original.definitions; groups = []; rewrites = [] }
+    | _ ->
+        let* () =
+          validateRequests original.definitions discovered original.semantics
+            requests
+        in
+        materializeWithRequests original reservedFunctions requests
+
+  (* Standalone callers provide unchecked inputs. Keep grouping and request
+     diagnostics ahead of the original program check, even for empty demand. *)
   let materialize hir semantics reservedFunctions definitions requests =
-    if requests = [] then
-      let* _ =
-        OwnedFunctionGroups.discover definitions
-        |> Result.map_error (fun error -> GroupingFailed error)
-      in
-      let* () =
-        Verification.verifyFunctions hir semantics definitions
-        |> Result.map_error (fun error -> InvalidOriginalProgram error)
-      in
-      Ok { originals = definitions; groups = []; rewrites = [] }
-    else
-      materializeWithRequests hir semantics reservedFunctions definitions
-        requests
+    let* discovered =
+      OwnedFunctionGroups.discover definitions
+      |> Result.map_error (fun error -> GroupingFailed error)
+    in
+    let* () =
+      match requests with
+      | [] -> Ok ()
+      | _ -> validateRequests definitions discovered semantics requests
+    in
+    let* original =
+      verifyOriginal hir semantics definitions
+      |> Result.map_error (fun error -> InvalidOriginalProgram error)
+    in
+    match requests with
+    | [] -> Ok { originals = definitions; groups = []; rewrites = [] }
+    | _ -> materializeWithRequests original reservedFunctions requests
 end

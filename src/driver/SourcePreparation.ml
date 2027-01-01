@@ -744,6 +744,9 @@ let prepareSpecializedProgramForSSA baseTypeReg baseVariantLookup baseFuncNames
 
 let prepareProgramForSSA ?prepare ~available mode baseTypeReg baseVariantLookup
     baseFuncNames baseFunctions inheritedValues recorder program =
+  let prepare =
+    Option.map (fun rewrite -> Monomorphization.WholeProgram rewrite) prepare
+  in
   let* monomorphized, _ =
     specializeProgram ?prepare ~available mode inheritedValues recorder program
   in
@@ -968,16 +971,7 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
     | None -> local
   in
   let isCompiled name = S.mem name baseFuncNames in
-  let prepare program =
-    let symbols, tops = CheckedAST.viewProgram program in
-    let symbols, tops =
-      CheckedMaterializeHelpers.materializeEqHelpersInTopLevelsWithIndexedSums
-        ~isCompiled symbols env.Types.aliasReg
-        env.Types.indexedTypeReg env.Types.variantLookup
-        env.Types.indexedSumTypeReg tops
-    in
-    CheckedAST.programFromCheckedParts (symbols, tops)
-  in
+  let prepare = Monomorphization.ComparisonHelpers { env; isCompiled } in
   let available =
     match baseContext with
     | None -> SpecializationIdentity.SpecMap.empty
