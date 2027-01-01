@@ -63,42 +63,9 @@ let emitHeapAlloc (ctx : codeGenContext) (dest : LIR.reg) allocation =
             @ [ Symbolic.STR (Symbolic.X15, destReg, offset) ])
       @ generateLeakCounterInc ctx @ countAlloc ctx totalSize)
 
-(*
-   Store value at addr + offset (offset is in bytes)
-   Load immediate into temp register, then store
-   Float value in register: interpret as FReg and use STR_fp
-   The srcReg ID is actually an FVirtual, convert to ARM64 FP register
-   If src and addr are the same register, we have a problem
-   due to register allocation bug. Use temp register as workaround.
-   Save value to temp, use temp for store
-   Load from stack slot into temp, then store to heap
-   Load function address into temp, then store to heap
-   Convert literal string to heap format when storing in tuples/data structures
-   Dynamic and literal strings share [refcount:8][length:8][data:N].
-   We must convert because tuple extraction expects heap format
-   8-byte aligned
-   Load literal string address into X10
-   Load the literal data pointer after its two-word header.
-   Allocate heap space (bump allocator), store address in X9
-   X9 = current heap pointer (result)
-   bump pointer
-   Store length (known at compile time)
-   Copy bytes: counter in X13, limit in X11
-   X13 = 0
-   Loop start (if X13 >= len, done)
-   Skip 7 instructions to exit loop
-   X15 = literal[X13]
-   X14 = heap + 8 + X13
-   heap_data[X13] = byte
-   X13++
-   Loop back to CMP
-   Store heap string address to tuple slot
-   Load float literal from pool into temp FP register, then store to heap
-   Load page address
-   Add offset
-   Load float into D15
-   Store float to heap
-*)
+(* Store at a byte offset. Literal strings already have the runtime header
+   and an immortal count. Keep their identity when a projected field can
+   also be used as a constant by the optimizer. *)
 let emitHeapStore (ctx : codeGenContext) (addr : LIR.reg) (offset : int)
     (src : LIR.operand) (valueType : AST.semanticType option) =
   lirRegToARM64Reg addr
@@ -134,35 +101,9 @@ let emitHeapStore (ctx : codeGenContext) (addr : LIR.reg) (offset : int)
             (loadCodeAddress tempReg (functionName ctx funcName)
             @ [ Symbolic.STR (tempReg, addrReg, int16 offset) ])
       | LIR.StringSymbol value, _ ->
-          let len = utf8Len value in
-          let labelRef = stringDataLabel value in
-          let totalSize = add (add len 16) 7 land lnot 7 in
           Ok
-            ([
-               Symbolic.ADRP (Symbolic.X10, labelRef);
-               Symbolic.ADD_label (Symbolic.X10, Symbolic.X10, labelRef);
-               Symbolic.ADD_imm (Symbolic.X10, Symbolic.X10, 16);
-               Symbolic.MOV_reg (Symbolic.X9, Symbolic.X28);
-               Symbolic.ADD_imm
-                 (Symbolic.X28, Symbolic.X28, totalSize land 65535);
-             ]
-            @ loadImmediate Symbolic.X11 (Int64.of_int len)
-            @ [
-                Symbolic.MOVZ (Symbolic.X15, 1, 0);
-                Symbolic.STR (Symbolic.X15, Symbolic.X9, 0);
-                Symbolic.STR (Symbolic.X11, Symbolic.X9, 8);
-                Symbolic.MOVZ (Symbolic.X13, 0, 0);
-                Symbolic.CMP_reg (Symbolic.X13, Symbolic.X11);
-                Symbolic.B_cond (Symbolic.GE, 7);
-                Symbolic.LDRB (Symbolic.X15, Symbolic.X10, Symbolic.X13);
-                Symbolic.ADD_imm (Symbolic.X14, Symbolic.X9, 16);
-                Symbolic.ADD_reg (Symbolic.X14, Symbolic.X14, Symbolic.X13);
-                Symbolic.STRB_reg (Symbolic.X15, Symbolic.X14);
-                Symbolic.ADD_imm (Symbolic.X13, Symbolic.X13, 1);
-                Symbolic.B (-7);
-                Symbolic.STR (Symbolic.X9, addrReg, int16 offset);
-              ]
-            @ generateLeakCounterInc ctx)
+            (loadStringLiteralPointer Symbolic.X9 value
+            @ [ Symbolic.STR (Symbolic.X9, addrReg, int16 offset) ])
       | LIR.FloatSymbol value, _ ->
           let labelRef = floatDataLabel value in
           Ok

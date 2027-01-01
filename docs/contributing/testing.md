@@ -108,8 +108,11 @@ for imported tests that passed on main.
 
 For ordinary value checks the E2E runner builds a result mask directly from
 the comparison expressions. Each bit reports one result. The runner compiles
-compatible named upstream tests together. Within
-each imported file, isolated tests run last so they don't break up batches.
+compatible named upstream tests together, even across a test that expects
+an error. For example, two assertions on either side of a compile-error test
+can share an executable. The runner executes the first assertion, checks
+the error separately, then executes the second assertion. Within each
+imported file, isolated tests run last so they don't break up batches.
 Both groups keep their relative order. Individual runs, including repinning
 trials, keep the original order of the entire file. Each
 invocation runs one typed test function in a fresh process, so tests keep

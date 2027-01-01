@@ -1,0 +1,10 @@
+// A guarded list match keeps the Result allocated. Reading its literal payload
+// and folding the comparison must agree on which string the Result owns.
+
+(match [1s64, 2s64] with
+ | x :: _ when x > 0s64 -> 1s64
+ | _ -> 0s64) +
+  (let matches = (match (Stdlib.Result.Result.Ok(1s64), Stdlib.Result.Result.Error("error")) with
+                  | (Ok(_), Ok(_)) -> "pass"
+                  | (Ok(_), Error(err)) -> err
+                  | _ -> "unmatched") == "error" in if matches then 2s64 else 0s64) = stdout="3\n" stderr=""

@@ -1173,14 +1173,26 @@ let runTestsWithProgressReporter completedTestReporter args =
           details
         in
         let preparedTests = Array.map R.tryPrepareBatchTest testsArray in
-        let rec collectBatch first next remaining acc =
-          if next >= numTests || remaining = 0 then List.rev acc
-          else
-            match preparedTests.(next) with
-            | Some prepared when R.canBatchTogether first prepared ->
-                collectBatch first (next + 1) (remaining - 1)
-                  ((next, prepared) :: acc)
-            | _ -> List.rev acc
+        (* Named tests have independent processes. We can compile across
+           diagnostic cases, then run each intervening case at its original
+           position. A mask runs in one process and must stay contiguous. *)
+        let collectBatch first index =
+          let named = Option.is_some first.R.test.E.upstreamTestName in
+          let rec collect next remaining after acc =
+            if next >= numTests || remaining = 0 then (after, List.rev acc)
+            else
+              match preparedTests.(next) with
+              | Some prepared when R.canBatchTogether first prepared ->
+                  collect (next + 1) (remaining - 1) (next + 1)
+                    ((next, prepared) :: acc)
+              | None
+                when named
+                     && Option.is_some testsArray.(next).E.errorExpectation
+                     && not testsArray.(next).E.isolated ->
+                  collect (next + 1) remaining after acc
+              | _ -> (after, List.rev acc)
+          in
+          collect (index + 1) (e2eBatchSize - 1) (index + 1) [ (index, first) ]
         in
         let rec build index acc =
           if index >= numTests then List.rev acc
@@ -1193,15 +1205,12 @@ let runTestsWithProgressReporter completedTestReporter args =
                 build (index + 1)
                   (Single (index, first.R.test, Some first) :: acc)
             | Some first -> (
-                let batch =
-                  collectBatch first (index + 1) (e2eBatchSize - 1)
-                    [ (index, first) ]
-                in
+                let after, batch = collectBatch first index in
                 match batch with
                 | [ _ ] ->
                     build (index + 1)
                       (Single (index, first.R.test, Some first) :: acc)
-                | _ -> build (index + List.length batch) (Batch batch :: acc))
+                | _ -> build after (Batch batch :: acc))
         in
         let executionUnits = build 0 [] in
         stats.logicalTests <- stats.logicalTests + numTests;
@@ -1301,40 +1310,56 @@ let runTestsWithProgressReporter completedTestReporter args =
           | Error err -> Error ("Preamble build failed: " ^ err)
           | Ok current -> R.contextForTest current test
         in
+        let runSingle index test prepared =
+          if trialUpstream then
+            println
+              ("[trial] "
+              ^ RepositoryTestFiles.relativePath test.E.sourceFile
+              ^ ":"
+              ^ string_of_int test.E.sourceLine
+              ^ " " ^ test.E.name);
+          let result, delta =
+            match tryPreambleContext test with
+            | Error message -> (preambleFailure test message, 0L)
+            | Ok ctx ->
+                stats.executions <- stats.executions + 1;
+                let before = passTimingTotal () in
+                let result =
+                  match prepared with
+                  | None ->
+                      R.runE2ETestWithPreambleContext ctx codegenProfile test
+                        (Some recordPassTiming)
+                  | Some prepared ->
+                      R.runPreparedE2ETestWithPreambleContext ctx codegenProfile
+                        prepared (Some recordPassTiming)
+                in
+                (result, Int64.sub (passTimingTotal ()) before)
+          in
+          recordPhysicalTiming (fromResult result) delta;
+          recordLogicalResult index test result
+        in
         List.iter
           (function
-            | Single (index, test, prepared) ->
-                if trialUpstream then
-                  println
-                    ("[trial] "
-                    ^ RepositoryTestFiles.relativePath test.E.sourceFile
-                    ^ ":"
-                    ^ string_of_int test.E.sourceLine
-                    ^ " " ^ test.E.name);
-                let result, delta =
-                  match tryPreambleContext test with
-                  | Error message -> (preambleFailure test message, 0L)
-                  | Ok ctx ->
-                      stats.executions <- stats.executions + 1;
-                      let before = passTimingTotal () in
-                      let result =
-                        match prepared with
-                        | None ->
-                            R.runE2ETestWithPreambleContext ctx
-                              codegenProfile test (Some recordPassTiming)
-                        | Some prepared ->
-                            R.runPreparedE2ETestWithPreambleContext ctx
-                              codegenProfile prepared (Some recordPassTiming)
-                      in
-                      (result, Int64.sub (passTimingTotal ()) before)
-                in
-                recordPhysicalTiming (fromResult result) delta;
-                recordLogicalResult index test result
+            | Single (index, test, prepared) -> runSingle index test prepared
             | Batch indexedBatch -> (
                 match indexedBatch with
                 | [] -> Crash.crash "Missing first prepared batch test"
-                | (_, first) :: _ -> (
+                | (startIndex, first) :: _ -> (
                     let firstTest = first.R.test in
+                    (* Each skipped singleton belongs to the next dispatch.
+                       Failed compilations dispatch nothing, so splitting the
+                       batch cannot duplicate or drop a singleton. *)
+                    let runIntervening index =
+                      let rec firstGap i =
+                        if
+                          i > startIndex && Option.is_none preparedTests.(i - 1)
+                        then firstGap (i - 1)
+                        else i
+                      in
+                      for i = firstGap index to index - 1 do
+                        runSingle i testsArray.(i) None
+                      done
+                    in
                     let batchCount = List.length indexedBatch in
                     match tryPreambleContext firstTest with
                     | Error message ->
@@ -1342,6 +1367,7 @@ let runTestsWithProgressReporter completedTestReporter args =
                         recordPhysicalTiming (fromResult result) 0L;
                         List.iter
                           (fun (index, prepared) ->
+                            runIntervening index;
                             recordLogicalResult index prepared.R.test result)
                           indexedBatch
                     | Ok ctx ->
@@ -1351,16 +1377,8 @@ let runTestsWithProgressReporter completedTestReporter args =
                         let rec runUnit = function
                           | [] -> ()
                           | [ (index, prepared) ] ->
-                              stats.executions <- stats.executions + 1;
-                              let before = passTimingTotal () in
-                              let result =
-                                R.runPreparedE2ETestWithPreambleContext ctx
-                                  codegenProfile prepared
-                                  (Some recordPassTiming)
-                              in
-                              recordPhysicalTiming (fromResult result)
-                                (Int64.sub (passTimingTotal ()) before);
-                              recordLogicalResult index prepared.R.test result
+                              runIntervening index;
+                              runSingle index prepared.R.test (Some prepared)
                           | indexedBatch -> (
                               let batchCount = List.length indexedBatch in
                               stats.executions <- stats.executions + 1;
@@ -1375,13 +1393,22 @@ let runTestsWithProgressReporter completedTestReporter args =
                                 ProgressBar.update progress);
                               let start = now ()
                               and before = passTimingTotal () in
-                              let execution =
-                                R.runE2ETestBatchWithPreambleContext ctx
-                                  codegenProfile
-                                  (List.map snd indexedBatch)
-                                  (Some recordPassTiming)
+                              (* Stop billing the batch at the first dispatch.
+                                 Intervening singletons have their own timers. *)
+                              let compiled = ref None in
+                              let beforeDispatch index =
+                                if Option.is_none !compiled then
+                                  compiled := Some (passTimingTotal ());
+                                runIntervening index
                               in
-                              let after = passTimingTotal ()
+                              let execution =
+                                R.runE2ETestBatchWithPreambleContext
+                                  ~beforeDispatch ctx codegenProfile
+                                  indexedBatch (Some recordPassTiming)
+                              in
+                              let after =
+                                Option.value !compiled
+                                  ~default:(passTimingTotal ())
                               and duration = elapsed start in
                               if verbose then (
                                 ProgressBar.finish progress;
