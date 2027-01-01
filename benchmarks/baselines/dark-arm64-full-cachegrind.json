@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "38bfe2c0fffa26d403aff38351a9a8d3b3ec52e2e58c75ed857e71786bc3e935",
-  "generated_at": "2027-01-01T16:49:21+00:00",
+  "generated_at": "2027-01-01T18:00:41+00:00",
   "compiler": {
-    "commit": "cfc20587ff02ff5ae9b9ccec3d1d10dceae80f29",
-    "subject": "Record the four reviewed Dark applications and inputs in the source gate"
+    "commit": "56d816e7640807ad6858fd4ab75faf13b8910775",
+    "subject": "Compile accumulator tests with their callers to exercise loop specialization"
   },
   "benchmarks": [
     {
@@ -74,7 +74,7 @@
     },
     {
       "name": "myers_diff",
-      "instructions": 949347
+      "instructions": 949313
     },
     {
       "name": "nbody",
