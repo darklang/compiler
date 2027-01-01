@@ -10,10 +10,10 @@
 *)
 type registerLifetimeStep = Unrelated | Overwritten | ReadOrControlFlow
 
-let registerLifetimeStep (target : Symbolic.reg) (instr : Symbolic.instr) =
+let registerLifetimeStep matches (instr : Symbolic.instr) =
   let classify (reads : Symbolic.reg list) (writes : Symbolic.reg list) =
-    if List.mem target reads then ReadOrControlFlow
-    else if List.mem target writes then Overwritten
+    if List.exists matches reads then ReadOrControlFlow
+    else if List.exists matches writes then Overwritten
     else Unrelated
   in
   match instr with
@@ -113,13 +113,31 @@ let registerLifetimeStep (target : Symbolic.reg) (instr : Symbolic.instr) =
   | Symbolic.Label _ | Symbolic.ClosurePayloadSize _ ->
       ReadOrControlFlow
 
+(* Unlike a local lifetime proof, frame omission examines every block.
+   Branches within the CFG are safe, but calls clobber LR and tail calls
+   already contain a frame restore. Check the actual lowered instructions
+   so implicit runtime calls and stack accesses are covered too. *)
+let frameRegister = function
+  | Symbolic.SP | Symbolic.X29 | Symbolic.X30 -> true
+  | _ -> false
+
+let frameIndependent = function
+  | Symbolic.Label _ | Symbolic.B_label _ | Symbolic.B_cond_label _ -> true
+  | Symbolic.CBZ (reg, _)
+  | Symbolic.CBNZ (reg, _)
+  | Symbolic.TBZ_label (reg, _, _)
+  | Symbolic.TBNZ_label (reg, _, _) ->
+      not (frameRegister reg)
+  | instr -> registerLifetimeStep frameRegister instr = Unrelated
+
 let overwrittenBeforeReadOrEnd (target : Symbolic.reg)
     (instrs : Symbolic.instr list) =
+  let matches reg = reg = target in
   let rec check remaining =
     match remaining with
     | [] -> true
     | instr :: rest -> (
-        match registerLifetimeStep target instr with
+        match registerLifetimeStep matches instr with
         | Unrelated -> check rest
         | Overwritten -> true
         | ReadOrControlFlow -> false)
