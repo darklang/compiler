@@ -14,19 +14,19 @@ Snapshots are independent. Stale values are retained for provenance and excluded
 
 Every workload counts toward Dark regressions. Only audited pairs enter the Rust geometric mean.
 
-| Suite                  | Workloads | Rust pairs | Darklang / Rust | Included programs                                                                                                                                          |
-| ---------------------- | --------: | ---------: | --------------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Applications           |         1 |          1 |        147.513x | `tinytemplate`                                                                                                                                             |
-| Application components |         6 |          6 |          2.669x | `fft`, `huffman`, `myers_diff`, `raytracer`, `regex_lite`, `warden`                                                                                        |
-| Benchmark games        |        13 |         13 |          0.776x | `binary_trees`, `edigits`, `fannkuch`, `fasta`, `mandelbrot`, `matmul`, `merkletrees`, `nbody`, `nqueen`, `nsieve`, `primes`, `quicksort`, `spectral_norm` |
-| Microbenchmarks        |         9 |          9 |          0.549x | `ackermann`, `collatz`, `factorial`, `fib`, `leibniz`, `pisum`, `string_equality`, `sum_to_n`, `tak`                                                       |
+| Suite                  | Workloads | Rust pairs | Darklang / Rust | Included programs                                                                                                                                |
+| ---------------------- | --------: | ---------: | --------------: | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Applications           |         1 |          0 |     unavailable |                                                                                                                                                  |
+| Application components |         6 |          6 |          2.669x | `fft`, `huffman`, `myers_diff`, `raytracer`, `regex_lite`, `warden`                                                                              |
+| Benchmark games        |        13 |         12 |          0.735x | `binary_trees`, `edigits`, `fannkuch`, `fasta`, `mandelbrot`, `matmul`, `merkletrees`, `nbody`, `nqueen`, `primes`, `quicksort`, `spectral_norm` |
+| Microbenchmarks        |         9 |          9 |          0.549x | `ackermann`, `collatz`, `factorial`, `fib`, `leibniz`, `pisum`, `string_equality`, `sum_to_n`, `tak`                                             |
 
 ## Stored versions and coverage
 
 | Language             | Version / compiler commit                | Measured                         | Current rows | Audited current rows | Build flags  | Runtime flags |
 | -------------------- | ---------------------------------------- | -------------------------------- | ------------ | -------------------- | ------------ | ------------- |
-| Darklang             | b08718d7c3b85b9d3ad7ee6ccff0a5d6c972ff62 | 2026-12-26T18:56:52.808746+00:00 | 29/29        | 29/29                | not recorded | not recorded  |
-| Rust                 | b08718d7c3b85b9d3ad7ee6ccff0a5d6c972ff62 | 2026-12-26T18:56:52.808746+00:00 | 29/29        | 29/29                | not recorded | not recorded  |
+| Darklang             | b08718d7c3b85b9d3ad7ee6ccff0a5d6c972ff62 | 2026-12-26T18:56:52.808746+00:00 | 29/29        | 27/29                | not recorded | not recorded  |
+| Rust                 | b08718d7c3b85b9d3ad7ee6ccff0a5d6c972ff62 | 2026-12-26T18:56:52.808746+00:00 | 29/29        | 27/29                | not recorded | not recorded  |
 | Haskell              | not recorded                             | not recorded                     | 0/29         | 0/0                  | not recorded | not recorded  |
 | Python               | not recorded                             | not recorded                     | 0/29         | 0/0                  | not recorded | not recorded  |
 | Node                 | not recorded                             | not recorded                     | 0/29         | 0/0                  | not recorded | not recorded  |
@@ -119,8 +119,8 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |            147.513x |         98,636,375 |          1/1 | audited    |
-| Rust                 |              1.000x |            668,663 |          1/1 | audited    |
+| Darklang             |            147.513x |         98,636,375 |          1/1 | unaudited  |
+| Rust                 |              1.000x |            668,663 |          1/1 | unaudited  |
 | Haskell              |         unavailable |        unavailable |          0/1 | incomplete |
 | Python               |         unavailable |        unavailable |          0/1 | incomplete |
 | Node                 |         unavailable |        unavailable |          0/1 | incomplete |
@@ -151,8 +151,8 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              0.776x |          7,811,727 |        13/13 | audited    |
-| Rust                 |              1.000x |         10,016,475 |        13/13 | audited    |
+| Darklang             |              0.776x |          7,811,727 |        13/13 | unaudited  |
+| Rust                 |              1.000x |         10,016,475 |        13/13 | unaudited  |
 | Haskell              |         unavailable |        unavailable |         0/13 | incomplete |
 | Python               |         unavailable |        unavailable |         0/13 | incomplete |
 | Node                 |         unavailable |        unavailable |         0/13 | incomplete |
@@ -183,8 +183,8 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              1.078x |        180,185,620 |        29/29 | audited    |
-| Rust                 |              1.000x |         61,380,880 |        29/29 | audited    |
+| Darklang             |              1.078x |        180,185,620 |        29/29 | unaudited  |
+| Rust                 |              1.000x |         61,380,880 |        29/29 | unaudited  |
 | Haskell              |         unavailable |        unavailable |         0/29 | incomplete |
 | Python               |         unavailable |        unavailable |         0/29 | incomplete |
 | Node                 |         unavailable |        unavailable |         0/29 | incomplete |

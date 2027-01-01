@@ -10,33 +10,31 @@ Reference upgrades do not change Darklang's regression baselines.
 
 These separate `--suite apps` runs include all applications. Their compiler versions and counts can differ from the regression profile below.
 Lower instruction ratios are better. The full profile is the primary comparison.
-Informational pairs await human review and are excluded from averages.
+Only audited pairs enter the geometric mean.
 
 ### [Applications · arm64-full-cachegrind](references/arm64-full-cachegrind/applications.json)
 
 Measured with Dark `340c932d4` and `rustc 1.100.1 (20ddd0171 2026-11-25)`.
 
-| Program              | Dark instructions | Rust instructions | Dark / Rust | Parity        |
-| -------------------- | ----------------: | ----------------: | ----------: | ------------- |
-| `dissimilar`         |         8,550,736 |         1,428,569 |      5.986x | informational |
-| `jql`                |        14,523,734 |        12,298,119 |      1.181x | informational |
-| `pulldown_cmark`     |        21,207,885 |         1,564,374 |     13.557x | informational |
-| `static_site`        |       327,129,416 |        17,566,594 |     18.622x | audited       |
-| `tinytemplate`       |        35,446,689 |           415,220 |     85.368x | audited       |
-| Geometric mean (2/5) |                   |                   |     39.872x | audited       |
+| Program          | Dark instructions | Rust instructions | Dark / Rust | Parity        |
+| ---------------- | ----------------: | ----------------: | ----------: | ------------- |
+| `dissimilar`     |         8,550,736 |         1,428,569 |      5.986x | informational |
+| `jql`            |        14,523,734 |        12,298,119 |      1.181x | informational |
+| `pulldown_cmark` |        21,207,885 |         1,564,374 |     13.557x | informational |
+| `static_site`    |       327,129,416 |        17,566,594 |     18.622x | informational |
+| `tinytemplate`   |        35,446,689 |           415,220 |     85.368x | informational |
 
 ### [Applications · arm64-quick-cachegrind](references/arm64-quick-cachegrind/applications.json)
 
 Measured with Dark `340c932d4` and `rustc 1.100.1 (20ddd0171 2026-11-25)`.
 
-| Program              | Dark instructions | Rust instructions | Dark / Rust | Parity        |
-| -------------------- | ----------------: | ----------------: | ----------: | ------------- |
-| `dissimilar`         |           833,682 |           412,650 |      2.020x | informational |
-| `jql`                |           104,194 |           358,368 |      0.291x | informational |
-| `pulldown_cmark`     |           318,578 |           323,578 |      0.985x | informational |
-| `static_site`        |         5,369,468 |           530,474 |     10.122x | audited       |
-| `tinytemplate`       |        57,513,990 |           613,541 |     93.741x | audited       |
-| Geometric mean (2/5) |                   |                   |     30.803x | audited       |
+| Program          | Dark instructions | Rust instructions | Dark / Rust | Parity        |
+| ---------------- | ----------------: | ----------------: | ----------: | ------------- |
+| `dissimilar`     |           833,682 |           412,650 |      2.020x | informational |
+| `jql`            |           104,194 |           358,368 |      0.291x | informational |
+| `pulldown_cmark` |           318,578 |           323,578 |      0.985x | informational |
+| `static_site`    |         5,369,468 |           530,474 |     10.122x | informational |
+| `tinytemplate`   |        57,513,990 |           613,541 |     93.741x | informational |
 
 ## Regression profile relative to Rust
 
@@ -45,13 +43,13 @@ Lower instruction ratios are better.
 
 | Architecture | Suite                  | Workloads | Rust pairs | Dark / Rust |
 | ------------ | ---------------------- | --------: | ---------: | ----------: |
-| arm64        | Applications           |         4 |          1 |     59.519x |
-| arm64        | Application components |        10 |         10 |      2.756x |
-| arm64        | Benchmark games        |        14 |         14 |      2.991x |
+| arm64        | Applications           |         4 |          0 | unavailable |
+| arm64        | Application components |        10 |         10 |      2.672x |
+| arm64        | Benchmark games        |        14 |         13 |      2.401x |
 | arm64        | Microbenchmarks        |        12 |          9 |      0.346x |
-| x86_64       | Applications           |         1 |          1 |    110.198x |
+| x86_64       | Applications           |         1 |          0 | unavailable |
 | x86_64       | Application components |         6 |          6 |      4.755x |
-| x86_64       | Benchmark games        |        13 |         13 |      6.447x |
+| x86_64       | Benchmark games        |        13 |         12 |      5.152x |
 | x86_64       | Microbenchmarks        |         9 |          9 |      0.560x |
 
 See the [suite definitions](problems/README.md) and individual results below.
@@ -68,30 +66,30 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 
 | Suite                  | Workload        |        Dark |        Rust |         Roc | Dark / Rust | Dark / Roc | Rust parity   |
 | ---------------------- | --------------- | ----------: | ----------: | ----------: | ----------: | ---------: | ------------- |
-| Applications           | tinytemplate    |  24,698,003 |     414,960 |   1,252,079 |     59.519× |    19.726× | audited       |
+| Applications           | tinytemplate    |  24,698,003 |     414,960 |   1,252,079 |     59.519× |    19.726× | informational |
 | Applications           | dissimilar      |   7,728,509 |   1,424,812 |   7,219,882 |      5.424× |     1.070× | informational |
 | Applications           | jql             |  12,748,425 |  12,298,182 |   7,842,546 |      1.037× |     1.626× | informational |
 | Applications           | pulldown_cmark  |  16,086,944 |   1,564,256 |   4,160,777 |     10.284× |     3.866× | informational |
 | Application components | fft             |     658,931 |     449,075 |     429,303 |      1.467× |     1.535× | audited       |
-| Application components | huffman         |  21,451,001 |   2,568,127 | 129,949,190 |      8.353× |     0.165× | audited       |
+| Application components | huffman         |  21,330,203 |   2,568,127 | 129,949,190 |      8.306× |     0.164× | audited       |
 | Application components | myers_diff      |     949,404 |     681,557 |   5,087,540 |      1.393× |     0.187× | audited       |
 | Application components | raytracer       |  14,657,945 |   4,071,836 |  11,652,833 |      3.600× |     1.258× | audited       |
 | Application components | regex_lite      |     325,524 |     413,061 |     476,925 |      0.788× |     0.683× | audited       |
 | Application components | warden          |     241,311 |     274,340 |     250,195 |      0.880× |     0.964× | audited       |
 | Application components | astar           |  11,617,712 |   1,778,557 |  14,643,130 |      6.532× |     0.793× | audited       |
 | Application components | constant_fold   |   3,948,357 |  15,892,451 |   5,686,425 |      0.248× |     0.694× | audited       |
-| Application components | lru             | 223,200,102 |   8,550,219 |  65,772,227 |     26.105× |     3.394× | audited       |
+| Application components | lru             | 164,605,631 |   8,550,219 |  65,772,227 |     19.252× |     2.503× | audited       |
 | Application components | words_trie      |  26,812,407 |   1,912,308 |  22,668,244 |     14.021× |     1.183× | audited       |
 | Benchmark games        | binary_trees    |  10,324,372 |  63,866,768 |  65,692,463 |      0.162× |     0.157× | audited       |
 | Benchmark games        | edigits         |  10,388,384 |     659,337 |   2,701,477 |     15.756× |     3.845× | audited       |
 | Benchmark games        | fannkuch        |  65,155,782 |   1,711,866 |  21,344,638 |     38.061× |     3.053× | audited       |
-| Benchmark games        | fasta           |   3,992,960 |     707,495 |   3,610,939 |      5.644× |     1.106× | audited       |
+| Benchmark games        | fasta           |   3,472,168 |     707,495 |   3,610,939 |      4.908× |     0.962× | audited       |
 | Benchmark games        | mandelbrot      |  15,140,259 |  12,563,911 |  14,596,557 |      1.205× |     1.037× | audited       |
-| Benchmark games        | matmul          |   7,754,381 |     653,806 |   3,527,495 |     11.860× |     2.198× | audited       |
+| Benchmark games        | matmul          |   3,586,926 |     653,806 |   3,527,495 |      5.486× |     1.017× | audited       |
 | Benchmark games        | merkletrees     |   3,869,222 |   2,525,624 |  79,255,418 |      1.532× |     0.049× | audited       |
 | Benchmark games        | nbody           |  10,392,651 |   4,206,221 |  30,086,648 |      2.471× |     0.345× | audited       |
 | Benchmark games        | nqueen          |   6,923,943 |   5,917,338 | 334,832,070 |      1.170× |     0.021× | audited       |
-| Benchmark games        | nsieve          |   7,815,392 |     372,541 |     468,195 |     20.979× |    16.693× | audited       |
+| Benchmark games        | nsieve          |   7,815,392 |     372,541 |     468,195 |     20.979× |    16.693× | informational |
 | Benchmark games        | primes          |   1,074,237 |   1,362,377 |   1,654,947 |      0.789× |     0.649× | audited       |
 | Benchmark games        | quicksort       |  22,453,700 |   5,976,413 |  17,955,378 |      3.757× |     1.251× | audited       |
 | Benchmark games        | spectral_norm   |  26,105,570 |   4,912,899 |  38,000,365 |      5.314× |     0.687× | audited       |

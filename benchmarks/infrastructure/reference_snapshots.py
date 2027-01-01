@@ -7,7 +7,9 @@ import json
 from pathlib import Path
 
 from benchmark_baseline import CACHEGRIND_POLICY, TRACKS, atomic_write_json, contract_digest
-from benchmark_parity import load_contract, source_hash, source_tree_hash, validate_entry
+from benchmark_parity import (
+    load_contract, rust_comparison_status, source_hash, source_tree_hash, validate_entry,
+)
 from benchmark_profiles import load_invocation, load_profile, problem_dir, problem_dirs
 
 
@@ -133,7 +135,7 @@ def row_status(root: Path, document: dict, row: dict, profile: str) -> str:
 def audited(root: Path, name: str, language: str, profile: str = "full") -> bool:
     if language in {"dark", "rust"}:
         entry = load_contract(root).get(name)
-        return bool(entry and entry.get("status") == "comparable"
+        return bool(entry and rust_comparison_status(root, name, entry.get("status", "invalid")) == "comparable"
                     and (profile != "quick" or entry.get("quick", {}).get("status") == "comparable")
                     and not validate_entry(root, name, entry))
     path = root / "REFERENCE-PARITY.json"
