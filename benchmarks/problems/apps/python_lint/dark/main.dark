@@ -1,0 +1,79 @@
+// Resolve module imports and function-local names, then report undefined and unused names.
+type Binding = { name: String, line: Int64, unused: String }
+type Scope = { bindings: List<Binding>, used: Dict<String, Bool> }
+type State = { imports: Scope, locals: Scope, diagnostics: List<String> }
+
+let empty : Scope = Scope { bindings = [], used = Stdlib.Dict.empty }
+
+// The input language has integer arithmetic, single-name imports and no string literals.
+let tokens (line: String) : List<String> =
+    match Stdlib.String.split(line, "#") with
+    | [] -> []
+    | code :: _ ->
+        Stdlib.String.toList(code)
+        |> Stdlib.List.map(fun c ->
+            match c with
+            | '(' | ')' | ',' | ':' | '+' | '*' | '\t' -> ' '
+            | _ -> c)
+        |> Stdlib.String.fromList
+        |> Stdlib.String.split(" ")
+        |> Stdlib.List.filter(fun token -> token != "")
+
+let bind (scope: Scope) (name: String) (line: Int64) (code: String) : Scope =
+    let binding = Binding { name = name, line = line, unused = code } in
+    Scope {
+        bindings = Stdlib.List.prepend(scope.bindings, binding),
+        used = Stdlib.Dict.set(scope.used, name, false)
+    }
+
+let report (messages: List<String>) (line: Int64) (code: String) (name: String) : List<String> =
+    Stdlib.List.prepend(messages, Stdlib.display(line) + ":" + code + ":" + name)
+
+let unused (scope: Scope) (messages: List<String>) : List<String> =
+    Stdlib.List.fold(Stdlib.List.reverse(scope.bindings), messages, fun acc b ->
+        match Stdlib.Dict.get(scope.used, b.name) with
+        | Some(false) -> report(acc, b.line, b.unused, b.name)
+        | Some(true) -> acc
+        | None -> Builtin.crash("Unregistered binding"))
+
+let mark (scope: Scope) (name: String) : Scope =
+    { scope with used = Stdlib.Dict.set(scope.used, name, true) }
+
+let resolve (state: State) (line: Int64) (name: String) : State =
+    match Stdlib.Int64.parse(name) with
+    | Ok(_) -> state
+    | Error(_) ->
+        if Stdlib.Dict.containsKey(state.locals.used, name) then
+            { state with locals = mark(state.locals, name) }
+        else if Stdlib.Dict.containsKey(state.imports.used, name) then
+            { state with imports = mark(state.imports, name) }
+        else { state with diagnostics = report(state.diagnostics, line, "F821", name) }
+
+let lint (state: State) (entry: Int64 * String) : State =
+    let (line, source) = entry in
+    let read = fun acc name -> resolve(acc, line, name) in
+    match tokens(source) with
+    | [] -> state
+    | ["import", name] | ["from", _, "import", name] ->
+        { state with imports = bind(state.imports, name, line, "F401") }
+    | "def" :: _ :: args ->
+        let locals = Stdlib.List.fold(args, empty, fun acc arg -> bind(acc, arg, line, "ARG001")) in
+        { state with locals = locals, diagnostics = unused(state.locals, state.diagnostics) }
+    | "return" :: expr -> Stdlib.List.fold(expr, state, read)
+    | name :: "=" :: expr ->
+        let next = Stdlib.List.fold(expr, state, read) in
+        { next with locals = bind(next.locals, name, line, "F841") }
+    | _ -> Builtin.crash("Unsupported Python statement")
+
+match Stdlib.Cli.__Args.get(0s64) with
+| Ok(source) ->
+    let initial = State { imports = empty, locals = empty, diagnostics = [] } in
+    let state =
+        Stdlib.String.split(source, "\n")
+        |> Stdlib.List.indexedMap(fun i line -> (i + 1s64, line))
+        |> Stdlib.List.fold(initial, lint) in
+    unused(state.imports, unused(state.locals, state.diagnostics))
+    |> Stdlib.List.reverse
+    |> Stdlib.String.join(";")
+    |> Stdlib.printLine
+| Error(message) -> Stdlib.printLine(message)

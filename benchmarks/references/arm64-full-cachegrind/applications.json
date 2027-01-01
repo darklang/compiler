@@ -9,8 +9,8 @@
       "backend": "cachegrind",
       "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
     },
-    "version": "887a4e72ca88f6ef466a8ab0704375ee0c560f66",
-    "generated_at": "2027-01-01T15:22:42+00:00",
+    "version": "cfc20587ff02ff5ae9b9ccec3d1d10dceae80f29",
+    "generated_at": "2027-01-01T16:52:42+00:00",
     "build_flags": [
       "--allow-internal"
     ],
@@ -19,60 +19,88 @@
       "valgrind": "valgrind-3.26.0",
       "machine": "Linux-7.0.14-sailor.15-arm64-16k-aarch64-with-glibc2.43"
     },
-    "contract_sha256": "e835aa25d0cfa32437621b9883902c1bc9e751c57faca8334aac9981e047cea4",
+    "contract_sha256": "38bfe2c0fffa26d403aff38351a9a8d3b3ec52e2e58c75ed857e71786bc3e935",
     "benchmarks": [
       {
         "name": "css_minify",
-        "instructions": 34795195,
+        "instructions": 34739830,
         "output_valid": true,
         "workload_sha256": "849836982ce5cc15d7b188020b05376c4528e9f1ac0ac2d428b8d7baaf3850d8",
         "source_sha256": "0f0e69faf69f9a1ecaac136c993bacb3ca8a2ee57e1b256057a94ba473e6ad65"
       },
       {
         "name": "csv_analytics",
-        "instructions": 111617746,
+        "instructions": 111604427,
         "output_valid": true,
         "workload_sha256": "ddd75c7d61f8056232dd8f938925c15a838ef28704e00715189bfd72a91947e0",
         "source_sha256": "d46c2d810b98d789fa2c551d569788f2e2b3044052ad7b1eb00eb5793d010474"
       },
       {
         "name": "dissimilar",
-        "instructions": 7728509,
+        "instructions": 7363229,
         "output_valid": true,
         "workload_sha256": "a8dc451c5f3414d83aaf7e9f5257d7b6f53b7a1cbfe7052974265d4f915d290a",
         "source_sha256": "6cba50925762801da50d7ad42bb3bf09c0e3f90f94884d9fda9a7e0633d59aaa"
       },
       {
         "name": "jql",
-        "instructions": 12748425,
+        "instructions": 12686140,
         "output_valid": true,
         "workload_sha256": "12f97b73c10418201175349e72211f0945c08a806d704cb965fb994acbe042f5",
         "source_sha256": "66909d4f78fbeae272e8466c933dd9f36005a44d9063c0554c288a693abc2151"
       },
       {
+        "name": "js_minify",
+        "instructions": 94235569,
+        "output_valid": true,
+        "workload_sha256": "051b7da4df99eea26174b310376491891e0956be4fe1dc4b7e9e6a862c59383d",
+        "source_sha256": "e37eddacdefa33d59c44d31123d3d86496d5d8bc1bd26a658dfebf58232e3f0b"
+      },
+      {
         "name": "pulldown_cmark",
-        "instructions": 16086944,
+        "instructions": 16079501,
         "output_valid": true,
         "workload_sha256": "d8c03af76c7c2fb350d7af16dff4330cf0a8c7e4b2107be91a3f5e57f29c03e3",
         "source_sha256": "e7648c6a20860413a4f3fd64737067ed20211caa51beb4b1fcb5f4227c46521b"
       },
       {
+        "name": "python_lint",
+        "instructions": 93959683,
+        "output_valid": true,
+        "workload_sha256": "1d2b9bd305e8174258e15419eccfe9401cdcc5aa104ec8fc134725a6d34d1761",
+        "source_sha256": "a953311b79d1aa35a99ebacd9210c41ece8d9cfd7bcd7d7b6cc1592e16fe0037"
+      },
+      {
         "name": "search_engine",
-        "instructions": 54705580,
+        "instructions": 54704495,
         "output_valid": true,
         "workload_sha256": "751fabffc61846184704212ee3b67f37b8168e8d6d6258666095abe33f629ee3",
         "source_sha256": "a0a2a1e2ed3aa05f350ad7529157e89699da47903f5a1a2451c7074b6495866a"
       },
       {
+        "name": "source_stats",
+        "instructions": 63550943,
+        "output_valid": true,
+        "workload_sha256": "1dffdc9725b1e9d90d7f1e12aa3f84715eae1b55d8c4ed4cfdb119b1eadaa2a7",
+        "source_sha256": "94b889b882817bb865c3767bd2ec20c31bd396673c5771c854b39965c0fd7492"
+      },
+      {
         "name": "static_site",
-        "instructions": 237390535,
+        "instructions": 237064114,
         "output_valid": true,
         "workload_sha256": "7b3d9d7f3adea394ec73570102a15e75b9caf0355479a1dae56b3cf7803f1fe9",
         "source_sha256": "7b07e192aa2bc4767b29374e773127831297e8c8c6a5ff080bd9a4862e8722ac"
       },
       {
+        "name": "svg_render",
+        "instructions": 63998421,
+        "output_valid": true,
+        "workload_sha256": "f6dd1db7153010e847799951e9bb8f4a14366c99185f40c5e0bcf2ec0dc4a6a2",
+        "source_sha256": "4c565ce0f5fda10fa5eb4194b0c70cddb064e0d45b687472dd9a50502fd8084c"
+      },
+      {
         "name": "tinytemplate",
-        "instructions": 24698003,
+        "instructions": 24692197,
         "output_valid": true,
         "workload_sha256": "0bc95d1f0cd980b3c75c955ecb80d5866508409a7cb45a732fcf49139d58839b",
         "source_sha256": "17ea551ec1604be08a8a5bb99a1ca43eb77419f71b75ad614072483d2df20437"
@@ -91,7 +119,7 @@
       "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
     },
     "version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "generated_at": "2027-01-01T15:22:42+00:00",
+    "generated_at": "2027-01-01T16:52:42+00:00",
     "build_flags": [
       "rustc -C opt-level=3; Cargo --release --locked --offline"
     ],
@@ -100,60 +128,88 @@
       "valgrind": "valgrind-3.26.0",
       "machine": "Linux-7.0.14-sailor.15-arm64-16k-aarch64-with-glibc2.43"
     },
-    "contract_sha256": "e835aa25d0cfa32437621b9883902c1bc9e751c57faca8334aac9981e047cea4",
+    "contract_sha256": "38bfe2c0fffa26d403aff38351a9a8d3b3ec52e2e58c75ed857e71786bc3e935",
     "benchmarks": [
       {
         "name": "css_minify",
-        "instructions": 6064930,
+        "instructions": 6064711,
         "output_valid": true,
         "workload_sha256": "849836982ce5cc15d7b188020b05376c4528e9f1ac0ac2d428b8d7baaf3850d8",
         "source_sha256": "a869f05c53e8e7f338a0e4dd6d057ca561fcf5cedf5e2bd0e4180171ecb4ac2b"
       },
       {
         "name": "csv_analytics",
-        "instructions": 5803069,
+        "instructions": 5802875,
         "output_valid": true,
         "workload_sha256": "ddd75c7d61f8056232dd8f938925c15a838ef28704e00715189bfd72a91947e0",
         "source_sha256": "171ddba0c0a99c9b366d89fcd4a657ffc6cf64942cd8b27f7161af35b5bb950d"
       },
       {
         "name": "dissimilar",
-        "instructions": 1428747,
+        "instructions": 1428560,
         "output_valid": true,
         "workload_sha256": "a8dc451c5f3414d83aaf7e9f5257d7b6f53b7a1cbfe7052974265d4f915d290a",
         "source_sha256": "e917a30f71bf996c0273f99ed36d5920d708657a569f7c0f511a23b1ffa6e27a"
       },
       {
         "name": "jql",
-        "instructions": 12298315,
+        "instructions": 12298181,
         "output_valid": true,
         "workload_sha256": "12f97b73c10418201175349e72211f0945c08a806d704cb965fb994acbe042f5",
         "source_sha256": "c5468e62eeba94e05db08dcc2ea013e9ed44d7bc53c702d2b67080eb36dceb03"
       },
       {
+        "name": "js_minify",
+        "instructions": 4449728,
+        "output_valid": true,
+        "workload_sha256": "051b7da4df99eea26174b310376491891e0956be4fe1dc4b7e9e6a862c59383d",
+        "source_sha256": "301b270b1e421f35c87156b0397d57fe939875581e3503019940a084b95f3bfd"
+      },
+      {
         "name": "pulldown_cmark",
-        "instructions": 1564568,
+        "instructions": 1564389,
         "output_valid": true,
         "workload_sha256": "d8c03af76c7c2fb350d7af16dff4330cf0a8c7e4b2107be91a3f5e57f29c03e3",
         "source_sha256": "23d6b1b95d295aa1e44bde0e030d1d4b23bbc0fd95fe5d6fd4fab2320f2e498f"
       },
       {
+        "name": "python_lint",
+        "instructions": 4853103,
+        "output_valid": true,
+        "workload_sha256": "1d2b9bd305e8174258e15419eccfe9401cdcc5aa104ec8fc134725a6d34d1761",
+        "source_sha256": "1c21adff368a62173f80e4b269946eac83c30c8d046099f43d299dd59479426e"
+      },
+      {
         "name": "search_engine",
-        "instructions": 5736731,
+        "instructions": 5736510,
         "output_valid": true,
         "workload_sha256": "751fabffc61846184704212ee3b67f37b8168e8d6d6258666095abe33f629ee3",
         "source_sha256": "ada11510fc3f1b92fd364b967209175dd580c360a57fd70b4f1ab94b7f94978e"
       },
       {
+        "name": "source_stats",
+        "instructions": 2107638,
+        "output_valid": true,
+        "workload_sha256": "1dffdc9725b1e9d90d7f1e12aa3f84715eae1b55d8c4ed4cfdb119b1eadaa2a7",
+        "source_sha256": "2333cea2347c2d029181942030545912dab9ea1a0f67cbba2570ac37931f52d4"
+      },
+      {
         "name": "static_site",
-        "instructions": 17566814,
+        "instructions": 17566594,
         "output_valid": true,
         "workload_sha256": "7b3d9d7f3adea394ec73570102a15e75b9caf0355479a1dae56b3cf7803f1fe9",
         "source_sha256": "def13aafe0653c3311ae8ac41ca72de33f4f9cef2ac12619a72c15a844e6c33d"
       },
       {
+        "name": "svg_render",
+        "instructions": 5923318,
+        "output_valid": true,
+        "workload_sha256": "f6dd1db7153010e847799951e9bb8f4a14366c99185f40c5e0bcf2ec0dc4a6a2",
+        "source_sha256": "754bca31506e38bbb3c28dfad066110ea0ab4bf4abe09bc137420cf498069aad"
+      },
+      {
         "name": "tinytemplate",
-        "instructions": 415410,
+        "instructions": 415202,
         "output_valid": true,
         "workload_sha256": "0bc95d1f0cd980b3c75c955ecb80d5866508409a7cb45a732fcf49139d58839b",
         "source_sha256": "227382068ebda723333d617219a416f34759e29d47d5ce12f43fcd093e088c71"

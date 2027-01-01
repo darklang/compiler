@@ -1,6 +1,6 @@
 # Reference implementation provenance
 
-Rust, Roc and Python implement all 43 ARM64 regression workloads. Haskell,
+Rust, Roc and Python implement all 47 ARM64 regression workloads. Haskell,
 Koka, OCaml and Node implement the original 29. The interpreter uses the
 Dark sources through the argument and compatibility adapter. `profiles.json`
 owns arguments and expected stdout for both the quick and full profiles.
@@ -32,11 +32,11 @@ retained in the Haskell sources.
 
 ## Regression workloads
 
-The following 14 programs run in both ARM64 regression profiles.
+The following 18 programs run in both ARM64 regression profiles.
 See [Dark, Rust and Roc instruction counts](RESULTS.md) or run
-`./benchmarks/bench status`. All 14 enter the Dark regression checks.
+`./benchmarks/bench status`. All 18 enter the Dark regression checks.
 The four components and the derivative workload also enter the audited
-Dark/Rust averages. The six applications and three library operations
+Dark/Rust averages. The ten applications and three library operations
 have informational Rust comparisons.
 Each program handles one input per invocation. All four languages share the
 input parameters, transformations and expected output. The Rust drivers
@@ -88,6 +88,42 @@ The optimizer removes spaces around child combinators, shortens hex colors,
 zero pixel lengths and four-sided spacing, then combines adjacent rules with
 identical declarations. For example, `a { color: #AABBCC } b { color: #abc }`
 becomes `a,b{color:#abc}`.
+
+### Source statistics, Python linting, JavaScript minification and SVG rendering
+
+These four original applications model parts of the upstream workflows below.
+The Rust implementations use the standard library. All four languages process
+the same generated ASCII input once, including parsing. The runner constructs
+the input before measurement. The counts measure these implementations alone.
+
+| Application | Quick / full | Work per invocation |
+|---|---|---|
+| [Source statistics](problems/apps/source_stats/) | 15 / 275 files | Classify source lines by language as in [Tokei](https://github.com/XAMPPRocky/tokei/blob/c14f744716272fadeb27a74443cdffa0af35f82f/benchmark.sh). Print file, code, comment and blank counts by language. |
+| [Python linting](problems/apps/python_lint/) | 15 / 275 functions | Resolve names in a module and report four diagnostics inspired by [Ruff](https://github.com/astral-sh/ruff/blob/966b71f24aff954519d73d7147be9f4369ce1560/crates/ruff_benchmark/README.md). |
+| [JavaScript minification](problems/apps/js_minify/) | 12 / 205 functions | Tokenize, fold constants, rename bindings and emit compact source as in [Oxc’s pipeline](https://github.com/oxc-project/oxc/blob/df455252c2fa9a51fa1f7961df8317cbaa2e9542/tasks/benchmark/benches/pipeline.rs). Print byte length and checksum. |
+| [SVG rendering](problems/apps/svg_render/) | 24 / 480 shapes | Parse the scene and rasterize it into 128 × 96 pixels, inspired by [rustc-perf’s resvg workload](https://github.com/rust-lang/rustc-perf/blob/4d654bd749c2fda8fc609bec612696c5eadd2dee/collector/runtime-benchmarks/svg/src/main.rs). Print covered pixel count and checksum. |
+
+Source statistics reads paths and lines from a packed tree of Rust, JavaScript
+and Python files. Quoted strings fit on one line and may contain escapes.
+Block comments can span lines without nesting. Code takes priority on a mixed
+line, so `let s = "/*"; // text` counts as code.
+
+The linter handles imports and flat functions with single assignments,
+arithmetic and returns. Each reference looks up local names before imports.
+Undefined names (F821) appear on use. Unused parameters (ARG001), locals
+(F841) and imports (F401) appear in declaration order when their scope closes.
+
+The minifier handles straight-line functions with one statement per line,
+double-quoted strings, line comments, addition and multiplication. It replaces
+`const factor = 2 * 3;` with `6` at each use. Parameters and remaining locals
+take single-letter names starting at `a` in each function.
+
+The renderer clips opaque rectangles and circles with integer coordinates and
+six-digit RGB fills. It selects shapes by row, then samples each pixel center
+in reverse paint order. The first hit wins. Transparent pixels count as zero
+and covered pixels as `2^24 + RGB`, distinguishing opaque black from background.
+Both checksums start at zero and use `(131 * hash + value) mod 1000000007`
+over emitted bytes or row-major pixels.
 
 ### Document processing with Rust crates
 

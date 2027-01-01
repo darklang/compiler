@@ -4,7 +4,7 @@ Architecture: `arm64`. Profile: `quick`.
 
 Measurement policy: `cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs`.
 
-Current workload contract: `f0badba8c772656f95c5fbdc7e9cb3e3bcc44ed6c6079c4e69fdbf8c301d832b`.
+Current workload contract: `f83eb41389ea2dbe7bca46c3e7bcd9b55cd9ab44857f43578d8e74c57a0c0fe5`.
 
 Instruction counts include runtime and startup work; they are not elapsed-time speed ratios.
 
@@ -16,7 +16,7 @@ Every workload counts toward Dark regressions. Only audited pairs enter the Rust
 
 | Suite                  | Workloads | Rust pairs | Darklang / Rust | Included programs                                                                                                                                         |
 | ---------------------- | --------: | ---------: | --------------: | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Applications           |         7 |          0 |     unavailable |                                                                                                                                                           |
+| Applications           |        11 |          0 |     unavailable |                                                                                                                                                           |
 | Application components |        10 |         10 |     unavailable | `fft`, `huffman`, `myers_diff`, `raytracer`, `regex_lite`, `warden`, `astar`, `constant_fold`, `lru`, `words_trie`                                        |
 | Benchmark games        |        14 |         13 |     unavailable | `binary_trees`, `edigits`, `fannkuch`, `fasta`, `mandelbrot`, `matmul`, `merkletrees`, `nbody`, `nqueen`, `primes`, `quicksort`, `spectral_norm`, `deriv` |
 | Microbenchmarks        |        12 |          9 |     unavailable | `ackermann`, `collatz`, `factorial`, `fib`, `leibniz`, `pisum`, `string_equality`, `sum_to_n`, `tak`                                                      |
@@ -25,15 +25,15 @@ Every workload counts toward Dark regressions. Only audited pairs enter the Rust
 
 | Language             | Version / compiler commit                | Measured                  | Current rows | Audited current rows | Build flags  | Runtime flags |
 | -------------------- | ---------------------------------------- | ------------------------- | ------------ | -------------------- | ------------ | ------------- |
-| Darklang             | 5271d05bd073f93dc349c0a08eb204849899b3c9 | 2027-01-01T16:18:40+00:00 | 43/43        | 32/43                | not recorded | not recorded  |
-| Rust                 | not recorded                             | not recorded              | 0/43         | 0/0                  | not recorded | not recorded  |
-| Haskell              | not recorded                             | not recorded              | 0/43         | 0/0                  | not recorded | not recorded  |
-| Python               | not recorded                             | not recorded              | 0/43         | 0/0                  | not recorded | not recorded  |
-| Node                 | not recorded                             | not recorded              | 0/43         | 0/0                  | not recorded | not recorded  |
-| Roc                  | not recorded                             | not recorded              | 0/43         | 0/0                  | not recorded | not recorded  |
-| OCaml 5              | not recorded                             | not recorded              | 0/43         | 0/0                  | not recorded | not recorded  |
-| Koka                 | not recorded                             | not recorded              | 0/43         | 0/0                  | not recorded | not recorded  |
-| Darklang interpreter | not recorded                             | not recorded              | 0/43         | 0/0                  | not recorded | not recorded  |
+| Darklang             | ff91f92bbe69fc781624b248f1363c018e2acaaa | 2027-01-01T16:31:59+00:00 | 47/47        | 32/47                | not recorded | not recorded  |
+| Rust                 | not recorded                             | not recorded              | 0/47         | 0/0                  | not recorded | not recorded  |
+| Haskell              | not recorded                             | not recorded              | 0/47         | 0/0                  | not recorded | not recorded  |
+| Python               | not recorded                             | not recorded              | 0/47         | 0/0                  | not recorded | not recorded  |
+| Node                 | not recorded                             | not recorded              | 0/47         | 0/0                  | not recorded | not recorded  |
+| Roc                  | not recorded                             | not recorded              | 0/47         | 0/0                  | not recorded | not recorded  |
+| OCaml 5              | not recorded                             | not recorded              | 0/47         | 0/0                  | not recorded | not recorded  |
+| Koka                 | not recorded                             | not recorded              | 0/47         | 0/0                  | not recorded | not recorded  |
+| Darklang interpreter | not recorded                             | not recorded              | 0/47         | 0/0                  | not recorded | not recorded  |
 
 Audited means the implementation's algorithm and source have a current reviewed parity contract.
 Output validation alone does not establish algorithm parity.
@@ -85,6 +85,10 @@ Output validation alone does not establish algorithm parity.
 | search_engine   |  3,950,323 | not measured | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
 | csv_analytics   |  5,273,831 | not measured | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
 | css_minify      |  1,975,194 | not measured | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
+| source_stats    |  3,498,582 | not measured | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
+| python_lint     |  5,223,698 | not measured | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
+| js_minify       |  5,422,798 | not measured | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
+| svg_render      |  5,240,388 | not measured | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
 
 ## Instructions relative to Rust
 
@@ -135,6 +139,10 @@ Ratios for unaudited implementations are informational comparisons of validated 
 | search_engine   | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable |          unavailable |
 | csv_analytics   | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable |          unavailable |
 | css_minify      | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable |          unavailable |
+| source_stats    | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable |          unavailable |
+| python_lint     | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable |          unavailable |
+| js_minify       | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable |          unavailable |
+| svg_render      | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable |          unavailable |
 
 ## Aggregate comparisons
 
@@ -143,19 +151,19 @@ Geometric means are informational unless every included row is audited.
 
 ### Applications
 
-`tinytemplate`, `dissimilar`, `jql`, `pulldown_cmark`, `search_engine`, `csv_analytics`, `css_minify`.
+`tinytemplate`, `dissimilar`, `jql`, `pulldown_cmark`, `search_engine`, `csv_analytics`, `css_minify`, `source_stats`, `python_lint`, `js_minify`, `svg_render`.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |         unavailable |        unavailable |          7/7 | incomplete |
-| Rust                 |         unavailable |        unavailable |          0/7 | incomplete |
-| Haskell              |         unavailable |        unavailable |          0/7 | incomplete |
-| Python               |         unavailable |        unavailable |          0/7 | incomplete |
-| Node                 |         unavailable |        unavailable |          0/7 | incomplete |
-| Roc                  |         unavailable |        unavailable |          0/7 | incomplete |
-| OCaml 5              |         unavailable |        unavailable |          0/7 | incomplete |
-| Koka                 |         unavailable |        unavailable |          0/7 | incomplete |
-| Darklang interpreter |         unavailable |        unavailable |          0/7 | incomplete |
+| Darklang             |         unavailable |        unavailable |        11/11 | incomplete |
+| Rust                 |         unavailable |        unavailable |         0/11 | incomplete |
+| Haskell              |         unavailable |        unavailable |         0/11 | incomplete |
+| Python               |         unavailable |        unavailable |         0/11 | incomplete |
+| Node                 |         unavailable |        unavailable |         0/11 | incomplete |
+| Roc                  |         unavailable |        unavailable |         0/11 | incomplete |
+| OCaml 5              |         unavailable |        unavailable |         0/11 | incomplete |
+| Koka                 |         unavailable |        unavailable |         0/11 | incomplete |
+| Darklang interpreter |         unavailable |        unavailable |         0/11 | incomplete |
 
 ### Application components
 
@@ -205,18 +213,18 @@ Geometric means are informational unless every included row is audited.
 | Koka                 |         unavailable |        unavailable |         0/12 | incomplete |
 | Darklang interpreter |         unavailable |        unavailable |         0/12 | incomplete |
 
-### All 43 workloads (historical comparison)
+### All 47 workloads (historical comparison)
 
-`ackermann`, `binary_trees`, `collatz`, `edigits`, `factorial`, `fannkuch`, `fasta`, `fft`, `fib`, `huffman`, `leibniz`, `mandelbrot`, `matmul`, `merkletrees`, `myers_diff`, `nbody`, `nqueen`, `nsieve`, `pisum`, `primes`, `quicksort`, `raytracer`, `regex_lite`, `spectral_norm`, `string_equality`, `sum_to_n`, `tak`, `tinytemplate`, `warden`, `astar`, `base64_decode`, `base64_encode`, `constant_fold`, `deriv`, `dissimilar`, `jql`, `json_decode`, `lru`, `pulldown_cmark`, `words_trie`, `search_engine`, `csv_analytics`, `css_minify`.
+`ackermann`, `binary_trees`, `collatz`, `edigits`, `factorial`, `fannkuch`, `fasta`, `fft`, `fib`, `huffman`, `leibniz`, `mandelbrot`, `matmul`, `merkletrees`, `myers_diff`, `nbody`, `nqueen`, `nsieve`, `pisum`, `primes`, `quicksort`, `raytracer`, `regex_lite`, `spectral_norm`, `string_equality`, `sum_to_n`, `tak`, `tinytemplate`, `warden`, `astar`, `base64_decode`, `base64_encode`, `constant_fold`, `deriv`, `dissimilar`, `jql`, `json_decode`, `lru`, `pulldown_cmark`, `words_trie`, `search_engine`, `csv_analytics`, `css_minify`, `source_stats`, `python_lint`, `js_minify`, `svg_render`.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |         unavailable |        unavailable |        43/43 | incomplete |
-| Rust                 |         unavailable |        unavailable |         0/43 | incomplete |
-| Haskell              |         unavailable |        unavailable |         0/43 | incomplete |
-| Python               |         unavailable |        unavailable |         0/43 | incomplete |
-| Node                 |         unavailable |        unavailable |         0/43 | incomplete |
-| Roc                  |         unavailable |        unavailable |         0/43 | incomplete |
-| OCaml 5              |         unavailable |        unavailable |         0/43 | incomplete |
-| Koka                 |         unavailable |        unavailable |         0/43 | incomplete |
-| Darklang interpreter |         unavailable |        unavailable |         0/43 | incomplete |
+| Darklang             |         unavailable |        unavailable |        47/47 | incomplete |
+| Rust                 |         unavailable |        unavailable |         0/47 | incomplete |
+| Haskell              |         unavailable |        unavailable |         0/47 | incomplete |
+| Python               |         unavailable |        unavailable |         0/47 | incomplete |
+| Node                 |         unavailable |        unavailable |         0/47 | incomplete |
+| Roc                  |         unavailable |        unavailable |         0/47 | incomplete |
+| OCaml 5              |         unavailable |        unavailable |         0/47 | incomplete |
+| Koka                 |         unavailable |        unavailable |         0/47 | incomplete |
+| Darklang interpreter |         unavailable |        unavailable |         0/47 | incomplete |

@@ -1,0 +1,88 @@
+// Parse a flat SVG scene and rasterize opaque rectangles and circles at pixel centers.
+type Geometry = Rect of Int64 * Int64 | Circle of Int64 * Int64 * Int64
+type Shape = { top: Int64, bottom: Int64, geometry: Geometry, color: Int64 }
+
+let attribute (word: String) : String * String =
+    match Stdlib.String.split(word, "=\"") with
+    | [key, rest] ->
+        match Stdlib.String.split(rest, "\"") with
+        | [value, _] -> (key, value)
+        | _ -> Builtin.crash("Unterminated attribute")
+    | _ -> Builtin.crash("Invalid attribute")
+
+let tag (line: String) : String * Dict<String, String> =
+    match Stdlib.String.split(line, " ") with
+    | name :: words -> (name, Stdlib.List.map(words, attribute) |> Stdlib.Dict.fromEntries)
+    | [] -> Builtin.crash("Missing element")
+
+let value (attrs: Dict<String, String>) (name: String) : String =
+    match Stdlib.Dict.get(attrs, name) with
+    | Some(s) -> s
+    | None -> Builtin.crash("Missing attribute")
+
+let number (attrs: Dict<String, String>) (name: String) : Int64 =
+    match Stdlib.Int64.parse(value(attrs, name)) with
+    | Ok(n) -> n
+    | Error(_) -> Builtin.crash("Expected an integer")
+
+// A leading one distinguishes opaque black from the transparent background.
+let fill (attrs: Dict<String, String>) : Int64 =
+    value(attrs, "fill")
+    |> Stdlib.String.dropFirst(1s64)
+    |> Stdlib.Utf8.encode
+    |> Stdlib.Bytes.toList
+    |> Stdlib.List.fold(1s64, fun acc byte ->
+        let c = Stdlib.UInt8.toInt64(byte) in
+        let digit = if c >= 97s64 then c - 87s64 else c - 48s64 in
+        acc * 16s64 + digit)
+
+let parseShape (line: String) : Shape =
+    let (name, attrs) = tag(line) in
+    match name with
+    | "<rect" ->
+        let x = number(attrs, "x") in
+        let y = number(attrs, "y") in
+        Shape {
+            top = y, bottom = y + number(attrs, "height"),
+            geometry = Rect(x, x + number(attrs, "width")), color = fill(attrs)
+        }
+    | "<circle" ->
+        let x = number(attrs, "cx") in
+        let y = number(attrs, "cy") in
+        let r = number(attrs, "r") in
+        Shape { top = y - r, bottom = y + r, geometry = Circle(x, y, r), color = fill(attrs) }
+    | _ -> Builtin.crash("Unsupported element")
+
+let covers (shape: Shape) (x: Int64) (y: Int64) : Bool =
+    match shape.geometry with
+    | Rect(left, right) -> left <= x && x < right
+    | Circle(cx, cy, r) ->
+        let dx = 2s64 * (x - cx) + 1s64 in
+        let dy = 2s64 * (y - cy) + 1s64 in
+        dx * dx + dy * dy <= 4s64 * r * r
+
+// Later elements cover earlier ones. Cull shapes once per row.
+let render (width: Int64) (height: Int64) (shapes: List<Shape>) : Int64 * Int64 =
+    let columns = Stdlib.List.range(0s64, width - 1s64) in
+    let rows = Stdlib.List.range(0s64, height - 1s64) in
+    Stdlib.List.fold(rows, (0s64, 0s64), fun image y ->
+        let active = Stdlib.List.filter(shapes, fun s -> s.top <= y && y < s.bottom) in
+        Stdlib.List.fold(columns, image, fun acc x ->
+            let (count, hash) = acc in
+            match Stdlib.List.findFirst(active, fun s -> covers(s, x, y)) with
+            | None -> (count, (hash * 131s64) % 1000000007s64)
+            | Some(s) -> (count + 1s64, (hash * 131s64 + s.color) % 1000000007s64)))
+
+match Stdlib.Cli.__Args.get(0s64) with
+| Ok(source) ->
+    match Stdlib.String.split(source, "\n") with
+    | header :: lines ->
+        let (_, attrs) = tag(header) in
+        match Stdlib.List.reverse(lines) with
+        | "</svg>" :: elements ->
+            let shapes = Stdlib.List.map(elements, parseShape) in
+            let (count, hash) = render(number(attrs, "width"), number(attrs, "height"), shapes) in
+            Stdlib.printLine(Stdlib.display(count) + " " + Stdlib.display(hash))
+        | _ -> Builtin.crash("Unclosed SVG")
+    | [] -> Builtin.crash("Missing SVG")
+| Error(message) -> Stdlib.printLine(message)

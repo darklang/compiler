@@ -1,0 +1,63 @@
+// Classify lines in a source tree, carrying block comments across lines.
+type Counts = { files: Int64, code: Int64, comments: Int64, blanks: Int64 }
+type Mode = Plain | Block | Quoted of Char
+type Line = Blank | Comment | Code
+
+let scan (python: Bool) (chars: List<Char>) (mode: Mode) (kind: Line) : Bool * Line =
+    match (mode, chars) with
+    | (_, []) -> (mode == Block, kind)
+    | (Block, '*' :: '/' :: rest) -> scan(python, rest, Plain, kind)
+    | (Block, _ :: rest) -> scan(python, rest, Block, kind)
+    | (Quoted(_), '\\' :: _ :: rest) -> scan(python, rest, mode, kind)
+    | (Quoted(q), c :: rest) -> scan(python, rest, if c == q then Plain else mode, kind)
+    | (Plain, ' ' :: rest) | (Plain, '\t' :: rest) -> scan(python, rest, Plain, kind)
+    | (Plain, '#' :: _) when python -> (false, if kind == Code then Code else Comment)
+    | (Plain, '/' :: '/' :: _) when !python -> (false, if kind == Code then Code else Comment)
+    | (Plain, '/' :: '*' :: rest) when !python ->
+        scan(python, rest, Block, if kind == Code then Code else Comment)
+    | (Plain, '"' :: rest) -> scan(python, rest, Quoted('"'), Code)
+    | (Plain, '\'' :: rest) -> scan(python, rest, Quoted('\''), Code)
+    | (Plain, _ :: rest) -> scan(python, rest, Plain, Code)
+
+let countLine (python: Bool) (state: Bool * Counts) (line: String) : Bool * Counts =
+    let (inside, counts) = state in
+    let (next, kind) =
+        scan(python, Stdlib.String.toList(line), if inside then Block else Plain,
+            if inside then Comment else Blank) in
+    let updated =
+        match kind with
+        | Blank -> { counts with blanks = counts.blanks + 1s64 }
+        | Comment -> { counts with comments = counts.comments + 1s64 }
+        | Code -> { counts with code = counts.code + 1s64 } in
+    (next, updated)
+
+let countFile (groups: Dict<String, Counts>) (file: String) : Dict<String, Counts> =
+    match Stdlib.String.split(file, "\n") with
+    | path :: lines ->
+        let language =
+            if Stdlib.String.endsWith(path, ".py") then "Python"
+            else if Stdlib.String.endsWith(path, ".js") then "JavaScript"
+            else if Stdlib.String.endsWith(path, ".rs") then "Rust"
+            else Builtin.crash("Unknown extension") in
+        let empty = Counts { files = 0s64, code = 0s64, comments = 0s64, blanks = 0s64 } in
+        let total = Stdlib.Dict.get(groups, language) |> Stdlib.Option.withDefault(empty) in
+        let (_, updated) = Stdlib.List.fold(lines, (false, total),
+            fun state line -> countLine(language == "Python", state, line)) in
+        Stdlib.Dict.set(groups, language, { updated with files = updated.files + 1s64 })
+    | [] -> Builtin.crash("Missing path")
+
+let render (name: String) (c: Counts) : String =
+    Stdlib.String.join([name, Stdlib.display(c.files), Stdlib.display(c.code),
+        Stdlib.display(c.comments), Stdlib.display(c.blanks)], ",")
+
+match Stdlib.Cli.__Args.get(0s64) with
+| Ok(tree) ->
+    let groups = Stdlib.String.split(tree, "\n@@\n") |> Stdlib.List.fold(Stdlib.Dict.empty, countFile) in
+    Stdlib.Dict.keys(groups)
+    |> Stdlib.List.map(fun name ->
+        match Stdlib.Dict.get(groups, name) with
+        | Some(c) -> render(name, c)
+        | None -> Builtin.crash("Missing language"))
+    |> Stdlib.String.join(";")
+    |> Stdlib.printLine
+| Error(message) -> Stdlib.printLine(message)

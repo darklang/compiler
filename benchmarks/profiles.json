@@ -8,7 +8,8 @@
       "regex_lite", "spectral_norm", "string_equality", "sum_to_n", "tak", "tinytemplate", "warden",
       "astar", "base64_decode", "base64_encode", "constant_fold", "deriv", "dissimilar",
       "jql", "json_decode", "lru", "pulldown_cmark", "words_trie",
-      "search_engine", "csv_analytics", "css_minify"
+      "search_engine", "csv_analytics", "css_minify",
+      "source_stats", "python_lint", "js_minify", "svg_render"
     ],
     "quick": [
       "ackermann", "binary_trees", "collatz", "edigits", "factorial",
@@ -18,7 +19,8 @@
       "sum_to_n", "tak", "tinytemplate", "warden",
       "astar", "base64_decode", "base64_encode", "constant_fold", "deriv", "dissimilar",
       "jql", "json_decode", "lru", "pulldown_cmark", "words_trie",
-      "search_engine", "csv_analytics", "css_minify"
+      "search_engine", "csv_analytics", "css_minify",
+      "source_stats", "python_lint", "js_minify", "svg_render"
     ],
     "quick-fast": ["fib", "ackermann", "mandelbrot", "quicksort", "nqueen"]
   },
@@ -26,13 +28,15 @@
     "x86_64": [
       "astar", "base64_decode", "base64_encode", "constant_fold", "deriv", "dissimilar",
       "jql", "json_decode", "lru", "pulldown_cmark", "words_trie",
-      "search_engine", "csv_analytics", "css_minify"
+      "search_engine", "csv_analytics", "css_minify",
+      "source_stats", "python_lint", "js_minify", "svg_render"
     ]
   },
   "informational_rust": [
     "base64_decode", "base64_encode", "dissimilar", "jql", "json_decode",
     "nsieve", "pulldown_cmark", "static_site", "tinytemplate",
-    "search_engine", "csv_analytics", "css_minify"
+    "search_engine", "csv_analytics", "css_minify",
+    "source_stats", "python_lint", "js_minify", "svg_render"
   ],
   "workloads": {
     "ackermann": {"full": {"args": ["3", "9"], "expected_stdout": "4093\n"}, "quick": {"args": ["3", "6"], "expected_stdout": "509\n"}},
@@ -60,6 +64,10 @@
     "fib": {"full": {"args": ["27"], "expected_stdout": "196418\n"}, "quick": {"args": ["20"], "expected_stdout": "6765\n"}},
     "huffman": {"full": {"args": ["10000", "42", "1"], "expected_stdout": "435278796\n"}, "quick": {"args": ["200", "42", "2"], "expected_stdout": "300092\n"}},
     "jql": {"full": {"args": ["256", "\"items\"|>\"owner\"\"login\"<|,\"items\"|>\"name\"<|"], "expected_stdout": "114566922\n"}, "quick": {"args": ["3", "\"items\"|>\"owner\"\"login\"<|"], "expected_stdout": "496573864\n"}},
+    "js_minify": {
+      "full": {"args": [{"input_rows": 205}], "expected_stdout": "18760 404618264\n"},
+      "quick": {"args": [{"input_rows": 12}], "expected_stdout": "1063 732520849\n"}
+    },
     "json_decode": {"full": {"args": ["32"], "expected_stdout": "1184\n"}, "quick": {"args": ["4"], "expected_stdout": "148\n"}},
     "leibniz": {"full": {"args": ["2000000"], "expected_stdout": "314159215\n"}, "quick": {"args": ["100000"], "expected_stdout": "314158265\n"}},
     "lru": {"full": {"args": ["100", "10000"], "expected_stdout": "952 9048\n"}, "quick": {"args": ["10", "1000"], "expected_stdout": "74 926\n"}},
@@ -73,6 +81,10 @@
     "pisum": {"full": {"args": ["10", "10000"], "expected_stdout": "1644834071848\n"}, "quick": {"args": ["10", "1000"], "expected_stdout": "1643934566681\n"}},
     "primes": {"full": {"args": ["10000"], "expected_stdout": "1229\n"}, "quick": {"args": ["1000"], "expected_stdout": "168\n"}},
     "pulldown_cmark": {"full": {"args": ["64"], "expected_stdout": "833342730\n"}, "quick": {"args": ["1"], "expected_stdout": "613296468\n"}},
+    "python_lint": {
+      "full": {"args": [{"input_rows": 275}], "expected_stdout": "10:F821:missing;5:ARG001:adjustment;9:F841:scratch;27:ARG001:adjustment;38:F841:scratch;46:F821:missing;49:ARG001:adjustment;67:F841:scratch;71:ARG001:adjustment;82:F821:missing;92:ARG001:adjustment;96:F841:scratch;118:F821:missing;114:ARG001:adjustment;125:F841:scratch;136:ARG001:adjustment;155:F821:missing;154:F841:scratch;158:ARG001:adjustment;179:ARG001:adjustment;183:F841:scratch;191:F821:missing;201:ARG001:adjustment;212:F841:scratch;227:F821:missing;223:ARG001:adjustment;241:F841:scratch;245:ARG001:adjustment;263:F821:missing;266:ARG001:adjustment;270:F841:scratch;288:ARG001:adjustment;300:F821:missing;299:F841:scratch;310:ARG001:adjustment;328:F841:scratch;336:F821:missing;332:ARG001:adjustment;353:ARG001:adjustment;357:F841:scratch;372:F821:missing;375:ARG001:adjustment;386:F841:scratch;397:ARG001:adjustment;408:F821:missing;415:F841:scratch;419:ARG001:adjustment;445:F821:missing;440:ARG001:adjustment;444:F841:scratch;462:ARG001:adjustment;473:F841:scratch;481:F821:missing;484:ARG001:adjustment;502:F841:scratch;506:ARG001:adjustment;517:F821:missing;527:ARG001:adjustment;531:F841:scratch;553:F821:missing;549:ARG001:adjustment;560:F841:scratch;571:ARG001:adjustment;590:F821:missing;589:F841:scratch;593:ARG001:adjustment;614:ARG001:adjustment;618:F841:scratch;626:F821:missing;636:ARG001:adjustment;647:F841:scratch;662:F821:missing;658:ARG001:adjustment;676:F841:scratch;680:ARG001:adjustment;698:F821:missing;701:ARG001:adjustment;705:F841:scratch;723:ARG001:adjustment;735:F821:missing;734:F841:scratch;745:ARG001:adjustment;763:F841:scratch;771:F821:missing;767:ARG001:adjustment;788:ARG001:adjustment;792:F841:scratch;807:F821:missing;810:ARG001:adjustment;821:F841:scratch;832:ARG001:adjustment;843:F821:missing;850:F841:scratch;854:ARG001:adjustment;880:F821:missing;875:ARG001:adjustment;879:F841:scratch;897:ARG001:adjustment;908:F841:scratch;916:F821:missing;919:ARG001:adjustment;937:F841:scratch;941:ARG001:adjustment;952:F821:missing;962:ARG001:adjustment;966:F841:scratch;988:F821:missing;984:ARG001:adjustment;995:F841:scratch;1006:ARG001:adjustment;1025:F821:missing;1024:F841:scratch;1028:ARG001:adjustment;1049:ARG001:adjustment;1053:F841:scratch;1061:F821:missing;1071:ARG001:adjustment;1082:F841:scratch;1097:F821:missing;1093:ARG001:adjustment;1111:F841:scratch;1115:ARG001:adjustment;1133:F821:missing;1136:ARG001:adjustment;1140:F841:scratch;1158:ARG001:adjustment;1170:F821:missing;1169:F841:scratch;1180:ARG001:adjustment;1198:F841:scratch;1206:F821:missing;1202:ARG001:adjustment;1223:ARG001:adjustment;1227:F841:scratch;1242:F821:missing;1245:ARG001:adjustment;1256:F841:scratch;1267:ARG001:adjustment;1278:F821:missing;1285:F841:scratch;1289:ARG001:adjustment;1315:F821:missing;1310:ARG001:adjustment;1314:F841:scratch;1332:ARG001:adjustment;1343:F841:scratch;1351:F821:missing;1354:ARG001:adjustment;1372:F841:scratch;1376:ARG001:adjustment;1387:F821:missing;1397:ARG001:adjustment;1401:F841:scratch;1423:F821:missing;1419:ARG001:adjustment;1430:F841:scratch;1441:ARG001:adjustment;1460:F821:missing;1459:F841:scratch;1463:ARG001:adjustment;1484:ARG001:adjustment;1488:F841:scratch;1496:F821:missing;1506:ARG001:adjustment;1517:F841:scratch;1532:F821:missing;1528:ARG001:adjustment;1546:F841:scratch;1550:ARG001:adjustment;1568:F821:missing;1571:ARG001:adjustment;1575:F841:scratch;1593:ARG001:adjustment;1605:F821:missing;1604:F841:scratch;1615:ARG001:adjustment;1633:F841:scratch;1641:F821:missing;1637:ARG001:adjustment;1658:ARG001:adjustment;1662:F841:scratch;1677:F821:missing;1680:ARG001:adjustment;1691:F841:scratch;1702:ARG001:adjustment;1713:F821:missing;1720:F841:scratch;1724:ARG001:adjustment;1750:F821:missing;1745:ARG001:adjustment;1749:F841:scratch;1767:ARG001:adjustment;1778:F841:scratch;1786:F821:missing;1789:ARG001:adjustment;1807:F841:scratch;1811:ARG001:adjustment;1822:F821:missing;1832:ARG001:adjustment;1836:F841:scratch;1858:F821:missing;1854:ARG001:adjustment;1865:F841:scratch;1876:ARG001:adjustment;1895:F821:missing;1894:F841:scratch;1898:ARG001:adjustment;1919:ARG001:adjustment;1923:F841:scratch;1931:F821:missing;1941:ARG001:adjustment;1952:F841:scratch;1967:F821:missing;1963:ARG001:adjustment;1981:F841:scratch;1985:ARG001:adjustment;2:F401:unused_module\n"},
+      "quick": {"args": [{"input_rows": 15}], "expected_stdout": "10:F821:missing;5:ARG001:adjustment;9:F841:scratch;27:ARG001:adjustment;38:F841:scratch;46:F821:missing;49:ARG001:adjustment;67:F841:scratch;71:ARG001:adjustment;82:F821:missing;92:ARG001:adjustment;96:F841:scratch;2:F401:unused_module\n"}
+    },
     "quicksort": {"full": {"args": ["5000", "42"], "expected_stdout": "600660212\n"}, "quick": {"args": ["20", "42"], "expected_stdout": "1312514\n"}},
     "raytracer": {"full": {"args": ["126", "1"], "expected_stdout": "492914596\n"}, "quick": {"args": ["24", "1"], "expected_stdout": "13555545\n"}},
     "regex_lite": {"full": {"args": ["3", "1"], "expected_stdout": "15018106\n"}, "quick": {"args": ["1", "1"], "expected_stdout": "5000717\n"}},
@@ -80,10 +92,18 @@
       "full": {"args": [{"input_rows": 183}, "Dark|stdlib;compiler -test;arm64 backend|pipeline;list|dict;test compiler;absentterm;the -a;code|test -stdlib;runtime memory|value type"], "expected_stdout": "27[149:3500,153:2875,177:2750,127:2500,15:2375];40[169:960,3:768,78:768,110:768,114:768];8[2:8350,140:7441,126:4886,6:2443,41:2159];10[14:5909,23:2727,81:1818,26:909,34:909];11[117:2508,111:1090,33:898,157:836,49:514];0[];77[33:660,3:462,5:396,99:396,132:330];41[117:1932,153:1538,46:1288,62:1288,71:966];1[112:5907]\n"},
       "quick": {"args": [{"input_rows": 16}, "Dark|stdlib;compiler -test;arm64 backend|pipeline;list|dict;test compiler;absentterm;the -a;code|test -stdlib;runtime memory|value type"], "expected_stdout": "6[15:7666,3:4998,0:3666,4:3666,2:2000];5[3:6664,4:4998,10:4998,9:1666,11:1666];2[2:24333,6:7333];1[14:10000];0[];0[];9[3:4375,5:3750,4:2500,9:1875,11:1875];2[6:5000,13:5000];0[]\n"}
     },
+    "source_stats": {
+      "full": {"args": [{"input_rows": 275}], "expected_stdout": "JavaScript,92,460,230,202;Python,91,395,91,140;Rust,92,506,276,111\n"},
+      "quick": {"args": [{"input_rows": 15}], "expected_stdout": "JavaScript,5,25,13,11;Python,5,22,5,8;Rust,5,28,15,6\n"}
+    },
     "spectral_norm": {"full": {"args": ["100", "10"], "expected_stdout": "1274219991\n"}, "quick": {"args": ["10", "1"], "expected_stdout": "1271768151\n"}},
     "static_site": {"full": {"args": ["512"], "expected_stdout": "252056152203\n"}, "quick": {"args": ["8"], "expected_stdout": "4250606140\n"}},
     "string_equality": {"full": {"args": ["2000", "314159"], "expected_stdout": "198000\n"}, "quick": {"args": ["1000", "314159"], "expected_stdout": "99000\n"}},
     "sum_to_n": {"full": {"args": ["100", "10000"], "expected_stdout": "50005000\n"}, "quick": {"args": ["10", "10000"], "expected_stdout": "50005000\n"}},
+    "svg_render": {
+      "full": {"args": [{"input_rows": 480}], "expected_stdout": "11061 173690648\n"},
+      "quick": {"args": [{"input_rows": 24}], "expected_stdout": "1149 444463595\n"}
+    },
     "tak": {"full": {"args": ["10", "24", "16", "8"], "expected_stdout": "9\n"}, "quick": {"args": ["1", "24", "16", "8"], "expected_stdout": "9\n"}},
     "tinytemplate": {"full": {"args": ["4", "1"], "expected_stdout": "717670321\n"}, "quick": {"args": ["12", "1"], "expected_stdout": "76874415\n"}},
     "warden": {"full": {"args": ["4", "1"], "expected_stdout": "16813\n"}, "quick": {"args": ["2", "1"], "expected_stdout": "833\n"}},
