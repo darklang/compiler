@@ -622,8 +622,8 @@ let makeEntry ids cursors backwards ~reverseOrdinary id name fast slow
    available for a larger digit or a mixed vector suffix. *)
 let skewCursor ids cursors (walk : S.functionDef) =
   let* cursor = match cursors with [ cursor ] -> Some cursor | _ -> None in
-  (* A worker that commonly stops after the first element pays the digit
-     setup without amortizing it. Keep the existing path for early exits. *)
+  (* An any/all worker with multiple exits can stop at the first element.
+     Keep its existing path so a short-circuit probe avoids cursor setup. *)
   let returns =
     S.LabelMap.fold
       (fun _ block returns ->
@@ -634,7 +634,9 @@ let skewCursor ids cursors (walk : S.functionDef) =
         | _ -> returns)
       walk.S.blocks 0
   in
-  let* () = if returns = 1 then Some () else None in
+  let* () =
+    if walk.S.returnType = AST.TBool && returns <> 1 then None else Some ()
+  in
   let readsCursor = function
     | A.Call (target, [ source; index ])
     | A.BorrowedCall (target, [ source; index ]) ->
