@@ -385,10 +385,21 @@ let validArgument definitions (helper : S.functionDef) argument =
                   target
             | None -> true
           in
+          let targetBudget =
+            match helper.S.returnType with
+            | AST.TDict _
+              when String.starts_with ~prefix:"Darklang.Stdlib.List.__fold_"
+                     helper.S.name ->
+                (* Dictionary folds can additionally move the accumulator
+                   through a branchy known callback. The helper and total
+                   clone budgets still bound the duplicated bodies. *)
+                maxTargetNodes * 3
+            | _ -> maxTargetNodes
+          in
           addInt
             (S.LabelMap.cardinal target.S.blocks)
             (List.length (operations target))
-          <= maxTargetNodes
+          <= targetBudget
           && targetOk
           && helperUsesOnlyCalls definitions helper.S.id argument.index
                (List.length shape.values)

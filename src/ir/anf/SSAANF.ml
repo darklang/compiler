@@ -47,6 +47,47 @@ type functionDef = {
           state. Other entry retains belong to each iteration. *)
 }
 
+(* A branch arm can tail-return its result through one or more result
+   joins. Follow only aliases and unconditional edges after the definition. *)
+let returnsValue blocks block value =
+  let matches aliases = function
+    | A.Var id -> Set.mem id aliases
+    | _ -> false
+  in
+  let rec follow fuel aliases operations terminator =
+    match operations with
+    | (id, (A.Atom atom | A.TypedAtom (atom, _))) :: rest ->
+        let aliases =
+          if matches aliases atom then Set.add id aliases else aliases
+        in
+        follow fuel aliases rest terminator
+    | [] -> (
+        match terminator with
+        | Return atom -> matches aliases atom
+        | Jump (label, args) when fuel > 0 -> (
+            match LabelMap.find_opt label blocks with
+            | Some target when List.length args = List.length target.parameters ->
+                let aliases =
+                  List.fold_left2
+                    (fun result (param : A.typedParam) arg ->
+                      if matches aliases arg then Set.add param.A.id result
+                      else Set.remove param.A.id result)
+                    aliases target.parameters args
+                in
+                follow (fuel - 1) aliases target.operations target.terminator
+            | _ -> false)
+        | _ -> false)
+    | _ -> false
+  in
+  let rec after = function
+    | (id, _) :: rest when id = value ->
+        follow (LabelMap.cardinal blocks) (Set.singleton value) rest
+          block.terminator
+    | _ :: rest -> after rest
+    | [] -> false
+  in
+  after block.operations
+
 let freshValueGenerator (func : functionDef) =
   let maximum =
     M.fold

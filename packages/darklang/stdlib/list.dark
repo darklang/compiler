@@ -399,9 +399,15 @@ let __foldTree<'a, 'b>(tree: List<a>, weight: Int64, acc: b, fn: b -> a -> b): b
     let withValue = fn(acc, __raw_get<a>(node, 0)) in
     if weight == 1 then withValue
     else
+        let left = __raw_get<List<a>>(node, 8) in
         let childWeight = (weight - 1) / 2 in
-        let withLeft = Stdlib.List.__foldTree<a, b>(__raw_get<List<a>>(node, 8), childWeight, withValue, fn) in
-        Stdlib.List.__foldTree<a, b>(__raw_get<List<a>>(node, 16), childWeight, withLeft, fn)
+        if childWeight == 1 then
+            let withLeft = fn(withValue, __raw_get<a>(__list_to_rawptr<a>(left), 0)) in
+            let right = __list_to_rawptr<a>(__raw_get<List<a>>(node, 16)) in
+            fn(withLeft, __raw_get<a>(right, 0))
+        else
+            let withLeft = Stdlib.List.__foldTree<a, b>(left, childWeight, withValue, fn) in
+            Stdlib.List.__foldTree<a, b>(__raw_get<List<a>>(node, 16), childWeight, withLeft, fn)
 
 // `leaf` holds `slot`; the next leaf is looked up when a slot starts one.
 let __vectorFoldFrom<'a, 'b>(tree: RawPtr, shift: Int64, leaf: RawPtr, slot: Int64, end_: Int64, acc: b, fn: b -> a -> b): b =
@@ -427,6 +433,11 @@ let __getAtInt64(list: List<Int64>, idx: Int64): Stdlib.Option.Option<Int64> =
 
 let __getAtFloat(list: List<Float>, idx: Int64): Stdlib.Option.Option<Float> =
     Builtin.listGetAt(list, idx)
+
+// The cursor's final suffix can skip entire digits instead of constructing
+// histories of intermediate tails.
+let __dropInt64(list: List<Int64>, count: Int64): List<Int64> =
+    Builtin.listDrop(list, count)
 
 
 // Visit the same preorder as fold, stopping at the first successful call.

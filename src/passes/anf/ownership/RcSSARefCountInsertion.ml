@@ -46,6 +46,11 @@ let uniqueSets =
       flagIndex = 5;
     };
     {
+      helper = "Darklang.Stdlib.Dict.__removeHelper";
+      unique = "Darklang.Stdlib.Dict.__removeHelperUnique";
+      flagIndex = 4;
+    };
+    {
       helper = "Darklang.Stdlib.List.__setAtHelper";
       unique = "Darklang.Stdlib.List.__setAtUnique";
       flagIndex = 3;
@@ -802,15 +807,19 @@ let liveOwners definitions live =
 (* The update helper may drop the displaced slot before it stores the
    replacement. A last use of the container cannot authorize that write
    while another argument is still borrowing from the container. *)
-let uniqueSetCall definitions target args =
+let uniqueSetCall ctx definitions target args =
   match (uniqueHelperCall definitions.funcReg target args, args) with
   | (Some _ as update), A.Var source :: rest -> (
       match ownerOf definitions source with
-      | Some owner ->
+          | Some owner
+        when not
+               (named definitions.funcReg target
+                  (starts "Darklang.Stdlib.Dict.__removeHelper"))
+             || exists (Calls.eligibleCollection ctx) (M.find_opt owner definitions.types) ->
           let otherUses = List.fold_right ANFEffects.addAtomUse rest Set.empty in
           if Set.mem owner (liveOwners definitions otherUses) then None
           else update
-      | None -> None)
+      | _ -> None)
   | _ -> None
 
 let valueType definitions kind id =
@@ -1097,8 +1106,16 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
           block.S.operations)
       func.S.blocks
   in
-  (* A managed list can have a deep drop. Keep unrelated block cleanup
-     grouped, but end borrows promptly when another update can reuse storage. *)
+  let dictionaryOwnsChildren id =
+    let managed typ =
+      P.rcShapeNeedsOwnedScopeRelease (Shape.outerShapeForType ctx typ)
+    in
+    match M.find_opt id definitions.types with
+    | Some (AST.TDict (key, value)) -> managed key || managed value
+    | _ -> false
+  in
+  (* Keep unrelated block cleanup grouped when a collection can release
+     children, but end borrows promptly when an update can reuse storage. *)
   let releaseEarly =
     if selfRecursive || Set.is_empty collections
        || M.exists
@@ -1114,7 +1131,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
         (fun id ->
           match M.find_opt id definitions.types with
           | Some (AST.TList elem) -> EscapeAnalysisFacts.isScalarType elem
-          | _ -> true)
+          | _ -> not (dictionaryOwnsChildren id))
         collections
   in
   let initial =
@@ -1467,7 +1484,14 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
               let deferredHere =
                 if selfRecursive then Set.empty
                 else if Set.mem id output then dead
-                else Set.diff dead releaseEarly
+                else
+                  let deferred = Set.diff dead releaseEarly in
+                  (* A discarded dictionary has no consumer to authorize
+                     early release of its keys or values. Private raw count
+                     probes can still observe those edges within this scope. *)
+                  if Set.mem id dead && dictionaryOwnsChildren id then
+                    Set.add id deferred
+                  else deferred
               in
               let operation, deferredHere =
                 match operation with
@@ -1477,7 +1501,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
                       when Set.mem owner dead
                            && exists (Calls.eligibleCollection ctx)
                                 (M.find_opt owner definitions.types) -> (
-                        match uniqueSetCall definitions target args with
+                        match uniqueSetCall ctx definitions target args with
                         | Some update ->
                             (* Release a dying accumulator before the next update,
                                including roots otherwise deferred to output. *)
@@ -1487,6 +1511,75 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
                 | _ -> (operation, deferredHere)
               in
               let dead = Set.diff dead deferredHere in
+              let projectedUpdate =
+                match operation with
+                | A.Call (target, (A.Var source :: rest as args))
+                  when Option.is_none (ownerOf definitions source)
+                       && Set.mem source transferable -> (
+                    match projectionOwner definitions source with
+                    | Some owner
+                      when (Set.mem owner dead || Set.mem owner deferredHere)
+                           && Set.mem owner transferable
+                           && exists
+                                (Calls.projectionOwnerType ctx)
+                                (M.find_opt owner definitions.types)
+                           && exists
+                                (Calls.eligibleCollection ctx)
+                                (M.find_opt source definitions.types) ->
+                        let otherUses =
+                          List.fold_right ANFEffects.addAtomUse rest Set.empty
+                        in
+                        if Set.mem owner (liveOwners definitions otherUses) then
+                          None
+                        else
+                          Option.map
+                            (fun update -> (source, owner, update))
+                            (uniqueHelperCall definitions.funcReg target args)
+                    | _ -> None)
+                | _ -> None
+              in
+              (* A projection owns no unit while its parent is live. Retain the
+                 field before dropping the dead parent, then release that unit
+                 after the uniqueness-checked update. A shared parent leaves
+                 a second unit on the field and the helper still copies. *)
+              let ( operation,
+                    stateBindings,
+                    dead,
+                    deferredHere,
+                    next,
+                    types,
+                    fieldRelease ) =
+                match projectedUpdate with
+                | None ->
+                    ( operation,
+                      stateBindings,
+                      dead,
+                      deferredHere,
+                      next,
+                      types,
+                      [] )
+                | Some (source, owner, update) ->
+                    let inc, next, (incId, incType) =
+                      retain ctx definitions source next
+                    in
+                    let drop, next, (dropId, dropType) =
+                      release ctx definitions owner next
+                    in
+                    let dec, next, (decId, decType) =
+                      release ctx definitions source next
+                    in
+                    let types =
+                      M.add decId decType
+                        (M.add dropId dropType (M.add incId incType types))
+                    in
+                    ( update,
+                      stateBindings @ [ inc; drop ],
+                      Set.remove owner dead,
+                      Set.remove owner deferredHere,
+                      next,
+                      types,
+                      [ dec ] )
+              in
               let resultRetain, next, types =
                 match operation with
                 | (A.BorrowedCall _ | A.IfValue _)
@@ -1508,7 +1601,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
               in
               ( operations @ captureBindings @ reuseBindings @ stateBindings
                 @ ((id, operation) :: resultRetain)
-                @ List.rev releases,
+                @ fieldRelease @ List.rev releases,
                 next,
                 types,
                 Set.union deferred deferredHere ))
@@ -1816,7 +1909,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
    flag, or the flag was specialized away as false and the call moves to the
    matching unique helper.
 *)
-let markUniqueSets definitions (func : S.functionDef) =
+let markUniqueSets ctx definitions (func : S.functionDef) =
   let rec releasedNext value fresh = function
     | (_, A.RefCountDec (A.Var released, _, _, _)) :: _ when released = value -> true
     (* Releasing another value cannot observe the collection. *)
@@ -1830,7 +1923,7 @@ let markUniqueSets definitions (func : S.functionDef) =
   in
   let rec mark = function
     | (id, (A.Call (target, (A.Var value :: _ as args)) as call)) :: rest -> (
-        match uniqueSetCall definitions target args with
+        match uniqueSetCall ctx definitions target args with
         | Some updated when releasedNext value (Set.singleton id) rest ->
             (id, updated) :: mark rest
         | _ -> (id, call) :: mark rest)
@@ -1850,4 +1943,4 @@ let insertBlockLocal ?(ownListWalks = false) ?(targets = FunctionIdMap.empty)
   let definitions, inserted =
     insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail func
   in
-  markUniqueSets definitions inserted
+  markUniqueSets ctx definitions inserted

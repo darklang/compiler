@@ -81,13 +81,26 @@ use a checked defaulted lookup for keys that need no structural validation
 or diagnostic renderer. The helper shares its bitmap membership and packed
 index calculation and carries the remaining hash through each edge.
 
+Consuming SSA workers also carry dictionaries whose keys and values have
+unobservable destruction. This includes accumulators passed through a known
+fold callback and dictionaries projected from a record or tuple. When a
+projected collection is the last live use of its owner, the caller retains
+the field and releases its owner before the uniqueness-checked update. A
+shared owner or a live borrowed replacement keeps the copying path available.
+Deletion checks exclusivity at each internal node. It can replace an
+existing child slot or move the surviving slots into a smaller node.
+
 `SSAListCursors` replaces non-escaping tails in recursive cons walks with
 an index and an element count. A worker retains access to the original
 list while reading its elements. The same rewrite applies to prepared
 standard-library scans over strings. For example, `String.join` can size
 and copy up to 1,024 pieces without constructing and releasing temporary
 list tails. The copy also checks NFC boundaries at nonempty piece starts
-so joins with safe boundaries can skip the normalization scan.
+so joins with safe boundaries can skip the normalization scan. A string
+scanner can carry its remaining byte offset through a helper returning a
+pair of text and suffix. Projection-only match tuples can carry that cursor.
+Equality with an ASCII character reads a byte only when the cursor span is
+one byte, preserving CRLF and multi-codepoint graphemes.
 
 A single-use reverse feeding an integer
 worker starts its cursor at the far end, independently for each input of
@@ -95,7 +108,16 @@ a zip. A long scan of one integer or Float64 vector keeps a borrowed leaf
 across adjacent reads and descends again at the leaf boundary. Fused
 integer reversals can walk the same leaves backwards. Other long inputs
 and escaping tails use the persistent traversal. The short-left path in
-`List.concat` traverses the left side backwards directly.
+`List.concat` traverses the left side backwards directly. A cursor can also
+materialize its unvisited Int64 suffix once when it returns the suffix
+directly or alongside an accumulator. The suffix skips complete skew
+digits before rebuilding the boundary.
+
+A single-use `String.toList` feeding a recursive cons walk can use a
+grapheme cursor. It advances across the same byte boundaries as
+`String.toList`, including CRLF and multi-codepoint graphemes. A consumer
+that tests list length gets one initial grapheme count, updated as it advances.
+A walk that needs the list itself still uses the original call.
 
 Source-based high-level fixtures in `test/fixtures/optimization/ssa.opt` also
 run the production SSA pipeline, including ownership insertion, with inlining
@@ -171,6 +193,8 @@ one private set of scalar slots shared with its tree and vector workers. The
 SSA proof follows the current state across branches and calls. Every read,
 forwarded argument and returned value must still refer to that state. The outer
 entry owns the slots, copies in the initial fields and constructs the result.
+The skew-tree fold handles a three-node digit without recursing for its
+two leaves. Callback order remains root, left, then right.
 
 After scalar replacement, a remaining uniquely owned record may transfer its
 fixed block to a compatible constructor or update. Eligible layouts contain
@@ -217,7 +241,10 @@ and reads or writes at either endpoint. Successful list updates preserve
 length, including across SSA joins whose incoming lists all preserve it. For
 example, a prefix swap can use the entry check for both reads and both writes.
 Read-only scalar loops can use the same interval across multiple lists. The
-entry checks the length of each list used for an unchecked read.
+entry checks the length of each list used for an unchecked read. For strided
+loops over shallow integer vectors, the worker carries the slice bases and
+borrowed leaf tables across recursive calls and indexes their flat storage.
+Other representations use the ordinary in-bounds worker.
 
 A read-only scan can also match `List.getAt` at entry. One initial bounds
 check selects a worker that reads the payload directly and carries the list
@@ -245,8 +272,13 @@ For a monotone scan with one induction index, SSA can check each input
 length at entry and select an unchecked worker. The proof covers consecutive indices, nonnegative
 constant offsets, and signed remainders with a positive constant divisor.
 Offsets compare the loop limit with the available space before doing index
-arithmetic. Failed entry guards select the checked worker. Dead length calls
-are removed with the checks they served.
+arithmetic. An affine index such as `k * stride + start` can also enter the
+unchecked worker. After proving a positive stride and an in-bounds start,
+the guard divides the available space by the stride. This bounds the last
+iteration without evaluating an overflowing product. Failed entry guards
+select the checked worker. Dead length calls are removed with the checks
+they served. Bounds analysis also runs on loops whose indexing checks were
+first exposed by unboxing an immediate `List.getAt` match.
 A scan with a fixed positive remainder can cache its in-bounds scalar
 prefix when its loop range spans at least four periods. The cached worker advances a
 wrapping slot and releases its private buffer on return.
@@ -256,6 +288,9 @@ MIR combines the lower and upper comparisons into one unsigned comparison
 when the extent is known nonnegative. Native String and Bytes lengths are
 stored in their buffer headers and satisfy this condition. LICM moves
 header length reads out of read-only loops when the buffer is invariant.
+Calls to the typed list length accessor can also move out of a loop when
+their list is invariant. Raw accesses to internal list leaves retain their
+memory dependency because the same offset can hold a reference count.
 
 ## MIR optimization
 

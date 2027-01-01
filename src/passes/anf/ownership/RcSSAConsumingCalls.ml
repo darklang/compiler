@@ -16,42 +16,51 @@ type plan = {
   workers : (AST.functionId * Set.t * S.functionDef) list;
 }
 
-(* Moving a list can advance destruction of any element, including children
-   of a record or sum. Incomplete layouts and observable finalizers stay on
-   the borrowing path. *)
+let nonObservable ctx typ =
+  EscapeAnalysisFacts.isScalarType typ
+  || EscapeAnalysisFacts.hasNonObservableDestruction ctx.RcTypeFacts.typeReg
+       ctx.RcTypeFacts.sumShapeReg true typ
+
+(* Moving an owner can advance destruction. Only collections whose children
+   cannot run user-visible finalizers may transfer along these paths. *)
 let listElement ctx = function
-  | AST.TList elem
-    when EscapeAnalysisFacts.isScalarType elem
-         || EscapeAnalysisFacts.hasNonObservableDestruction
-              ctx.RcTypeFacts.typeReg ctx.RcTypeFacts.sumShapeReg true elem ->
-      Some elem
+  | AST.TList elem when nonObservable ctx elem -> Some elem
   | _ -> None
 
 let listType ctx typ = Option.is_some (listElement ctx typ)
 
-let dictionaryType = function
-  | AST.TDict (AST.TInt64, (AST.TInt64 | AST.TBool)) -> true
+let dictionaryType ctx = function
+  | AST.TDict (key, value) -> nonObservable ctx key && nonObservable ctx value
   | _ -> false
 
 let transferRepresentation = function
-  | AST.TList _ | AST.TRecord _ | AST.TTuple _ -> true
-  | typ -> dictionaryType typ
+  | AST.TList _ | AST.TRecord _ | AST.TTuple _ | AST.TSum _ | AST.TDict _ ->
+      true
+  | _ -> false
 
-let eligibleCollection ctx typ = listType ctx typ || dictionaryType typ
+let eligibleCollection ctx typ = listType ctx typ || dictionaryType ctx typ
 
-(* An aggregate may lend a list through several nested fields. Only move
-   ordinary fixed blocks whose entire release is unobservable. In particular
-   a stream in a sibling field excludes the whole owner. *)
+(* A fixed block that owns a collection may transfer the collection once
+   all other uses of the block are dead. A stream in any field excludes
+   the whole owner, including a stream in another variant. *)
 let projectionOwnerType ctx = function
-  | (AST.TRecord _ | AST.TTuple _) as typ ->
-      let rec containsList = function
-        | MemoryModel.TaggedListShape _ -> true
-        | MemoryModel.FixedBlock (_, fields) -> List.exists containsList fields
+  | (AST.TRecord _ | AST.TTuple _ | AST.TSum _) as typ ->
+      let rec containsCollection = function
+        | MemoryModel.TaggedListShape _ | MemoryModel.DictRoot _ -> true
+        | MemoryModel.FixedBlock (_, fields) ->
+            List.exists containsCollection fields
+        | MemoryModel.BoxedSum (_, fields, variants) ->
+            List.exists (fun (_, shape) -> containsCollection shape) fields
+            || List.exists
+                 (fun variant ->
+                   List.exists
+                     (fun (_, shape) -> containsCollection shape)
+                     variant.MemoryModel.fieldShapes)
+                 variants
         | _ -> false
       in
-      EscapeAnalysisFacts.hasNonObservableDestruction ctx.RcTypeFacts.typeReg
-        ctx.RcTypeFacts.sumShapeReg true typ
-      && containsList (RcShapePlanning.rcShapeForType ctx typ)
+      nonObservable ctx typ
+      && containsCollection (RcShapePlanning.rcShapeForType ctx typ)
   | _ -> false
 
 let eligibleTransfer ctx typ =
@@ -66,22 +75,26 @@ let checkedElement ctx = function
 
 let checkedListResult ctx typ = Option.is_some (checkedElement ctx typ)
 
+let borrowMode ctx typ =
+  if
+    MemoryPlanning.rcShapeNeedsOwnedScopeRelease
+      (RcShapePlanning.outerShapeForType ctx typ)
+  then O.BorrowedCallParameter
+  else O.UnmanagedCallParameter
+
 (* A single published variant per final type avoids a power set of versions
    for functions with several interchangeable list arguments. A parameter
    matching the element is borrowed, even when it is itself a list. *)
 let signature ctx typ : O.callSignature option =
   match typ with
-  | AST.TFunction (params, result) when dictionaryType result -> (
+  | AST.TFunction (params, result) when dictionaryType ctx result -> (
       match List.partition (( = ) result) params with
-      | [ _ ], rest
-        when List.for_all
-               (function AST.TInt64 | AST.TBool -> true | _ -> false)
-               rest ->
+      | [ _ ], _ ->
           let parameters =
             List.map
               (fun typ ->
                 if typ = result then O.ConsumedCallParameter
-                else O.UnmanagedCallParameter)
+                else borrowMode ctx typ)
               params
           in
           Some { O.parameters; result = O.ProducedCallResult }
@@ -115,16 +128,13 @@ let signature ctx typ : O.callSignature option =
           | typ :: rest when EscapeAnalysisFacts.isScalarType typ ->
               modes (O.UnmanagedCallParameter :: acc) rest
           | typ :: rest when Some typ = element ->
-              let mode =
-                if
-                  MemoryPlanning.rcShapeNeedsOwnedScopeRelease
-                    (RcShapePlanning.outerShapeForType ctx typ)
-                then O.BorrowedCallParameter
-                else O.UnmanagedCallParameter
-              in
-              modes (mode :: acc) rest
-          | typ :: rest when listType ctx typ || projectionOwnerType ctx typ ->
+              modes (borrowMode ctx typ :: acc) rest
+          | typ :: rest when eligibleTransfer ctx typ ->
               modes (O.ConsumedCallParameter :: acc) rest
+          | typ :: rest
+            when List.exists (projectionOwnerType ctx) params
+                 && nonObservable ctx typ ->
+              modes (borrowMode ctx typ :: acc) rest
           | _ -> None
         in
         modes [] params
@@ -290,8 +300,9 @@ let plan ~isListUpdate ctx functions =
     ||
     match typ with
     | AST.TFunction (head :: _, result) ->
-        head = result && dictionaryType head
-        && String.starts_with ~prefix:"Darklang.Stdlib.Dict.__setHelper_" name
+        head = result && dictionaryType ctx head
+        && (String.starts_with ~prefix:"Darklang.Stdlib.Dict.__setHelper_" name
+            || String.starts_with ~prefix:"Darklang.Stdlib.Dict.__removeHelper_" name)
     | _ -> false
   in
   let empty = { targets = F.empty; contracts = F.empty; workers = [] } in

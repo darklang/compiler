@@ -14,7 +14,12 @@ let zero = int 0L
 type extent = { receiver : A.atom; length : AST.functionId }
 type relation = { index : A.atom; limit : A.atom; below : bool }
 type edgeFacts = { target : S.label; facts : relation list }
-type loopLimit = Before of A.atom * int64 | Count of int64
+type invariant = Input of A.atom | Product of A.atom * A.atom
+
+type loopLimit =
+  | Before of A.atom * int64
+  | Count of int64
+  | Affine of { limit : A.atom; stride : A.atom; offset : invariant }
 
 type requirement = {
   counter : A.atom;
@@ -366,7 +371,7 @@ let optimize names stringLength blobLength listReads version
                 match expr with
                 | (A.Call (target, args) | A.BorrowedCall (target, args))
                   when target = func.S.id ->
-                    (label, block.S.terminator, id, args) :: calls
+                    (label, block, id, args) :: calls
                 | _ -> calls)
               calls block.S.operations)
           func.S.blocks []
@@ -376,13 +381,10 @@ let optimize names stringLength blobLength listReads version
         let worker target facts =
           if not (knownEdge target) then None
           else
-            let validCall (label, terminator, call, args) =
+            let validCall (label, block, call, args) =
               dominates target label
               && List.length args = List.length parameters
-              &&
-              match terminator with
-              | S.Return value -> resolve value = A.Var call
-              | _ -> false
+              && S.returnsValue func.S.blocks block call
             in
             if not (List.for_all validCall recursive) then None
             else
@@ -430,22 +432,69 @@ let optimize names stringLength blobLength listReads version
                     else None)
                   facts
               in
+              let invariantInput value =
+                let value = resolve value in
+                stableAtom value && unchanged value
+              in
+              let invariant value =
+                let value = resolve value in
+                if invariantInput value then Some (Input value)
+                else
+                  match definition value with
+                  | Some (A.Prim (A.Mul, left, right))
+                    when invariantInput left && invariantInput right ->
+                      Some (Product (resolve left, resolve right))
+                  | _ -> None
+              in
               let covered index =
                 let counter value limit =
                   Option.map
                     (fun bound -> (value, limit bound))
                     (List.assoc_opt value counterBounds)
                 in
+                let scaled left right =
+                  if invariantInput right then
+                    counter (resolve left) (fun limit ->
+                        Affine
+                          { limit; stride = resolve right; offset = Input zero })
+                  else None
+                in
+                let affine base offset =
+                  let* offset = invariant offset in
+                  let scaled left right =
+                    if invariantInput right then
+                      counter (resolve left) (fun limit ->
+                          Affine { limit; stride = resolve right; offset })
+                    else None
+                  in
+                  match definition base with
+                  | Some (A.Prim (A.Mul, left, right)) -> (
+                      match scaled left right with
+                      | Some _ as result -> result
+                      | None -> scaled right left)
+                  | _ ->
+                      counter (resolve base) (fun limit ->
+                          Affine { limit; stride = int 1L; offset })
+                in
                 match definition index with
                 | Some (A.Prim (A.Mod, base, A.IntLiteral (A.Int64 modulus)))
                   when modulus > 0L ->
                     counter (resolve base) (fun _ -> Count modulus)
-                | Some (A.Prim (A.Add, base, A.IntLiteral (A.Int64 offset)))
-                  when offset >= 0L ->
-                    counter (resolve base) (fun limit -> Before (limit, offset))
-                | Some (A.Prim (A.Add, A.IntLiteral (A.Int64 offset), base))
-                  when offset >= 0L ->
-                    counter (resolve base) (fun limit -> Before (limit, offset))
+                | Some (A.Prim (A.Add, left, right)) -> (
+                    let shifted base amount =
+                      match resolve amount with
+                      | A.IntLiteral (A.Int64 offset) when offset >= 0L ->
+                          counter (resolve base) (fun limit ->
+                              Before (limit, offset))
+                      | _ -> affine base amount
+                    in
+                    match shifted left right with
+                    | Some _ as result -> result
+                    | None -> shifted right left)
+                | Some (A.Prim (A.Mul, left, right)) -> (
+                    match scaled left right with
+                    | Some _ as result -> result
+                    | None -> scaled right left)
                 | _ -> counter index (fun limit -> Before (limit, 0L))
               in
               let requirements =
@@ -492,7 +541,12 @@ let optimize names stringLength blobLength listReads version
                 |> List.sort_uniq compare
               in
               match counters with
-              | [ counter ] ->
+              | [ counter ]
+                when S.LabelMap.cardinal func.S.blocks <= 48
+                     || List.exists
+                          (fun proof ->
+                            match proof.upper with Affine _ -> true | _ -> false)
+                          requirements ->
                   let prove label rel =
                     if
                       dominates target label
@@ -520,7 +574,7 @@ let optimize names stringLength blobLength listReads version
         List.find_map (fun (target, facts) -> worker target facts) edges
     in
     match
-      if version && S.LabelMap.cardinal func.S.blocks <= 48 then attempt ()
+      if version && S.LabelMap.cardinal func.S.blocks <= 96 then attempt ()
       else None
     with
     | None when localCount = 0 -> None
@@ -588,17 +642,66 @@ let optimize names stringLength blobLength listReads version
               in
               let size, setup = add field AST.TInt64 setup in
               match proof.upper with
-              | Count count -> finish (A.Prim (A.Gte, size, int count)) setup
-              | Before (limit, 0L) -> finish (A.Prim (A.Lte, limit, size)) setup
+              | Count count ->
+                  let state, guard =
+                    finish (A.Prim (A.Gte, size, int count)) setup
+                  in
+                  (state, [ guard ])
+              | Before (limit, 0L) ->
+                  let state, guard =
+                    finish (A.Prim (A.Lte, limit, size)) setup
+                  in
+                  (state, [ guard ])
               | Before (limit, offset) ->
                   (* Both operands are nonnegative. Subtracting before the
                      comparison avoids evaluating an overflowing index. *)
                   let room, setup =
                     add (A.Prim (A.Sub, size, int offset)) AST.TInt64 setup
                   in
-                  finish (A.Prim (A.Lte, limit, room)) setup)
+                  let state, guard =
+                    finish (A.Prim (A.Lte, limit, room)) setup
+                  in
+                  (state, [ guard ])
+              | Affine { limit; stride; offset } ->
+                  let offset, setup =
+                    match offset with
+                    | Input value -> (value, setup)
+                    | Product (left, right) ->
+                        add (A.Prim (A.Mul, left, right)) AST.TInt64 setup
+                  in
+                  let check op left right setup =
+                    add (A.Prim (op, left, right)) AST.TBool setup
+                  in
+                  let positive, setup = check A.Gt stride zero setup in
+                  let nonnegative, setup = check A.Gte offset zero setup in
+                  let inRange, setup = check A.Lt offset size setup in
+                  let valid, setup = check A.And positive nonnegative setup in
+                  let state, precondition =
+                    finish (A.Prim (A.And, valid, inRange)) setup
+                  in
+                  (* With a positive stride and an in-bounds offset, this
+                     division checks the last iteration without evaluating an
+                     overflowing multiply or addition. A nonpositive limit
+                     reaches no iterations, since the entry counter is >= 0. *)
+                  let room, setup =
+                    add (A.Prim (A.Sub, size, offset)) AST.TInt64 ([], state)
+                  in
+                  let room, setup =
+                    add (A.Prim (A.Sub, room, int 1L)) AST.TInt64 setup
+                  in
+                  let maxCounter, setup =
+                    add (A.Prim (A.Div, room, stride)) AST.TInt64 setup
+                  in
+                  let bound, setup =
+                    add (A.Prim (A.Add, maxCounter, int 1L)) AST.TInt64 setup
+                  in
+                  let state, covered =
+                    finish (A.Prim (A.Lte, limit, bound)) setup
+                  in
+                  (state, [ precondition; covered ]))
             state requirements
         in
+        let upper = List.concat upper in
         let fastWorker =
           rehome fast fastName fastBlocks func.S.freshValueTypes
         in
@@ -856,10 +959,154 @@ let optimize names stringLength blobLength listReads version
           in
           (dispatchId, [ dispatch; worker ])
         in
+        (* A shallow vector consists of one flat table of leaf pointers.
+           Pass that table and slice base across the recursive worker. The
+           bounds guards already prove every access to the borrowed storage. *)
+        let shallowAccess () =
+          let* limit = limit in
+          let receivers =
+            List.filter_map
+              (fun proof ->
+                let receiver = proof.extent.receiver in
+                match receiver with
+                | A.Var id ->
+                    if List.assoc_opt id parameters = Some (AST.TList AST.TInt64)
+                    then Some receiver else None
+                | _ -> None)
+              requirements
+            |> List.sort_uniq Stdlib.compare
+          in
+          let strided =
+            List.exists
+              (fun proof ->
+                match proof.upper with
+                | Affine { stride; _ } -> stride <> int 1L
+                | _ -> false)
+              requirements
+          in
+          if List.length receivers < 2 || not strided then None
+          else
+            let dispatchName = fastName ^ "_vector_dispatch" in
+            let workerName = fastName ^ "_vector" in
+            let dispatchId = AST.generatedFunctionId dispatchName in
+            let workerId = AST.generatedFunctionId workerName in
+            let parameter typ (gen, types) =
+              let id, gen = A.freshVar gen in
+              ({ A.id; typ }, (gen, M.add id typ types))
+            in
+            let state, views =
+              List.fold_left_map
+                (fun state receiver ->
+                  let start, state = parameter AST.TInt64 state in
+                  let tree, state = parameter AST.TInternalRawPtr state in
+                  (state, (receiver, (start, tree))))
+                (S.freshValueGenerator fastWorker, fastWorker.S.freshValueTypes)
+                receivers
+            in
+            let viewParameters =
+              List.concat_map (fun (_, (start, tree)) -> [ start; tree ]) views
+            in
+            let viewArguments = List.map (fun p -> A.Var p.A.id) viewParameters in
+            let scalarRead = function
+              | A.Call (id, [ receiver; index ])
+              | A.BorrowedCall (id, [ receiver; index ])
+                when Seq.exists
+                       (fun (read, element) -> id = read && element = AST.TInt64)
+                       (F.values listReads) ->
+                  Option.map
+                    (fun (start, tree) -> (start, tree, index))
+                    (List.assoc_opt (resolve receiver) views)
+              | _ -> None
+            in
+            let blocks, (_, types) =
+              S.LabelMap.fold
+                (fun label block (blocks, state) ->
+                  let operations, state =
+                    List.fold_left
+                      (fun (ops, state) ((result, operation) as binding) ->
+                        match scalarRead operation with
+                        | Some (start, tree, index) ->
+                            let prim op a b setup =
+                              add (A.Prim (op, a, b)) AST.TInt64 setup
+                            in
+                            let slot, setup =
+                              prim A.Add (A.Var start.A.id) index ([], state)
+                            in
+                            let offset index setup =
+                              let bytes, setup = prim A.Shl index (int 3L) setup in
+                              prim A.Add bytes (int 8L) setup
+                            in
+                            let child, setup = prim A.Shr slot (int 5L) setup in
+                            let child, setup = offset child setup in
+                            let leaf, setup =
+                              add (A.RawGet (A.Var tree.A.id, child, Some AST.TInt64))
+                                AST.TInt64 setup
+                            in
+                            let leaf, setup =
+                              add (A.ListToRawPtr leaf) AST.TInternalRawPtr setup
+                            in
+                            let lane, setup = prim A.BitAnd slot (int 31L) setup in
+                            let lane, (loads, state) = offset lane setup in
+                            let read = (result, A.RawGet (leaf, lane, Some AST.TInt64)) in
+                            (read :: loads @ ops, state)
+                        | None -> (
+                            match operation with
+                            | A.Call (callee, args) when callee = fast ->
+                                ((result, A.Call (workerId, args @ viewArguments)) :: ops, state)
+                            | _ -> (binding :: ops, state)))
+                      ([], state) block.S.operations
+                  in
+                  ( S.LabelMap.add label
+                      { block with S.operations = List.rev operations } blocks,
+                    state ))
+                fastWorker.S.blocks (S.LabelMap.empty, state)
+            in
+            let worker =
+              {
+                fastWorker with
+                S.id = workerId;
+                name = workerName;
+                blocks;
+                freshValueTypes = types;
+                typedParams = fastWorker.S.typedParams @ viewParameters;
+              }
+            in
+            let state, sizeCheck =
+              finish (A.Prim (A.Gte, limit, int 8L))
+                ([], (S.freshValueGenerator func, func.S.freshValueTypes))
+            in
+            let state, inputs =
+              List.fold_left_map
+                (fun state receiver ->
+                  let tag, setup =
+                    add (A.Prim (A.BitAnd, receiver, int 7L)) AST.TInt64
+                      ([], state)
+                  in
+                  let state, isVector = finish (A.Prim (A.Eq, tag, int 4L)) setup in
+                  let root, setup = add (A.ListToRawPtr receiver) AST.TInternalRawPtr ([], state) in
+                  let read n setup =
+                    add (A.RawGet (root, int n, Some AST.TInt64)) AST.TInt64 setup
+                  in
+                  let shift, setup = read 24L setup in
+                  let start, setup = read 0L setup in
+                  let node, setup = read 16L setup in
+                  let tree, setup = add (A.ListToRawPtr node) AST.TInternalRawPtr setup in
+                  let state, shallow = finish (A.Prim (A.Eq, shift, int 5L)) setup in
+                  (state, ([ isVector; shallow ], [ start; tree ])))
+                state receivers
+            in
+            let guards = sizeCheck :: List.concat_map fst inputs in
+            let arguments = List.concat_map snd inputs in
+            let dispatch =
+              { (SSAListBounds.guardedEntry func workerId fast arguments guards state)
+                with S.id = dispatchId; name = dispatchName }
+            in
+            Some (dispatchId, [ dispatch; worker ])
+        in
         let entry, extra =
           match cached with
-          | None -> (fast, [])
           | Some (n, limit, read, receiver) -> makeCache n limit read receiver
+          | None -> Option.value ~default:(fast, []) (shallowAccess ())
         in
         Some
           ([
@@ -1051,13 +1298,25 @@ let apply (context : ANFConstants.optimizeContext) options ~functionRegistry
         unboxReads length listReads
     | _ -> Fun.id
   in
+  let optimize = optimize names stringLength blobLength listReads version in
+  let finish functions =
+    (* Once folding removes a check, its typed extent call has no effects
+       to preserve. Keep the general rule for arbitrary SSA calls. *)
+    SSAOptimization.optimizeFunctions context options functions
+    |> List.map (fun f -> unbox (discardUnusedLengths f))
+  in
   List.concat_map
     (fun func ->
-      match optimize names stringLength blobLength listReads version func with
-      | Some functions ->
-          (* Once folding removes a check, its typed extent call has no effects
-             to preserve. Keep the general rule for arbitrary SSA calls. *)
-          SSAOptimization.optimizeFunctions context options functions
-          |> List.map (fun f -> unbox (discardUnusedLengths f))
-      | None -> [ unbox func ])
+      match optimize func with
+      | Some functions -> finish functions
+      | None -> (
+          let exposed = unbox func in
+          (* An immediate getAt match can introduce the first explicit
+             length comparison in this loop. Give those checked accesses
+             the same bounds proofs as an inlined lookup. *)
+          if (not version) || exposed == func then [ exposed ]
+          else
+            match optimize exposed with
+            | Some functions -> finish functions
+            | None -> [ exposed ]))
     functions

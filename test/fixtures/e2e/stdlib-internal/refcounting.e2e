@@ -49,6 +49,7 @@ let d = Stdlib.Dict.__setOverwriting((Stdlib.Dict.__empty<Int64, Int64> ()), 1s6
 let d = Stdlib.Dict.__fromListOverwriting<Int64, Int64> ([(1s64, 2s64), (3s64, 4s64)]) in 0s64 = stdout="0\n" stderr="" // dict fromList and input tuple list reclaimed
 let d = Stdlib.Dict.__setOverwriting((Stdlib.Dict.__empty<String, Int64> ()), ("a" + "b"), 1s64) in 0s64 = stdout="0\n" stderr="" // dict releases dynamic string keys
 let s = dynamicString("a") in let d = Stdlib.Dict.__setOverwriting((Stdlib.Dict.__empty<String, Int64> ()), s, 1s64) in __stringRefcount(s) = stdout="2\n" stderr="" // dict raw leaf retains dynamic string key edge
+let s = dynamicString("value") in let d = Stdlib.Dict.__setOverwriting((Stdlib.Dict.__empty<Int64, String> ()), 1s64, s) in __stringRefcount(s) = stdout="2\n" stderr="" // dict raw leaf retains dynamic string value edge
 let d = Stdlib.Dict.__setOverwriting((Stdlib.Dict.__empty<Int64, String> ()), 1s64, ("a" + "b")) in 0s64 = stdout="0\n" stderr="" // dict releases dynamic string values
 let d = Stdlib.Dict.__setOverwriting((Stdlib.Dict.__empty<Bytes, Int64> ()), (Stdlib.__Bytes.__createZeroed(4s64)), 1s64) in 0s64 = stdout="0\n" stderr="" // dict releases dynamic Bytes keys
 let d = Stdlib.Dict.__setOverwriting((Stdlib.Dict.__empty<Int64, Bytes> ()), 1s64, (Stdlib.__Bytes.__createZeroed(4s64))) in 0s64 = stdout="0\n" stderr="" // dict releases dynamic bytes values
