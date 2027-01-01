@@ -238,8 +238,8 @@ let () =
   check (extend requests);
   check (extend (key :: requests))
 
-(* A second enum with a case of the same spelling changes the runtime layout
-   of this program. Checked references must still identify the same case. *)
+(* Adding an enum with the same case name preserves the existing enum's
+   native tag and checked constructor identity. *)
 let () =
   let get = function Ok x -> x | Error message -> failwith message in
   let check extra =
@@ -257,18 +257,21 @@ let () =
   in
   let left = check "" and right = check "type Other = Allow | Reject\n" in
   let a = case "Rule" left and b = case "Rule" right in
-  require (a <> case "Other" right) "Two owners share a constructor ID";
+  let other = case "Other" right in
+  require (a <> other) "Two owners share a constructor ID";
   let tag id symbols =
     match C.constructorTag id symbols with
     | Some tag -> tag
     | None -> failwith "Missing constructor layout"
   in
+  require (tag a left = 0) "The first case did not use tag zero";
   require
-    (tag a left <> tag b right)
-    "The example did not exercise different layouts";
-  require (a = b) "The runtime tag changed the checked constructor ID";
+    (tag a left = tag b right)
+    "An unrelated enum changed the existing constructor tag";
+  require (tag other right = tag b right) "Two enums cannot reuse tag zero";
+  require (a = b) "An unrelated enum changed the checked constructor ID";
   let intoRight, _ = C.composeTopLevels left right [] in
   let intoLeft, _ = C.composeTopLevels right left [] in
   require
     (tag a intoRight = tag b right && tag b intoLeft = tag a left)
-    "An imported checked case did not use the destination layout"
+    "Importing a checked case changed its native tag"

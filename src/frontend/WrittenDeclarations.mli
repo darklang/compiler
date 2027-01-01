@@ -32,7 +32,6 @@ val declareDarkInternals : StringOrder.Set.t -> environment -> environment
 val checkTypeDeclaration :
   WrittenTypeSupport.internalAccess ->
   WrittenTypeSupport.typeInventory ->
-  StringOrder.Set.t ->
   CheckedAST.symbols ->
   string list ->
   WrittenTypes.typeDecl ->

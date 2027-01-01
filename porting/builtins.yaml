@@ -13,8 +13,8 @@ files:
     printError_v0: missing
     printLine_v0: present
     print_v0: unassessed
-    stdoutCaptureStart_v0: missing
-    stdoutCaptureStop_v0: missing
+    stdoutCapture_v0: missing
+    stdoutTakeLate_v0: missing
   Builtins.Cli/Libs/Posix.fs:
     runtimeAuthorizeReadPath_v0: present
     runtimeTargetArchitecture_v0: present
@@ -122,7 +122,6 @@ files:
     pmTestWithStoreSnapshot_v0: missing
     pmTestWorkerExecute_v0: missing
     pmTestsAreCacheSafe_v0: unassessed
-    testCounter_v0: unassessed
     testOnRealClock_v0: present
   Builtins.Matter/Libs/PM/Packages.fs:
     applicableByHash_v0: missing

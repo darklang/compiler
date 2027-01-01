@@ -365,7 +365,7 @@ Darklang.Cli.Tests.Isolation.nestedWorkerSeesCallingTestWrites
 Darklang.Cli.Tests.Isolation.resultIsSeparateFromOutput
 Darklang.Cli.Tests.Isolation.runsOnTheCallersBranch
 Darklang.Cli.Tests.Isolation.runtimeFailureStillRemovesSnapshot
-Darklang.Cli.Tests.Isolation.snapshotScopeKeepsTestCounter
+Darklang.Cli.Tests.Isolation.snapshotScopeKeepsOutputCapture
 Darklang.Cli.Tests.Isolation.stateAndEnvironmentAreIsolated
 Darklang.Cli.Tests.Isolation.timeoutIsReported
 Darklang.Cli.Tests.Isolation.workerInheritsTestPermissions

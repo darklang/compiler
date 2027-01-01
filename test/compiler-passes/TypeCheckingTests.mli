@@ -21,7 +21,7 @@ val testDuplicateConstructorDeclarationRejected : unit -> testResult
 val testDuplicateAndUndeclaredTypeParametersRejected : unit -> testResult
 val testEmptyNominalDeclarationsRejected : unit -> testResult
 val testInvalidDeclarationTypeReferencesRejected : unit -> testResult
-val testConstructorIdentityCollisionRejected : unit -> testResult
+val testSharedEnumCaseAccepted : unit -> testResult
 val testRecursiveGroupsReceiveStableTypedIdentities : unit -> testResult
 val testWrittenRecordRejectsRepeatedField : unit -> testResult
 val testManyTopLevelFunctionsAndLetsAreStackSafe : unit -> testResult

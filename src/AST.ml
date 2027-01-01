@@ -530,58 +530,6 @@ let resolvedConstructorReferenceWithTypeArgs canonical typeArgs =
   | UnresolvedConstructor _ ->
       Crash.crash "Resolved constructor helper returned an unresolved reference"
 
-(*
-   Canonical native identity for an enum case whose display name is shared by
-   multiple nominal declarations. The native backends encode case tags as
-   immediates, so declarations validate collisions in this bounded space.
-   Runtime I/O and string intrinsics construct these two foundational
-   stdlib types directly. Their ABI tags predate user-defined ADTs.
-*)
-let fnv1a text =
-  Int64.logand
-    (Int64.of_int32
-       (String.fold_left
-          (fun hash byte ->
-            Int32.mul
-              (Int32.logxor hash (Int32.of_int (Char.code byte)))
-              16777619l)
-          0x811c9dc5l text))
-    0xffffffffL
-
-(* The tag of a case whose name another sum also uses. Option and Result keep
-   0 and 1. The sum's other cases take their ordinals, so a hashed case goes
-   past all of them: its sum and name hash into the slots from the case count
-   (at least 2) up to 4095, which fit a 12-bit immediate. When two such cases
-   of one sum land in one slot, every hashed case of that sum takes the slot
-   its sum's name picks plus its ordinal instead, which keeps them apart.
-   [hashedSiblings] is the names of the sum's hashed cases. *)
-let constructorRuntimeIdentity declaringType caseName ordinal caseCount
-    hashedSiblings =
-  match (declaringType, caseName) with
-  | "Darklang.Stdlib.Option.Option", "Some"
-  | "Darklang.Stdlib.Result.Result", "Ok" ->
-      0
-  | "Darklang.Stdlib.Option.Option", "None"
-  | "Darklang.Stdlib.Result.Result", "Error" ->
-      1
-  | _ ->
-      let base = max 2 caseCount in
-      let slots = Int64.of_int (max 1 (4096 - base)) in
-      let slot name =
-        Int64.to_int (Int64.rem (fnv1a (declaringType ^ "." ^ name)) slots)
-      in
-      let hashed = List.map slot hashedSiblings in
-      let collides =
-        List.length (List.sort_uniq compare hashed) < List.length hashed
-      in
-      if collides then
-        base
-        + Int64.to_int
-            (Int64.rem
-               (Int64.add (fnv1a declaringType) (Int64.of_int ordinal))
-               slots)
-      else base + slot caseName
-
 let lambdaParameter pattern =
   { pattern; sourceAnnotation = None; inferredType = None }
 

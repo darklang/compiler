@@ -71,7 +71,6 @@ type globals = {
   unavailableDeclarations : string StringOrder.Map.t;
   values : locals;
   types : typeInventory;
-  collidingCases : StringOrder.Set.t;
   internalAccess : internalAccess;
   typeParams : StringOrder.Set.t;
   modulePath : string list;
@@ -88,11 +87,6 @@ type globals = {
 }
 
 val emptyGlobals : globals
-val collidingCaseNames : typeInventory -> StringOrder.Set.t
-
-val caseTag :
-  StringOrder.Set.t -> typeInventory -> string -> string -> int -> int
-
 val qualifiedFnName : WrittenTypes.qualifiedFnIdentifier -> string list
 val hiddenBuiltin : internalAccess -> WrittenTypes.qualifiedFnIdentifier -> bool
 val hiddenInternal : internalAccess -> string list -> string option -> bool

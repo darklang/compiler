@@ -79,13 +79,12 @@ runtime payload evaluation, matching the interpreter boundary.
 
 ## Native identity and layout
 
-Cases whose display name occurs in more than one nominal declaration receive a
-deterministic tag derived from the complete canonical `declaring-type.case`
-identity. Unique case names retain compact declaration-order tags. Declaration
-validation rejects the unlikely event that two colliding-name canonical
-identities map to the same bounded native tag. This adaptive encoding preserves
-compact matches while ensuring that same-named constructors from different
-nominal types cannot collapse to one runtime identity.
+A constructor's semantic identity pairs its declaring enum with its case name.
+Its native tag is the case's zero-based declaration index within that enum.
+Different enums can reuse the same tag. Construction, matching and generated
+helpers look up the tag in the concrete enum's layout. The declaration order
+of `Option` and `Result` also supplies their runtime ABI tags, with `Some` and
+`Ok` at 0 and `None` and `Error` at 1.
 
 The representation is selected for each concrete generic instantiation.
 `Option` over an eligible managed pointer uses zero for `None` and the payload
@@ -147,10 +146,8 @@ Pair<Int64, String>.Pair 1 "one"
 Multiple fields render comma-separated; a single tuple field retains nested
 parentheses. Recursive values render recursively.
 
-Equality first respects nominal declaring type and constructor identity, then
-recursively compares payload fields. Equal-looking cases from different types
-are unequal. Comparing distinct nominal enum types is permitted, evaluates both
-operands once, and produces `false` for `==` (`true` for `!=`).
+Equality requires both operands to have the same nominal enum type. Within that
+type it compares the case and recursively compares its payload fields.
 
 ## Implementation map
 
