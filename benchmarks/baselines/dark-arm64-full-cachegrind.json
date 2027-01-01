@@ -9,11 +9,11 @@
     "backend": "cachegrind",
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
-  "contract_sha256": "6982337dd160a3ba6e816ccbb21c00bb5ba6c94ea1a57513c0a0181c37638b9d",
-  "generated_at": "2027-01-01T16:31:09+00:00",
+  "contract_sha256": "e835aa25d0cfa32437621b9883902c1bc9e751c57faca8334aac9981e047cea4",
+  "generated_at": "2027-01-01T17:06:17+00:00",
   "compiler": {
-    "commit": "1f2dc1697b35df2a5c22f9ccb1522b2db4d78df7",
-    "subject": "Verify both ARM64 release dispatch edges by their targets"
+    "commit": "3aea8ca8944e20bb37133a71ed0a02b11cccefe5",
+    "subject": "Test multiline inputs and document application scope and scoring"
   },
   "benchmarks": [
     {
@@ -175,6 +175,18 @@
     {
       "name": "words_trie",
       "instructions": 26804369
+    },
+    {
+      "name": "search_engine",
+      "instructions": 54704495
+    },
+    {
+      "name": "csv_analytics",
+      "instructions": 111604427
+    },
+    {
+      "name": "css_minify",
+      "instructions": 34739830
     }
   ]
 }

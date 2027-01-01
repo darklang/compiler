@@ -11,10 +11,10 @@ selection criteria behind full-application workloads.
 The [workload directories](problems/README.md) define four suites. The
 [main comparison](RESULTS.md) leads with applications and reports application
 components, benchmark games and microbenchmarks separately. The application
-suite runs TinyTemplate inventory rendering, static site generation, document
-comparison, JSON queries and Markdown rendering. The ARM64 regression profiles
-include all of these applications except the static site generator, which runs
-in the application suite.
+suite covers search, CSV analytics, CSS minification, document comparison,
+JSON queries, Markdown rendering, TinyTemplate inventory rendering
+and static site generation. Only the static site generator runs exclusively
+in the standalone application suite.
 
 The [HTTP server benchmarks](server/README.md) include TechEmpower Plaintext
 and JSON. Run them separately to measure throughput, latency and memory.
@@ -328,12 +328,13 @@ reads those workload values from the command line, so profiles select different
 sizes without creating different source programs. For multiline application
 inputs, `{"input_rows": 64}` expands to one argument before measurement.
 The [input loader](infrastructure/application_inputs.py) selects documents
-or generates the requested number of CSV records or CSS rules. The snapshot
-hashes include the resulting text. Every run checks the source
+or generates the requested number of CSV records or CSS rules.
+The snapshot hashes include the resulting text. Every run checks the source
 hashes and invocation contract before recording numbers. Every full-profile
 program counts toward Dark regressions. The Rust geometric means cover the
-34 comparable pairs on ARM64. The nine programs in `informational_rust` either use
-different libraries or await an algorithm parity review. Their
+32 comparable pairs on ARM64. The 12 entries in `informational_rust` include
+the standalone static site generator. These programs use different libraries
+or algorithms, or await a parity review. Their
 individual comparisons remain visible. Missing or stale measurements for
 required pairs make the affected average unavailable.
 
