@@ -17,16 +17,16 @@ Each geometric mean requires a current, audited Darklang/Rust pair for every wor
 | Suite                  | Workloads | Audited Rust pairs | Darklang / Rust | Programs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ---------------------- | --------: | -----------------: | --------------: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Applications           |        11 |                 11 |         11.483x | `tinytemplate`, `dissimilar`, `jql`, `pulldown_cmark`, `search_engine`, `csv_analytics`, `css_minify`, `source_stats`, `python_lint`, `js_minify`, `svg_render`                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Application components |        10 |                 10 |          2.660x | `fft`, `huffman`, `myers_diff`, `raytracer`, `regex_lite`, `warden`, `astar`, `constant_fold`, `lru`, `words_trie`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Application components |        10 |                 10 |          2.646x | `fft`, `huffman`, `myers_diff`, `raytracer`, `regex_lite`, `warden`, `astar`, `constant_fold`, `lru`, `words_trie`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Benchmark games        |        14 |                 14 |          2.778x | `binary_trees`, `edigits`, `fannkuch`, `fasta`, `mandelbrot`, `matmul`, `merkletrees`, `nbody`, `nqueen`, `nsieve`, `primes`, `quicksort`, `spectral_norm`, `deriv`                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Microbenchmarks        |        12 |                 12 |          0.784x | `ackermann`, `collatz`, `factorial`, `fib`, `leibniz`, `pisum`, `string_equality`, `sum_to_n`, `tak`, `base64_decode`, `base64_encode`, `json_decode`                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| All workloads          |        47 |                 47 |          2.778x | `ackermann`, `binary_trees`, `collatz`, `edigits`, `factorial`, `fannkuch`, `fasta`, `fft`, `fib`, `huffman`, `leibniz`, `mandelbrot`, `matmul`, `merkletrees`, `myers_diff`, `nbody`, `nqueen`, `nsieve`, `pisum`, `primes`, `quicksort`, `raytracer`, `regex_lite`, `spectral_norm`, `string_equality`, `sum_to_n`, `tak`, `tinytemplate`, `warden`, `astar`, `base64_decode`, `base64_encode`, `constant_fold`, `deriv`, `dissimilar`, `jql`, `json_decode`, `lru`, `pulldown_cmark`, `words_trie`, `search_engine`, `csv_analytics`, `css_minify`, `source_stats`, `python_lint`, `js_minify`, `svg_render` |
+| All workloads          |        47 |                 47 |          2.775x | `ackermann`, `binary_trees`, `collatz`, `edigits`, `factorial`, `fannkuch`, `fasta`, `fft`, `fib`, `huffman`, `leibniz`, `mandelbrot`, `matmul`, `merkletrees`, `myers_diff`, `nbody`, `nqueen`, `nsieve`, `pisum`, `primes`, `quicksort`, `raytracer`, `regex_lite`, `spectral_norm`, `string_equality`, `sum_to_n`, `tak`, `tinytemplate`, `warden`, `astar`, `base64_decode`, `base64_encode`, `constant_fold`, `deriv`, `dissimilar`, `jql`, `json_decode`, `lru`, `pulldown_cmark`, `words_trie`, `search_engine`, `csv_analytics`, `css_minify`, `source_stats`, `python_lint`, `js_minify`, `svg_render` |
 
 ## Stored versions and coverage
 
 | Language             | Version / compiler commit                                                          | Measured                         | Current rows | Audited current rows | Build flags                                              | Runtime flags       |
 | -------------------- | ---------------------------------------------------------------------------------- | -------------------------------- | ------------ | -------------------- | -------------------------------------------------------- | ------------------- |
-| Darklang             | 56d816e7640807ad6858fd4ab75faf13b8910775                                           | 2027-01-01T18:00:41+00:00        | 47/47        | 47/47                | not recorded                                             | not recorded        |
+| Darklang             | b8cfe4d4fcd63e2f421518e4ffaeb473f7202a0b                                           | 2027-01-01T19:06:18+00:00        | 47/47        | 47/47                | not recorded                                             | not recorded        |
 | Rust                 | rustc 1.100.1 (20ddd0171 2026-11-25)                                               | 2027-01-01T16:14:43.182466+00:00 | 47/47        | 47/47                | rustc -C opt-level=3; Cargo --release --locked --offline | not recorded        |
 | Haskell              | The Glorious Glasgow Haskell Compilation System, version 9.10.3                    | 2026-09-30T23:16:41.656847+00:00 | 29/47        | 0/29                 | -O2, -j1, -fno-full-laziness                             | not recorded        |
 | Python               | Python 3.14.4                                                                      | 2027-01-01T16:16:14.780782+00:00 | 47/47        | 0/47                 | not recorded                                             | not recorded        |
@@ -65,7 +65,7 @@ Output validation alone does not establish algorithm parity.
 | mandelbrot      |  15,140,221 |  12,563,900 |            152,762,299 |  1,379,262,081 |          1,603,591,927 |  14,596,279 |             27,494,555 |             24,805,233 |  75,903,469,772 (stale source) |
 | matmul          |   3,586,907 |     653,800 |              2,291,323 |     53,730,314 |            553,659,724 |   3,527,229 |              1,387,961 |              4,612,594 |   2,849,175,849 (stale source) |
 | merkletrees     |   3,869,184 |   2,525,632 |             16,803,531 |  2,037,416,256 |          1,598,893,490 |  79,255,097 |             21,266,422 |            111,489,582 |  46,987,635,452 (stale source) |
-| myers_diff      |     949,313 |     681,556 |              2,015,809 |     43,052,218 |            541,452,321 |   5,087,246 |              1,886,025 |              4,607,829 |  49,678,067,699 (stale source) |
+| myers_diff      |     939,543 |     681,556 |              2,015,809 |     43,052,218 |            541,452,321 |   5,087,246 |              1,886,025 |              4,607,829 |  49,678,067,699 (stale source) |
 | nbody           |  10,352,624 |   4,206,232 |             10,853,927 |    893,736,186 |          1,303,265,830 |  30,086,346 |             12,867,536 |            195,226,396 |  24,304,253,249 (stale source) |
 | nqueen          |   6,923,924 |   5,917,332 |              8,914,559 |    496,905,237 |            578,875,108 | 334,831,371 |             11,932,641 |              7,613,051 |  18,125,344,494 (stale source) |
 | nsieve          |   7,054,191 |     372,535 |              1,044,317 |     41,272,443 |            536,073,290 |     467,942 |                805,016 |              2,374,896 |   1,356,945,184 (stale source) |
@@ -78,8 +78,8 @@ Output validation alone does not establish algorithm parity.
 | string_equality |   1,167,670 |   1,472,013 |            194,765,556 |     69,206,589 |            543,387,761 |   6,804,781 |              2,981,067 |              5,951,367 |     769,239,043 (stale source) |
 | sum_to_n        |      52,828 |     264,823 |             10,940,691 |    942,148,049 |            901,837,453 |   4,251,437 |              9,547,733 |              9,589,288 |  26,390,505,010 (stale source) |
 | tak             |  48,001,332 | 391,113,664 |            431,125,109 | 10,868,903,583 |          2,843,356,975 | 359,864,080 |            499,215,239 |            692,436,379 | 474,568,017,657 (stale source) |
-| tinytemplate    |  24,692,197 |     414,946 |              2,164,752 |     65,244,707 |            538,603,746 |   1,251,774 |              1,258,729 |              2,850,619 |   5,677,129,280 (stale source) |
-| warden          |     241,269 |     274,342 |                737,195 |     58,137,316 |            530,637,964 |     249,905 |                645,878 |                583,637 |     292,693,946 (stale source) |
+| tinytemplate    |  24,692,096 |     414,946 |              2,164,752 |     65,244,707 |            538,603,746 |   1,251,774 |              1,258,729 |              2,850,619 |   5,677,129,280 (stale source) |
+| warden          |     231,399 |     274,342 |                737,195 |     58,137,316 |            530,637,964 |     249,905 |                645,878 |                583,637 |     292,693,946 (stale source) |
 | astar           |  11,423,119 |   1,778,551 | missing implementation |     61,374,048 | missing implementation |  14,642,843 | missing implementation | missing implementation |                   not measured |
 | base64_decode   |   1,726,085 |     370,852 | missing implementation |     36,807,885 | missing implementation |   1,251,829 | missing implementation | missing implementation |                   not measured |
 | base64_encode   |   1,389,967 |     345,426 | missing implementation |     36,653,019 | missing implementation |   1,405,694 | missing implementation | missing implementation |                   not measured |
@@ -119,7 +119,7 @@ Ratios for unaudited implementations are informational comparisons of validated 
 | mandelbrot      |   1.205x | 1.000x |     12.159x |  109.780x |    127.635x |  1.162x |      2.188x |      1.974x |          unavailable |
 | matmul          |   5.486x | 1.000x |      3.505x |   82.182x |    846.833x |  5.395x |      2.123x |      7.055x |          unavailable |
 | merkletrees     |   1.532x | 1.000x |      6.653x |  806.696x |    633.067x | 31.380x |      8.420x |     44.143x |          unavailable |
-| myers_diff      |   1.393x | 1.000x |      2.958x |   63.168x |    794.436x |  7.464x |      2.767x |      6.761x |          unavailable |
+| myers_diff      |   1.379x | 1.000x |      2.958x |   63.168x |    794.436x |  7.464x |      2.767x |      6.761x |          unavailable |
 | nbody           |   2.461x | 1.000x |      2.580x |  212.479x |    309.842x |  7.153x |      3.059x |     46.414x |          unavailable |
 | nqueen          |   1.170x | 1.000x |      1.507x |   83.975x |     97.827x | 56.585x |      2.017x |      1.287x |          unavailable |
 | nsieve          |  18.936x | 1.000x |      2.803x |  110.788x |   1438.988x |  1.256x |      2.161x |      6.375x |          unavailable |
@@ -133,7 +133,7 @@ Ratios for unaudited implementations are informational comparisons of validated 
 | sum_to_n        |   0.199x | 1.000x |     41.313x | 3557.652x |   3405.435x | 16.054x |     36.053x |     36.210x |          unavailable |
 | tak             |   0.123x | 1.000x |      1.102x |   27.790x |      7.270x |  0.920x |      1.276x |      1.770x |          unavailable |
 | tinytemplate    |  59.507x | 1.000x |      5.217x |  157.237x |   1298.009x |  3.017x |      3.033x |      6.870x |          unavailable |
-| warden          |   0.879x | 1.000x |      2.687x |  211.915x |   1934.221x |  0.911x |      2.354x |      2.127x |          unavailable |
+| warden          |   0.843x | 1.000x |      2.687x |  211.915x |   1934.221x |  0.911x |      2.354x |      2.127x |          unavailable |
 | astar           |   6.423x | 1.000x | unavailable |   34.508x | unavailable |  8.233x | unavailable | unavailable |          unavailable |
 | base64_decode   |   4.654x | 1.000x | unavailable |   99.252x | unavailable |  3.376x | unavailable | unavailable |          unavailable |
 | base64_encode   |   4.024x | 1.000x | unavailable |  106.110x | unavailable |  4.069x | unavailable | unavailable |          unavailable |
@@ -164,7 +164,7 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |             11.483x |        577,614,435 |        11/11 | audited    |
+| Darklang             |             11.483x |        577,614,334 |        11/11 | audited    |
 | Rust                 |              1.000x |         50,640,710 |        11/11 | audited    |
 | Haskell              |         unavailable |        unavailable |         1/11 | incomplete |
 | Python               |             28.656x |      1,281,152,032 |        11/11 | unaudited  |
@@ -180,7 +180,7 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              2.660x |        244,426,232 |        10/10 | audited    |
+| Darklang             |              2.646x |        244,406,592 |        10/10 | audited    |
 | Rust                 |              1.000x |         36,591,544 |        10/10 | audited    |
 | Haskell              |         unavailable |        unavailable |         6/10 | incomplete |
 | Python               |             64.214x |      2,668,176,155 |        10/10 | unaudited  |
@@ -228,7 +228,7 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              2.778x |      1,290,007,973 |        47/47 | audited    |
+| Darklang             |              2.775x |      1,289,988,232 |        47/47 | audited    |
 | Rust                 |              1.000x |        813,028,574 |        47/47 | audited    |
 | Haskell              |         unavailable |        unavailable |        29/47 | incomplete |
 | Python               |             66.274x |     41,460,164,722 |        47/47 | unaudited  |
