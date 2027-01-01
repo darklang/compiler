@@ -113,7 +113,7 @@ let rewriteOperations context (options : C.optimizeOptions) typeEnv tupleEnv env
   in
   (List.rev rewritten, known, tuples)
 
-let rewriteIndexCalls (context : C.optimizeContext) uses operations =
+let rewriteLibraryCalls (context : C.optimizeContext) uses operations =
   let hasName id name =
     FunctionIdMap.tryFind id context.C.functionNames = Some name
   in
@@ -126,6 +126,18 @@ let rewriteIndexCalls (context : C.optimizeContext) uses operations =
       (FunctionIdMap.tryFind id context.C.functionNames)
   in
   let rec rewrite = function
+    | (reversed, A.Call (reverse, [ chars ]))
+      :: (result, A.Call (fromList, [ A.Var input ]))
+      :: rest
+      when reversed = input
+           && M.find_opt reversed uses = Some 1
+           && hasName fromList "Darklang.Stdlib.String.fromList"
+           && hasName reverse "Darklang.Stdlib.List.reverse_char" -> (
+        match resolve "Darklang.Stdlib.String.__fromReversedChars" with
+        | Some target -> (result, A.Call (target, [ chars ])) :: rewrite rest
+        | None ->
+            (reversed, A.Call (reverse, [ chars ]))
+            :: rewrite ((result, A.Call (fromList, [ A.Var input ])) :: rest))
     | (indexId, A.Call (from, [ native ]))
       :: (resultId, A.Call (getAt, [ value; A.Var used ]))
       :: rest
@@ -325,7 +337,14 @@ let rewriteByteOptionMatches (context : C.optimizeContext)
            func.S.blocks ->
       let predecessors = predecessorCounts func in
       let uses = useCounts func in
-      let rewrite label (block : S.block) ((current : S.functionDef), next) =
+      let rewrite label _ ((current : S.functionDef), next) =
+        (* A Some successor can itself end in a checked read. Keep the
+           payload load installed by an earlier rewrite of its predecessor. *)
+        let block =
+          match S.LabelMap.find_opt label current.S.blocks with
+          | Some block -> block
+          | None -> Crash.crash "SSA optimization: missing byte match block"
+        in
         let candidate =
           match (List.rev block.S.operations, block.S.terminator) with
           | ( ( condition,
@@ -737,7 +756,7 @@ let rewriteOnce context (options : C.optimizeOptions) (func : S.functionDef) =
           (fun block ->
             {
               block with
-              S.operations = rewriteIndexCalls context uses block.S.operations;
+              S.operations = rewriteLibraryCalls context uses block.S.operations;
             })
           rewritten.S.blocks;
     }

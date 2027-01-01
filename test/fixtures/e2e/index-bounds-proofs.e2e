@@ -46,3 +46,18 @@ let offsetTwo (s: String) (index: Int64) (limit: Int64) (total: Int64) : Int64 =
 (offsetTwo("abcd", 0s64, 2s64, 0s64), offsetTwo("abcd", 9223372036854775806s64, 9223372036854775807s64, 0s64)) = (199s64, -7s64)
 
 let bytes = Stdlib.Bytes.fromList([128u8, 255u8]) in (Stdlib.Bytes.getAt(bytes, 1s64), Stdlib.Bytes.getAt(bytes, 9223372036854775807s64)) = (Ok(255u8), Error(Stdlib.Bytes.ReadOutOfRange { offset = 9223372036854775807s64, width = 1s64, length = 2s64 }))
+
+// The successful outer read supplies the comparison operand inside the second match.
+(let prefixAt (source: String) (needle: String) (position: Int64) (index: Int64) : Bool =
+  match Stdlib.String.getByteAt(needle, index) with
+  | None -> true
+  | Some(target) ->
+      match Stdlib.String.getByteAt(source, position + index) with
+      | None -> false
+      | Some(current) -> current == target && prefixAt(source, needle, position, index + 1s64)
+ let matches = prefixAt("{{ abc", "{{", 0s64, 0s64) in
+ let mismatch = prefixAt("{{ abc", "{#", 0s64, 0s64) in
+ let offset = prefixAt("xabc", "ab", 1s64, 0s64) in
+ let short = prefixAt("a", "ab", 0s64, 0s64) in
+ let empty = prefixAt("", "", 0s64, 0s64) in
+ (matches, mismatch, offset, short, empty)) = (true, false, true, false, true)

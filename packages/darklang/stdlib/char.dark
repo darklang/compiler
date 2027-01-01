@@ -37,5 +37,10 @@ let __toAsciiCodeInt(char: Char): Stdlib.Option.Option<BigInt> =
 
 let fromCodepoint(codepoint: UInt32): Stdlib.Option.Option<Char> =
     let value = Stdlib.Int64.fromUInt32(codepoint) in
-    if Stdlib.String.__Unicode.isScalar(value) then Some(Stdlib.Char.__asChar(Stdlib.String.__fromCodepoints([value])))
+    // ASCII is already one NFC scalar. Avoid encoding a singleton list.
+    if value < 128 then
+        let pointer = Stdlib.String.__joinBuffer(1) in
+        let _ = __raw_write_byte(pointer, 16, value) in
+        Some(Stdlib.Char.__asChar(__rawptr_to_string(pointer)))
+    else if Stdlib.String.__Unicode.isScalar(value) then Some(Stdlib.Char.__asChar(Stdlib.String.__fromCodepoints([value])))
     else None

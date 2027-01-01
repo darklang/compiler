@@ -332,9 +332,26 @@ let lirInstructionProfileDetail = function
   | _ -> ""
 [@@warning "-4"]
 
-(*
-   Emit label for this block
-*)
+(* Pair only complete single-instruction expansions. A longer expansion
+   can contain branches with fixed offsets. The first load must leave the
+   base intact for the second, and LDP requires distinct destinations. *)
+let collectBlockInstructions results =
+  let rec collect acc = function
+    | [] -> Ok (List.rev acc)
+    | Error error :: _ -> Error error
+    | Ok [ Symbolic.LDR (first, base, offset) ]
+      :: Ok [ Symbolic.LDR (second, nextBase, nextOffset) ]
+      :: rest
+      when base = nextBase && first <> base && first <> second && offset >= 0
+           && offset <= 504
+           && offset mod 8 = 0
+           && nextOffset = offset + 8 ->
+        collect (Symbolic.LDP (first, second, base, offset) :: acc) rest
+    | Ok instructions :: rest -> collect (List.rev_append instructions acc) rest
+  in
+  collect [] results
+[@@warning "-4"]
+
 let convertBlock (ctx : codeGenContext) epilogueLabel nextBlock
     (block : LIR.basicBlock) =
   let (LIR.Label label) = block.LIR.label in
@@ -360,7 +377,7 @@ let convertBlock (ctx : codeGenContext) epilogueLabel nextBlock
                 instructions))
       block.LIR.instrs
   in
-  match ResultList.collectResults Fun.id results with
+  match collectBlockInstructions results with
   | Error error -> Error error
   | Ok instructions ->
       let nextLabel =
