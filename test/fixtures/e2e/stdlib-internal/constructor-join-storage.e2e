@@ -1,0 +1,59 @@
+// Leave 1 MiB for 36,000 two-word results. With recycling disabled,
+// allocating another block after each choice would exhaust the heap.
+type JoinPair = { value: Int64, original: Int64 }
+
+(let selectPair (n: Int64) : JoinPair =
+   let chosen =
+     if n % 3s64 == 0s64 then JoinPair { value = n, original = n }
+     else if n % 3s64 == 1s64 then JoinPair { value = n + 1s64, original = n }
+     else JoinPair { value = n + 2s64, original = n }
+   in
+   let step = if n % 2s64 == 0s64 then 2s64 else 1s64 in
+   let bonus = if n % 3s64 == 0s64 then 3s64 else 0s64 in
+   { chosen with value = chosen.value + step + bonus }
+ let check (n: Int64) (acc: Int64) : Int64 =
+   if n <= 0s64 then acc
+   else
+     let pair = selectPair(n) in
+     check((n - 1s64), (acc + pair.value - pair.original))
+ let size = 4293918720s64 in
+ let padding = __raw_alloc(size) in
+ let total = check(36000s64, 0s64) in
+ let _ = __raw_free_sized(padding, size) in
+ total) = stdout="126000\n" stderr="" isolated=true disable_opt_inline=true disable_opt_freelist=true
+
+(let updatePair (n: Int64) : JoinPair =
+   let pair = JoinPair { value = n, original = n } in
+   let chosen = if n % 2s64 == 0s64 then { pair with value = n + 2s64 } else pair in
+   let delta = if n % 3s64 == 1s64 then n + 3s64 else n - 3s64 in
+   let step = if n % 4s64 == 0s64 then 2s64 else 1s64 in
+   let bonus = if n % 6s64 == 0s64 then 6s64 else 0s64 in
+   { chosen with value = chosen.value + delta - n + step + bonus }
+ let check (n: Int64) (acc: Int64) : Int64 =
+   if n <= 0s64 then acc
+   else
+     let pair = updatePair(n) in
+     check((n - 1s64), (acc + pair.value - pair.original))
+ let size = 4293918720s64 in
+ let padding = __raw_alloc(size) in
+ let total = check(36000s64, 0s64) in
+ let _ = __raw_free_sized(padding, size) in
+ total) = stdout="81000\n" stderr="" isolated=true disable_opt_inline=true disable_opt_freelist=true
+
+type JoinChoice = EvenValue of Int64 | OddValue of Int64 | Adjusted of Int64
+
+(let adjustChoice (n: Int64) : JoinChoice =
+   let chosen = if n % 2s64 == 0s64 then EvenValue(n) else OddValue(n + 1s64) in
+   let value = match chosen with | EvenValue(v) -> v + 1s64 | OddValue(v) -> v | Adjusted(v) -> v in
+   let bonus = if n % 3s64 == 0s64 then 1s64 else 2s64 in
+   Adjusted(value + bonus)
+ let check (n: Int64) (acc: Int64) : Int64 =
+   if n <= 0s64 then acc
+   else
+     let delta = match adjustChoice(n) with | Adjusted(v) -> v - n | _ -> 0s64 in
+     check((n - 1s64), (acc + delta))
+ let size = 4293918720s64 in
+ let padding = __raw_alloc(size) in
+ let total = check(36000s64, 0s64) in
+ let _ = __raw_free_sized(padding, size) in
+ total) = stdout="96000\n" stderr="" isolated=true disable_opt_inline=true disable_opt_freelist=true

@@ -61,3 +61,27 @@ type BranchResource = KeptStream of Stream<Int64> | DroppedStream of Int64
    let after = streamCountAndFree(counter) in
    (during, after)
  (countBranchCloses(true), countBranchCloses(false))) = ((1s64, 1s64), (0s64, 1s64)) disable_opt_inline=true
+
+// Both arms hand a stream to the same continuation. Only the discarded
+// value should close before the replacement reads the counter.
+(let closeAtJoin (counter: RawPtr) (first: Bool) (drop: Bool) : BranchResource =
+   let chosen =
+     if first then KeptStream(streamProbe(counter, [1s64]))
+     else KeptStream(streamProbe(counter, [2s64]))
+   in
+   let discard = if drop then 1s64 else 0s64 in
+   let result = if discard == 1s64 then DroppedStream(__raw_get<Int64>(counter, 0s64)) else chosen in
+   result
+ let observe (first: Bool) (drop: Bool) : (Int64 * Int64) =
+   let counter = streamCounter () in
+   let during =
+     match closeAtJoin(counter, first, drop) with
+     | DroppedStream(n) -> n
+     | KeptStream(stream) ->
+         let before = __raw_get<Int64>(counter, 0s64) in
+         let _ = Stdlib.Stream.close(stream) in
+         before
+   in
+   let after = streamCountAndFree(counter) in
+   (during, after)
+ (observe(true, true), observe(false, false))) = ((1s64, 1s64), (0s64, 1s64)) disable_opt_inline=true
