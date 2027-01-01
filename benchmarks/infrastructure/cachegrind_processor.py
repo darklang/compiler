@@ -9,26 +9,30 @@ instead of requiring it in the results directory.
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 
 
 def load_reference_counts(benchmarks_dir: Path, profile: str) -> dict:
-    """Read compatible Rust counts from structured snapshots, never Markdown."""
+    """Return only current Rust and Roc rows from the same track as this run."""
     from benchmark_baseline import machine_architecture
     from benchmark_reports import documents
-    from reference_snapshots import row_status
+    from reference_snapshots import audited, row_status
 
     track = f"{machine_architecture()}-{profile}-cachegrind"
-    reference = documents(benchmarks_dir, track).get("rust")
-    if reference is None:
-        return {}
-    return {
-        row["name"]: [{"language": "rust", "instructions": row["instructions"]}]
-        for row in reference["benchmarks"]
-        if row_status(benchmarks_dir, reference, row, profile) == "current"
-    }
+    stored = documents(benchmarks_dir, track)
+    counts = {}
+    for language in ("rust", "roc"):
+        reference = stored.get(language, {})
+        for row in reference.get("benchmarks", []):
+            if row_status(benchmarks_dir, reference, row, profile) == "current":
+                name = row["name"]
+                counts.setdefault(name, []).append({
+                    "language": language,
+                    "instructions": row["instructions"],
+                    "informational": not audited(benchmarks_dir, name, language, profile),
+                })
+    return counts
 
 
 def format_number(n: int) -> str:
@@ -62,7 +66,7 @@ def generate_summary(results: dict, output_dir: Path, quiet: bool = False):
     lines = [
         "# Cachegrind Results (Instruction Counts)",
         "",
-        "Deterministic instruction counts via Valgrind Cachegrind.",
+        "Instruction counts via Valgrind Cachegrind. Roc comparisons are informational.",
         "",
     ]
 
@@ -96,7 +100,7 @@ def generate_summary(results: dict, output_dir: Path, quiet: bool = False):
         baseline_instrs = baseline.get("instructions", 1) if baseline else None
 
         if baseline and baseline.get("informational"):
-            lines.extend(["Informational comparison pending parity review.", ""])
+            lines.extend(["Informational Dark/Rust comparison outside the audited averages.", ""])
         headers = ["Language", "Instructions", "vs Rust"]
         rows = []
 
@@ -145,32 +149,6 @@ def generate_summary(results: dict, output_dir: Path, quiet: bool = False):
             print(line)
 
 
-def load_parity_statuses(benchmarks_dir: Path) -> dict[str, str]:
-    """Load audited comparison status for filtering cached baselines."""
-    contract = json.loads((benchmarks_dir / "PARITY.json").read_text())
-    return {
-        benchmark: entry.get("status", "invalid")
-        for benchmark, entry in contract.get("benchmarks", {}).items()
-    }
-
-
-def merge_with_baselines(
-    results: dict, baselines: dict, parity_statuses: dict[str, str]
-) -> dict:
-    """Merge fresh Dark results with cached Rust/Python/Node baselines."""
-    merged = {}
-    for benchmark, dark_results in results.items():
-        merged[benchmark] = list(dark_results)  # Copy Dark results
-        if benchmark in baselines and parity_statuses.get(benchmark) == "comparable":
-            # Only Rust is covered by the source-parity contract.
-            merged[benchmark].extend(
-                entry
-                for entry in baselines[benchmark]
-                if entry.get("language", "").lower() == "rust"
-            )
-    return merged
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("results_dir")
@@ -201,15 +179,16 @@ def main():
         print("No cachegrind results found.")
         sys.exit(0)
 
-    # If using a reference, merge only compatible structured Rust rows.
     if args.use_baseline:
         baselines = load_reference_counts(benchmarks_dir, args.profile)
-        if baselines:
-            if not args.quiet:
-                print("  Using compatible stored Rust reference counts")
-            results = merge_with_baselines(
-                results, baselines, load_parity_statuses(benchmarks_dir)
-            )
+        for name, rows in results.items():
+            rows.extend(baselines.get(name, []))
+    else:
+        from reference_snapshots import audited
+        for name, rows in results.items():
+            for row in rows:
+                if row["language"].lower() == "rust":
+                    row["informational"] = not audited(benchmarks_dir, name, "dark", args.profile)
 
     if args.apps or args.record_apps:
         from benchmark_baseline import machine_architecture

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Focused tests for diagnostic reference benchmark measurement."""
 
+import json
 import re
 import unittest
 from pathlib import Path
@@ -26,6 +27,11 @@ class DiagnosticReferenceTests(unittest.TestCase):
 
         self.assertIn("match (Ok(4s64), Ok(7s64)) with", transformed)
         self.assertNotIn("Stdlib.Cli.__Args.int64", transformed)
+
+    def test_interpreter_injects_quoted_string_arguments(self) -> None:
+        query = '"items"|>"id"<|'
+        result = inject_interpreter_arguments("Stdlib.Cli.__Args.get(1s64)", ("3", query))
+        self.assertEqual(result, f"Ok({json.dumps(query)})")
 
     def test_interpreter_argument_injection_rejects_an_unknown_index(self) -> None:
         with self.assertRaisesRegex(ValueError, "argument index 2"):

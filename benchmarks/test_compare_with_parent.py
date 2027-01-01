@@ -72,7 +72,10 @@ class CompareWithParentTests(unittest.TestCase):
         output = StringIO()
         with (
             patch(
-                "compare_with_parent.git", return_value=self.snapshot_path.read_text()
+                "compare_with_parent.git", side_effect=[
+                    (self.project_root / "benchmarks/profiles.json").read_text(),
+                    self.snapshot_path.read_text(),
+                ]
             ),
             patch("compare_with_parent.machine_architecture", return_value="arm64"),
             redirect_stdout(output),

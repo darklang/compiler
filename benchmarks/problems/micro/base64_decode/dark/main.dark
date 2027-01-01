@@ -1,0 +1,11 @@
+// Check one padded Base64 decode against a precomputed vector.
+match Stdlib.Cli.__Args.int64(0s64) with
+| Error(message) -> Stdlib.printLine(message)
+| Ok(blocks) ->
+    let raw = Stdlib.Utf8.encode(Stdlib.String.repeat("Dark!#$%1234", blocks) + "x") in
+    let encoded = Stdlib.String.repeat("RGFyayEjJCUxMjM0", blocks) + "eA==" in
+    match Stdlib.Base64.decode(encoded) with
+    | Error(message) -> Builtin.crash(message)
+    | Ok(bytes) ->
+        if bytes == raw then Stdlib.printLine(Stdlib.display(Stdlib.Bytes.length(bytes)))
+        else Builtin.crash("Base64 decode mismatch")

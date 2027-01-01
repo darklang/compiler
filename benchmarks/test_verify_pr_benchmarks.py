@@ -78,6 +78,22 @@ class BenchmarkReportTests(unittest.TestCase):
             materialize_parent_sources(repo, "HEAD", repo / "output", ["example"], repo / "benchmarks/problems")
             self.assertEqual((repo / "output/apps/example/dark/main.dark").read_bytes(), b"123")
 
+    def test_only_new_profile_entries_can_supply_a_missing_parent_source(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "--quiet", root], check=True)
+            source = root / "benchmarks/problems/apps/example/dark/main.dark"
+            source.parent.mkdir(parents=True)
+            (root / "benchmarks/problems/README.md").write_text("Workloads")
+            subprocess.run(["git", "-C", root, "add", "benchmarks"], check=True)
+            subprocess.run(["git", "-C", root, "-c", "user.name=Test", "-c",
+                            "user.email=test@example.com", "commit", "-qm", "Parent"], check=True)
+            source.write_bytes(b"123")
+            with self.assertRaisesRegex(BaselineError, "Missing parent benchmark"):
+                materialize_parent_sources(root, "HEAD", root / "out", ["example"])
+            materialize_parent_sources(root, "HEAD", root / "out", ["example"], additions=("example",))
+            self.assertEqual((root / "out/apps/example/dark/main.dark").read_bytes(), b"123")
+
     def test_exact_threshold_blocks_even_with_suite_improvement(self) -> None:
         report = self.report(
             {"large_win": 2000, "blocking": 1000, "small_loss": 2000, "equal": 1000},

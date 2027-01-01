@@ -1,0 +1,16 @@
+[package]
+name = "dark-jql-benchmark"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+jql-runner = "=9.0.6"
+serde_json = "1"
+
+[[bin]]
+name = "benchmark"
+path = "main.rs"
+
+[profile.release]
+opt-level = 3

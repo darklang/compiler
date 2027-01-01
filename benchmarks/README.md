@@ -11,15 +11,17 @@ selection criteria behind full-application workloads.
 The [workload directories](problems/README.md) define four suites. The
 [main comparison](RESULTS.md) leads with applications and reports application
 components, benchmark games and microbenchmarks separately. The application
-suite runs TinyTemplate inventory rendering and the static site generator.
-Both programs contribute to the audited geometric mean for each profile.
-The regression profile keeps its existing 29 workloads, including TinyTemplate.
+suite runs TinyTemplate inventory rendering, static site generation, document
+comparison, JSON queries and Markdown rendering. TinyTemplate and Static Site have
+audited Dark/Rust ratios. The ARM64 regression profiles include all of these
+applications except the static site generator, which runs in the application suite.
 
 The [HTTP server benchmarks](server/README.md) include TechEmpower Plaintext
 and JSON. Run them separately to measure throughput, latency and memory.
 
 ```bash
 ./benchmarks/run_benchmarks.sh --suite apps full
+./benchmarks/run_benchmarks.sh --suite apps all
 ./benchmarks/run_benchmarks.sh --suite components quick
 ./benchmarks/run_benchmarks.sh --suite games --list
 ./benchmarks/run_benchmarks.sh --suite micro full
@@ -30,17 +32,46 @@ suite shows compatible stored Rust measurements. To measure both languages,
 validate their output and publish a complete pair to the local reports, run
 
 ```bash
-cargo fetch --locked --manifest-path benchmarks/problems/apps/tinytemplate/rust/Cargo.toml
+for manifest in benchmarks/problems/apps/*/rust/Cargo.toml; do
+  cargo fetch --locked --manifest-path "$manifest"
+done
 ./benchmarks/run_benchmarks.sh --suite apps --record-apps full
 ./benchmarks/run_benchmarks.sh --suite apps --record-apps quick
 ```
 
 These runs save `references/<track>/applications.json` independently of
-regression snapshots. Each row tracks the source and input hashes. A full
-suite average requires human review of every pair. The default
+regression snapshots. Each row tracks the source and input hashes. The average
+requires a complete run and includes the audited TinyTemplate and Static Site
+pairs. The three new applications remain informational. The default
 `--suite all full` measures every canonical workload and can
 advance the full snapshot. Verification, reset and refresh require the complete
 full profile. Use `quick_check.sh` for quick snapshot comparisons and recording.
+
+Use `all` for every workload at full input size, including the static site generator. For example,
+`./benchmarks/run_benchmarks.sh base64_decode` measures just decoding.
+`./benchmarks/quick_check.sh --smoke --profile=quick --benchmarks=jql,deriv`
+checks two smaller inputs without changing a snapshot.
+
+### Regression workloads
+
+`./benchmarks/run_benchmarks.sh full` and `./benchmarks/quick_check.sh` each
+exercise 40 Dark workloads on Linux ARM64. The same 40 enter the full CI
+comparison, including the application workloads, components, symbolic
+differentiation, Base64 and typed JSON described in the
+[implementation notes](IMPLEMENTATIONS.md#regression-workloads).
+The five-workload `quick-fast` selection is unchanged.
+
+The [Dark, Rust and Roc table](RESULTS.md) and `./benchmarks/bench status`
+read the standard Dark snapshot and independent Rust and Roc measurements.
+For example, a Dark / Roc ratio of 0.500× means Dark executed half as many
+instructions. A missing or stale reference hides only the affected ratios.
+Use `./benchmarks/bench refresh rust` and `./benchmarks/bench refresh roc`
+to remeasure the references. For Cargo workloads, populate the cache with
+`cargo fetch --locked --manifest-path <workload>/rust/Cargo.toml` first.
+
+The x86-64 tracks retain their 29-workload contracts through
+`architecture_exclusions` in `profiles.json`. Expanding those tracks requires
+complete compatible measurements for the native and QEMU snapshots.
 
 ## Unified reference maintenance
 
@@ -70,8 +101,9 @@ even when stale. A failed build, execution, or output check preserves that
 language's old snapshot. In `refresh all`, each successful language is committed
 independently before the next; a later failure preserves earlier refreshes.
 Supported references are Rust, Haskell, Python, Node, Roc, OCaml 5, Koka, and
-the Darklang interpreter. All seven reference languages cover 29 workloads; the interpreter reuses the
-29 Dark sources through a compatibility adapter.
+the Darklang interpreter. Rust, Roc and Python have 40 implementations.
+The other reference languages cover the original 29. The interpreter reuses
+Dark sources through a compatibility adapter.
 See [implementation provenance](IMPLEMENTATIONS.md) for upstream adaptations,
 tested toolchains, and algorithm differences. OCaml refresh requires major
 version 5. Cargo application builds use `--release --locked --offline`; prepare
@@ -294,9 +326,12 @@ authority for ordered profile membership, positional argv workloads, and expecte
 stdout for the `full`, `quick`, and `quick-fast` profiles. Every implementation
 reads those workload values from the command line, so profiles select different
 sizes without creating different source programs. Every run checks the source
-hashes and invocation contract before recording numbers. The full profile accepts only `comparable`
-pairs; reduced, Dark-only, and incomparable programs remain available for
-diagnostics without contributing to canonical ratios.
+hashes and invocation contract before recording numbers. Every full-profile
+program counts toward Dark regressions. The Rust geometric means cover the
+34 comparable pairs on ARM64. The six programs in `informational_rust` use
+different library implementations or support different feature sets. Their
+individual comparisons remain visible. Missing or stale measurements for
+required pairs make the affected average unavailable.
 
 Rust single-file programs are built with `rustc -C opt-level=3`; vendored
 multi-file applications use a release Cargo profile with `opt-level = 3` and a
@@ -318,8 +353,7 @@ metrics that the benchmark policy does not consume. Useful for:
 
 This is the primary way we are tracking performance.
 
-The `full` profile is the canonical comparable benchmark set and currently
-contains 29 pairs. Its workload sizes are chosen in descending order of Dark
+The `full` profile defines the canonical Dark regression set. Its workload sizes are chosen in descending order of Dark
 execution cost: repeated identical work is removed first, then inputs are
 reduced only while preserving the benchmark's defining algorithm, generated
 data variants, and meaningful control-flow paths. Fannkuch still runs a
@@ -361,7 +395,7 @@ the current directory layout, so a change to classification needs no new
 measurements. The combined ratio remains available for historical comparison.
 Full-profile checks also reject any individual loss of 0.1% or more. Both
 checks use exact integer comparisons. Logarithms only display the ratio.
-For example, one extra instruction in the sole application blocks promotion
+For example, an increase in the applications geometric mean blocks promotion
 even if all microbenchmarks improve. Quick comparisons apply the suite checks
 without the individual threshold. Snapshots advance as a whole.
 
@@ -370,7 +404,8 @@ without the individual threshold. Snapshots advance as a whole.
 Every problem has one `dark/main.dark` and one `rust/main.rs`. The quick profile
 invokes those same sources with reduced argv workloads declared in
 `profiles.json`. `quick_check.sh` builds the current Dark compiler, compiles Rust with
-the same `rustc -C opt-level=3` setting as the full suite, validates both native
+the same `rustc -C opt-level=3` setting as the full suite, prepares the standard
+library once for Dark builds, validates both native
 outputs, and counts both binaries under the same Cachegrind options. The entire
 selected run is validated before comparison or mutation. A complete improved
 `quick` run atomically replaces the whole architecture snapshot; equality passes
@@ -566,6 +601,7 @@ benchmarks/
       fib/                   # Each benchmark has its own directory
         dark/main.dark       # Parameterized Dark implementation
         rust/main.rs         # Parameterized Rust implementation or Cargo driver
+        roc/main.roc         # Roc implementation
         python/main.py       # Python implementation
 
   results/                   # Benchmark results by timestamp
@@ -593,16 +629,22 @@ After running benchmarks, you'll see output like:
 1. Choose a [suite](problems/README.md) and create the workload directory.
 
    ```bash
-   mkdir -p benchmarks/problems/games/new_bench/{dark,rust,python}
+   mkdir -p benchmarks/problems/games/new_bench/{dark,rust,roc,python}
    ```
 
 2. Implement in each language:
 
    - `dark/main.dark` - Dark implementation
    - `rust/main.rs` - Rust implementation
-   - `python/main.py` - Python implementation
+   - `roc/main.roc` - Roc implementation for the three-language comparison
+   - `python/main.py` - Python output check
 
-3. Add each profile's positional arguments and expected stdout to `profiles.json`.
+3. Add quick and full arguments and expected stdout under `workloads` in
+   `profiles.json`. Record source hashes and comparison status in `PARITY.json`.
+   New workloads run by name and through `all`. Append new regression workloads
+   to the profile lists after reviewing parity. Record complete compatible
+   snapshots for the expanded tracks. An informational Rust comparison must
+   retain its reason in `PARITY.json` and appear in `informational_rust`.
 
 4. Run: `./benchmarks/run_benchmarks.sh new_bench`
 
@@ -619,4 +661,6 @@ After running benchmarks, you'll see output like:
   pair and confirming its algorithm, workload, result, and source-level
   optimization opportunities remain equivalent
 - **Output validation**: Every execution is checked against its `profiles.json` expected stdout
-- **Sufficient runtime**: Benchmarks should run for at least 100ms to minimize startup overhead
+- Run each new workload once for Cachegrind. Choose a representative input
+  size and avoid loops whose only purpose is to extend elapsed time. Count
+  dependent steps such as successive derivatives as part of the workload.

@@ -9,8 +9,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from benchmark_baseline import BenchmarkCount, CompilerAttribution, TRACKS, create_snapshot, write_snapshot
+from cachegrind_processor import load_reference_counts
 from benchmark_reports import application_counts, generate_reports, report_for_track, server_table
-from reference_cli import record_applications, refresh
+from reference_cli import measure_binary, record_applications, refresh
 from reference_snapshots import measured_reference, read_json, reference_path, row_status, save_reference, source_digest
 
 
@@ -43,6 +44,61 @@ def reference(root: Path, language: str, names: tuple[str, ...] = ("alpha", "bet
 
 
 class ReferenceMaintenanceTests(unittest.TestCase):
+    def test_regular_snapshots_supply_the_roc_comparison(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            fixture(root)
+            for name in ("alpha", "beta"):
+                source = root / "problems/micro" / name / "roc/main.roc"
+                source.parent.mkdir()
+                source.write_text("fixture")
+            save_reference(root, reference(root, "rust"))
+            roc = reference(root, "roc")
+            roc["benchmarks"][1]["instructions"] = 150
+            save_reference(root, roc)
+            generate_reports(root)
+            def beta():
+                return next(line for line in (root / "RESULTS.md").read_text().splitlines() if "beta" in line)
+            self.assertIn("3.000×", beta())
+            self.assertIn("2.000×", beta())
+            with patch("benchmark_baseline.machine_architecture", return_value="arm64"):
+                references = load_reference_counts(root, "full")
+            self.assertEqual([row["language"] for row in references["beta"]], ["rust", "roc"])
+            source.write_text("changed")
+            generate_reports(root)
+            self.assertIn("3.000×", beta())
+            self.assertNotIn("2.000×", beta())
+
+    def test_informational_rust_pair_still_counts_for_dark_regressions(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            fixture(root)
+            profiles = read_json(root / "profiles.json")
+            profiles["informational_rust"] = ["beta"]
+            (root / "profiles.json").write_text(json.dumps(profiles))
+            contract = read_json(root / "PARITY.json")
+            contract["benchmarks"]["beta"].update(status="reduced", reason="subset")
+            (root / "PARITY.json").write_text(json.dumps(contract))
+            dark = create_snapshot(root, "dark", TRACKS["arm64-full-cachegrind"],
+                [BenchmarkCount("alpha", 200), BenchmarkCount("beta", 300)],
+                "2026-09-30T00:00:00+00:00", CompilerAttribution("a" * 40, "fixture"))
+            write_snapshot(root / "baselines/dark-arm64-full-cachegrind.json", dark)
+            save_reference(root, reference(root, "rust"))
+            report, headline = report_for_track(root, "arm64-full-cachegrind")
+            self.assertEqual(headline, {"micro": "2.000x"})
+            self.assertIn("All 2 workloads", report)
+            self.assertIn("3.000x", report)
+
+    def test_diagnostics_reject_mismatched_measured_stdout(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            fixture(root)
+            result = SimpleNamespace(stdout="1", stderr="==1== I refs: 100\n")
+            with patch("reference_cli.subprocess.run", return_value=result) as run:
+                with self.assertRaisesRegex(ValueError, "Dark output mismatch"):
+                    measure_binary(root, root / "binary", "alpha", "full", 60, "Dark")
+                run.assert_called_once()
+
     def test_application_pairs_require_complete_runs_and_current_sources(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -74,8 +130,17 @@ class ReferenceMaintenanceTests(unittest.TestCase):
             self.assertIn("informational", report)
             self.assertIn("2.000x", report)
             self.assertNotIn("Geometric mean", report)
+            profiles = read_json(root / "profiles.json")
+            profiles["informational_rust"] = ["beta"]
+            (root / "profiles.json").write_text(json.dumps(profiles))
+            generate_reports(root)
+            report = (root / "RESULTS.md").read_text()
+            mean = next(line for line in report.splitlines() if "Geometric mean (1/2)" in line)
+            self.assertIn("2.000x", mean)
             (root / "problems/apps/beta/rust/main.rs").write_text("fn main() { return; }")
             self.assertEqual(application_counts(root, track)["rust"], {"alpha": 100})
+            generate_reports(root)
+            self.assertNotIn("Geometric mean", (root / "RESULTS.md").read_text())
 
     def test_server_report_requires_both_successful_measurements(self) -> None:
         result = {"workloads": {

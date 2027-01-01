@@ -88,10 +88,10 @@ STARTED_RESULTS=true
 
 FIRST=true
 
-# Dark always runs; the audited Rust reference runs only during an explicit
-# baseline refresh.
+# A full refresh records output-checked Rust counts even for informational pairs.
+# Only audited pairs contribute to the headline comparison.
 IMPLS="dark"
-if [ "$PARITY_STATUS" = "comparable" ]; then
+if [ "$PARITY_STATUS" != "dark-only" ]; then
     for lang in rust; do
         if should_run_lang "$lang"; then
             IMPLS="$IMPLS $lang"

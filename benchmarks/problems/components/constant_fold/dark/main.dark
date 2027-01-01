@@ -1,0 +1,52 @@
+// Reassociate and fold Roc c_fold's generated addition trees, retaining variable leaves.
+
+type Expr = Num of Int64 | Var | Add of Expr * Expr
+
+let build (depth: Int64) (v: Int64) : Expr =
+    if depth == 0s64 then
+        if v == 0s64 then Var else Num(v)
+    else
+        let dec = if v == 0s64 then 0s64 else v - 1s64 in
+        Add(build(depth - 1s64, v + 1s64), build(depth - 1s64, dec))
+
+let appendAdd (left: Expr) (right: Expr) : Expr =
+    match left with
+    | Add(a, b) -> Add(a, appendAdd(b, right))
+    | _ -> Add(left, right)
+
+let reassociate (expr: Expr) : Expr =
+    match expr with
+    | Add(a, b) -> appendAdd(reassociate(a), reassociate(b))
+    | _ -> expr
+
+let simplify (left: Expr) (right: Expr) : Expr =
+    match (left, right) with
+    | (Num(a), Num(b)) -> Num(a + b)
+    | (Num(a), Add(Num(b), x)) -> Add(Num(a + b), x)
+    | (Num(a), Add(x, Num(b))) -> Add(Num(a + b), x)
+    | _ -> Add(left, right)
+
+let foldConstants (expr: Expr) : Expr =
+    match expr with
+    | Add(a, b) -> simplify(foldConstants(a), foldConstants(b))
+    | _ -> expr
+
+let evaluate (expr: Expr) : Int64 =
+    match expr with
+    | Var -> 0s64
+    | Num(v) -> v
+    | Add(a, b) -> evaluate(a) + evaluate(b)
+
+let leaves (expr: Expr) : Int64 =
+    match expr with
+    | Add(a, b) -> leaves(a) + leaves(b)
+    | _ -> 1s64
+
+match Stdlib.Cli.__Args.int64(0s64) with
+| Ok(depth) when depth >= 0s64 ->
+    let expr = build(depth, 1s64) in
+    let before = evaluate(expr) in
+    let after = expr |> reassociate |> foldConstants in
+    if evaluate(after) != before then Builtin.crash("Folding changed the result")
+    else Stdlib.printLine(Stdlib.display(before * 1000003s64 + leaves(after)))
+| _ -> Stdlib.printLine("Expected a nonnegative tree depth")

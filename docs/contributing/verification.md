@@ -30,7 +30,7 @@ consume context on repeated per-workload details. Full build and measurement
 logs, the markdown report, and decision JSON remain in the reported results
 directory. Use `--verbose` when interactive diagnosis needs streamed details.
 
-The compiled leak check builds the canonical Dark benchmarks with leak
+The compiled leak check builds canonical and diagnostic Dark benchmarks with leak
 instrumentation and runs their quick and full workloads, and does the same for
 each program in `test/fixtures/leak-gate/` (expected stdout in its `.out`):
 bugs that need a whole file compiled together, such as stdlib code inlined
@@ -69,6 +69,13 @@ stored by the task branch's upstream merge-base and reports each suite and the c
 branch, pass `--parent "$(git merge-base HEAD origin/main)"` explicitly.
 This local check validates the snapshot's workload contract. Record verified
 improvements according to the benchmark snapshot rules below.
+
+When a PR appends workloads, the local check still requires valid measurements
+for the entire new profile. It compares all parent rows after validating the
+ordered parent membership and the current source and input contracts for
+those rows. The new rows have no stored parent counts. CI builds each new
+source with both compilers and compares all rows. Existing workloads continue
+to use the sources from their respective revisions.
 
 CircleCI builds both revisions and measures the canonical full profile on the
 same worker. PRs compare with their merge base with `main`. Runs on `main`

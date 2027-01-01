@@ -8,7 +8,7 @@ across suites and put all language implementations together.
 | [apps](apps/) | A complete application workflow | The [site generator](apps/static_site/) turns dated posts into a linked HTML site. |
 | [components](components/) | Part of an application or library, exercised in isolation | Myers diff searches for an edit path without producing a finished diff. |
 | [games](games/) | Standalone algorithm challenges from the Benchmarks Game and similar collections | N-body simulates five bodies and checks the final energy. |
-| [micro](micro/) | A single operation, small function or loop | String equality compares short and long strings with different mismatch positions. |
+| [micro](micro/) | A single operation, standard-library call, small function or loop | Base64 encoding and decoding measure separate library calls. |
 
 Classify by the work performed. A classic recursion test like Takeuchi still
 belongs in `micro`. See [implementation origins](../IMPLEMENTATIONS.md) and
@@ -16,6 +16,8 @@ belongs in `micro`. See [implementation origins](../IMPLEMENTATIONS.md) and
 
 Run `./benchmarks/run_benchmarks.sh --suite components full` from the repository
 root. Use `quick` for smaller inputs or add `--list` to inspect the selection.
+The [implementation notes](../IMPLEMENTATIONS.md#regression-workloads)
+describe the workload inputs, algorithms and limits of each comparison.
 
 ## Static site generator
 

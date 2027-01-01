@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 
 from benchmark_baseline import TRACKS, atomic_write_text, contract_digest
-from benchmark_profiles import SUITES, load_profile, suite_groups
+from benchmark_profiles import SUITES, informational_rust, load_profile, suite_groups
 from reference_snapshots import (
     LANGUAGES, applications, audited, read_json, reference_path, row_status, source_path, validate_reference,
 )
@@ -75,7 +75,7 @@ def multiplier(counts: dict[str, int], rust: dict[str, int], names: list[str]) -
 
 def report_for_track(root: Path, track_id: str) -> tuple[str, dict[str, str]]:
     track = TRACKS[track_id]
-    names = load_profile(root, track.profile)
+    names = load_profile(root, track.profile, track.architecture)
     stored = documents(root, track_id)
     languages = list(LANGUAGES)
     values: dict[str, dict[str, int]] = {}
@@ -100,27 +100,32 @@ def report_for_track(root: Path, track_id: str) -> tuple[str, dict[str, str]]:
     lines = [f"# {track_id} comparison", "",
              f"Architecture: `{track.architecture}`. Profile: `{track.profile}`.", "",
              f"Measurement policy: `{track.measurement_policy}`.", "",
-             f"Current workload contract: `{contract_digest(root, track.profile)}`.", "",
+             f"Current workload contract: `{contract_digest(root, track.profile, track.architecture)}`.", "",
              "Instruction counts include runtime and startup work; they are not elapsed-time speed ratios.", "",
              "Snapshots are independent. Stale values are retained for provenance and excluded from ratios.", ""]
     groups = suite_groups(root, names)
     headline = {}
+    informational = informational_rust(root)
+    overview = []
     for suite, group in groups.items():
-        complete = all(name in values[language] and audited(root, name, language)
-                       for name in group for language in ("dark", "rust"))
-        headline[suite] = multiplier(values["dark"], values["rust"], group) if complete else "unavailable"
+        included = [name for name in group if name not in informational]
+        complete = included and all(
+            audited(root, name, "dark", track.profile)
+            and name in values["dark"] and name in values["rust"] for name in included
+        )
+        headline[suite] = multiplier(values["dark"], values["rust"], included) if complete else "unavailable"
+        overview.append([SUITES[suite], len(group), len(included), headline[suite],
+                         ", ".join(f"`{name}`" for name in included)])
     lines.extend(["## Darklang instructions relative to Rust", "",
-                  "Applications are the primary comparison. Each row uses the geometric mean of audited ratios.", ""])
-    lines.extend(table(["Suite", "Workloads", "Darklang / Rust", "Included programs"], [
-        [SUITES[suite], len(group), headline[suite], ", ".join(f"`{name}`" for name in group)]
-        for suite, group in groups.items()
-    ], (1, 2)))
+                  "Every workload counts toward Dark regressions. Only audited pairs enter the Rust geometric mean.", ""])
+    lines.extend(table(["Suite", "Workloads", "Rust pairs", "Darklang / Rust", "Included programs"],
+                       overview, (1, 2, 3)))
     lines.extend(["", "## Stored versions and coverage", ""])
     metadata = []
     for language in languages:
         document = stored.get(language, {})
         valid = values[language]
-        reviewed = sum(audited(root, name, language) for name in valid)
+        reviewed = sum(audited(root, name, language, track.profile) for name in valid)
         metadata.append([LANGUAGES[language], document.get("version", "not recorded"),
                          document.get("generated_at", "not recorded"),
                          f"{len(valid)}/{len(names)}", f"{reviewed}/{len(valid)}",
@@ -171,7 +176,7 @@ def report_for_track(root: Path, track_id: str) -> tuple[str, dict[str, str]]:
             if complete:
                 ratio_text = multiplier(values[language], values["rust"], group)
                 instruction_text = f"{sum(values[language][name] for name in group):,}"
-                parity = "audited" if all(audited(root, name, language) for name in group) else "unaudited"
+                parity = "audited" if all(audited(root, name, language, track.profile) for name in group) else "unaudited"
             else:
                 ratio_text, instruction_text, parity = "unavailable", "unavailable", "incomplete"
             summary.append([LANGUAGES[language], ratio_text, instruction_text,
@@ -179,6 +184,30 @@ def report_for_track(root: Path, track_id: str) -> tuple[str, dict[str, str]]:
         lines.extend(table(["Language", "Instructions / Rust", "Total instructions", "Current rows", "Parity"], summary, (1, 2, 3)))
         lines.append("")
     return "\n".join(lines).rstrip() + "\n", headline
+
+
+def comparison_table(root: Path, track_id: str, stored: dict) -> list[str]:
+    """Use the same validated counts as the regression and reference reports."""
+    track = TRACKS[track_id]
+    names = load_profile(root, track.profile, track.architecture)
+    languages = ("dark", "rust", "roc")
+    values = {}
+    for language in languages:
+        document = stored.get(language, {})
+        values[language] = {
+            row["name"]: row["instructions"] for row in document.get("benchmarks", [])
+            if row["name"] in names and row_status(root, document, row, track.profile) == "current"
+        }
+    rows = []
+    for suite, group in suite_groups(root, names).items():
+        for name in group:
+            dark, rust, roc = (values[language].get(name) for language in languages)
+            counts = [f"{count:,}" if count else "—" for count in (dark, rust, roc)]
+            ratios = [f"{dark / count:.3f}×" if dark and count else "—" for count in (rust, roc)]
+            review = "audited" if audited(root, name, "dark", track.profile) else "informational"
+            rows.append([SUITES[suite], name, *counts, *ratios, review])
+    return table(["Suite", "Workload", "Dark", "Rust", "Roc", "Dark / Rust", "Dark / Roc", "Rust parity"],
+                 rows, (2, 3, 4, 5, 6))
 
 
 def application_counts(root: Path, track: str) -> dict[str, dict[str, int]]:
@@ -212,8 +241,11 @@ def application_table(root: Path, track: str, counts: dict) -> list[str]:
         rows.append([f"`{name}`", f"{dark:,}" if dark else "unavailable",
                      f"{rust:,}" if rust else "unavailable",
                      f"{dark / rust:.3f}x" if dark and rust else "unavailable", review])
-    if names and set(names) == reviewed == counts["dark"].keys() == counts["rust"].keys():
-        rows.append(["Geometric mean", "", "", multiplier(counts["dark"], counts["rust"], names), "audited"])
+    informational = informational_rust(root)
+    included = [name for name in names if name not in informational]
+    if included and set(included) == reviewed and set(names) == counts["dark"].keys() == counts["rust"].keys():
+        label = "Geometric mean" if included == names else f"Geometric mean ({len(included)}/{len(names)})"
+        rows.append([label, "", "", multiplier(counts["dark"], counts["rust"], included), "audited"])
     pair = read_json(reference_path(root, track, "applications"))
     return [f"### [Applications · {track}](references/{track}/applications.json)", "",
             f'Measured with Dark `{pair["dark"]["version"][:9]}` and `{pair["rust"]["version"]}`.', "",
@@ -270,22 +302,30 @@ def report_outputs(root: Path) -> dict[Path, str]:
                 baseline_index.append(f"- [{LANGUAGES[language]} / {track}]({reference.relative_to(root).as_posix()})")
     if app_results:
         index.extend(["## Applications relative to Rust", "",
+                      "These separate `--suite apps` runs include all applications. Their compiler versions and counts can differ from the regression profile below.",
                       "Lower instruction ratios are better. The full profile is the primary comparison.",
                       "Informational pairs await human review and are excluded from averages.", "", *app_results])
     if full_results:
-        groups = suite_groups(root, load_profile(root, "full"))
         index.extend(["## Regression profile relative to Rust", "",
-                      "The fixed regression profile shows each suite’s geometric mean of audited Cachegrind ratios.",
-                      "Lower is better. These ratios do not measure elapsed time.", ""])
-        index.extend(table(["Suite", "Workloads", *full_results], [
-            [SUITES[suite], len(group), *(values[suite] for values in full_results.values())]
-            for suite, group in groups.items()
-        ], tuple(range(1, len(full_results) + 2))))
-        if "apps" in groups:
-            index.extend(["", "Regression profile applications include " + ", ".join(f"`{name}`" for name in groups["apps"]) + ".",
-                          "This profile uses independent Rust references. See each track for compiler versions."])
+                      "Every workload counts toward Dark regressions. Only audited pairs enter the Rust geometric mean.",
+                      "Lower instruction ratios are better.", ""])
+        rows = []
+        informational = informational_rust(root)
+        for architecture, headline in full_results.items():
+            groups = suite_groups(root, load_profile(root, "full", architecture))
+            for suite, group in groups.items():
+                rows.append([architecture, SUITES[suite], len(group), len(set(group) - informational), headline[suite]])
+        index.extend(table(["Architecture", "Suite", "Workloads", "Rust pairs", "Dark / Rust"], rows, (2, 3, 4)))
         index.extend(["", "See the [suite definitions](problems/README.md) and individual results below.", ""])
     index.extend(links)
+    for architecture in full_results:
+        track = f"{architecture}-full-cachegrind"
+        stored = documents(root, track)
+        if "roc" in stored:
+            index.extend(["", f"## Dark, Rust and Roc · [{track}](reports/{track}.md)", "",
+                          "Counts include startup, input preparation and execution. Roc ratios are informational.",
+                          "See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workloads).", ""])
+            index.extend(comparison_table(root, track, stored))
     servers = sorted((root / "server").glob("results-*.json"))
     if servers:
         index.extend(["", "## HTTP throughput relative to Rust", "",
@@ -304,8 +344,8 @@ def report_outputs(root: Path) -> dict[Path, str]:
     dark = root / "baselines" / f"dark-{qemu}.json"
     rust = root / "baselines" / f"rust-{qemu}.json"
     if (dark.is_file() and rust.is_file()
-            and read_json(dark).get("contract_sha256") == contract_digest(root, "quick")
-            and read_json(rust).get("contract_sha256") == contract_digest(root, "quick")):
+            and read_json(dark).get("contract_sha256") == contract_digest(root, "quick", TRACKS[qemu].architecture)
+            and read_json(rust).get("contract_sha256") == contract_digest(root, "quick", TRACKS[qemu].architecture)):
         from benchmark_baseline import load_snapshot
         from x86_64_reports import render_results
         import json

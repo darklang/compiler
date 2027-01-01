@@ -1,0 +1,56 @@
+// Differentiate x^x repeatedly with Roc's constant gathering and reassociation rules.
+
+type Expr = Num of Int64 | X | Add of Expr * Expr | Mul of Expr * Expr | Pow of Expr * Expr | Ln of Expr
+
+let add (a: Expr) (b: Expr) : Expr =
+    match (a, b) with
+    | (Num(n), Num(m)) -> Num(n + m)
+    | (Num(0s64), f) -> f
+    | (f, Num(0s64)) -> f
+    | (f, Num(n)) -> add(Num(n), f)
+    | (Num(n), Add(Num(m), f)) -> add(Num(n + m), f)
+    | (f, Add(Num(n), g)) -> add(Num(n), add(f, g))
+    | (Add(f, g), h) -> add(f, add(g, h))
+    | _ -> Add(a, b)
+
+let mul (a: Expr) (b: Expr) : Expr =
+    match (a, b) with
+    | (Num(n), Num(m)) -> Num(n * m)
+    | (Num(0s64), _) -> Num(0s64)
+    | (_, Num(0s64)) -> Num(0s64)
+    | (Num(1s64), f) -> f
+    | (f, Num(1s64)) -> f
+    | (f, Num(n)) -> mul(Num(n), f)
+    | (Num(n), Mul(Num(m), f)) -> mul(Num(n * m), f)
+    | (f, Mul(Num(n), g)) -> mul(Num(n), mul(f, g))
+    | (Mul(f, g), h) -> mul(f, mul(g, h))
+    | _ -> Mul(a, b)
+
+// The only powers produced from this seed have base x.
+let derivative (expr: Expr) : Expr =
+    match expr with
+    | Num(_) -> Num(0s64)
+    | X -> Num(1s64)
+    | Add(f, g) -> add(derivative(f), derivative(g))
+    | Mul(f, g) -> add(mul(f, derivative(g)), mul(g, derivative(f)))
+    | Pow(f, g) ->
+        let baseTerm = mul(mul(g, derivative(f)), Pow(f, Num(-1s64))) in
+        mul(expr, add(baseTerm, mul(Ln(f), derivative(g))))
+    | Ln(f) -> mul(derivative(f), Pow(f, Num(-1s64)))
+
+let count (expr: Expr) : Int64 =
+    match expr with
+    | Add(a, b) -> count(a) + count(b)
+    | Mul(a, b) -> count(a) + count(b)
+    | Pow(a, b) -> count(a) + count(b)
+    | Ln(a) -> count(a)
+    | _ -> 1s64
+
+let nthDerivative (order: Int64) (expr: Expr) : Expr =
+    if order == 0s64 then expr
+    else nthDerivative(order - 1s64, derivative(expr))
+
+match Stdlib.Cli.__Args.int64(0s64) with
+| Ok(order) when order >= 0s64 ->
+    nthDerivative(order, Pow(X, X)) |> count |> Stdlib.display |> Stdlib.printLine
+| _ -> Stdlib.printLine("Expected a nonnegative derivative order")

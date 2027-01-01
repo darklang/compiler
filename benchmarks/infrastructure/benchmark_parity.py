@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from benchmark_profiles import load_invocation, load_profile, problem_dir, problem_dirs
+from benchmark_profiles import informational_rust, load_invocation, load_profile, problem_dir, problem_dirs
 
 
 ALLOWED_STATUSES = {"comparable", "incomparable", "reduced", "dark-only"}
@@ -188,8 +188,11 @@ def main() -> int:
             failures.append(str(error))
             selected = []
         if sys.argv[2] not in {"quick", "quick-fast"}:
+            informational = informational_rust(benchmarks_dir)
             for benchmark in selected:
                 status = contract.get(benchmark, {}).get("status")
+                if benchmark in informational and status in {"incomparable", "reduced"}:
+                    continue
                 if status != "comparable":
                     failures.append(
                         f"{benchmark}: profile requires comparable status, got {status or 'missing'}"

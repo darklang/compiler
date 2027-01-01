@@ -226,8 +226,8 @@ def measurement(
     repository: Path, output: Path, allow_partial: bool, languages: tuple[str, ...], qemu_root: Path
 ) -> int:
     versions = toolchains(repository, qemu_root)
-    dark_names = tuple(load_profile(repository / "benchmarks", "quick"))
-    rust_names = snapshot_names(repository / "benchmarks", "rust", "quick")
+    dark_names = tuple(load_profile(repository / "benchmarks", "quick", TRACK.architecture))
+    rust_names = snapshot_names(repository / "benchmarks", "rust", "quick", TRACK.architecture)
     output_root = output.parent / f".{output.stem}-binaries"
     dark_rows, dark_unavailable = (
         measure_language(repository, "dark", dark_names, output_root, qemu_root)
@@ -244,7 +244,7 @@ def measurement(
         "suite": "dark-compiler",
         "track": track_dict(TRACK),
         "requested_languages": list(languages),
-        "contract_sha256": contract_digest(repository / "benchmarks", "quick"),
+        "contract_sha256": contract_digest(repository / "benchmarks", "quick", TRACK.architecture),
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "compiler": {
             "commit": git_value(repository, ["rev-parse", "HEAD"]),

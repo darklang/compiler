@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from argparse import Namespace
@@ -28,6 +29,7 @@ from benchmark_baseline import (
     _quick_command,
 )
 from benchmark_profiles import load_invocation, load_profile
+from reference_snapshots import source_path
 
 
 class SuiteSelectionTests(unittest.TestCase):
@@ -59,6 +61,35 @@ class SuiteSelectionTests(unittest.TestCase):
         for option in ("--reset-dark-baseline", "--verify-parent", "--refresh-baseline=rust"):
             result = subprocess.run([runner, "--list", "--suite", "apps", option], capture_output=True)
             self.assertNotEqual(result.returncode, 0)
+
+    def test_regression_profiles_include_the_new_programs_once(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        additions = {"astar", "base64_decode", "base64_encode", "constant_fold", "deriv",
+                     "dissimilar", "jql", "json_decode", "lru", "pulldown_cmark", "words_trie"}
+        for profile in ("full", "quick"):
+            names = load_profile(root, profile, "arm64")
+            self.assertTrue(additions.issubset(names))
+            self.assertEqual(len(names), len(set(names)))
+
+    def test_python_outputs_match_both_input_sizes(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        for profile in ("quick", "full"):
+            for name in load_profile(root, profile):
+                with self.subTest(profile=profile, name=name):
+                    invocation = load_invocation(root, profile, name)
+                    result = subprocess.check_output(
+                        [sys.executable, source_path(root, name, "python"), *invocation.args],
+                        text=True, timeout=30,
+                    )
+                    self.assertEqual(result, invocation.expected_stdout)
+
+    def test_all_includes_diagnostic_workloads_within_their_suite(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        for suite in ("apps", "components", "games", "micro"):
+            result = subprocess.check_output(
+                [root / "run_benchmarks.sh", "--list", "--suite", suite, "all"], text=True
+            ).splitlines()
+            self.assertEqual(result, sorted(p.name for p in (root / "problems" / suite).iterdir() if p.is_dir()))
 
 
 class BenchmarkTrackTests(unittest.TestCase):
@@ -115,6 +146,39 @@ class BenchmarkTrackTests(unittest.TestCase):
             "2026-08-30T00:00:00+00:00",
             self.compiler,
         )
+
+    def test_parent_projection_requires_unchanged_original_contracts(self) -> None:
+        track = TRACKS["arm64-full-cachegrind"]
+        path = snapshot_path(self.benchmarks, "dark", track)
+        manifest = self.benchmarks / "profiles.json"
+        profiles = json.loads(manifest.read_text())
+        profiles["profiles"]["full"] = ["alpha", "beta"]
+        for workload in profiles["workloads"].values():
+            workload["full"] = workload["quick"]
+        manifest.write_text(json.dumps(profiles))
+        parity = self.benchmarks / "PARITY.json"
+        contract = json.loads(parity.read_text())
+        for entry in contract["benchmarks"].values():
+            entry["status"] = "comparable"
+        parity.write_text(json.dumps(contract))
+        write_snapshot(path, self.snapshot("dark", track.id, (100, 200)))
+        (self.benchmarks / "problems/micro/gamma").mkdir()
+        profiles["workloads"]["gamma"] = profiles["workloads"]["alpha"]
+        profiles["profiles"]["full"].append("gamma")
+        manifest.write_text(json.dumps(profiles))
+        contract["benchmarks"]["gamma"] = {"status": "reduced"}
+        parity.write_text(json.dumps(contract))
+        original = ["alpha", "beta"]
+        with self.assertRaises(BaselineError):
+            load_snapshot(path, self.benchmarks, "dark", track)
+        snapshot = load_snapshot(path, self.benchmarks, "dark", track, parent_profile=original)
+        self.assertEqual([row.name for row in snapshot.benchmarks], original)
+        with self.assertRaisesRegex(BaselineError, "ordered parent"):
+            load_snapshot(path, self.benchmarks, "dark", track, parent_profile=["beta", "alpha"])
+        profiles["workloads"]["beta"]["full"]["args"] = ["42"]
+        manifest.write_text(json.dumps(profiles))
+        with self.assertRaisesRegex(BaselineError, "digest"):
+            load_snapshot(path, self.benchmarks, "dark", track, parent_profile=original)
 
     def test_snapshot_paths_include_complete_track_identity(self) -> None:
         cachegrind = snapshot_path(

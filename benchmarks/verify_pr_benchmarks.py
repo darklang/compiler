@@ -9,7 +9,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from compare_with_parent import git, resolve_parent
+from compare_with_parent import git, parent_membership, resolve_parent
 from benchmark_baseline import (
     TRACKS,
     BaselineError,
@@ -24,7 +24,7 @@ from benchmark_baseline import (
     load_dark_counts,
     machine_architecture,
 )
-from benchmark_profiles import load_profile
+from benchmark_profiles import load_profile, problem_dir
 
 
 BENCHMARKS = Path(__file__).resolve().parent
@@ -38,6 +38,7 @@ def materialize_parent_sources(
     problems: Path,
     names: list[str],
     exported: Path | None = None,
+    additions: tuple[str, ...] = (),
 ) -> None:
     # The parent can predate the suite directories. Read its own tree even
     # when CI exports the files separately, then check every exported blob.
@@ -52,7 +53,15 @@ def materialize_parent_sources(
             sources[name] = path
     for name in names:
         if name not in sources:
-            raise BaselineError(f"Missing parent benchmark: {name}")
+            if name not in additions:
+                raise BaselineError(f"Missing parent benchmark: {name}")
+            # A newly introduced workload has no previous source. Compile the
+            # same parity-checked file with both compilers on its first PR.
+            source = problem_dir(repo / "benchmarks", name) / "dark/main.dark"
+            target = problems / source.relative_to(repo / "benchmarks/problems")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+            continue
         source = sources[name]
         reference = f"{parent}:benchmarks/problems/{source.as_posix()}"
         if exported is None:
@@ -156,9 +165,12 @@ def verify(
     candidate = output / "head"
     base.mkdir(parents=True)
     candidate.mkdir()
-    # Each compiler uses the workload sources from its own revision.
+    original = parent_membership(PROJECT, parent, machine_architecture())
+    if names[:len(original)] != original:
+        raise BaselineError("candidate must retain the complete ordered parent profile")
+    additions = tuple(names[len(original):])
     parent_problems = base / "problems"
-    materialize_parent_sources(PROJECT, parent, parent_problems, names, exported)
+    materialize_parent_sources(PROJECT, parent, parent_problems, names, exported, additions)
     build_and_smoke(parent_compiler, parent, base / "binaries", names, parent_problems)
     build_and_smoke(
         PROJECT / "_build/default/bin/dark.exe", head, candidate / "binaries", names,
@@ -189,8 +201,11 @@ def verify(
     decision = comparison_dict(comparison, "full", snapshot, "live-parent")
     decision["candidate_commit"] = head
     decision["shared_executables"] = shared
+    decision["profile_additions"] = list(additions)
     atomic_write_json(output / "decision.json", decision)
     report = render_report(comparison, snapshot, head, len(shared))
+    if additions:
+        report += "\nNew workloads compared on both compilers: " + ", ".join(additions) + ".\n"
     (output / "report.md").write_text(report, encoding="utf-8")
     print(report, end="")
     return 1 if comparison.decision == "regressed" else 0

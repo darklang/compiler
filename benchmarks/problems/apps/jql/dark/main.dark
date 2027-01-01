@@ -1,0 +1,79 @@
+// Query nested repository records and serialize the projected columns.
+
+type Step = Key of String | BeginPipe | EndPipe
+
+// Quoted keys alternate with operators. An empty operator chains two keys.
+let parseGroup (source: String) : Stdlib.Result.Result<List<Step>, String> =
+    let parts = Stdlib.String.split(source, "\"") in
+    let parse (parts: List<String>) (steps: List<Step>) : Stdlib.Result.Result<List<Step>, String> =
+        match parts with
+        | [""] -> Ok(Stdlib.List.reverse(steps))
+        | ["<|"] -> Ok(Stdlib.List.reverse(Stdlib.List.prepend(steps, EndPipe)))
+        | "" :: key :: rest -> parse(rest, Stdlib.List.prepend(steps, Key(key)))
+        | "|>" :: key :: rest ->
+            let start = Stdlib.List.prepend(steps, BeginPipe) in
+            parse(rest, Stdlib.List.prepend(start, Key(key)))
+        | _ -> Error("Invalid field or pipe operator") in
+    parse(parts, [])
+
+let lookup (value: Stdlib.AltJson.Json) (key: String) : Stdlib.Result.Result<Stdlib.AltJson.Json, String> =
+    match value with
+    | Stdlib.AltJson.Json.Object(fields) ->
+        match Stdlib.List.findFirst(fields, fun field -> let (name, _) = field in name == key) with
+        | Some((_, item)) -> Ok(item)
+        | None -> Error("Unknown field " + key)
+    | _ -> Error("Expected an object")
+
+let evaluate (steps: List<Step>) (value: Stdlib.AltJson.Json) (piped: Bool) : Stdlib.Result.Result<Stdlib.AltJson.Json, String> =
+    match steps with
+    | [] -> if piped then Error("Unclosed pipe") else Ok(value)
+    | BeginPipe :: rest -> if piped then Error("Nested pipe") else evaluate(rest, value, true)
+    | EndPipe :: rest -> if piped then evaluate(rest, value, false) else Error("Unexpected end of pipe")
+    | Key(key) :: rest ->
+        let next =
+            if piped then
+                match value with
+                | Stdlib.AltJson.Json.Array(items) ->
+                    items
+                    |> Stdlib.List.map(fun item -> lookup(item, key))
+                    |> Stdlib.Result.collect
+                    |> Stdlib.Result.map(fun values -> Stdlib.AltJson.Json.Array(values))
+                | _ -> Error("Expected an array")
+            else lookup(value, key) in
+        match next with
+        | Error(reason) -> Error(reason)
+        | Ok(item) -> evaluate(rest, item, piped)
+
+let project (input: String) (query: String) : Stdlib.Result.Result<String, String> =
+    match Stdlib.AltJson.parse(input) with
+    | Error(_) -> Error("Invalid JSON")
+    | Ok(doc) ->
+        let columns =
+            Stdlib.String.split(query, ",")
+            |> Stdlib.List.map(fun group ->
+                parseGroup(group) |> Stdlib.Result.andThen(fun steps -> evaluate(steps, doc, false)))
+            |> Stdlib.Result.collect in
+        match columns with
+        | Error(reason) -> Error(reason)
+        | Ok([single]) -> Ok(Stdlib.AltJson.format(single))
+        | Ok(many) -> Ok(Stdlib.AltJson.format(Stdlib.AltJson.Json.Array(many)))
+
+let repository (i: Int64) : String =
+    let id = Stdlib.display(i) in
+    "{\"id\":" + id + ",\"name\":\"repo-" + id + "\",\"owner\":{\"login\":\"user-" + id + "\"}}"
+
+// Fold the complete UTF-8 output in document order.
+let checksum (text: String) : Int64 =
+    text
+    |> Stdlib.Utf8.encode
+    |> Stdlib.Bytes.toList
+    |> Stdlib.List.fold(0s64, fun acc byte ->
+        (acc * 131s64 + Stdlib.Int64.fromUInt8(byte)) % 1000000007s64)
+
+match (Stdlib.Cli.__Args.int64(0s64), Stdlib.Cli.__Args.get(1s64)) with
+| (Ok(n), Ok(query)) ->
+    let rows = Stdlib.List.range(0s64, n - 1s64) |> Stdlib.List.map(repository) |> Stdlib.String.join(",") in
+    match project("{\"items\":[" + rows + "]}", query) with
+    | Error(message) -> Stdlib.printLine(message)
+    | Ok(output) -> output |> checksum |> Stdlib.display |> Stdlib.printLine
+| _ -> Stdlib.printLine("Expected a row count and a query")

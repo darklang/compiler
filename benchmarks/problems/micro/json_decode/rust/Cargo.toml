@@ -1,0 +1,16 @@
+[package]
+name = "dark-json-decode-benchmark"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+
+[[bin]]
+name = "benchmark"
+path = "main.rs"
+
+[profile.release]
+opt-level = 3

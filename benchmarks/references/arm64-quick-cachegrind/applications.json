@@ -9,8 +9,8 @@
       "backend": "cachegrind",
       "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
     },
-    "version": "b116d4149604b0dbea93f56883aa48d3acaa5773",
-    "generated_at": "2026-12-31T21:03:08+00:00",
+    "version": "340c932d4fda1db2d5f36f75f75812bfcd388418",
+    "generated_at": "2026-12-31T21:50:32+00:00",
     "build_flags": [
       "--allow-internal"
     ],
@@ -22,15 +22,36 @@
     "contract_sha256": "f964978c3f2727738d08eb354c707228e98f8c924b0b457a2bdd7cb864a12f88",
     "benchmarks": [
       {
+        "name": "dissimilar",
+        "instructions": 833682,
+        "output_valid": true,
+        "workload_sha256": "e30f80a5774f1696571ba2d2af7049ae74802df25ff0477201090c126f428933",
+        "source_sha256": "6cba50925762801da50d7ad42bb3bf09c0e3f90f94884d9fda9a7e0633d59aaa"
+      },
+      {
+        "name": "jql",
+        "instructions": 104194,
+        "output_valid": true,
+        "workload_sha256": "023ff509159e7981339ba40d8fcc23da6c7606b8db2e773b61b30b3f6033b592",
+        "source_sha256": "66909d4f78fbeae272e8466c933dd9f36005a44d9063c0554c288a693abc2151"
+      },
+      {
+        "name": "pulldown_cmark",
+        "instructions": 318578,
+        "output_valid": true,
+        "workload_sha256": "2e7ec984e0055aeb5391e3b5371c7eac8ad6ca95e12197a95756f666ab6158ef",
+        "source_sha256": "e7648c6a20860413a4f3fd64737067ed20211caa51beb4b1fcb5f4227c46521b"
+      },
+      {
         "name": "static_site",
-        "instructions": 5656791,
+        "instructions": 5369468,
         "output_valid": true,
         "workload_sha256": "6597837a63f7b3449d0ab2aed6e4208d300d25d8e807fbff9e60b98f25c330cd",
         "source_sha256": "7b07e192aa2bc4767b29374e773127831297e8c8c6a5ff080bd9a4862e8722ac"
       },
       {
         "name": "tinytemplate",
-        "instructions": 60291011,
+        "instructions": 57513990,
         "output_valid": true,
         "workload_sha256": "6a1b2eeb04fbc5b82fc0bc23470af8b496aef23e7d136e309653e40b089060af",
         "source_sha256": "17ea551ec1604be08a8a5bb99a1ca43eb77419f71b75ad614072483d2df20437"
@@ -49,7 +70,7 @@
       "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
     },
     "version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "generated_at": "2026-12-31T21:03:08+00:00",
+    "generated_at": "2026-12-31T21:50:32+00:00",
     "build_flags": [
       "rustc -C opt-level=3; Cargo --release --locked --offline"
     ],
@@ -61,15 +82,36 @@
     "contract_sha256": "f964978c3f2727738d08eb354c707228e98f8c924b0b457a2bdd7cb864a12f88",
     "benchmarks": [
       {
+        "name": "dissimilar",
+        "instructions": 412650,
+        "output_valid": true,
+        "workload_sha256": "e30f80a5774f1696571ba2d2af7049ae74802df25ff0477201090c126f428933",
+        "source_sha256": "e917a30f71bf996c0273f99ed36d5920d708657a569f7c0f511a23b1ffa6e27a"
+      },
+      {
+        "name": "jql",
+        "instructions": 358368,
+        "output_valid": true,
+        "workload_sha256": "023ff509159e7981339ba40d8fcc23da6c7606b8db2e773b61b30b3f6033b592",
+        "source_sha256": "c5468e62eeba94e05db08dcc2ea013e9ed44d7bc53c702d2b67080eb36dceb03"
+      },
+      {
+        "name": "pulldown_cmark",
+        "instructions": 323578,
+        "output_valid": true,
+        "workload_sha256": "2e7ec984e0055aeb5391e3b5371c7eac8ad6ca95e12197a95756f666ab6158ef",
+        "source_sha256": "23d6b1b95d295aa1e44bde0e030d1d4b23bbc0fd95fe5d6fd4fab2320f2e498f"
+      },
+      {
         "name": "static_site",
-        "instructions": 529964,
+        "instructions": 530474,
         "output_valid": true,
         "workload_sha256": "6597837a63f7b3449d0ab2aed6e4208d300d25d8e807fbff9e60b98f25c330cd",
         "source_sha256": "def13aafe0653c3311ae8ac41ca72de33f4f9cef2ac12619a72c15a844e6c33d"
       },
       {
         "name": "tinytemplate",
-        "instructions": 610815,
+        "instructions": 613541,
         "output_valid": true,
         "workload_sha256": "6a1b2eeb04fbc5b82fc0bc23470af8b496aef23e7d136e309653e40b089060af",
         "source_sha256": "227382068ebda723333d617219a416f34759e29d47d5ce12f43fcd093e088c71"

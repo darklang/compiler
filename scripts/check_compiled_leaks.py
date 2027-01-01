@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile canonical Dark benchmarks and the leak-gate programs with leak accounting and check their output."""
+"""Compile all Dark benchmarks and leak-gate programs with leak accounting and check their output."""
 
 from __future__ import annotations
 
@@ -25,12 +25,13 @@ def main() -> int:
     )
     args = parser.parse_args()
     profiles = json.loads((root / "benchmarks/profiles.json").read_text())
-    names = profiles["profiles"]["full"]
     artifacts = root / "TestResults/ai/compiled-leak-gate"
     binaries = artifacts / "binaries"
     binaries.mkdir(parents=True, exist_ok=True)
     command = [str(args.compiler.resolve()), "--batch", "--allow-internal", "--leak-check", "--quiet", "--"]
     paths = problem_dirs(root / "benchmarks")
+    # Diagnostic workloads have the same quick and full correctness contracts.
+    names = sorted(paths)
     for name in names:
         command.extend(
             [

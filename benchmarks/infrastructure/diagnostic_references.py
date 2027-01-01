@@ -29,7 +29,7 @@ from reference_snapshots import measured_reference, save_reference
 
 LANGUAGES = ("darklang-interpreter", "node", "ocaml", "python")
 ARGUMENT_PATTERN = re.compile(
-    r"Stdlib\.Cli\.(?:__)?Args\.int64\s*\(\s*([0-9]+|index)(?:s64)?\s*\)"
+    r"Stdlib\.Cli\.(?:__)?Args\.(int64|get)\s*\(\s*([0-9]+|index)(?:s64)?\s*\)"
 )
 INSTRUCTION_PATTERN = re.compile(r"I refs:\s*([0-9][0-9,]*)")
 TUPLE_PROJECTION_PATTERN = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\.([012])\b")
@@ -43,19 +43,24 @@ def inject_interpreter_arguments(source: str, arguments: tuple[str, ...]) -> str
     """Replace public CLI argument lookups with equivalent literal Results."""
 
     def replacement(match: re.Match[str]) -> str:
-        if match.group(1) == "index":
+        operation, position = match.groups()
+
+        def value_at(index: int) -> str:
+            if index >= len(arguments):
+                raise ValueError(f"interpreter source requests argument index {index}")
+            value = arguments[index]
+            if operation == "get":
+                return json.dumps(value, ensure_ascii=False)
+            if not re.fullmatch(r"-?[0-9]+", value):
+                raise ValueError(f"interpreter argument {index} is not an Int64")
+            return f"{value}s64"
+
+        if position == "index":
             cases = " ".join(
-                f"| {index} -> Ok({value}s64)"
-                for index, value in enumerate(arguments)
+                f"| {index} -> Ok({value_at(index)})" for index in range(len(arguments))
             )
             return f'(match index with {cases} | _ -> Error("missing benchmark argument"))'
-        index = int(match.group(1))
-        if index >= len(arguments):
-            raise ValueError(f"interpreter source requests argument index {index}")
-        value = arguments[index]
-        if not re.fullmatch(r"-?[0-9]+", value):
-            raise ValueError(f"interpreter argument {index} is not an Int64")
-        return f"Ok({value}s64)"
+        return f"Ok({value_at(int(position))})"
 
     transformed, replacements = ARGUMENT_PATTERN.subn(replacement, source)
     if replacements == 0:

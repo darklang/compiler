@@ -1,0 +1,97 @@
+// Render release notes with headings, paragraphs, lists, and inline markup.
+
+type Block = Heading of String | Paragraph of String | Bullets of List<String>
+
+let escape (text: String) : String =
+    text
+    |> Stdlib.String.replaceAll("&", "&amp;")
+    |> Stdlib.String.replaceAll("<", "&lt;")
+    |> Stdlib.String.replaceAll(">", "&gt;")
+
+// A release note has flat strong, code and link spans. Keep text and
+// delimiters in the same character representation, including non-ASCII text.
+type Span = Text of String | Strong of String | Code of String | Link of String * String
+
+let takeSpan (chars: List<Char>) (delimiter: Char) (acc: List<Char>) : String * List<Char> =
+    match chars with
+    | [] -> Builtin.crash("Unterminated release-note span")
+    | c :: rest ->
+        if c == delimiter then (Stdlib.String.fromList(Stdlib.List.reverse(acc)), rest)
+        else takeSpan(rest, delimiter, Stdlib.List.prepend(acc, c))
+
+let flush (text: List<Char>) (spans: List<Span>) : List<Span> =
+    match text with
+    | [] -> spans
+    | _ -> Stdlib.List.prepend(spans, Text(Stdlib.String.fromList(Stdlib.List.reverse(text))))
+
+let parseSpans (chars: List<Char>) (text: List<Char>) (spans: List<Span>) : List<Span> =
+    match chars with
+    | [] -> Stdlib.List.reverse(flush(text, spans))
+    | '*' :: '*' :: rest ->
+        let (bold, tail) = takeSpan(rest, '*', []) in
+        match tail with
+        | '*' :: more -> parseSpans(more, [], Stdlib.List.prepend(flush(text, spans), Strong(bold)))
+        | _ -> Builtin.crash("Unterminated strong span")
+    | '`' :: rest ->
+        let (code, tail) = takeSpan(rest, '`', []) in
+        parseSpans(tail, [], Stdlib.List.prepend(flush(text, spans), Code(code)))
+    | '[' :: rest ->
+        let (label, tail) = takeSpan(rest, ']', []) in
+        match tail with
+        | '(' :: destination ->
+            let (url, more) = takeSpan(destination, ')', []) in
+            parseSpans(more, [], Stdlib.List.prepend(flush(text, spans), Link(label, url)))
+        | _ -> Builtin.crash("Missing link destination")
+    | c :: rest -> parseSpans(rest, Stdlib.List.prepend(text, c), spans)
+
+let renderSpan (span: Span) : String =
+    match span with
+    | Text(s) -> escape(s)
+    | Strong(s) -> "<strong>" + escape(s) + "</strong>"
+    | Code(s) -> "<code>" + escape(s) + "</code>"
+    | Link(label, url) -> "<a href=\"" + escape(url) + "\">" + escape(label) + "</a>"
+
+let inlineHtml (source: String) : String =
+    parseSpans(Stdlib.String.toList(source), [], [])
+    |> Stdlib.List.map(renderSpan)
+    |> Stdlib.String.join("")
+
+let parseBlock (source: String) : Block =
+    if Stdlib.String.startsWith(source, "## ") then Heading(Stdlib.String.dropFirst(source, 3s64))
+    else if Stdlib.String.startsWith(source, "- ") then
+        let lines = Stdlib.String.split(source, "\n") in
+        Bullets(Stdlib.List.map(lines, fun line -> Stdlib.String.dropFirst(line, 2s64)))
+    else Paragraph(source)
+
+let render (block: Block) : String =
+    match block with
+    | Heading(text) -> "<h2>" + inlineHtml(text) + "</h2>\n"
+    | Paragraph(text) -> "<p>" + inlineHtml(text) + "</p>\n"
+    | Bullets(lines) ->
+        let items = Stdlib.List.map(lines, fun line -> "<li>" + inlineHtml(line) + "</li>\n") in
+        "<ul>\n" + Stdlib.String.join(items, "") + "</ul>\n"
+
+let section (i: Int64) : String =
+    "## Release " + Stdlib.display(i) + "\n\nRead **changes** & [notes](/docs/" + Stdlib.display(i) + ").\n\n- Fix `a < b`\n- Test **build** ✓"
+
+// Fold the complete UTF-8 output in document order.
+let checksum (text: String) : Int64 =
+    text
+    |> Stdlib.Utf8.encode
+    |> Stdlib.Bytes.toList
+    |> Stdlib.List.fold(0s64, fun acc byte ->
+        (acc * 131s64 + Stdlib.Int64.fromUInt8(byte)) % 1000000007s64)
+
+match Stdlib.Cli.__Args.int64(0s64) with
+| Error(message) -> Stdlib.printLine(message)
+| Ok(n) ->
+    Stdlib.List.range(1s64, n)
+    |> Stdlib.List.map(section)
+    |> Stdlib.String.join("\n\n")
+    |> Stdlib.String.split("\n\n")
+    |> Stdlib.List.map(parseBlock)
+    |> Stdlib.List.map(render)
+    |> Stdlib.String.join("")
+    |> checksum
+    |> Stdlib.display
+    |> Stdlib.printLine

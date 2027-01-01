@@ -15,8 +15,8 @@ from pathlib import Path
 
 from benchmark_baseline import CACHEGRIND_POLICY, atomic_write_json, load_dark_counts, machine_architecture
 from benchmark_parity import load_contract, validate_entry
-from benchmark_profiles import load_invocation, load_profile
-from benchmark_reports import application_counts, documents, generate_reports, server_table
+from benchmark_profiles import informational_rust, load_invocation, load_profile
+from benchmark_reports import application_counts, comparison_table, documents, generate_reports, server_table
 from diagnostic_references import command_version, implementation_version, measure_one, parse_instruction_count
 from native_references import COMPILERS, build_flags, measure_native, roc_mode, version_command
 from reference_snapshots import (
@@ -46,13 +46,17 @@ def measure_rust(root: Path, temporary: Path, name: str, profile: str, timeout: 
     else:
         subprocess.run(["rustc", "-C", "opt-level=3", str(prepared / "main.rs"), "-o", str(binary)],
                        check=True, capture_output=True, text=True, timeout=timeout)
+    return measure_binary(root, binary, name, profile, timeout, "Rust")
+
+
+def measure_binary(root: Path, binary: Path, name: str, profile: str, timeout: int, language: str) -> dict:
     invocation = load_invocation(root, profile, name)
     measured = subprocess.run([
         "valgrind", "--tool=cachegrind", "--cache-sim=no", "--branch-sim=no",
         "--main-stacksize=536870912", "--cachegrind-out-file=/dev/null", str(binary), *invocation.args,
     ], check=True, capture_output=True, text=True, timeout=timeout)
     if measured.stdout != invocation.expected_stdout:
-        raise ValueError(f"{name} Rust output mismatch: {measured.stdout!r}")
+        raise ValueError(f"{name} {language} output mismatch: {measured.stdout!r}")
     return {"name": name, "instructions": parse_instruction_count(measured.stderr), "output_valid": True}
 
 
@@ -102,8 +106,12 @@ def preflight(root: Path, language: str, profile: str, args=None) -> tuple[str, 
     if language == "rust":
         contract = load_contract(root)
         failures = [failure for name in names for failure in validate_entry(root, name, contract[name])]
-        if failures or any(contract[name].get("status") != "comparable" for name in names):
-            raise ValueError("Rust refresh requires current audited parity: " + "; ".join(failures))
+        informational = informational_rust(root)
+        for name in names:
+            if contract[name]["status"] != "comparable" and name not in informational:
+                failures.append(f"{name}: no reviewed Rust comparison")
+        if failures:
+            raise ValueError("Rust refresh requires current parity contracts: " + "; ".join(failures))
         if any((source_path(root, name, language).parent / "Cargo.toml").is_file() for name in names):
             if shutil.which("cargo") is None:
                 raise ValueError("Cargo is required for application references")
@@ -280,6 +288,9 @@ def status(root: Path, profile: str) -> None:
         version = document["version"] if document else "not recorded"
         print(f"{LANGUAGES[language]}: sources {coverage}/{len(names)}, current {current}/{len(names)}, "
               f"stored version {version}; {executable} {installed}")
+
+    if "roc" in stored:
+        print("\n".join(comparison_table(root, track, stored)))
 
 
 def main() -> int:

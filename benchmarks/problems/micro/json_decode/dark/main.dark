@@ -1,0 +1,20 @@
+// Decode a typed coordinate array with alternating field order and sum all three axes.
+
+type Point = { x: Float, y: Float, z: Float }
+type Document = { coordinates: List<Point> }
+
+let checksum (doc: Document) : Int64 =
+    let total = Stdlib.List.fold(doc.coordinates, 0.0, fun acc p ->
+        acc + p.x + 2.0 * p.y + 4.0 * p.z) in
+    match Stdlib.Int64.fromFloat64(total * 4.0) with
+    | Ok(value) -> value
+    | Error(_) -> Builtin.crash("Non-finite coordinate sum")
+
+match Stdlib.Cli.__Args.int64(0s64) with
+| Error(message) -> Stdlib.printLine(message)
+| Ok(count) ->
+    let pair = """{"x":2.0,"y":0.5,"z":0.25},{"z":-0.5,"x":1.25,"y":3.0}""" in
+    let points = Stdlib.List.repeat(count, pair) |> Stdlib.String.join(",") in
+    match Stdlib.Json.parse("{\"coordinates\":[" + points + "]}") with
+    | Ok(doc) -> Stdlib.printLine(Stdlib.display(checksum(doc)))
+    | Error(_) -> Builtin.crash("Invalid coordinate document")

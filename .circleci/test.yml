@@ -234,6 +234,9 @@ jobs:
             else
               base=$(cat /tmp/main-sha)
             fi
+            # Materialize the old profile in partial clones while the host
+            # still has Git credentials. The mounted verifier reads it by SHA.
+            "${repo_git[@]}" cat-file blob "$base:benchmarks/profiles.json" > /dev/null
             parent=/tmp/benchmark-parent
             # Fetch the complete base tree, including blobs absent from the job checkout.
             git init -q "$parent"

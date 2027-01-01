@@ -2,6 +2,7 @@
 """Load benchmark membership, argv workloads, and expected stdout."""
 
 import json
+import platform
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -86,8 +87,13 @@ def load_invocation(benchmarks_dir: Path, profile: str, benchmark: str) -> Bench
     return BenchmarkInvocation(benchmark, tuple(args), expected)
 
 
-def load_profile(benchmarks_dir: Path, name: str) -> list[str]:
-    data = _load_contract(benchmarks_dir)
+def informational_rust(benchmarks_dir: Path) -> set[str]:
+    """Dark regression workloads without an audited Rust comparison."""
+    return set(_load_contract(benchmarks_dir).get("informational_rust", []))
+
+
+def profile_names(data: dict, name: str, architecture: str) -> list[str]:
+    """Read ordered membership, including from a parent revision's manifest."""
     profiles = data["profiles"]
     benchmarks = profiles.get(name) if isinstance(profiles, dict) else None
     if not isinstance(benchmarks, list):
@@ -97,6 +103,14 @@ def load_profile(benchmarks_dir: Path, name: str) -> list[str]:
     if len(benchmarks) != len(set(benchmarks)):
         raise ValueError(f"benchmark profile contains duplicates: {name}")
 
+    # Tracks expand only when their complete native snapshots are available.
+    arch = architecture.lower()
+    excluded = data.get("architecture_exclusions", {}).get("x86_64" if arch == "amd64" else arch, [])
+    return [benchmark for benchmark in benchmarks if benchmark not in excluded]
+
+
+def load_profile(benchmarks_dir: Path, name: str, architecture: str | None = None) -> list[str]:
+    benchmarks = profile_names(_load_contract(benchmarks_dir), name, architecture or platform.machine())
     paths = problem_dirs(benchmarks_dir)
     missing = [benchmark for benchmark in benchmarks if benchmark not in paths]
     if missing:
@@ -108,19 +122,24 @@ def load_profile(benchmarks_dir: Path, name: str) -> list[str]:
     return benchmarks
 
 
+def runner_selection(root: Path, profile: str) -> list[str]:
+    """The diagnostic 'all' selection includes workloads outside the scored profiles."""
+    return sorted(problem_dirs(root)) if profile == "all" else load_profile(root, profile)
+
+
 def main() -> int:
     benchmarks_dir = Path(__file__).resolve().parent.parent
     try:
         if len(sys.argv) == 2:
             profile = sys.argv[1]
-            names = sorted(problem_dirs(benchmarks_dir)) if profile == "all" else load_profile(benchmarks_dir, profile)
+            names = runner_selection(benchmarks_dir, profile)
             print("\n".join(names))
         elif len(sys.argv) == 3 and sys.argv[1] == "directory":
             print(problem_dir(benchmarks_dir, sys.argv[2]))
         elif len(sys.argv) == 4 and sys.argv[1] == "suite":
             profile, suite = sys.argv[2:]
             # Diagnostic suites can also run new pairs awaiting a parity audit.
-            names = load_profile(benchmarks_dir, profile)
+            names = runner_selection(benchmarks_dir, profile)
             if profile in {"full", "quick"}:
                 names.extend(sorted(set(problem_dirs(benchmarks_dir)) - set(names)))
             groups = suite_groups(benchmarks_dir, names)
