@@ -53,8 +53,49 @@ class ApplicationInputTests(unittest.TestCase):
             checksum = (checksum * 131 + byte) % 1000000007
         self.assertEqual(self.run_reference("css_minify", css), f"3 {checksum}\n")
 
+    def test_source_stats_distinguishes_quoted_and_mixed_comments(self):
+        tree = (
+            'a.rs\n/* start\nend */ let n = 1;\n\t\n@@\n'
+            'b.py\n# title\nname = "#tag"\n@@\n'
+            'c.rs\nlet s = "/*"; // text\n// end'
+        )
+        self.assertEqual(self.run_reference("source_stats", tree),
+                         "Python,1,1,1,0;Rust,2,2,2,1\n")
+
+    def test_lint_reports_missing_names_then_unused_bindings_at_scope_exit(self):
+        module = (
+            "import os\n\ndef f(x, y):\n    z = x + missing\n    return x"
+        )
+        self.assertEqual(self.run_reference("python_lint", module),
+                         "4:F821:missing;3:ARG001:y;4:F841:z;1:F401:os\n")
+
+    def test_js_minification_preserves_string_and_resets_local_names(self):
+        source = (
+            'function f(price) {\n  const factor = 2 * 3; // fold\n'
+            '  const cost = price * factor;\n  return cost;\n}\n'
+            'function g(label) {\n  return "// " + label;\n}'
+        )
+        output = b'function f(a){const b=a*6;return b}function g(a){return "// "+a}'
+        checksum = 0
+        for byte in output:
+            checksum = (checksum * 131 + byte) % 1000000007
+        self.assertEqual(self.run_reference("js_minify", source), f"{len(output)} {checksum}\n")
+
+    def test_svg_clips_and_paints_over_opaque_black(self):
+        scene = (
+            '<svg width="3" height="2">\n'
+            '<rect x="-1" y="0" width="3" height="1" fill="#000000"/>\n'
+            '<circle cx="2" cy="1" r="1" fill="#ff0000"/>\n</svg>'
+        )
+        black, red = 0x1000000, 0x1FF0000
+        checksum = 0
+        for pixel in (black, red, red, 0, red, red):
+            checksum = (checksum * 131 + pixel) % 1000000007
+        self.assertEqual(self.run_reference("svg_render", scene), f"5 {checksum}\n")
+
     def test_shell_receives_multiline_arguments_intact(self):
-        for name in ("search_engine", "csv_analytics", "css_minify"):
+        for name in ("search_engine", "csv_analytics", "css_minify",
+                     "source_stats", "python_lint", "js_minify", "svg_render"):
             with self.subTest(name=name):
                 args = load_invocation(ROOT, "full", name).args
                 self.assertIn("\n", args[0])
