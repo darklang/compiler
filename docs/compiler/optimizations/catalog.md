@@ -245,6 +245,32 @@ the new record preserves the old list. The `branch-constructor` and
 `constructor-join` fixtures cover heap limits, saved parents and projected
 fields. The stream cases also check when disposal occurs.
 
+A direct call can also transfer a dying record to a consuming version of a
+helper. For example, in `loop(n - 1s64, advance(state, n))`, ownership demand
+from an update in `advance` can propagate back through the recursive loop.
+The helper checks the record's trailing reference count immediately before
+the write. A count of one permits reuse after the local alias and borrow
+checks above. If a history list also owns the record, the helper allocates
+the result and releases its reference to the old record. The history still
+sees the original fields.
+
+The analysis first propagates demand for collection updates. For example,
+when updating `s.distance` with `Dict.set`, releasing the last reference to
+`s` may let the dictionary update in place. Keeping `s` for record reuse
+would force the dictionary to copy its path. Parameters already needed
+for collection updates therefore skip the record guard.
+
+The borrowing entry remains available to callers that need the original
+record or a field projected from it. When a loop has a separate owning
+entry, records of the same type as its owned state use the ordinary call
+path. That entry has no consuming contract for the verifier to check.
+Other temporary records in the loop can still transfer. Disabling tail-call
+optimization disables this specialization so each recursive frame keeps
+its arguments until it returns. The guard, both arms and the continuation
+count toward the consuming worker budget.
+The `record-call` fixtures exercise the heap limit, saved records, borrowed
+fields and recursive updates.
+
 ## Indexed list loops
 
 SSA can version an indexed list loop at entry, with a checked worker and a

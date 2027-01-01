@@ -908,7 +908,7 @@ let joinProof pending predecessor label count proof =
       record { proof with projections } prior.seen (prior.remaining - 1)
   | Some _ -> (pending, None)
 
-let reuseConstructors typeReg sumReg (func : S.functionDef) =
+let reusePlans typeReg sumReg (func : S.functionDef) sites =
   let predecessors = lazy (SSAOptimization.predecessorCounts func) in
   let liveness = lazy (reuseLiveness func) in
   let blockLive facts label =
@@ -1009,6 +1009,15 @@ let reuseConstructors typeReg sumReg (func : S.functionDef) =
     in
     scan state proof initial tail
   in
+  fst
+    (List.fold_left
+       (fun state ((_, _, source, _) as site) ->
+         if E.descriptorHasNonObservableDestruction typeReg sumReg source then
+           plan site state
+         else state)
+       (M.empty, B.empty) sites)
+
+let reuseConstructors typeReg sumReg (func : S.functionDef) =
   (* Most functions have no pair of allocations. Skip destruction and
      liveness analysis for them. The tails share the original operation lists. *)
   let collect _ block sites =
@@ -1027,16 +1036,10 @@ let reuseConstructors typeReg sumReg (func : S.functionDef) =
     in
     visit sites block.S.operations
   in
-  let plans, _ =
+  let plans =
     match B.fold collect func.S.blocks [] with
-    | [] | [ _ ] -> (M.empty, B.empty)
-    | sites ->
-        List.fold_left
-          (fun state ((_, _, source, _) as site) ->
-            if E.descriptorHasNonObservableDestruction typeReg sumReg source
-            then plan site state
-            else state)
-          (M.empty, B.empty) (List.rev sites)
+    | [] | [ _ ] -> M.empty
+    | sites -> reusePlans typeReg sumReg func (List.rev sites)
   in
   if M.is_empty plans then func
   else
@@ -1052,6 +1055,107 @@ let reuseConstructors typeReg sumReg (func : S.functionDef) =
       { block with S.operations }
     in
     { func with S.blocks = B.map rewrite func.S.blocks }
+
+(* A consuming call supplies a reference, but another caller may still
+   own the same record. Check the trailing count just before overwriting.
+   Rejoin on the original definition so RC insertion can discharge the
+   shared reference and account for the two results independently. *)
+let guardReuses plans (func : S.functionDef) =
+  let nextLabel =
+    B.fold (fun (S.Label n) _ next -> max next (n + 1)) func.S.blocks 0
+  in
+  let word n = A.IntLiteral (A.Int64 (Int64.of_int n)) in
+  let rec split block acc ops (blocks, types, vars, label) =
+    match ops with
+    | [] ->
+        let block = { block with S.operations = List.rev acc } in
+        (B.add block.S.label block blocks, types, vars, label)
+    | ((id, original) as binding) :: rest -> (
+        match M.find_opt id plans with
+        | None -> split block (binding :: acc) rest (blocks, types, vars, label)
+        | Some (A.RecordReuse (desc, _, source, _) as reuse) ->
+            let yes = S.Label label and no = S.Label (label + 1) in
+            let join = S.Label (label + 2) in
+            let count, vars = A.freshVar vars in
+            let unique, vars = A.freshVar vars in
+            let reused, vars = A.freshVar vars in
+            let copied, vars = A.freshVar vars in
+            let typ = desc.A.valueType in
+            let types =
+              types |> M.add count AST.TInt64 |> M.add unique AST.TBool
+              |> M.add reused typ |> M.add copied typ
+            in
+            let offset = word (8 * List.length desc.A.fields) in
+            let test =
+              [
+                (count, A.RawGet (source, offset, Some AST.TInt64));
+                (unique, A.Prim (A.Eq, A.Var count, word 1));
+              ]
+            in
+            let guard =
+              {
+                block with
+                S.operations = List.rev_append acc test;
+                terminator = S.Branch (A.Var unique, yes, no);
+              }
+            in
+            let arm label result op =
+              {
+                S.label;
+                parameters = [];
+                operations = [ (result, op) ];
+                terminator = S.Jump (join, [ A.Var result ]);
+              }
+            in
+            let blocks =
+              blocks |> B.add guard.S.label guard
+              |> B.add yes (arm yes reused reuse)
+              |> B.add no (arm no copied original)
+            in
+            let continuation =
+              {
+                S.label = join;
+                parameters = [ { A.id; typ } ];
+                operations = [];
+                terminator = block.S.terminator;
+              }
+            in
+            split continuation [] rest (blocks, types, vars, label + 3)
+        | Some _ -> Crash.crash "Expected a record reuse plan")
+  in
+  let blocks, freshValueTypes, _, _ =
+    B.fold
+      (fun _ block -> split block [] block.S.operations)
+      func.S.blocks
+      (B.empty, func.S.freshValueTypes, S.freshValueGenerator func, nextLabel)
+  in
+  { func with S.blocks; freshValueTypes }
+
+let reuseRecordParameter typeReg sumReg (func : S.functionDef)
+    (p : A.typedParam) =
+  match loopLayout typeReg p.A.typ with
+  | Some (Record descriptor)
+    when B.exists
+           (fun _ block ->
+             List.exists
+               (function
+                 | _, (A.RecordClone (target, _, _) | A.RecordAlloc (target, _))
+                   ->
+                     descriptor = target
+                 | _ -> false)
+               block.S.operations)
+           func.S.blocks ->
+      let entry =
+        match B.find_opt func.S.entry func.S.blocks with
+        | Some block -> block
+        | None -> Crash.crash "Missing entry for record parameter"
+      in
+      let plans =
+        reusePlans typeReg sumReg func
+          [ (entry, p.A.id, descriptor, entry.S.operations) ]
+      in
+      if M.is_empty plans then None else Some (guardReuses plans func)
+  | _ -> None
 
 let optimizeFunction typeReg sumReg func =
   let replaced =

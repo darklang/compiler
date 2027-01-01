@@ -1,0 +1,15 @@
+// With 1 MiB left and recycling disabled, copying the accumulator on
+// every call would exhaust the heap before the last iteration.
+type CallCounter = { value: Int64, original: Int64 }
+
+(let advance (state: CallCounter) (n: Int64) : CallCounter =
+   if n % 2s64 == 0s64 then { state with value = state.value + 2s64 }
+   else CallCounter { value = state.value + 1s64, original = state.original }
+ let count (n: Int64) (state: CallCounter) : Int64 =
+   if n <= 0s64 then state.value - state.original
+   else count((n - 1s64), advance(state, n))
+ let size = 4293918720s64 in
+ let padding = __raw_alloc(size) in
+ let total = count(100000s64, CallCounter { value = 7s64, original = 7s64 }) in
+ let _ = __raw_free_sized(padding, size) in
+ total) = stdout="150000\n" stderr="" isolated=true disable_opt_inline=true disable_opt_freelist=true

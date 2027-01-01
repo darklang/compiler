@@ -1,4 +1,4 @@
-(* RcSSAConsumingCalls.mli - Infer demand for collection ownership over typed SSA edges. *)
+(* RcSSAConsumingCalls.mli - Infer demand for ownership over typed SSA edges. *)
 type target = { worker : AST.functionId; signature : OwnedIR.callSignature }
 
 type plan = {
@@ -8,6 +8,7 @@ type plan = {
 }
 
 val plan :
+  reuseRecords:bool ->
   isListUpdate:(string -> bool) ->
   RcTypeFacts.typeContext ->
   SSAANF.functionDef list ->
