@@ -11,6 +11,7 @@ module Set = SpecializationIdentity.FunctionSet
 module V = ANFEffects.TempSet
 module M = RcTypeFacts.TempMap
 module B = S.LabelMap
+module L = RcSSAValueLiveness
 
 let ( let* ) = Option.bind
 let list = AST.TList AST.TInt64
@@ -29,6 +30,10 @@ let fresh registry target =
         AST.TFunction ([ AST.TInt64; AST.TInt64 ], AST.TList AST.TInt64) ) ->
       true
   | _ -> false
+
+let length registry target =
+  named registry target "length_i64" [ list ] int
+  || named registry target "__length_i64" [ list ] int
 
 type entry = {
   id : AST.functionId;
@@ -139,8 +144,7 @@ let prove registry entries overwrite audit (func : S.functionDef) entry =
                  && M.find_opt id func.S.freshValueTypes = Some list ->
               operations (move owners source id) calls writes (bind :: acc) rest
           | A.Call (target, [ A.Var source ])
-            when V.mem source owners
-                 && named registry target "length_i64" [ list ] int ->
+            when V.mem source owners && length registry target ->
               operations owners calls writes (bind :: acc) rest
           | A.Call (target, args) -> (
               match F.tryFind target entries with
@@ -244,8 +248,9 @@ let closure entries candidates root =
   in
   walk Set.empty false [ root ]
 
-(* Seed only within a block. One syntactic use alone would not exclude a
-   call on a back edge executing several times for the same allocation. *)
+(* A scalar length read neither captures a list nor shares its storage.
+   Other operations end the proof for every operand. Only a last-use copy
+   or the produced result of a proven worker can carry it to a new name. *)
 let rewrite registry available needed (func : S.functionDef) =
   let starts _ block =
     List.exists
@@ -254,38 +259,129 @@ let rewrite registry available needed (func : S.functionDef) =
   in
   if not (B.exists starts func.S.blocks) then (needed, func)
   else
-    let uses = SSAOptimization.useCounts func in
-    let block label block (blocks, needed) =
+    let live = lazy (L.analyze func) in
+    let lastUse result sources =
+      match M.find_opt result (Lazy.force live).L.afterDefinition with
+      | Some after -> V.disjoint sources after
+      | None -> Crash.crash "Missing exclusive list operation liveness"
+    in
+    let block incoming block =
       let step (ops, freshValues, needed) ((result, op) as bind) =
-        let bind, exclusive, needed =
+        let used = ANFEffects.cexprTempUses op in
+        let remaining = V.diff freshValues used in
+        let bind, freshValues, needed =
           match op with
+          | A.Call (target, [ A.Var source ])
+            when V.mem source freshValues && length registry target ->
+              (bind, freshValues, needed)
           | A.Call (target, args) -> (
               match F.tryFind target available with
               | Some (entry, group)
                 when Option.fold ~none:false
-                       ~some:(fun ids -> V.subset ids freshValues)
+                       ~some:(fun ids ->
+                         V.subset ids freshValues && lastUse result ids)
                        (inputs entry args) ->
+                  let next =
+                    if entry.contract.O.result = O.ProducedCallResult then
+                      V.add result remaining
+                    else remaining
+                  in
                   ( (result, A.Call (entry.id, args)),
-                    entry.contract.O.result = O.ProducedCallResult,
+                    next,
                     Set.union needed group )
-              | _ -> (bind, fresh registry target, needed))
-          | A.Atom (A.Var source) | A.TypedAtom (A.Var source, _) ->
-              (bind, V.mem source freshValues, needed)
-          | _ -> (bind, false, needed)
-        in
-        let freshValues =
-          if exclusive && M.find_opt result uses = Some 1 then
-            V.add result freshValues
-          else freshValues
+              | _ when fresh registry target ->
+                  (bind, V.add result remaining, needed)
+              | _ -> (bind, remaining, needed))
+          | (A.Atom (A.Var source) | A.TypedAtom (A.Var source, _))
+            when V.mem source freshValues
+                 && M.find_opt result func.S.freshValueTypes = Some list
+                 && lastUse result used ->
+              (bind, V.add result remaining, needed)
+          | _ -> (bind, remaining, needed)
         in
         (bind :: ops, freshValues, needed)
       in
-      let ops, _, needed =
-        List.fold_left step ([], V.empty, needed) block.S.operations
+      let ops, outgoing, group =
+        List.fold_left step ([], incoming, Set.empty) block.S.operations
       in
-      (B.add label { block with S.operations = List.rev ops } blocks, needed)
+      ({ block with S.operations = List.rev ops }, outgoing, group)
     in
-    let blocks, needed = B.fold block func.S.blocks (B.empty, needed) in
+    (* Read all arguments before assigning the parameters. A swap can
+       move both owners. Sending one list twice, or keeping its old name
+       live beside the new one, destroys the proof for both names. *)
+    let jump owners label args =
+      if V.is_empty owners || args = [] then owners
+      else
+        let params, live =
+          match
+            ( B.find_opt label func.S.blocks,
+              B.find_opt label (Lazy.force live).L.atEntry )
+          with
+          | Some target, Some ids -> (target.S.parameters, ids)
+          | _ -> Crash.crash "Missing exclusive list jump target"
+        in
+        let outer =
+          List.fold_left
+            (fun ids (p : A.typedParam) -> V.remove p.A.id ids)
+            live params
+        in
+        let used, shared =
+          List.fold_left
+            (fun ((used, shared) as state) -> function
+              | A.Var id when V.mem id used -> (used, V.add id shared)
+              | A.Var id -> (V.add id used, shared)
+              | _ -> state)
+            (V.empty, outer) args
+        in
+        List.fold_left2
+          (fun ids (p : A.typedParam) arg ->
+            match arg with
+            | A.Var src
+              when p.A.typ = list && V.mem src owners && not (V.mem src shared)
+              ->
+                V.add p.A.id ids
+            | _ -> ids)
+          (V.diff (V.inter owners outer) used)
+          params args
+    in
+    (* A branch can use the same private input once on either path. At
+       joins intersect the evidence from every reachable predecessor.
+       Reprocess the original operations when a backedge weakens it, and
+       publish only the workers needed by the final rewrites. *)
+    let rec visit seen = function
+      | [] -> seen
+      | (label, incoming) :: rest -> (
+          match B.find_opt label seen with
+          | Some (prior, _, _) when V.subset prior incoming -> visit seen rest
+          | prior ->
+              let incoming =
+                match prior with
+                | None -> incoming
+                | Some (ids, _, _) -> V.inter ids incoming
+              in
+              let original =
+                match B.find_opt label func.S.blocks with
+                | Some b -> b
+                | None -> Crash.crash "Missing exclusive list block"
+              in
+              let rewritten, owners, group = block incoming original in
+              let seen = B.add label (incoming, rewritten, group) seen in
+              let todo =
+                match original.S.terminator with
+                | S.Return _ -> rest
+                | S.Jump (label, args) ->
+                    (label, jump owners label args) :: rest
+                | S.Branch (_, yes, no) -> (yes, owners) :: (no, owners) :: rest
+              in
+              visit seen todo)
+    in
+    let needed, blocks =
+      B.fold
+        (fun label (_, block, group) (needed, blocks) ->
+          (Set.union group needed, B.add label block blocks))
+        (visit B.empty [ (func.S.entry, V.empty) ])
+        (needed, func.S.blocks)
+    in
     (needed, { func with S.blocks })
 
 let specialize ~audit ~publish registry contracts functions =

@@ -335,14 +335,16 @@ transfer each new tail across the backedge. A dictionary accumulator can
 transfer alongside it when the whole loop passes the ownership proof.
 The base case can return the accumulator's owned result.
 
-When an inlined loop just forwards scalar lists, the outer loop can
-retain its inputs once and transfer them on each iteration. For example,
-an inner loop that swaps `xs` and `ys` can feed both lists directly back
-to `repeatSwap(xs, ys, n)`. The analysis first follows typed aliases and
-block arguments from real inputs, then removes any value with an
-unsupported predecessor, including outer recursive arguments. A cycle
-alone cannot establish ownership. Each transfer still needs a distinct
-reference, and the caller can keep using its original lists.
+When an inlined loop forwards or updates lists of scalars, the outer
+loop can retain its inputs once and transfer them on each iteration.
+For example, the inner loop can pass `ys` and `replace(xs, n)` to its
+next iteration even when the caller keeps both original lists. The
+analysis follows typed aliases and block arguments from function inputs
+and owned call results, then removes values with an unsupported predecessor,
+including outer recursive arguments. A cycle alone cannot establish
+ownership. Each transfer needs a distinct reference. The compiler marks
+the self tail call before verification so the verifier can check the
+transfer even when an inner update consumes an argument.
 
 A scalar-returning loop can consume multiple list arguments or a tuple or
 record containing lists. Update demand must reach at least one such input.
@@ -363,9 +365,14 @@ the verifier can follow the ownership of the suffix.
 
 After insertion, `RcSSAExclusiveLists` can specialize a consuming worker
 with one or more `List<Int64>` inputs and a list or scalar result. Each
-input must come from a distinct single-use range or repeat. Calls and
-jumps move the input owners together so a swap cannot use a newly assigned
-name as a second source. Each join must agree on the remaining owners.
+input must originate from a distinct private range or repeat. A length
+read preserves that proof. For example, both arms of `if flag then
+paint(xs, n) else paint(xs, n + 1)` can consume a private `xs`. A retain,
+capture or unknown use ends the proof for that operand. Calls and jumps
+move the input owners together so a swap cannot use a newly assigned
+name as a second source. A caller keeps only the proofs common to all
+incoming paths at a join, including backedges. Within a specialized worker
+each join must agree on the remaining owners.
 A list result must still have an exclusive owner on every return path.
 A scalar result ends the chain. For example, the final sum can read both
 lists using ordinary code. Once the proof ends, no successor on that path
