@@ -31,9 +31,30 @@ let fresh registry target =
       true
   | _ -> false
 
-let length registry target =
-  named registry target "length_i64" [ list ] int
-  || named registry target "__length_i64" [ list ] int
+let optionInt = AST.TSum ("Darklang.Stdlib.Option.Option", [ int ])
+
+(* A copied integer cannot keep the list or any of its descendants alive.
+   Check the source type as well as the helper signature because a word
+   read from an erased list could be a borrowed pointer. *)
+let readsList registry types owners result op =
+  let owned source =
+    V.mem source owners && M.find_opt source types = Some list
+  in
+  let index = function
+    | A.IntLiteral (A.Int64 _) -> true
+    | A.Var id -> M.find_opt id types = Some int
+    | _ -> false
+  in
+  match op with
+  | A.Call (target, [ A.Var source ]) when owned source ->
+      named registry target "length_i64" [ list ] int
+      || named registry target "__length_i64" [ list ] int
+  | A.Call (target, [ A.Var source; i ]) when owned source && index i ->
+      M.find_opt result types = Some optionInt
+      && named registry target "getAt_i64" [ list; int ] optionInt
+      || M.find_opt result types = Some int
+         && named registry target "__digitsGetAt_i64" [ list; int ] int
+  | _ -> false
 
 type entry = {
   id : AST.functionId;
@@ -134,18 +155,28 @@ let prove registry entries overwrite audit (func : S.functionDef) entry =
           rest
     | ((id, op) as bind) :: rest as remaining -> (
         let used = uses op in
-        if not (V.subset used owners) then finish calls writes acc remaining
-        else if V.is_empty used && scalar id then
-          operations owners calls writes (bind :: acc) rest
+        (* The checked read returns a separate box. Its tag, payload and
+           release do not touch the list. Keep the original cleanup on
+           both the Some and None paths. *)
+        let optionUse =
+          match op with
+          | A.TupleGet (A.Var box, (0 | 1)) | A.RefCountDec (A.Var box, _, _, _)
+            ->
+              M.find_opt box func.S.freshValueTypes = Some optionInt
+          | _ -> false
+        in
+        if
+          (scalar id && (V.is_empty used || optionUse))
+          || readsList registry func.S.freshValueTypes owners id op
+        then operations owners calls writes (bind :: acc) rest
+        else if not (V.subset used owners) then
+          finish calls writes acc remaining
         else
           match op with
           | (A.Atom (A.Var source) | A.TypedAtom (A.Var source, _))
             when V.mem source owners
                  && M.find_opt id func.S.freshValueTypes = Some list ->
               operations (move owners source id) calls writes (bind :: acc) rest
-          | A.Call (target, [ A.Var source ])
-            when V.mem source owners && length registry target ->
-              operations owners calls writes (bind :: acc) rest
           | A.Call (target, args) -> (
               match F.tryFind target entries with
               | Some callee
@@ -248,9 +279,9 @@ let closure entries candidates root =
   in
   walk Set.empty false [ root ]
 
-(* A scalar length read neither captures a list nor shares its storage.
-   Other operations end the proof for every operand. Only a last-use copy
-   or the produced result of a proven worker can carry it to a new name. *)
+(* A proven read preserves the input. Other operations end the proof
+   for every operand. Only a last-use copy or the produced result of a
+   proven worker can carry it to a new name. *)
 let rewrite registry available needed (func : S.functionDef) =
   let starts _ block =
     List.exists
@@ -271,8 +302,9 @@ let rewrite registry available needed (func : S.functionDef) =
         let remaining = V.diff freshValues used in
         let bind, freshValues, needed =
           match op with
-          | A.Call (target, [ A.Var source ])
-            when V.mem source freshValues && length registry target ->
+          | _
+            when readsList registry func.S.freshValueTypes freshValues result op
+            ->
               (bind, freshValues, needed)
           | A.Call (target, args) -> (
               match F.tryFind target available with

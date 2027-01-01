@@ -1,0 +1,27 @@
+let overwrite (xs: List<Int64>) (v: Int64) : List<Int64> =
+  match Stdlib.List.setAt(xs, 0s64, v) with
+  | Ok(next) -> next
+  | Error(_) -> xs
+
+let sum (xs: List<Int64>) : Int64 =
+  Stdlib.List.fold(xs, 0s64, (fun acc x -> acc + x))
+
+let advance (xs: List<Int64>) (ys: List<Int64>) (n: Int64) (v: Int64) : (List<Int64> * List<Int64>) =
+  if n <= 0s64 then (xs, ys)
+  else advance(ys, (overwrite(xs, v)), (n - 1s64), v)
+
+let cycle (xs: List<Int64>) (ys: List<Int64>) (n: Int64) : Int64 =
+  if n <= 0s64 then sum(xs) * 100s64 + sum(ys)
+  else
+    let x = match Stdlib.List.getAt(xs, 0s64) with | Some(value) -> value | None -> 0s64 in
+    let pair = advance(xs, ys, 3s64, (n + x)) in
+    cycle((Stdlib.Tuple2.first(pair)), (Stdlib.Tuple2.second(pair)), (n - 1s64))
+
+// Three swaps update both lists. A repeated input must stay independent.
+let result =
+  let score = cycle((Stdlib.List.range(10s64, 11s64)), (Stdlib.List.range(20s64, 21s64)), 10001s64) in
+  let xs = Stdlib.List.range(10s64, 11s64) in
+  let shared = cycle(xs, xs, 1s64) in
+  score + shared + sum(xs)
+
+Stdlib.printLine (Stdlib.display(result))
