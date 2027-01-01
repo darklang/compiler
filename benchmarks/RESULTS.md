@@ -15,19 +15,21 @@ Informational pairs await human review and are excluded from averages.
 
 Measured with Dark `b116d4149` and `rustc 1.100.1 (20ddd0171 2026-11-25)`.
 
-| Program        | Dark instructions | Rust instructions | Dark / Rust | Parity        |
-| -------------- | ----------------: | ----------------: | ----------: | ------------- |
-| `static_site`  |       344,555,955 |        17,566,115 |     19.615x | informational |
-| `tinytemplate` |        37,190,461 |           412,486 |     90.162x | audited       |
+| Program        | Dark instructions | Rust instructions | Dark / Rust | Parity  |
+| -------------- | ----------------: | ----------------: | ----------: | ------- |
+| `static_site`  |       344,555,955 |        17,566,115 |     19.615x | audited |
+| `tinytemplate` |        37,190,461 |           412,486 |     90.162x | audited |
+| Geometric mean |                   |                   |     42.054x | audited |
 
 ### [Applications · arm64-quick-cachegrind](references/arm64-quick-cachegrind/applications.json)
 
 Measured with Dark `b116d4149` and `rustc 1.100.1 (20ddd0171 2026-11-25)`.
 
-| Program        | Dark instructions | Rust instructions | Dark / Rust | Parity        |
-| -------------- | ----------------: | ----------------: | ----------: | ------------- |
-| `static_site`  |         5,656,791 |           529,964 |     10.674x | informational |
-| `tinytemplate` |        60,291,011 |           610,815 |     98.706x | audited       |
+| Program        | Dark instructions | Rust instructions | Dark / Rust | Parity  |
+| -------------- | ----------------: | ----------------: | ----------: | ------- |
+| `static_site`  |         5,656,791 |           529,964 |     10.674x | audited |
+| `tinytemplate` |        60,291,011 |           610,815 |     98.706x | audited |
+| Geometric mean |                   |                   |     32.459x | audited |
 
 ## Regression profile relative to Rust
 

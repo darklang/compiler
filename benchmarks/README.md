@@ -12,7 +12,7 @@ The [workload directories](problems/README.md) define four suites. The
 [main comparison](RESULTS.md) leads with applications and reports application
 components, benchmark games and microbenchmarks separately. The application
 suite runs TinyTemplate inventory rendering and the static site generator.
-The generator’s Dark/Rust ratio is informational pending parity review.
+Both programs contribute to the audited geometric mean for each profile.
 The regression profile keeps its existing 29 workloads, including TinyTemplate.
 
 The [HTTP server benchmarks](server/README.md) include TechEmpower Plaintext
