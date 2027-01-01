@@ -858,7 +858,8 @@ let prepareDeclarations baseEnvironment allowInternal savedMethods savedBounds
   let functions = M.fold M.add localFunctions baseGlobals.functions in
   (* Hidden library cases still determined the layout of shared code. *)
   let colliding =
-    S.union baseGlobals.collidingCases (collidingCaseNames types)
+    if M.is_empty localTypes then baseGlobals.collidingCases
+    else S.union baseGlobals.collidingCases (collidingCaseNames types)
   in
   let nonReturningFunctions =
     (* A source unit can replace an earlier declaration with the
