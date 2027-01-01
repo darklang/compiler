@@ -10,15 +10,19 @@ import os
 from pathlib import Path
 import platform
 import re
+import select
 import shlex
 import shutil
 import sqlite3
+import statistics
 import subprocess
 import sys
 import tarfile
 import tempfile
+import termios
 import textwrap
 import time
+import tty
 import unicodedata
 
 REPO = "darklang/compiler"
@@ -122,6 +126,10 @@ def database(path):
         CREATE TABLE IF NOT EXISTS results (
           job INTEGER PRIMARY KEY, head TEXT, base TEXT, title TEXT, solution TEXT,
           before INTEGER, after INTEGER, rust INTEGER, roc INTEGER);
+        CREATE TABLE IF NOT EXISTS changes (
+          job INTEGER, head TEXT, base TEXT, recorded INTEGER, workloads INTEGER,
+          rust_before REAL, rust_after REAL, roc_before REAL, roc_after REAL,
+          PRIMARY KEY (job,head));
         CREATE TABLE IF NOT EXISTS publications (
           job INTEGER PRIMARY KEY, opened INTEGER, closed INTEGER, outcome TEXT);
     """)
@@ -172,9 +180,7 @@ def reserve(db):
     with transaction(db):
         settings = control(db)
         active = db.execute("SELECT count(*) FROM jobs WHERE state IN (?,?,?)", LIVE).fetchone()[0]
-        open_prs = db.execute("SELECT count(*) FROM jobs WHERE state='review'").fetchone()[0]
-        if (settings["mode"] != "running" or active >= settings["workers"]
-                or active + open_prs >= LIMIT):
+        if settings["mode"] != "running" or active >= settings["workers"]:
             return None
         row = pending(db).fetchone()
         if row is None:
@@ -340,6 +346,12 @@ def publish(db, row, title, body, expected):
     if not row["area"]:
         raise ValueError("Claim an optimization area first")
     branch = row["branch"]
+    head = git("rev-parse", "HEAD")
+    candidate = snapshot(head, DARK)
+    scores = db.execute("SELECT scores.* FROM scores,control WHERE control.base=?", (base,)).fetchall()
+    if not scores:
+        # A worker may have fetched main ahead of the controller's next poll.
+        scores = comparisons(base, snapshot(base, DARK), snapshot(base, RUST))
     opts = []
     if expected:
         if not row["pr"]:
@@ -357,6 +369,8 @@ def publish(db, row, title, body, expected):
         db.execute("INSERT OR IGNORE INTO publications(job,opened) VALUES(?,unixepoch())", (row["id"],))
         db.execute("UPDATE jobs SET state='review',phase='PR',note=?,updated=unixepoch() WHERE id=?",
                    (url, row["id"]))
+        # Capture even revisions superseded between GitHub polls.
+        record_means(db, row, head, base, scores, candidate, int(time.time()))
     event(db, row["id"], f"{row['name']} · published {url}", True)
     print(url)
 
@@ -483,6 +497,52 @@ def proposal(db, row):
     return record[0] if record else ""
 
 
+def geometric_means(scores):
+    """Use the full profile for each language. Never average a partial reference."""
+    return tuple(statistics.geometric_mean(r[1] / r[i] for r in scores)
+                 if scores and all(r[i] for r in scores) else None for i in (2, 3))
+
+
+def multiple(value):
+    return "—" if value is None else f"{value:.5f}×"
+
+
+def mean_change(row, key):
+    return f"{multiple(row[key + '_before'])} → {multiple(row[key + '_after'])}"
+
+
+def record_means(db, row, head, base, scores, candidate, timestamp):
+    after = {r["name"]: r["instructions"] for r in candidate["benchmarks"]}
+    if set(after) != {r[0] for r in scores}:
+        raise ValueError("Incompatible benchmark membership")
+    rust, roc = geometric_means(scores)
+    new_rust, new_roc = geometric_means([(name, after[name], a, b) for name, _, a, b in scores])
+    inserted = db.execute("INSERT OR IGNORE INTO changes VALUES(?,?,?,?,?,?,?,?,?)",
+                          (row["id"], head, base, timestamp, len(scores), rust, new_rust, roc, new_roc))
+    if inserted.rowcount:
+        message = (f"{row['name']} · geometric mean · Rust {multiple(rust)} → {multiple(new_rust)}   "
+                   f"Roc {multiple(roc)} → {multiple(new_roc)}   {base[:9]} → {head[:9]}")
+        db.execute("INSERT INTO events VALUES(?,?,?)", (timestamp, row["id"], message))
+
+
+def backfill_means(db):
+    """Include the last cached publication of older jobs, even those already merged."""
+    rows = db.execute("""SELECT jobs.id,jobs.name,results.base,results.head,
+        coalesce((SELECT max(timestamp) FROM events WHERE job=jobs.id
+                  AND message LIKE '% · published %'),jobs.updated) AS recorded
+        FROM results JOIN jobs ON jobs.id=results.job
+        WHERE NOT EXISTS (SELECT 1 FROM changes WHERE job=jobs.id AND head=results.head)""")
+    for row in rows.fetchall():
+        try:
+            base = row["base"]
+            scores = comparisons(base, snapshot(base, DARK), snapshot(base, RUST))
+            candidate = snapshot(row["head"], DARK)
+            with transaction(db):
+                record_means(db, row, row["head"], base, scores, candidate, row["recorded"])
+        except (RuntimeError, ValueError, KeyError, OSError, subprocess.SubprocessError) as exc:
+            event(db, row["id"], f"Could not restore PR history: {exc}")
+
+
 def cache_result(db, row, info):
     """Keep the last published numbers visible during rebases and verification."""
     head = info["headRefOid"]
@@ -504,8 +564,11 @@ def cache_result(db, row, info):
     if dark["track"] != candidate["track"] or dark["contract_sha256"] != candidate["contract_sha256"]:
         raise ValueError("Incompatible PR workload contract")
     after = next(r["instructions"] for r in candidate["benchmarks"] if r["name"] == row["name"])
-    db.execute("INSERT OR REPLACE INTO results VALUES(?,?,?,?,?,?,?,?,?)",
-               (row["id"], head, base, readable(info["title"]), solution, before, after, rust, roc))
+    timestamp = int(time.time())
+    with transaction(db):
+        record_means(db, row, head, base, scores, candidate, timestamp)
+        db.execute("INSERT OR REPLACE INTO results VALUES(?,?,?,?,?,?,?,?,?)",
+                   (row["id"], head, base, readable(info["title"]), solution, before, after, rust, roc))
     r = result(db, row["id"])
     detail = proposal(db, row) or r["title"]
     event(db, row["id"], f"{row['name']} · {improvement(r)} · Rust {change(r,'rust')}   "
@@ -539,7 +602,25 @@ def show_job(db, key):
     for key in ("rust", "roc"):
         count = f"  ({r[key]:,} reference instructions)" if r[key] else ""
         print(f"Dark / {key.title():<12} {change(r, key)}{count}")
+    means = db.execute("SELECT * FROM changes WHERE job=? AND head=?", (row["id"], r["head"])).fetchone()
+    if means:
+        print(f"\nGeometric mean over {means['workloads']} workloads")
+        print(f"Dark / Rust   {mean_change(means, 'rust')}")
+        print(f"Dark / Roc    {mean_change(means, 'roc')}")
     print(f"\nCurrent status   {row['checks'] if row['state']=='review' else row['phase']}")
+
+
+def can_rebase(db):
+    settings = control(db)
+    if settings["mode"] != "running":
+        return False
+    active, rebases = db.execute("SELECT count(*),count(pr) FROM jobs WHERE state IN (?,?,?)",
+                                 LIVE).fetchone()
+    if active >= settings["workers"]:
+        return False
+    # Keep one investigation moving when a merge makes several PRs stale at once.
+    return (settings["workers"] == 1 or rebases < settings["workers"] - 1
+            or pending(db).fetchone() is None)
 
 
 def check_pr(db, row, agents):
@@ -578,17 +659,16 @@ def check_pr(db, row, agents):
         db.execute("UPDATE jobs SET checks=? WHERE id=?", (status, row["id"]))
         event(db, row["id"], f"{row['name']} · {status} · {row['pr']}", status != "waiting for CI")
     agent = agents.get(row["pane"])
-    if (status == "needs rebase" and control(db)["mode"] == "running" and agent
+    if (status == "needs rebase" and agent
             and agent["agent_status"] in ("done", "idle") and agent.get("interactive_ready")
-            and db.execute("SELECT count(*) FROM jobs WHERE state IN (?,?,?)", LIVE).fetchone()[0]
-            < control(db)["workers"]):
-        update(db, row, "syncing", "Refreshing PR against main")
+            and can_rebase(db)):
         herdr("agent", "prompt", row["pane"], f"""Refresh your PR {row['pr']} against origin/main.
 Follow AGENTS.codex.md rebase rules, including fetching the topic and saving
 the verified expected SHA before rebase. Stop on shared history or remote changes.
 Regenerate reports per policy, reverify and publish to the SAME PR via the
 controller as before, appending --lease EXPECTED_SHA only for a rewritten tip.
 Never merge. If superseded, report blocked and explain.""")
+        update(db, row, "syncing", "Refreshing PR against main")
 
 
 def monitor(db, poll_prs):
@@ -600,8 +680,13 @@ def monitor(db, poll_prs):
         if agent and agent.get("name") != f"opt-{key}-{row['name']}"[:32]:
             agent = None
         status = agent["agent_status"] if agent else "missing"
-        if poll_prs and row["pr"]:
-            check_pr(db, row, agents if agent else {})
+        # Recheck a stale PR as soon as a slot frees up, before filling it with new work.
+        if row["pr"] and (poll_prs or (row["state"] == "review"
+                                      and row["checks"] == "needs rebase" and can_rebase(db))):
+            try:
+                check_pr(db, row, agents if agent else {})
+            except (RuntimeError, ValueError, KeyError, OSError, subprocess.SubprocessError) as exc:
+                event(db, key, f"Could not refresh PR: {exc}")
         if row["workspace"] and agent:
             try:
                 workspace_status(db, job(db, key), poll_prs)
@@ -671,22 +756,15 @@ def readable(note):
     return note
 
 
-def benchmark_grid(scores, active, width, available, page, paint):
-    """Fill panels downwards, with a stable rank order across pages and resizes."""
+def benchmark_grid(scores, active, width, paint):
+    """Fill panels downwards in descending Dark/Rust order."""
     name_width = max(9, max(len(r["name"]) for r in scores))
     ratio_width = max(8, max((len(f"↑{r['dark']/r[key]:.3f}×")
                               for r in scores for key in ("rust", "roc") if r[key]), default=0))
     compact = name_width + 2 + 2 * (ratio_width + 1)
     columns = 2 if width >= 2 * compact + 3 else 1
     height = (len(scores) + columns - 1) // columns
-    if available and height > available:
-        columns = min(3, max(1, (width + 3) // (compact + 3)))
-        height = min(available, (len(scores) + columns - 1) // columns)
     panel = (width - 3 * (columns - 1)) // columns
-    size = columns * height
-    pages = (len(scores) + size - 1) // size
-    start = (page % pages) * size
-    shown = scores[start:start + size]
     # Drop raw counts in smaller panes before sacrificing either comparison.
     fields = {k: 2 + max(len(k), max(len(f"{r[k] or 0:,}") for r in scores))
               for k in ("dark", "rust", "roc")}
@@ -713,15 +791,14 @@ def benchmark_grid(scores, active, width, available, page, paint):
     headings += " " + "vs Rust".rjust(ratio_width) + " " + "vs Roc".rjust(ratio_width)
     divider = paint(" │ ", MUTED)
     lines = [divider.join([paint(headings, SKY, True)] * columns)]
-    spacious = available is None or available >= height + (height - 1) // 6
-    for i in range(min(height, len(shown))):
-        if spacious and i and i % 6 == 0:
+    for i in range(height):
+        if i and i % 6 == 0:
             lines.append(divider.join([paint("┄" * panel, MUTED)] * columns))
-        lines.append(divider.join(row(shown[j]) for j in range(i, len(shown), height)))
-    return lines, f"  ·  page {page % pages + 1}/{pages}" if pages > 1 else ""
+        lines.append(divider.join(row(scores[j]) for j in range(i, len(scores), height)))
+    return lines
 
 
-def render_dashboard(db, width, height=None, color=False, page=0):
+def render_dashboard(db, width, color=False, history=10):
     def paint(text, tone, bold=False):
         if not color:
             return text
@@ -736,7 +813,7 @@ def render_dashboard(db, width, height=None, color=False, page=0):
     age = int(time.time()) - c["heartbeat"]
     health = "No heartbeat" if not c["heartbeat"] else "Controller offline?" if age > 150 else f"Updated {age}s ago"
     jobs = db.execute("""SELECT * FROM jobs WHERE state IN ('active','attention','starting','review')
-                         ORDER BY id""").fetchall()
+                         ORDER BY state='review',id""").fetchall()
     scores = db.execute("""SELECT * FROM scores ORDER BY dark*1.0/rust DESC, name""").fetchall()
     active = {r["name"] for r in jobs if r["state"] != "review"}
     opened, merged = db.execute("""SELECT count(*) FILTER (WHERE opened>=unixepoch('now','-6 hours')),
@@ -751,6 +828,12 @@ def render_dashboard(db, width, height=None, color=False, page=0):
     track = TRACK if width >= 94 else ARCH
     stats = f"Last 6h   {opened} opened   {merged} merged   {parked} parked"
     lines.append(paint(f"   {track}  ·  main {c['base'][:9]}  ·  {stats}" if width >= 76 else summary, MUTED))
+    if scores:
+        rust_mean, roc_mean = geometric_means(scores)
+        lines.append(paint("   Main geometric mean", SKY, True)
+                     + paint(f"   vs Rust {multiple(rust_mean)}", GOLD, True)
+                     + ("   " if width >= 68 else "\n   ") + paint(f"vs Roc {multiple(roc_mean)}", LILAC, True)
+                     + (paint(f"   ·   {len(scores)} workloads", MUTED) if width >= 92 else ""))
     lines.append(section("🔧 OPTIMIZATIONS", paint("   Last published PR vs its base   ·   optloop show ID", MUTED)
                          if width >= 74 else ""))
     for job_row in jobs:
@@ -780,7 +863,7 @@ def render_dashboard(db, width, height=None, color=False, page=0):
         if not r and job_row["phase"] == "verified":
             lines.append("    " + paint(job_row["note"], MINT))
         if r:
-            if r["solution"] and width >= 112 and (height is None or height >= 46):
+            if r["solution"] and width >= 112:
                 lines.append("    " + paint(r["solution"].split(". ")[0].rstrip(".") + ".", MUTED))
             delta = paint(improvement(r), MINT if r["after"] < r["before"] else CORAL, True)
             rust = paint(f"vs Rust  {change(r, 'rust')}", GOLD)
@@ -798,17 +881,13 @@ def render_dashboard(db, width, height=None, color=False, page=0):
     lines.append(paint("  Next   ", GOLD, True) + (queue or "Queue empty"))
     lines.append("")
     if scores:
-        if height and height < len(lines) + 7:
-            # Even the smallest split needs room for at least one benchmark.
-            lines = lines[:1] + [f"  OPT {r['id']}  {r['name']}  ·  {r['phase']}" for r in jobs][:max(0, height - 5)]
         def wins(key):
             valid = [r for r in scores if r[key]]
             return f"{sum(r['dark'] < r[key] for r in valid)}/{len(valid)}" if valid else "—"
 
-        available = max(1, height - len(lines) - 3) if height else None
-        grid, paging = benchmark_grid(scores, active, width, available, page, paint)
+        grid = benchmark_grid(scores, active, width, paint)
         summary = f"   Dark wins   Rust {wins('rust')}   ·   Roc {wins('roc')}"
-        lines.append(section(f"📊 MAIN · {len(scores)} BENCHMARKS{paging}", summary if width >= 75 else ""))
+        lines.append(section(f"📊 MAIN · {len(scores)} BENCHMARKS", summary if width >= 75 else ""))
         legend = paint("↓ fewer", MINT) + "   " + paint("↑ more", CORAL)
         lines.append("  " + legend + ("   Dark / reference instructions   ·   " + paint("● active", SKY)
                                       if width >= 65 else "   instructions")
@@ -817,36 +896,124 @@ def render_dashboard(db, width, height=None, color=False, page=0):
     else:
         lines.append(section("📊 BENCHMARKS"))
         lines.append("  Waiting for the first snapshot from main")
-    room = min(10, height - len(lines) - 2) if height else 10
-    if room > 0:
-        lines.extend(["", section("🕒 RECENT ACTIVITY", paint("   UTC", MUTED))])
-        for r in db.execute("""SELECT time(timestamp,'unixepoch') t,job,message FROM events
-                               ORDER BY rowid DESC LIMIT ?""", (room,)):
-            parts = r["message"].split(" · ", 2)
-            line = paint(f"  {r['t']}   ", MUTED)
-            if r["job"] and len(parts) == 3:
-                name, phase, detail = parts
-                phase = readable(phase)
-                line += paint(f"{name:<17}", SKY) + paint(f"{phase:<15} ", LILAC) + readable(detail)
+    changes = db.execute("""SELECT changes.*,jobs.name,jobs.pr,strftime('%m-%d %H:%M',recorded,'unixepoch') t
+                            FROM changes JOIN jobs ON jobs.id=changes.job
+                            ORDER BY recorded DESC,changes.rowid DESC LIMIT ?""", (history,)).fetchall()
+    if changes:
+        lines.extend(["", section("📈 PR HISTORY", paint("   Geometric mean · base → published revision", MUTED))])
+        for r in changes:
+            pr = r["pr"].rsplit("/", 1)[-1] if r["pr"] else "—"
+            title = paint(f"  OPT {r['job']:<3} {r['name']:<16} #{pr:<5}", SKY)
+            rust = paint(f"Rust {mean_change(r, 'rust')}", GOLD)
+            roc = paint(f"Roc {mean_change(r, 'roc')}", LILAC)
+            revision = paint(f"{r['base'][:9]} → {r['head'][:9]}", MUTED)
+            if width >= 100:
+                line = f"{title}  {rust}    {roc}"
+                if width >= 124:
+                    line += f"    {revision}"
+                if width >= 138:
+                    line += paint(f"    {r['t']} UTC", MUTED)
+                lines.append(line)
             else:
-                line += readable(r["message"])
-            lines.append(line)
-    return "\n".join(clip(line, width) for line in lines[:height])
+                lines.append(f"{title}  {revision}")
+                lines.extend([f"    {rust}  {roc}"] if width >= 65 else [f"    {rust}", f"    {roc}"])
+    lines.extend(["", section("🕒 RECENT ACTIVITY", paint("   UTC", MUTED))])
+    for r in db.execute("""SELECT time(timestamp,'unixepoch') t,job,message FROM events
+                           WHERE message NOT LIKE '% · geometric mean · %'
+                           ORDER BY timestamp DESC,rowid DESC LIMIT ?""", (history,)):
+        parts = r["message"].split(" · ", 2)
+        line = paint(f"  {r['t']}   ", MUTED)
+        if r["job"] and len(parts) == 3:
+            name, phase, detail = parts
+            line += paint(f"{name:<17}", SKY) + paint(f"{readable(phase):<16}", LILAC) + readable(detail)
+        else:
+            line += readable(r["message"])
+        lines.append(line)
+    return "\n".join(clip(part, width) for line in lines for part in line.split("\n"))
 
 
-def dashboard(db, live=False, page=0):
+def display_options():
     terminal = sys.stdout.isatty() and os.getenv("TERM") != "dumb"
-    size = shutil.get_terminal_size((146, 50))
-    width = max(1, size.columns - 1) if terminal else 145
-    height = max(1, size.lines - 1) if terminal and live else None
-    frame = render_dashboard(db, width, height, terminal and not os.getenv("NO_COLOR"), page)
-    print(("\033[H\033[2J" if terminal and live else "") + frame, flush=True)
+    width = max(1, shutil.get_terminal_size().columns - 1) if terminal else 145
+    return width, terminal and not os.getenv("NO_COLOR")
+
+
+@contextlib.contextmanager
+def screen():
+    """Only take over a real terminal. Restore its modes even on Ctrl-C."""
+    if not (sys.stdout.isatty() and sys.stdin.isatty()) or os.getenv("TERM") == "dumb":
+        yield False
+        return
+    fd = sys.stdin.fileno()
+    saved = termios.tcgetattr(fd)
+    try:
+        tty.setcbreak(fd)
+        print("\033[?1049h\033[?25l\033[?1000h\033[?1006h", end="", flush=True)
+        yield True
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+        print("\033[?1006l\033[?1000l\033[?25h\033[?1049l", end="", flush=True)
+
+
+def scroll(offset, keys, lines, height):
+    last = max(0, len(lines) - height)
+    steps = {b"j": 1, b"k": -1, b"\033[B": 1, b"\033[A": -1,
+             b"\033[6~": height, b"\033[5~": -height, b" ": height}
+    for key in re.findall(rb"\x1b\[(?:<[0-9;]+[Mm]|[56]~|[ABHF])|[jk gGh]", keys):
+        if key in (b"g", b"\033[H"):
+            offset = 0
+        elif key in (b"G", b"\033[F"):
+            offset = last
+        elif key == b"h":
+            offset = next((i for i, line in enumerate(lines) if "PR HISTORY" in line), last)
+        elif key.startswith(b"\033[<64;"):
+            offset -= 3
+        elif key.startswith(b"\033[<65;"):
+            offset += 3
+        else:
+            offset += steps.get(key, 0)
+        offset = min(last, max(0, offset))
+    return min(last, max(0, offset))
+
+
+def watch(db, interactive, offset, interval):
+    if not interactive:
+        print(render_dashboard(db, *display_options()), flush=True)
+        time.sleep(interval)
+        return offset
+    deadline = time.monotonic() + interval
+    size = None
+    keys = b""
+    while True:
+        current = shutil.get_terminal_size()
+        if current != size or keys:
+            if current != size:
+                size = current
+                width, color = display_options()
+                height = max(1, size.lines - 1)
+                lines = render_dashboard(db, width, color, history=100).splitlines()
+            offset = scroll(offset, keys, lines, height)
+            visible = lines[offset:offset + height]
+            footer = (f"  {offset + 1}–{offset + len(visible)} / {len(lines)}   "
+                      "↑↓ scroll   PgUp/PgDn   h history   g top   G end   ·   Ctrl-C exit")
+            footer = clip(footer, width)
+            if color:
+                footer = f"\033[38;5;{SKY}m{footer}\033[0m"
+            print("\033[H" + "\033[K\n".join(visible + [footer]) + "\033[J", end="", flush=True)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return offset
+        ready, _, _ = select.select([sys.stdin], [], [], min(1, remaining))
+        keys = os.read(sys.stdin.fileno(), 1024) if ready else b""
+        if ready and not keys:
+            raise KeyboardInterrupt
 
 
 def serve(db, directory, workers):
-    with lock(directory / "controller.lock"):
+    with lock(directory / "controller.lock"), screen() as interactive:
         db.execute("UPDATE control SET mode='running',workers=?", (workers,))
-        page = 0
+        backfill_means(db)
+        offset = 0
         poll_at = 0
         while True:
             db.execute("UPDATE control SET heartbeat=unixepoch()")
@@ -869,9 +1036,7 @@ def serve(db, directory, workers):
                     event(db, None, "Drained", True)
             except (OSError, ValueError, RuntimeError, KeyError, subprocess.TimeoutExpired) as exc:
                 event(db, None, f"Controller: {exc}")
-            dashboard(db, live=True, page=page)
-            page += 1
-            time.sleep(20)
+            offset = watch(db, interactive, offset, 20)
 
 
 def main():
@@ -924,20 +1089,19 @@ def main():
         return show_job(db, args.id)
     elif args.command == "history":
         for row in db.execute("""SELECT datetime(timestamp,'unixepoch'),job,message FROM events
-            JOIN jobs ON events.job=jobs.id WHERE name=? ORDER BY events.rowid""", (args.benchmark,)):
+            JOIN jobs ON events.job=jobs.id WHERE name=? ORDER BY timestamp,events.rowid""", (args.benchmark,)):
             print(*row)
         return
     elif args.command == "dashboard":
-        page = 0
-        while True:
-            dashboard(db, live=True, page=page)
-            page += 1
-            time.sleep(10)
+        with screen() as interactive:
+            offset = 0
+            while True:
+                offset = watch(db, interactive, offset, 10)
     elif args.command != "status":
         if args.command == "run" and not args.argv:
             parser.error("run needs a command")
         return worker(db, args, directory)
-    dashboard(db)
+    print(render_dashboard(db, *display_options()))
 
 
 if __name__ == "__main__":

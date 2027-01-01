@@ -42,8 +42,11 @@ background workspace. Codex reports its phase and claims an area such as
 related PRs and coordinate overlapping areas themselves. The three-hypothesis
 budget is part of the worker brief. Use the pane to redirect an agent or
 resolve a question. Herdr idle, unknown and blocked states retain the slot
-until the agent explicitly parks or publishes. At most three investigations
-and open PRs combined are reserved. One PR and two workers can coexist.
+until the agent explicitly parks or publishes. Publishing frees a slot for
+the next loss even when several PRs are awaiting review. Rebasing a PR
+uses an active slot again. With two or more workers and losses still queued,
+at least one slot stays available for investigations. Use `start --workers 3`
+for the maximum of three active workers. The default is two.
 
 ## Reading the dashboard
 
@@ -63,9 +66,20 @@ means equal. A change from 1.100× to 0.900× goes from 10% more instructions
 to 10% fewer. A dash indicates missing or stale reference data. Roc is
 informational. Only audited Rust losses enter the queue.
 
-Wide terminals show raw counts alongside the ratios. Short panes cycle through
-pages on refresh. Use `optloop status` for the whole list at once. Redirected
-output omits terminal control sequences, and `NO_COLOR` disables color.
+The header shows the geometric mean of the per-workload instruction ratios
+on main. Each workload has equal weight. For example, 0.5× and 2× together
+give 1×. If any reference is missing, that language's mean is unavailable.
+PR history compares each published revision with its own base over the whole
+suite, including workloads other than the target. An open PR's result is a
+separate comparison and does not change the main numbers. On upgrade, the
+controller restores the last cached revision per PR and then records every
+publication. `optloop history fft` includes the mean changes for that job.
+
+Wide terminals show raw counts alongside the ratios. Scroll with the mouse
+wheel, ↑/↓ or `j`/`k`. Page Up and Page Down move a screen at a time. Press
+`h` for PR history, `g` for the top or `G` for the end. Refreshes preserve
+your scroll position. `optloop status` prints all benchmarks at once.
+Redirected output omits terminal control sequences, and `NO_COLOR` disables color.
 
 ## Verification and publication
 

@@ -23,7 +23,7 @@ class QueueTest(unittest.TestCase):
                             [("tinytemplate", 100, 2), ("fannkuch", 50, 5),
                              ("mandelbrot", 11, 10), ("other", 110, 2)])
 
-    def test_capacity_and_review_limit(self):
+    def test_review_frees_capacity_even_with_multiple_open_prs(self):
         first = loop.reserve(self.db)
         second = loop.reserve(self.db)
         self.assertEqual((first["name"], second["name"]), ("tinytemplate", "fannkuch"))
@@ -32,9 +32,19 @@ class QueueTest(unittest.TestCase):
         third = loop.reserve(self.db)
         self.assertEqual(third["name"], "mandelbrot")
         loop.update(self.db, third, "PR", "url2", "review")
-        self.assertIsNone(loop.reserve(self.db))
-        loop.update(self.db, first, "merged", "url", "merged")
         self.assertEqual(loop.reserve(self.db)["name"], "other")
+        self.assertIsNone(loop.reserve(self.db))
+
+    def test_rebases_leave_room_for_new_investigations(self):
+        first = loop.reserve(self.db)
+        self.db.execute("UPDATE jobs SET pr='url' WHERE id=?", (first["id"],))
+        self.assertFalse(loop.can_rebase(self.db))
+        self.assertEqual(loop.reserve(self.db)["name"], "fannkuch")
+        self.assertFalse(loop.can_rebase(self.db))
+        self.db.execute("UPDATE control SET workers=3")
+        self.assertTrue(loop.can_rebase(self.db))
+        self.db.execute("UPDATE control SET mode='paused'")
+        self.assertFalse(loop.can_rebase(self.db))
 
     def test_park_retry_and_claims(self):
         loop.adjust(self.db, "prioritize", "other")
@@ -51,6 +61,26 @@ class QueueTest(unittest.TestCase):
             self.db.execute("UPDATE jobs SET area='loop' WHERE state='starting'")
         with self.assertRaises(ValueError):
             loop.adjust(self.db, "retry", new["name"])
+
+    def test_failed_pr_lookup_does_not_block_another_rebase_or_new_work(self):
+        first, second = loop.reserve(self.db), loop.reserve(self.db)
+        agents = []
+        for row in (first, second):
+            pane = str(row["id"])
+            self.db.execute("""UPDATE jobs SET pr=?,pane=?,state='review',checks='needs rebase'
+                               WHERE id=?""", ("pr" + pane, pane, row["id"]))
+            agents.append(dict(pane_id=pane, name=f"opt-{pane}-{row['name']}",
+                               interactive_ready=True, agent_status="idle"))
+        self.db.execute("UPDATE control SET base='updated'")
+        response = json.dumps(dict(state="OPEN", statusCheckRollup=[], reviewDecision=""))
+        with patch.object(loop, "herdr", return_value={"agents": agents}), \
+                patch.object(loop, "output", side_effect=[RuntimeError("unavailable"), response]), \
+                patch.object(loop, "cache_result"):
+            loop.monitor(self.db, False)
+        self.assertEqual(loop.job(self.db, first["id"])["state"], "review")
+        self.assertEqual(loop.job(self.db, second["id"])["phase"], "syncing")
+        self.assertEqual(loop.reserve(self.db)["name"], "mandelbrot")
+        self.assertIsNone(loop.reserve(self.db))
 
     def test_no_dispatch_during_pause_or_drain(self):
         for mode in ("paused", "draining"):
@@ -165,6 +195,7 @@ class QueueTest(unittest.TestCase):
                 self.assertIn("vs Roc 0.500× → 0.400×", verified["note"])
                 loop.publish(self.db, verified, "title", "body", None)
                 self.assertEqual(loop.job(self.db, row["id"])["state"], "review")
+                self.assertEqual(self.db.execute("SELECT rust_after FROM changes").fetchone()[0], 1.0)
                 self.assertEqual(git("rev-parse", "origin/" + row["branch"]), git("rev-parse", "HEAD"))
 
     def test_autostart_waits_for_interactive_codex(self):
@@ -196,7 +227,7 @@ class QueueTest(unittest.TestCase):
                             [(n, 100, 50, 200) for n in names])
         self.db.execute("UPDATE scores SET rust=100,roc=NULL WHERE name=?", (names[0],))
         self.db.execute("INSERT INTO publications VALUES(1,unixepoch(),NULL,NULL)")
-        text = loop.render_dashboard(self.db, 145, 50)
+        text = loop.render_dashboard(self.db, 145)
         self.assertIn("1 opened", text)
         self.assertIn("Roc 46/46", text)
         self.assertIn("↑2.000×", text)
@@ -207,22 +238,69 @@ class QueueTest(unittest.TestCase):
         for name in names:
             self.assertEqual(text.count(name), 1)
         self.assertEqual(loop.pending(self.db).fetchone()["name"], "tinytemplate")
-        self.assertEqual(loop.ANSI.sub("", loop.render_dashboard(self.db, 145, 50, True)), text)
+        self.assertEqual(loop.ANSI.sub("", loop.render_dashboard(self.db, 145, True)), text)
 
-    def test_narrow_terminal_pages_cover_all_benchmarks(self):
+    def test_scroll_reaches_every_row_and_stays_within_the_terminal(self):
         names = [f"long_workload_{i:02}" for i in range(47)]
         self.db.executemany("INSERT INTO scores VALUES(?,?,?,?)",
                             [(n, 12345678, 12345, 2345678) for n in names])
         for width, height in [(79, 23), (42, 19), (116, 22)]:
-            pages = set()
-            for page in range(12):
-                frame = loop.render_dashboard(self.db, width, height, True, page)
-                self.assertLessEqual(len(frame.splitlines()), height)
-                self.assertTrue(all(loop.cells(line) <= width for line in frame.splitlines()))
-                self.assertIn("vs Rust", frame)
-                self.assertIn("vs Roc", frame)
-                pages.update(n for n in names if n in frame)
-            self.assertEqual(set(names), pages)
+            lines = loop.render_dashboard(self.db, width, True).splitlines()
+            self.assertTrue(all(loop.cells(line) <= width for line in lines))
+            seen = set()
+            offset = 0
+            while True:
+                frame = "\n".join(lines[offset:offset + height])
+                seen.update(n for n in names if n in frame)
+                following = loop.scroll(offset, b"\033[6~", lines, height)
+                if following == offset:
+                    break
+                self.assertGreater(following, offset)
+                offset = following
+            self.assertEqual(set(names), seen)
+            self.assertEqual(offset, len(lines) - height)
+            self.assertEqual(loop.scroll(0, b"G", lines, height), offset)
+            self.assertEqual(loop.scroll(offset, b"\033[H", lines, height), 0)
+            self.assertEqual(loop.scroll(0, b"\033[<65;10;20M", lines, height), 3)
+            self.assertEqual(loop.scroll(3, b"\033[<64;10;20M", lines, height), 0)
+            self.assertEqual(loop.scroll(0, b"j\033[B", lines, height), 2)
+            self.assertEqual(loop.scroll(2, b"k\033[A", lines, height), 0)
+            self.assertEqual(loop.scroll(2, b"", lines, height), 2)
+
+    def test_mean_uses_all_workloads_and_requires_complete_references(self):
+        scores = [("a", 100, 200, 400), ("b", 20, 10, 20)]
+        self.db.executemany("INSERT INTO scores VALUES(?,?,?,?)", scores)
+        frame = loop.render_dashboard(self.db, 145)
+        self.assertIn("Main geometric mean   vs Rust 1.00000×   vs Roc 0.50000×", frame)
+        self.db.execute("UPDATE scores SET roc=NULL WHERE name='a'")
+        self.assertIn("vs Rust 1.00000×   vs Roc —", loop.render_dashboard(self.db, 145))
+        self.assertEqual(loop.geometric_means([]), (None, None))
+
+    def test_history_keeps_each_revision_and_restores_merged_results(self):
+        row = loop.reserve(self.db)
+        loop.update(self.db, row, "merged", "url", "merged")
+        self.db.execute("INSERT INTO results VALUES(1,'first','base','title','',100,25,200,400)")
+        scores = [(row["name"], 100, 200, 400), ("other", 20, 10, 20)]
+        candidate = dict(benchmarks=[dict(name="other", instructions=20),
+                                     dict(name=row["name"], instructions=25)])
+        with patch.object(loop, "snapshot", return_value=candidate), \
+                patch.object(loop, "comparisons", return_value=scores):
+            loop.backfill_means(self.db)
+            loop.backfill_means(self.db)
+        candidate["benchmarks"][0]["instructions"] = 5
+        for _ in range(2):
+            loop.record_means(self.db, row, "second", "base", scores, candidate, row["updated"] + 1)
+        frame = loop.render_dashboard(self.db, 145)
+        self.assertEqual(frame.count("base → first"), 1)
+        self.assertLess(frame.index("base → second"), frame.index("base → first"))
+        self.assertIn("Rust 1.00000× → 0.50000×", frame)
+        self.assertIn("Roc 0.50000× → 0.12500×", frame)
+        lines = frame.splitlines()
+        self.assertIn("PR HISTORY", lines[loop.scroll(0, b"h", lines, 3)])
+        self.assertEqual(self.db.execute("SELECT count(*) FROM events WHERE message LIKE "
+                                         "'%geometric mean%'").fetchone()[0], 2)
+        with self.assertRaises(ValueError):
+            loop.record_means(self.db, row, "bad", "base", scores, dict(benchmarks=[]), 0)
 
     def test_worker_description_and_pr_result_survive_reverification(self):
         row = loop.reserve(self.db)
@@ -244,13 +322,14 @@ class QueueTest(unittest.TestCase):
             self.assertEqual(herdr.call_count, 1)
         self.db.execute("UPDATE control SET base='new-main'")
         loop.update(self.db, row, "verifying", "./build --ai")
-        frame = loop.render_dashboard(self.db, 145, 50)
+        frame = loop.render_dashboard(self.db, 145)
         for text in ("OPT 1", "PR #42", claim.description, "Read each element once.", "-25.00%",
                      "1.250× → 0.938×", "0.667× → 0.500×", "base previous"):
             self.assertIn(text, frame)
         with contextlib.redirect_stdout(io.StringIO()) as stream:
             loop.show_job(self.db, row["id"])
         self.assertIn("Read each element once.", stream.getvalue())
+        self.assertIn("1.25000× → 0.93750×", stream.getvalue())
         self.assertNotIn("Not a description", stream.getvalue())
 
     def test_ci_failure_then_merge(self):
