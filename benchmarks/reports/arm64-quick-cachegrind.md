@@ -41,55 +41,55 @@ Output validation alone does not establish algorithm parity.
 
 ## Absolute instructions
 
-| Benchmark       |   Darklang |      Rust |                Haskell |       Python |                   Node |          Roc |                OCaml 5 |                   Koka | Darklang interpreter |
-| --------------- | ---------: | --------: | ---------------------: | -----------: | ---------------------: | -----------: | ---------------------: | ---------------------: | -------------------: |
-| ackermann       |    467,752 |   602,815 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| binary_trees    |    168,318 | 1,195,185 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| collatz         |    300,268 |   688,456 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| edigits         |    615,284 |   283,136 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| factorial       |      3,026 |   264,452 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| fannkuch        |    125,250 |   265,970 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| fasta           |    217,651 |   288,142 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| fft             |    115,323 |   333,712 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| fib             |    264,193 |   455,842 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| huffman         |    522,268 |   324,644 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| leibniz         |     86,802 |   330,735 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| mandelbrot      |    392,548 |   582,691 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| matmul          |     17,436 |   267,386 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| merkletrees     |    123,405 |   335,058 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| myers_diff      |    441,814 |   461,943 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| nbody           |    106,041 |   305,353 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| nqueen          |     84,749 |   332,199 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| nsieve          |     85,293 |   264,111 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| pisum           |     10,901 |   272,573 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| primes          |     57,382 |   312,750 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| quicksort       |     77,217 |   280,874 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| raytracer       |    530,745 |   402,100 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| regex_lite      |    119,836 |   316,242 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| spectral_norm   |     56,472 |   270,554 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| string_equality |     12,025 |   276,261 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| sum_to_n        |      7,651 |   264,503 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| tak             |     37,633 |   295,552 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| tinytemplate    | 20,939,182 |   363,459 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| warden          |     95,703 |   269,924 |           not measured | not measured |           not measured | not measured |           not measured |           not measured |         not measured |
-| astar           |    108,840 |   296,123 | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
-| base64_decode   |     31,128 |   266,545 | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
-| base64_encode   |     25,658 |   268,515 | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
-| constant_fold   |    203,502 |   981,226 | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
-| deriv           |     98,293 |   522,066 | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
-| dissimilar      |    702,300 |   411,560 | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
-| jql             |     92,214 |   357,918 | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
-| json_decode     |    896,600 |   273,029 | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
-| lru             |    398,041 |   342,052 | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
-| pulldown_cmark  |    242,145 |   323,066 | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
-| words_trie      |    518,354 |   306,626 | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
-| search_engine   |  3,950,188 |   961,271 | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
-| csv_analytics   |  5,273,182 |   580,392 | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
-| css_minify      |  1,972,075 |   585,071 | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
-| source_stats    |  3,487,853 |   370,873 | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
-| python_lint     |  5,221,463 |   519,440 | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
-| js_minify       |  5,421,481 |   504,575 | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
-| svg_render      |  5,239,383 |   873,482 | missing implementation | not measured | missing implementation | not measured | missing implementation | missing implementation |         not measured |
+| Benchmark       |   Darklang |      Rust |      Haskell |       Python |         Node |          Roc |      OCaml 5 |         Koka | Darklang interpreter |
+| --------------- | ---------: | --------: | -----------: | -----------: | -----------: | -----------: | -----------: | -----------: | -------------------: |
+| ackermann       |    467,752 |   602,815 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| binary_trees    |    168,318 | 1,195,185 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| collatz         |    300,268 |   688,456 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| edigits         |    615,284 |   283,136 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| factorial       |      3,026 |   264,452 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| fannkuch        |    125,250 |   265,970 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| fasta           |    217,651 |   288,142 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| fft             |    115,323 |   333,712 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| fib             |    264,193 |   455,842 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| huffman         |    522,268 |   324,644 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| leibniz         |     86,802 |   330,735 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| mandelbrot      |    392,548 |   582,691 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| matmul          |     17,436 |   267,386 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| merkletrees     |    123,405 |   335,058 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| myers_diff      |    441,814 |   461,943 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| nbody           |    106,041 |   305,353 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| nqueen          |     84,749 |   332,199 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| nsieve          |     85,293 |   264,111 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| pisum           |     10,901 |   272,573 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| primes          |     57,382 |   312,750 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| quicksort       |     77,217 |   280,874 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| raytracer       |    530,745 |   402,100 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| regex_lite      |    119,836 |   316,242 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| spectral_norm   |     56,472 |   270,554 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| string_equality |     12,025 |   276,261 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| sum_to_n        |      7,651 |   264,503 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| tak             |     37,633 |   295,552 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| tinytemplate    | 20,939,182 |   363,459 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| warden          |     95,703 |   269,924 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| astar           |    108,840 |   296,123 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| base64_decode   |     31,128 |   266,545 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| base64_encode   |     25,658 |   268,515 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| constant_fold   |    203,502 |   981,226 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| deriv           |     98,293 |   522,066 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| dissimilar      |    702,300 |   411,560 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| jql             |     92,214 |   357,918 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| json_decode     |    896,600 |   273,029 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| lru             |    398,041 |   342,052 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| pulldown_cmark  |    242,145 |   323,066 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| words_trie      |    518,354 |   306,626 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| search_engine   |  3,950,188 |   961,271 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| csv_analytics   |  5,273,182 |   580,392 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| css_minify      |  1,972,075 |   585,071 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| source_stats    |  3,487,853 |   370,873 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| python_lint     |  5,221,463 |   519,440 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| js_minify       |  5,421,481 |   504,575 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| svg_render      |  5,239,383 |   873,482 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
 
 ## Instructions relative to Rust
 
