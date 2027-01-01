@@ -146,7 +146,7 @@ def row_status(root: Path, document: dict, row: dict, profile: str) -> str:
             return "stale workload"
         if row.get("source_sha256") != source_digest(root, row["name"], language):
             return "stale source"
-    elif document.get("contract_sha256") != contract_digest(root, profile):
+    elif document.get("contract_sha256") != contract_digest(root, profile, track.architecture):
         return "stale workload contract"
     return "current"
 
@@ -177,7 +177,7 @@ def measured_reference(root: Path, language: str, profile: str, architecture: st
                        version: str, generated_at: str, rows: list[dict],
                        build_flags: list[str], runtime_flags: list[str],
                        tools: dict[str, str], *, apps: bool = False) -> dict:
-    names = applications(root) if apps else load_profile(root, profile)
+    names = applications(root) if apps else load_profile(root, profile, architecture)
     expected = {name for name in names if source_digest(root, name, language) is not None}
     measured = [row.get("name") for row in rows]
     if len(measured) != len(set(measured)) or set(measured) != expected:
@@ -191,7 +191,7 @@ def measured_reference(root: Path, language: str, profile: str, architecture: st
                   "profile": profile, "backend": "cachegrind", "measurement_policy": CACHEGRIND_POLICY},
         "version": version, "generated_at": generated_at,
         "build_flags": build_flags, "runtime_flags": runtime_flags, "tools": tools,
-        "contract_sha256": contract_digest(root, profile),
+        "contract_sha256": contract_digest(root, profile, architecture),
         "benchmarks": [{**row, "workload_sha256": workload_digest(root, profile, row["name"]),
                         "source_sha256": source_digest(root, row["name"], language)} for row in rows],
         "missing_implementations": [name for name in names if source_digest(root, name, language) is None],

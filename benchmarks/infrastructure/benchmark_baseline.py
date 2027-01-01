@@ -211,8 +211,8 @@ def load_count_rows(path: Path, expected_names: Iterable[str]) -> tuple[Benchmar
     return validate_counts(rows, expected_names)
 
 
-def contract_digest(benchmarks_dir: Path, profile_name: str) -> str:
-    names = load_profile(benchmarks_dir, profile_name)
+def contract_digest(benchmarks_dir: Path, profile_name: str, architecture: str | None = None) -> str:
+    names = load_profile(benchmarks_dir, profile_name, architecture)
     parity = _load_json(benchmarks_dir / "PARITY.json")
     if not isinstance(parity, dict) or parity.get("schema") != 3:
         raise BaselineError("PARITY.json must use schema 3")
@@ -254,9 +254,9 @@ def contract_digest(benchmarks_dir: Path, profile_name: str) -> str:
 
 
 def snapshot_names(
-    benchmarks_dir: Path, language: str, profile_name: str
+    benchmarks_dir: Path, language: str, profile_name: str, architecture: str | None = None
 ) -> tuple[str, ...]:
-    names = tuple(load_profile(benchmarks_dir, profile_name))
+    names = tuple(load_profile(benchmarks_dir, profile_name, architecture))
     if language == "dark":
         return names
     if language != "rust":
@@ -297,7 +297,7 @@ def create_snapshot(
         raise BaselineError(f"unsupported benchmark language: {language!r}")
     if TRACKS.get(track.id) != track:
         raise BaselineError(f"unsupported benchmark track: {track.id!r}")
-    names = snapshot_names(benchmarks_dir, language, track.profile)
+    names = snapshot_names(benchmarks_dir, language, track.profile, track.architecture)
     normalized_counts = validate_counts(counts, names)
     if len(compiler.commit) != 40 or any(
         c not in "0123456789abcdef" for c in compiler.commit
@@ -314,7 +314,7 @@ def create_snapshot(
         suite=SUITE_ID,
         language=language,
         track=track,
-        contract_sha256=contract_digest(benchmarks_dir, track.profile),
+        contract_sha256=contract_digest(benchmarks_dir, track.profile, track.architecture),
         generated_at=generated_at,
         compiler=compiler,
         benchmarks=normalized_counts,
@@ -467,7 +467,7 @@ def load_snapshot(
     expected_track_dict = track_dict(expected_track)
     if track_raw != expected_track_dict:
         raise BaselineError("snapshot track metadata is incompatible")
-    expected_digest = contract_digest(benchmarks_dir, expected_track.profile)
+    expected_digest = contract_digest(benchmarks_dir, expected_track.profile, expected_track.architecture)
     if raw["contract_sha256"] != expected_digest:
         raise BaselineError("snapshot workload contract digest is incompatible")
     if (
@@ -487,7 +487,7 @@ def load_snapshot(
     if parsed_timestamp.tzinfo is None:
         raise BaselineError("snapshot generated_at must include a UTC offset")
     expected_names = snapshot_names(
-        benchmarks_dir, expected_language, expected_track.profile
+        benchmarks_dir, expected_language, expected_track.profile, expected_track.architecture
     )
     validated_rows = validate_counts(rows, expected_names)
     return Snapshot(

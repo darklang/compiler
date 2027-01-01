@@ -5,17 +5,30 @@
       "ackermann", "binary_trees", "collatz", "edigits", "factorial",
       "fannkuch", "fasta", "fft", "fib", "huffman", "leibniz", "mandelbrot", "matmul", "merkletrees",
       "myers_diff", "nbody", "nqueen", "nsieve", "pisum", "primes", "quicksort", "raytracer",
-      "regex_lite", "spectral_norm", "string_equality", "sum_to_n", "tak", "tinytemplate", "warden"
+      "regex_lite", "spectral_norm", "string_equality", "sum_to_n", "tak", "tinytemplate", "warden",
+      "astar", "base64_decode", "base64_encode", "constant_fold", "deriv", "dissimilar",
+      "jql", "json_decode", "lru", "pulldown_cmark", "words_trie"
     ],
     "quick": [
       "ackermann", "binary_trees", "collatz", "edigits", "factorial",
       "fannkuch", "fasta", "fft", "fib", "huffman", "leibniz", "mandelbrot", "matmul",
       "merkletrees", "myers_diff", "nbody", "nqueen", "nsieve", "pisum", "primes",
       "quicksort", "raytracer", "regex_lite", "spectral_norm", "string_equality",
-      "sum_to_n", "tak", "tinytemplate", "warden"
+      "sum_to_n", "tak", "tinytemplate", "warden",
+      "astar", "base64_decode", "base64_encode", "constant_fold", "deriv", "dissimilar",
+      "jql", "json_decode", "lru", "pulldown_cmark", "words_trie"
     ],
     "quick-fast": ["fib", "ackermann", "mandelbrot", "quicksort", "nqueen"]
   },
+  "architecture_exclusions": {
+    "x86_64": [
+      "astar", "base64_decode", "base64_encode", "constant_fold", "deriv", "dissimilar",
+      "jql", "json_decode", "lru", "pulldown_cmark", "words_trie"
+    ]
+  },
+  "informational_rust": [
+    "base64_decode", "base64_encode", "dissimilar", "jql", "json_decode", "pulldown_cmark"
+  ],
   "workloads": {
     "ackermann": {"full": {"args": ["3", "9"], "expected_stdout": "4093\n"}, "quick": {"args": ["3", "6"], "expected_stdout": "509\n"}},
     "astar": {"full": {"args": ["48"], "expected_stdout": "470 unreachable\n"}, "quick": {"args": ["8"], "expected_stdout": "14 unreachable\n"}},

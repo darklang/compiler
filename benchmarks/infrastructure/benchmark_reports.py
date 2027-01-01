@@ -75,7 +75,7 @@ def multiplier(counts: dict[str, int], rust: dict[str, int], names: list[str]) -
 
 def report_for_track(root: Path, track_id: str) -> tuple[str, dict[str, str]]:
     track = TRACKS[track_id]
-    names = load_profile(root, track.profile)
+    names = load_profile(root, track.profile, track.architecture)
     stored = documents(root, track_id)
     languages = list(LANGUAGES)
     values: dict[str, dict[str, int]] = {}
@@ -100,7 +100,7 @@ def report_for_track(root: Path, track_id: str) -> tuple[str, dict[str, str]]:
     lines = [f"# {track_id} comparison", "",
              f"Architecture: `{track.architecture}`. Profile: `{track.profile}`.", "",
              f"Measurement policy: `{track.measurement_policy}`.", "",
-             f"Current workload contract: `{contract_digest(root, track.profile)}`.", "",
+             f"Current workload contract: `{contract_digest(root, track.profile, track.architecture)}`.", "",
              "Instruction counts include runtime and startup work; they are not elapsed-time speed ratios.", "",
              "Snapshots are independent. Stale values are retained for provenance and excluded from ratios.", ""]
     groups = suite_groups(root, names)
@@ -349,8 +349,8 @@ def report_outputs(root: Path) -> dict[Path, str]:
     dark = root / "baselines" / f"dark-{qemu}.json"
     rust = root / "baselines" / f"rust-{qemu}.json"
     if (dark.is_file() and rust.is_file()
-            and read_json(dark).get("contract_sha256") == contract_digest(root, "quick")
-            and read_json(rust).get("contract_sha256") == contract_digest(root, "quick")):
+            and read_json(dark).get("contract_sha256") == contract_digest(root, "quick", TRACKS[qemu].architecture)
+            and read_json(rust).get("contract_sha256") == contract_digest(root, "quick", TRACKS[qemu].architecture)):
         from benchmark_baseline import load_snapshot
         from x86_64_reports import render_results
         import json

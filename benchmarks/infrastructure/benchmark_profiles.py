@@ -2,6 +2,7 @@
 """Load benchmark membership, argv workloads, and expected stdout."""
 
 import json
+import platform
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -86,7 +87,12 @@ def load_invocation(benchmarks_dir: Path, profile: str, benchmark: str) -> Bench
     return BenchmarkInvocation(benchmark, tuple(args), expected)
 
 
-def load_profile(benchmarks_dir: Path, name: str) -> list[str]:
+def informational_rust(benchmarks_dir: Path) -> set[str]:
+    """Dark regression workloads without an audited Rust comparison."""
+    return set(_load_contract(benchmarks_dir).get("informational_rust", []))
+
+
+def load_profile(benchmarks_dir: Path, name: str, architecture: str | None = None) -> list[str]:
     data = _load_contract(benchmarks_dir)
     profiles = data["profiles"]
     benchmarks = profiles.get(name) if isinstance(profiles, dict) else None
@@ -97,6 +103,10 @@ def load_profile(benchmarks_dir: Path, name: str) -> list[str]:
     if len(benchmarks) != len(set(benchmarks)):
         raise ValueError(f"benchmark profile contains duplicates: {name}")
 
+    # Tracks expand only when their complete native snapshots are available.
+    arch = (architecture or platform.machine()).lower()
+    excluded = data.get("architecture_exclusions", {}).get("x86_64" if arch == "amd64" else arch, [])
+    benchmarks = [benchmark for benchmark in benchmarks if benchmark not in excluded]
     paths = problem_dirs(benchmarks_dir)
     missing = [benchmark for benchmark in benchmarks if benchmark not in paths]
     if missing:
