@@ -165,9 +165,11 @@ can split historical shared diagnostic files and the old Rust Markdown table
 without measurements; it never overwrites an existing independent reference.
 
 `PARITY.json` records the reviewed Dark and Rust sources and workload status.
-The `informational_rust` list in `profiles.json` can withhold a pair from
-scoring while preserving its measurement contract. Reviewed reference-language
-audits belong in `REFERENCE-PARITY.json`, keyed by benchmark and language:
+The audit covers the full and quick inputs, including the algorithms, output
+and relevant library differences. For pairs whose review changed their status,
+`snapshot_status` preserves the old value in measurement contract hashes.
+Reviewed audits for other languages belong in `REFERENCE-PARITY.json`, keyed by
+benchmark and language:
 
 ```json
 {
@@ -333,19 +335,19 @@ or generates the requested number of CSV records, CSS rules, source files,
 Python or JavaScript functions, or SVG shapes.
 The snapshot hashes include the resulting text. Every run checks the source
 hashes and invocation contract before recording numbers. Every full-profile
-program counts toward Dark regressions. The Rust geometric means cover the
-32 comparable pairs on ARM64. The 16 entries in `informational_rust` include
-the standalone static site generator. These programs use different libraries
-or algorithms, or await a parity review. Their
-individual comparisons remain visible. Missing or stale measurements for
-required pairs make the affected average unavailable.
+program counts toward Dark regressions. Every benchmark has an audited Rust
+pair. The full regression averages cover all 47 workloads on ARM64 and all
+29 in the x86-64 track. The separate ARM64 application averages cover all 12
+applications, including the static site generator. A missing or stale
+measurement makes its workload set's average unavailable.
 
 Rust single-file programs are built with `rustc -C opt-level=3`; vendored
 multi-file applications use a release Cargo profile with `opt-level = 3` and a
 single standardized `benchmark` binary. Dark is built with its
-normal native compiler pipeline. Fairness here means equivalent
-algorithms, workloads, observable results, and source-level optimization
-opportunities—not forcing either compiler to miss legitimate optimizations.
+normal native compiler pipeline. Compare the work done on the actual inputs,
+including setup, processing, and result validation. The ratios include
+differences in idiomatic data structures and library implementations. See the
+[workload notes](IMPLEMENTATIONS.md#regression-workloads) for comparison scope.
 
 ### Cachegrind Mode (default)
 
@@ -649,9 +651,10 @@ After running benchmarks, you'll see output like:
 3. Add quick and full arguments and expected stdout under `workloads` in
    `profiles.json`. Record source hashes and comparison status in `PARITY.json`.
    New workloads run by name and through `all`. Append new regression workloads
-   to the profile lists after reviewing parity. Record complete compatible
-   snapshots for the expanded tracks. An informational Rust comparison must
-   retain its reason in `PARITY.json` and appear in `informational_rust`.
+   to the profile lists after reviewing parity. Review each Dark/Rust
+   implementation against both invocations and record relevant differences
+   under `audit` in `PARITY.json`. Record complete compatible snapshots for
+   the expanded tracks.
 
 4. Run: `./benchmarks/run_benchmarks.sh new_bench`
 

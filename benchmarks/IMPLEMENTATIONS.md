@@ -56,7 +56,9 @@ for dynamic values. Each source pins its dependencies by content hash.
 These original programs exercise workflows from the Rust benchmarks linked
 below. All four ports implement the same bounded operations. The Rust ports use
 the standard library. The results measure these ports, without the upstream
-engines or their additional features. Rust ratios await algorithm parity review.
+engines or their additional features. Both Dark and Rust use sorted posting-list
+merges for search, a hash join for CSV analytics, and adjacent-rule merging for
+CSS. The [pair audits](PARITY.json) record their representation differences.
 
 The [input loader](infrastructure/application_inputs.py) prepares the text
 once outside Cachegrind. Each program receives the same bytes via argv and
@@ -129,8 +131,8 @@ over emitted bytes or row-major pixels.
 
 The next three applications take generated documents through to final output. Each
 prints a rolling checksum over every output byte. The Dark and Roc ports cover the
-input languages below. The Rust drivers run the published crates, so these
-comparisons remain diagnostic.
+input languages below. The Rust drivers run the published crates. The audit
+covers the grammar and work exercised by the measured documents.
 
 | Application | Input and output | Scope |
 |---|---|---|
@@ -159,14 +161,15 @@ inputs, so these rows also compare codec implementations.
 `json_decode` adapts [Kostya's typed coordinate workload](https://github.com/kostya/benchmarks/blob/83852b246c4f6342ba676d3f2eabc21c3089ef18/json/json.rs/src/json_struct.rs)
 ([MIT notice](licenses/Kostya-MIT.txt)) with alternating field order and a
 weighted sum over three axes. The full input decodes 64 points once and prints
-`1184`. Library implementations differ in chunking, parsing and validation.
-These ratios stay outside the audited Rust averages.
+`1184`. The audited library ratios include differences in chunking, parsing and
+validation.
 
 ## Comparison limits
 
-Exact stdout validation is required for every recorded measurement. It does
-not certify equivalent optimization opportunities. These ports remain
-unaudited in `REFERENCE-PARITY.json`; their ratios are informational.
+Exact stdout validation is required for every recorded measurement. The
+Darklang/Rust audits also review the work that produces the output, including
+the measured input grammar and which processing stages run. Ratios for the
+other ports are informational until reviewed in `REFERENCE-PARITY.json`.
 
 In particular, Roc's upstream quicksort partitions an array-like list using a
 last-element pivot, while Rust uses middle-pivot filtering. Haskell quicksort

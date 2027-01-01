@@ -32,12 +32,6 @@
       "source_stats", "python_lint", "js_minify", "svg_render"
     ]
   },
-  "informational_rust": [
-    "base64_decode", "base64_encode", "dissimilar", "jql", "json_decode",
-    "nsieve", "pulldown_cmark", "static_site", "tinytemplate",
-    "search_engine", "csv_analytics", "css_minify",
-    "source_stats", "python_lint", "js_minify", "svg_render"
-  ],
   "workloads": {
     "ackermann": {"full": {"args": ["3", "9"], "expected_stdout": "4093\n"}, "quick": {"args": ["3", "6"], "expected_stdout": "509\n"}},
     "astar": {"full": {"args": ["48"], "expected_stdout": "470 unreachable\n"}, "quick": {"args": ["8"], "expected_stdout": "14 unreachable\n"}},

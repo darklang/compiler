@@ -234,7 +234,8 @@ def _contract_digest(benchmarks_dir: Path, profile_name: str, names: list[str]) 
         if not isinstance(selected, dict):
             qualifier = "quick " if use_quick else ""
             raise BaselineError(f"PARITY.json has no {qualifier}contract for {name}")
-        relevant = {"status": selected.get("status")}
+        # A reviewed scoring change preserves the status used to hash existing measurements.
+        relevant = {"status": selected.get("snapshot_status", selected.get("status"))}
         relevant.update(
             {
                 key: entry[key]

@@ -8,7 +8,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from benchmark_baseline import BenchmarkCount, CompilerAttribution, TRACKS, create_snapshot, write_snapshot
+from benchmark_baseline import (
+    BenchmarkCount, CompilerAttribution, TRACKS, contract_digest, create_snapshot, snapshot_names, write_snapshot,
+)
 from cachegrind_processor import load_reference_counts
 from benchmark_reports import application_counts, generate_reports, report_for_track, server_table
 from reference_cli import measure_binary, record_applications, refresh
@@ -69,24 +71,34 @@ class ReferenceMaintenanceTests(unittest.TestCase):
             self.assertIn("3.000×", beta())
             self.assertNotIn("2.000×", beta())
 
-    def test_informational_rust_pair_still_counts_for_dark_regressions(self) -> None:
+    def test_parity_review_preserves_existing_measurements(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             fixture(root)
-            profiles = read_json(root / "profiles.json")
-            profiles["informational_rust"] = ["beta"]
-            (root / "profiles.json").write_text(json.dumps(profiles))
             contract = read_json(root / "PARITY.json")
-            contract["benchmarks"]["beta"].update(status="reduced", reason="subset")
+            beta = contract["benchmarks"]["beta"]
+            beta.update(status="reduced", reason="subset")
+            beta["quick"] = {"status": "incomparable", "reason": "subset"}
             (root / "PARITY.json").write_text(json.dumps(contract))
             dark = create_snapshot(root, "dark", TRACKS["arm64-full-cachegrind"],
                 [BenchmarkCount("alpha", 200), BenchmarkCount("beta", 300)],
                 "2026-09-30T00:00:00+00:00", CompilerAttribution("a" * 40, "fixture"))
             write_snapshot(root / "baselines/dark-arm64-full-cachegrind.json", dark)
             save_reference(root, reference(root, "rust"))
+            quick_digest = contract_digest(root, "quick", "arm64")
+            _, headline = report_for_track(root, "arm64-full-cachegrind")
+            self.assertEqual(headline["micro"], (1, "unavailable"))
+
+            beta.update(status="comparable", snapshot_status="reduced",
+                        audit="Both implementations cover the profiled input.")
+            del beta["reason"]
+            beta["quick"] = {"status": "comparable", "snapshot_status": "incomparable"}
+            (root / "PARITY.json").write_text(json.dumps(contract))
+
+            self.assertEqual(contract_digest(root, "quick", "arm64"), quick_digest)
+            self.assertEqual(snapshot_names(root, "rust", "full", "arm64"), ("alpha", "beta"))
             report, headline = report_for_track(root, "arm64-full-cachegrind")
-            self.assertEqual(headline, {"micro": "2.000x"})
-            self.assertIn("All 2 workloads", report)
+            self.assertEqual(headline["micro"], (2, "2.449x"))
             self.assertIn("3.000x", report)
 
     def test_diagnostics_reject_mismatched_measured_stdout(self) -> None:
@@ -130,21 +142,9 @@ class ReferenceMaintenanceTests(unittest.TestCase):
             self.assertIn("informational", report)
             self.assertIn("2.000x", report)
             self.assertNotIn("Geometric mean", report)
-            profiles = read_json(root / "profiles.json")
-            profiles["informational_rust"] = ["beta"]
-            (root / "profiles.json").write_text(json.dumps(profiles))
-            generate_reports(root)
-            report = (root / "RESULTS.md").read_text()
-            mean = next(line for line in report.splitlines() if "Geometric mean (1/2)" in line)
-            self.assertIn("2.000x", mean)
-            profiles["informational_rust"] = ["alpha", "beta"]
-            (root / "profiles.json").write_text(json.dumps(profiles))
-            generate_reports(root)
-            report = (root / "RESULTS.md").read_text()
-            alpha = next(line for line in report.splitlines() if "`alpha`" in line)
-            self.assertIn("informational", alpha)
-            self.assertIn("2.000x", alpha)
-            self.assertNotIn("Geometric mean", report)
+            contract["benchmarks"]["beta"]["status"] = "comparable"
+            del contract["benchmarks"]["beta"]["reason"]
+            (root / "PARITY.json").write_text(json.dumps(contract))
             (root / "problems/apps/beta/rust/main.rs").write_text("fn main() { return; }")
             self.assertEqual(application_counts(root, track)["rust"], {"alpha": 100})
             generate_reports(root)
@@ -291,7 +291,7 @@ class ReferenceMaintenanceTests(unittest.TestCase):
             fixture(root)
             save_reference(root, reference(root, "rust"))
             report, headline = report_for_track(root, "arm64-full-cachegrind")
-            self.assertEqual(headline, {"micro": "2.449x"})
+            self.assertEqual(headline, {"micro": (2, "2.449x"), "all": (2, "2.449x")})
             self.assertIn("`alpha`, `beta`", report)
             self.assertIn("Darklang interpreter", report)
             self.assertIn("incomplete", report)
@@ -310,7 +310,7 @@ class ReferenceMaintenanceTests(unittest.TestCase):
             (root / "problems/components/fft/python/main.py").unlink()
             save_reference(root, reference(root, "python", names[:2]))
             report, headline = report_for_track(root, "arm64-full-cachegrind")
-            self.assertEqual(headline, {"components": "64.000x", "micro": "2.449x"})
+            self.assertEqual(headline, {"components": (1, "64.000x"), "micro": (2, "2.449x"), "all": (3, "7.268x")})
             original = report.split("### Microbenchmarks")[1].split("### All 3 workloads")[0]
             full = report.split("### All 3 workloads")[1]
             self.assertRegex(original, r"Darklang\s*\|\s*2\.449x\s*\|\s*500\s*\|\s*2/2")

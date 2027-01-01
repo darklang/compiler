@@ -6,11 +6,11 @@ import json
 import sys
 from pathlib import Path
 
-from benchmark_profiles import informational_rust, load_invocation, load_profile, problem_dir, problem_dirs
+from benchmark_profiles import load_invocation, load_profile, problem_dir, problem_dirs
 
 
-ALLOWED_STATUSES = {"comparable", "incomparable", "reduced", "dark-only"}
-ALLOWED_QUICK_STATUSES = {"comparable", "incomparable"}
+HISTORICAL_FULL_STATUSES = ("incomparable", "reduced", "dark-only")
+HISTORICAL_QUICK_STATUSES = ("incomparable",)
 DARK_EQUIVALENT_SOURCE_HASHES = (
     "dark_int64_argv_sha256",
     "dark_parenthesized_calls_sha256",
@@ -59,20 +59,13 @@ def load_contract(benchmarks_dir: Path) -> dict[str, dict[str, object]]:
     return data["benchmarks"]
 
 
-def rust_comparison_status(benchmarks_dir: Path, benchmark: str, status: str) -> str:
-    """Apply the scoring policy to the recorded workload status."""
-    if status == "comparable" and benchmark in informational_rust(benchmarks_dir):
-        return "incomparable"
-    return status
-
-
 def validate_entry(
     benchmarks_dir: Path, benchmark: str, entry: dict[str, object]
 ) -> list[str]:
     failures: list[str] = []
     status = entry.get("status")
-    if status not in ALLOWED_STATUSES:
-        return [f"{benchmark}: invalid parity status {status!r}"]
+    if status != "comparable":
+        failures.append(f"{benchmark}: full workload requires an audited Rust pair, got {status!r}")
 
     directory = problem_dir(benchmarks_dir, benchmark)
     dark_source = directory / "dark" / "main.dark"
@@ -80,10 +73,8 @@ def validate_entry(
 
     if not dark_source.is_file():
         failures.append(f"{benchmark}: missing Dark source")
-    if status != "dark-only" and not rust_source.is_file():
+    if not rust_source.is_file():
         failures.append(f"{benchmark}: missing Rust source")
-    if status != "comparable" and not entry.get("reason"):
-        failures.append(f"{benchmark}: {status} status requires a reason")
 
     sources = (("dark", dark_source), ("rust", rust_source))
     for language, path in sources:
@@ -122,13 +113,20 @@ def validate_entry(
         failures.append(f"{benchmark}: missing quick parity contract")
         return failures
 
-    quick_status = quick.get("status")
-    if quick_status not in ALLOWED_QUICK_STATUSES:
-        failures.append(f"{benchmark}: invalid quick parity status {quick_status!r}")
-    if quick_status != "comparable" and not quick.get("reason"):
-        failures.append(f"{benchmark}: incomparable quick status requires a reason")
+    if quick.get("status") != "comparable":
+        failures.append(f"{benchmark}: quick workload requires an audited Rust pair, got {quick.get('status')!r}")
 
-    if set(quick) - {"status", "reason"}:
+    audit_note = entry.get("audit")
+    for mode, selected, historical_statuses in (
+        ("full", entry, HISTORICAL_FULL_STATUSES), ("quick", quick, HISTORICAL_QUICK_STATUSES),
+    ):
+        if "snapshot_status" in selected and (
+            selected["snapshot_status"] not in historical_statuses
+            or not isinstance(audit_note, str) or not audit_note.strip()
+        ):
+            failures.append(f"{benchmark}: {mode} snapshot_status requires a historical status and audit note")
+
+    if set(quick) - {"status", "snapshot_status"}:
         failures.append(f"{benchmark}: quick parity must not duplicate source or output hashes")
 
     legacy = (
@@ -177,7 +175,7 @@ def main() -> int:
             print(f"Error: no quick parity contract for {benchmark}")
             return 1
         status = selected_entry.get("status", "invalid")
-        print(rust_comparison_status(benchmarks_dir, benchmark, status))
+        print(status)
         return 0
 
     failures = [
@@ -196,16 +194,6 @@ def main() -> int:
         except ValueError as error:
             failures.append(str(error))
             selected = []
-        if sys.argv[2] not in {"quick", "quick-fast"}:
-            informational = informational_rust(benchmarks_dir)
-            for benchmark in selected:
-                status = contract.get(benchmark, {}).get("status")
-                if benchmark in informational and status in {"incomparable", "reduced"}:
-                    continue
-                if status != "comparable":
-                    failures.append(
-                        f"{benchmark}: profile requires comparable status, got {status or 'missing'}"
-                    )
 
     for benchmark in selected:
         entry = contract.get(benchmark)

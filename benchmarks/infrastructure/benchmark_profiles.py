@@ -96,11 +96,6 @@ def load_invocation(benchmarks_dir: Path, profile: str, benchmark: str) -> Bench
     return BenchmarkInvocation(benchmark, tuple(resolved), expected)
 
 
-def informational_rust(benchmarks_dir: Path) -> set[str]:
-    """Dark regression workloads without an audited Rust comparison."""
-    return set(_load_contract(benchmarks_dir).get("informational_rust", []))
-
-
 def profile_names(data: dict, name: str, architecture: str) -> list[str]:
     """Read ordered membership, including from a parent revision's manifest."""
     profiles = data["profiles"]
@@ -147,7 +142,7 @@ def main() -> int:
             print(problem_dir(benchmarks_dir, sys.argv[2]))
         elif len(sys.argv) == 4 and sys.argv[1] == "suite":
             profile, suite = sys.argv[2:]
-            # Diagnostic suites can also run new pairs awaiting a parity audit.
+            # Suite runs can include workloads outside the regression profiles.
             names = runner_selection(benchmarks_dir, profile)
             if profile in {"full", "quick"}:
                 names.extend(sorted(set(problem_dirs(benchmarks_dir)) - set(names)))

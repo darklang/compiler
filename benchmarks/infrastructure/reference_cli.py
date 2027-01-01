@@ -15,7 +15,7 @@ from pathlib import Path
 
 from benchmark_baseline import CACHEGRIND_POLICY, atomic_write_json, load_dark_counts, machine_architecture
 from benchmark_parity import load_contract, validate_entry
-from benchmark_profiles import informational_rust, load_invocation, load_profile
+from benchmark_profiles import load_invocation, load_profile
 from benchmark_reports import application_counts, comparison_table, documents, generate_reports, server_table
 from diagnostic_references import command_version, implementation_version, measure_one, parse_instruction_count
 from native_references import COMPILERS, build_flags, measure_native, roc_mode, version_command
@@ -106,10 +106,6 @@ def preflight(root: Path, language: str, profile: str, args=None) -> tuple[str, 
     if language == "rust":
         contract = load_contract(root)
         failures = [failure for name in names for failure in validate_entry(root, name, contract[name])]
-        informational = informational_rust(root)
-        for name in names:
-            if contract[name]["status"] != "comparable" and name not in informational:
-                failures.append(f"{name}: no reviewed Rust comparison")
         if failures:
             raise ValueError("Rust refresh requires current parity contracts: " + "; ".join(failures))
         if any((source_path(root, name, language).parent / "Cargo.toml").is_file() for name in names):

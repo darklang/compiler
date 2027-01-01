@@ -24,26 +24,28 @@
       }
     },
     "base64_decode": {
-      "status": "incomparable",
-      "reason": "Compare the standard library operations diagnostically. The Rust engine and Dark decoder use different chunking.",
+      "status": "comparable",
       "dark_sha256": "127280a91e53f0d65ab70d6e67748647e5479c1a37a78d2739f7ec6697dec8fe",
       "rust_sha256": "872e8f1a12a529a2d6ff1ddf7c103b3b8b2d7eb187749d32de697d4064576ef3",
       "rust_tree_sha256": "1171261e10afd7c2d789a8f5cc1c2e1414a6fa3cd88d3f71855bbf5957b8d9d6",
       "quick": {
-        "status": "incomparable",
-        "reason": "Compare the standard library operations diagnostically. The Rust engine and Dark decoder use different chunking."
-      }
+        "status": "comparable",
+        "snapshot_status": "incomparable"
+      },
+      "audit": "Both prepare the same padded input and expected bytes, decode once, and verify all decoded bytes. Dark's standard library and Rust's base64 crate process different chunk sizes.",
+      "snapshot_status": "incomparable"
     },
     "base64_encode": {
-      "status": "incomparable",
-      "reason": "Compare the standard library operations diagnostically. The Rust engine and Dark encoder use different chunking.",
+      "status": "comparable",
       "dark_sha256": "8987a794ecb1e4b224e908fa3d8df9d9eff98139007c7a87e4faddcde6cb14cc",
       "rust_sha256": "99db3ba62e26c6a781968ebd44116063772fbca8fb75362f7fe183dab129b196",
       "rust_tree_sha256": "935dcf0e5932868d7d130f799cb4a036d8d9e11efa09d2acff2d4083a04e0eed",
       "quick": {
-        "status": "incomparable",
-        "reason": "Compare the standard library operations diagnostically. The Rust engine and Dark encoder use different chunking."
-      }
+        "status": "comparable",
+        "snapshot_status": "incomparable"
+      },
+      "audit": "Both prepare the same input bytes and padded reference text, encode once, and verify the whole encoded string. Dark's standard library and Rust's base64 crate process different chunk sizes.",
+      "snapshot_status": "incomparable"
     },
     "binary_trees": {
       "status": "comparable",
@@ -82,24 +84,26 @@
       }
     },
     "css_minify": {
-      "status": "incomparable",
-      "reason": "Pending review of Dark and Rust algorithm parity.",
+      "status": "comparable",
       "dark_sha256": "0f0e69faf69f9a1ecaac136c993bacb3ca8a2ee57e1b256057a94ba473e6ad65",
       "rust_sha256": "a869f05c53e8e7f338a0e4dd6d057ca561fcf5cedf5e2bd0e4180171ecb4ac2b",
       "quick": {
-        "status": "incomparable",
-        "reason": "Pending review of Dark and Rust algorithm parity."
-      }
+        "status": "comparable",
+        "snapshot_status": "incomparable"
+      },
+      "audit": "Both parse all flat rules, compact the same selectors and declarations, merge adjacent matching rules, and checksum the serialized stylesheet. Dark uses lists and Rust uses vectors.",
+      "snapshot_status": "incomparable"
     },
     "csv_analytics": {
-      "status": "incomparable",
-      "reason": "Pending review of Dark and Rust algorithm parity.",
+      "status": "comparable",
       "dark_sha256": "d46c2d810b98d789fa2c551d569788f2e2b3044052ad7b1eb00eb5793d010474",
       "rust_sha256": "171ddba0c0a99c9b366d89fcd4a657ffc6cf64942cd8b27f7161af35b5bb950d",
       "quick": {
-        "status": "incomparable",
-        "reason": "Pending review of Dark and Rust algorithm parity."
-      }
+        "status": "comparable",
+        "snapshot_status": "incomparable"
+      },
+      "audit": "Both scan quoted fields, hash-join requests to service targets, and sort the grouped pending, on-time, late, and hour totals. Dark uses Dict and Rust uses HashMap.",
+      "snapshot_status": "incomparable"
     },
     "deriv": {
       "status": "comparable",
@@ -110,15 +114,16 @@
       }
     },
     "dissimilar": {
-      "status": "reduced",
-      "reason": "Dark renders ASCII edits with bidirectional Myers search and small-equality cleanup. The Rust crate supports additional boundary and overlap rules.",
+      "status": "comparable",
       "dark_sha256": "6cba50925762801da50d7ad42bb3bf09c0e3f90f94884d9fda9a7e0633d59aaa",
       "rust_sha256": "3033b16ce895523946bf3f95b42f997c3d02464aafc74d501fca36b8dab7dcf8",
       "rust_tree_sha256": "e917a30f71bf996c0273f99ed36d5920d708657a569f7c0f511a23b1ffa6e27a",
       "quick": {
-        "status": "incomparable",
-        "reason": "Dark renders ASCII edits with bidirectional Myers search and small-equality cleanup. The Rust crate supports additional boundary and overlap rules."
-      }
+        "status": "comparable",
+        "snapshot_status": "incomparable"
+      },
+      "audit": "Both diff the same ASCII revisions with bidirectional Myers search and small-equality cleanup, then render and checksum inline edits. The Rust crate has additional Unicode boundary and overlap rules.",
+      "snapshot_status": "reduced"
     },
     "edigits": {
       "status": "comparable",
@@ -229,36 +234,39 @@
       "dark_workload_alignment_sha256": "8ec8d1dea550b896b17ed5440d503cae0139c230f9aede5fd0c7e08cbc0214f3"
     },
     "jql": {
-      "status": "reduced",
-      "reason": "The Dark evaluator implements the field, group and array-pipe grammar used here. Rust runs the published JQL parser and runner.",
+      "status": "comparable",
       "dark_sha256": "66909d4f78fbeae272e8466c933dd9f36005a44d9063c0554c288a693abc2151",
       "rust_sha256": "71d7c6f2cab0a7f578f6d1b012ad53686941e11b3a5e431d035227da92fc3575",
       "rust_tree_sha256": "c5468e62eeba94e05db08dcc2ea013e9ed44d7bc53c702d2b67080eb36dceb03",
       "quick": {
-        "status": "incomparable",
-        "reason": "The Dark evaluator implements the field, group and array-pipe grammar used here. Rust runs the published JQL parser and runner."
-      }
+        "status": "comparable",
+        "snapshot_status": "incomparable"
+      },
+      "audit": "Both parse the same repository JSON, parse and evaluate the supplied field and array-pipe queries serially, and checksum the serialized results. Rust uses the published JQL runner and Dark implements the profiled grammar.",
+      "snapshot_status": "reduced"
     },
     "js_minify": {
-      "status": "incomparable",
-      "reason": "Pending review of Dark and Rust algorithm parity.",
+      "status": "comparable",
       "dark_sha256": "e37eddacdefa33d59c44d31123d3d86496d5d8bc1bd26a658dfebf58232e3f0b",
       "rust_sha256": "301b270b1e421f35c87156b0397d57fe939875581e3503019940a084b95f3bfd",
       "quick": {
-        "status": "incomparable",
-        "reason": "Pending review of Dark and Rust algorithm parity."
-      }
+        "status": "comparable",
+        "snapshot_status": "incomparable"
+      },
+      "audit": "Both tokenize the same straight-line functions, fold constant products, rename bindings, substitute uses, and checksum the emitted source. Rust's lexer borrows byte slices and Dark builds string tokens from characters.",
+      "snapshot_status": "incomparable"
     },
     "json_decode": {
-      "status": "incomparable",
-      "reason": "The generated Dark typed decoder and Serde use different parsing and validation strategies.",
+      "status": "comparable",
       "dark_sha256": "1b014a02d438df038168f7136e193c745832f10598599b1cbab8fc9b28c396fc",
       "rust_sha256": "1b41bbfd4d2f67caf7e6e1e1c6042b08f54f49f41c81ffb0e31a167f4e92c768",
       "rust_tree_sha256": "f6fc2429737ac43a53ad3b1a8d3d192edc9a616aece377965929baff9f5a0f44",
       "quick": {
-        "status": "incomparable",
-        "reason": "The generated Dark typed decoder and Serde use different parsing and validation strategies."
-      }
+        "status": "comparable",
+        "snapshot_status": "incomparable"
+      },
+      "audit": "Both parse the same alternating-order coordinates into typed floating-point records and fold all three axes. The Dark decoder and Serde differ in parsing and validation strategies.",
+      "snapshot_status": "incomparable"
     },
     "leibniz": {
       "status": "comparable",
@@ -388,7 +396,8 @@
       "dark_shared_collection_names_sha256": "30560350d05d2f2211be89e4635c513eb49984fd4058ec2ff3f7de158a105f1d",
       "dark_shared_numeric_text_names_sha256": "d38d4597bdfb12bf6873ec933d19b52bc595574eca23f229dcc000dae45046ff",
       "dark_rebased_stdlib_traits_sha256": "91d2da6b681d517ee3be51ff0fffb6e653fa76d3b3d98a0be8ae5b86b2db4e19",
-      "rust_comparison_reason": "Dark marks composites in a sparse dictionary and counts primes in a separate pass. Rust uses a dense flag array and counts primes while marking."
+      "rust_comparison_reason": "Dark marks composites in a sparse dictionary and counts primes in a separate pass. Rust uses a dense flag array and counts primes while marking.",
+      "audit": "Both use the sieve of Eratosthenes over the same bounds. Dark records composites in a Dict and counts primes in a second pass. Rust uses a dense Vec<bool> and counts as it sieves."
     },
     "pisum": {
       "status": "comparable",
@@ -419,25 +428,27 @@
       "dark_rebased_stdlib_traits_sha256": "20a3759ec9dff703b00ebf4704da4a21645cb88a3b278227684911aecbcc37c0"
     },
     "pulldown_cmark": {
-      "status": "reduced",
-      "reason": "Dark parses the release-note block and span grammar. Rust uses the complete CommonMark event parser.",
+      "status": "comparable",
       "dark_sha256": "e7648c6a20860413a4f3fd64737067ed20211caa51beb4b1fcb5f4227c46521b",
       "rust_sha256": "0da75aa31198838583f03edc18561acf26201f2b5de24e93bb62bd7e69398418",
       "rust_tree_sha256": "23d6b1b95d295aa1e44bde0e030d1d4b23bbc0fd95fe5d6fd4fab2320f2e498f",
       "quick": {
-        "status": "incomparable",
-        "reason": "Dark parses the release-note block and span grammar. Rust uses the complete CommonMark event parser."
-      }
+        "status": "comparable",
+        "snapshot_status": "incomparable"
+      },
+      "audit": "Both parse and render the same release notes, including headings, tight lists, formatted spans, links and escapes, and checksum the HTML. Rust uses the full CommonMark parser and Dark handles the profiled grammar.",
+      "snapshot_status": "reduced"
     },
     "python_lint": {
-      "status": "incomparable",
-      "reason": "Pending review of Dark and Rust algorithm parity.",
+      "status": "comparable",
       "dark_sha256": "a953311b79d1aa35a99ebacd9210c41ece8d9cfd7bcd7d7b6cc1592e16fe0037",
       "rust_sha256": "1c21adff368a62173f80e4b269946eac83c30c8d046099f43d299dd59479426e",
       "quick": {
-        "status": "incomparable",
-        "reason": "Pending review of Dark and Rust algorithm parity."
-      }
+        "status": "comparable",
+        "snapshot_status": "incomparable"
+      },
+      "audit": "Both tokenize the profiled statements, resolve names from local bindings and imports, and emit the same undefined and unused diagnostics in order. Dark uses Dict and Rust uses BTreeMap for binding usage.",
+      "snapshot_status": "incomparable"
     },
     "quicksort": {
       "status": "comparable",
@@ -484,24 +495,26 @@
       "dark_rebased_stdlib_traits_sha256": "59e6ed94002421c6a3d532f160de9a1559b1a53d4c2bcead81c448ec5e7710db"
     },
     "search_engine": {
-      "status": "incomparable",
-      "reason": "Pending review of Dark and Rust algorithm parity.",
+      "status": "comparable",
       "dark_sha256": "a0a2a1e2ed3aa05f350ad7529157e89699da47903f5a1a2451c7074b6495866a",
       "rust_sha256": "ada11510fc3f1b92fd364b967209175dd580c360a57fd70b4f1ab94b7f94978e",
       "quick": {
-        "status": "incomparable",
-        "reason": "Pending review of Dark and Rust algorithm parity."
-      }
+        "status": "comparable",
+        "snapshot_status": "incomparable"
+      },
+      "audit": "Both index the same ASCII title and body, weight term frequencies, merge sorted posting lists for Boolean queries, and sort results by score and document ID. Dark keeps descending lists and Rust keeps ascending vectors.",
+      "snapshot_status": "incomparable"
     },
     "source_stats": {
-      "status": "incomparable",
-      "reason": "Pending review of Dark and Rust algorithm parity.",
+      "status": "comparable",
       "dark_sha256": "94b889b882817bb865c3767bd2ec20c31bd396673c5771c854b39965c0fd7492",
       "rust_sha256": "2333cea2347c2d029181942030545912dab9ea1a0f67cbba2570ac37931f52d4",
       "quick": {
-        "status": "incomparable",
-        "reason": "Pending review of Dark and Rust algorithm parity."
-      }
+        "status": "comparable",
+        "snapshot_status": "incomparable"
+      },
+      "audit": "Both scan each packed file, track quoting and block comments, and group file, code, comment and blank counts by language. Dark uses Dict with sorted output and Rust uses BTreeMap.",
+      "snapshot_status": "incomparable"
     },
     "spectral_norm": {
       "status": "comparable",
@@ -527,7 +540,8 @@
       "quick": {
         "status": "comparable"
       },
-      "rust_comparison_reason": "Dark builds and serializes an HTML node tree. Rust formats HTML strings directly. Both write and verify the same pages."
+      "rust_comparison_reason": "Dark builds and serializes an HTML node tree. Rust formats HTML strings directly. Both write and verify the same pages.",
+      "audit": "Both generate and parse each post, render escaped post pages and a sorted index, write all pages to a temporary directory, and checksum their HTML. Dark builds HTML nodes and Rust formats strings directly."
     },
     "string_equality": {
       "status": "comparable",
@@ -558,14 +572,15 @@
       "dark_rebased_stdlib_traits_sha256": "6d207568f4020afbeed52461659d3c3417d6d723449ca40321d27f194c0ad3be"
     },
     "svg_render": {
-      "status": "incomparable",
-      "reason": "Pending review of Dark and Rust algorithm parity.",
+      "status": "comparable",
       "dark_sha256": "4c565ce0f5fda10fa5eb4194b0c70cddb064e0d45b687472dd9a50502fd8084c",
       "rust_sha256": "754bca31506e38bbb3c28dfad066110ea0ab4bf4abe09bc137420cf498069aad",
       "quick": {
-        "status": "incomparable",
-        "reason": "Pending review of Dark and Rust algorithm parity."
-      }
+        "status": "comparable",
+        "snapshot_status": "incomparable"
+      },
+      "audit": "Both parse the same integer rectangles and circles, cull by row, scan in reverse paint order at each pixel center, and checksum the raster. Dark collects active shapes in lists and Rust uses vectors.",
+      "snapshot_status": "incomparable"
     },
     "tak": {
       "status": "comparable",
@@ -596,7 +611,8 @@
       "dark_shared_collection_names_sha256": "5069bffd0e53c108388d34c041bd270528928b765157e4773ea0dee00c65718a",
       "dark_shared_numeric_text_names_sha256": "b6378279ea2e722887285044f3e7edbb22867554db5092bb0dbcbe40410b383c",
       "dark_rebased_stdlib_traits_sha256": "17ea551ec1604be08a8a5bb99a1ca43eb77419f71b75ad614072483d2df20437",
-      "rust_comparison_reason": "Rust compiles lookup paths, converts its context on every render, and writes into a buffer. Dark prepares its context once, resolves paths during rendering, and concatenates the output."
+      "rust_comparison_reason": "Rust compiles lookup paths, converts its context on every render, and writes into a buffer. Dark prepares its context once, resolves paths during rendering, and concatenates the output.",
+      "audit": "Both compile the page, row and footer templates once, build the same inventory data, and render and checksum the page for each iteration. Dark uses a workload-specific value model and Rust uses TinyTemplate with Serde conversion."
     },
     "warden": {
       "status": "comparable",
