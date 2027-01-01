@@ -18,7 +18,7 @@ let __setOverwriting<'k, 'v>(dict: Dict<k, v>, key: k, value: v): Dict<k, v> =
     Stdlib.Dict.__setHelper<k, v>(dict, key, __hash<k>(key), value, 0, false)
 
 let __remove<'k, 'v>(dict: Dict<k, v>, key: k): Dict<k, v> =
-    Stdlib.Dict.__removeHelper<k, v>(dict, key, __hash<k>(key), 0)
+    Stdlib.Dict.__removeHelper<k, v>(dict, key, __hash<k>(key), 0, false)
 
 let __contains<'k, 'v>(dict: Dict<k, v>, key: k): Bool =
     Stdlib.Dict.__containsHelper<k, v>(dict, key, __hash<k>(key), 0)
@@ -532,8 +532,9 @@ let __copyInternalWithRemove<'k, 'v>(oldPtr: RawPtr, oldBitmap: Int64, newBitmap
         Stdlib.Dict.__setTag<k, v>(newNode, 1)
 
 // Remove helper - recursive removal
-let __removeHelper<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, level: Int64): Dict<k, v> =
-    if __dict_is_null<k, v>(node) then
+let __removeHelper<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, level: Int64, unique: Bool): Dict<k, v> =
+    if unique then Stdlib.Dict.__removeHelperUnique<k, v>(node, key, keyHash, level)
+    else if __dict_is_null<k, v>(node) then
         // Empty - key not found, return empty
         __empty_dict<k, v>()
     else
@@ -555,7 +556,7 @@ let __removeHelper<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, level: Int6
             if Stdlib.Dict.__hasBit(bitmap, chunk) then
                 let idx = Stdlib.Dict.__childIndex(bitmap, chunk) in
                 let oldChild = __raw_get<Dict<k, v>>(ptr, 8 + (idx * 8)) in
-                let newChild = Stdlib.Dict.__removeHelper<k, v>(oldChild, key, keyHash, level + 1) in
+                let newChild = Stdlib.Dict.__removeHelper<k, v>(oldChild, key, keyHash, level + 1, false) in
                 if __dict_is_null<k, v>(newChild) then
                     // Child was removed - need to update this node
                     let numChildren = Stdlib.Int64.__popcount(bitmap) in
@@ -591,6 +592,47 @@ let __removeHelper<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, level: Int6
         else
             // Unknown tag - return unchanged
             node
+
+// A private node can reuse its slot or transfer the surviving slots to a
+// smaller allocation. A shared ancestor also shares all its children.
+let __removeHelperUnique<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, level: Int64): Dict<k, v> =
+    if Stdlib.Dict.__getTag<k, v>(node) != 1 then
+        Stdlib.Dict.__removeHelper<k, v>(node, key, keyHash, level, false)
+    else
+        let ptr = Stdlib.Dict.__clearTag<k, v>(node) in
+        let bitmap = __raw_get<Int64>(ptr, 0) in
+        let count = Stdlib.Int64.__popcount(bitmap) in
+        if __raw_get<Int64>(ptr, 8 + count * 8) != 1 then
+            Stdlib.Dict.__removeHelper<k, v>(node, key, keyHash, level, false)
+        else
+            let chunk = Stdlib.Dict.__hashChunk(keyHash, level) in
+            if !Stdlib.Dict.__hasBit(bitmap, chunk) then node
+            else
+                let offset = 8 + Stdlib.Dict.__childIndex(bitmap, chunk) * 8 in
+                let child = __raw_get<Dict<k, v>>(ptr, offset) in
+                let next = Stdlib.Dict.__removeHelperUnique(child, key, keyHash, level + 1) in
+                if __dict_is_null<k, v>(next) then
+                    Stdlib.Dict.__moveAfterDelete<k, v>(ptr, bitmap, chunk, offset, count)
+                else
+                    let _ = __raw_take<Dict<k, v>>(ptr, offset) in
+                    let _ = __raw_write_word(ptr, offset, 0) in
+                    let _ = __raw_slot_init<Dict<k, v>>(ptr, offset, next) in
+                    node
+
+let __moveAfterDelete<'k, 'v>(ptr: RawPtr, bitmap: Int64, chunk: Int64, offset: Int64, count: Int64): Dict<k, v> =
+    if count == 1 then __empty_dict<k, v>()
+    else if count == 2 then
+        let otherOffset = if offset == 8 then 16 else 8 in
+        let other = __raw_get<Dict<k, v>>(ptr, otherOffset) in
+        if Stdlib.Dict.__getTag<k, v>(other) == 2 then other
+        else Stdlib.Dict.__moveIntoSmallerNode<k, v>(ptr, bitmap, chunk, offset, count)
+    else Stdlib.Dict.__moveIntoSmallerNode<k, v>(ptr, bitmap, chunk, offset, count)
+
+let __moveIntoSmallerNode<'k, 'v>(ptr: RawPtr, bitmap: Int64, chunk: Int64, offset: Int64, count: Int64): Dict<k, v> =
+    let newNode = Stdlib.Dict.__allocInternal(Stdlib.Dict.__clearBit(bitmap, chunk), count - 1) in
+    let _ = Stdlib.Dict.__moveChildren(ptr, newNode, 8, offset, 0) in
+    let _ = Stdlib.Dict.__moveChildren(ptr, newNode, offset + 8, 8 + count * 8, -8) in
+    Stdlib.Dict.__setTag<k, v>(newNode, 1)
 
 let __containsHelper<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, level: Int64): Bool =
     if __dict_is_null<k, v>(node) then

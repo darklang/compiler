@@ -87,6 +87,8 @@ fold callback and dictionaries projected from a record or tuple. When a
 projected collection is the last live use of its owner, the caller retains
 the field and releases its owner before the uniqueness-checked update. A
 shared owner or a live borrowed replacement keeps the copying path available.
+Deletion checks exclusivity at each internal node. It can replace an
+existing child slot or move the surviving slots into a smaller node.
 
 `SSAListCursors` replaces non-escaping tails in recursive cons walks with
 an index and an element count. A worker retains access to the original
@@ -94,7 +96,11 @@ list while reading its elements. The same rewrite applies to prepared
 standard-library scans over strings. For example, `String.join` can size
 and copy up to 1,024 pieces without constructing and releasing temporary
 list tails. The copy also checks NFC boundaries at nonempty piece starts
-so joins with safe boundaries can skip the normalization scan.
+so joins with safe boundaries can skip the normalization scan. A string
+scanner can carry its remaining byte offset through a helper returning a
+pair of text and suffix. Projection-only match tuples can carry that cursor.
+Equality with an ASCII character reads a byte only when the cursor span is
+one byte, preserving CRLF and multi-codepoint graphemes.
 
 A single-use reverse feeding an integer
 worker starts its cursor at the far end, independently for each input of
@@ -235,7 +241,10 @@ and reads or writes at either endpoint. Successful list updates preserve
 length, including across SSA joins whose incoming lists all preserve it. For
 example, a prefix swap can use the entry check for both reads and both writes.
 Read-only scalar loops can use the same interval across multiple lists. The
-entry checks the length of each list used for an unchecked read.
+entry checks the length of each list used for an unchecked read. For strided
+loops over shallow integer vectors, the worker carries the slice bases and
+borrowed leaf tables across recursive calls and indexes their flat storage.
+Other representations use the ordinary in-bounds worker.
 
 A read-only scan can also match `List.getAt` at entry. One initial bounds
 check selects a worker that reads the payload directly and carries the list

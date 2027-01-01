@@ -100,3 +100,41 @@ let indexedFold (values: List<Float>) : (Int64 * Float) =
     let (index, total) = state in (index + 1s64, total * 2.0 + value))
 
 (indexedFold([]), indexedFold([1.0, 3.0, 2.0, 4.0, 13.0, 1.0])) = ((0s64, 0.0), (6s64, 139.0))
+
+// A multi-arm scanner resumes after matches and keeps grapheme boundaries.
+let scanWithMode (mode: Int64) (chars: List<Char>) (count: Int64) : Int64 =
+  match (mode, chars) with
+  | (_, []) -> count
+  | (0s64, '/' :: '*' :: rest) -> scanWithMode(1s64, rest, count)
+  | (1s64, '*' :: '/' :: rest) -> scanWithMode(0s64, rest, count)
+  | (0s64, 'x' :: rest) -> scanWithMode(0s64, rest, count + 1s64)
+  | (_, _ :: rest) -> scanWithMode(mode, rest, count)
+
+scanWithMode(0s64, Stdlib.String.toList("x/*xx*/x\r\n👩‍💻x"), 0s64) = 3s64
+
+let stridedPairs (left: List<Int64>) (right: List<Int64>) (offset: Int64) (stride: Int64) (i: Int64) (limit: Int64) (total: Int64) : Int64 =
+  if i >= limit then total
+  else
+    let a = Stdlib.Option.withDefault(Stdlib.List.getAt(left, offset + i), 0s64) in
+    let b = Stdlib.Option.withDefault(Stdlib.List.getAt(right, i * stride), 0s64) in
+    stridedPairs(left, right, offset, stride, i + 1s64, limit, total + a * b)
+
+let left = Stdlib.List.drop(Stdlib.List.range(1s64, 81s64), 1s64) in let right = Stdlib.List.range(1s64, 96s64) in (stridedPairs(left, right, 30s64, 7s64, 0s64, 10s64, 0s64), stridedPairs([2s64, 3s64], right, 0s64, 7s64, 0s64, 10s64, 0s64)) = (12440s64, 26s64)
+
+// A helper can hand the scanner an unconsumed suffix across a tuple return.
+let collectQuoted (chars: List<Char>) (reverse: List<Char>) : (String * List<Char>) =
+  match chars with
+  | [] -> (Stdlib.String.fromList(Stdlib.List.reverse(reverse)), chars)
+  | '"' :: rest -> (Stdlib.String.fromList(Stdlib.List.reverse(reverse)), rest)
+  | '\\' :: c :: rest -> collectQuoted(rest, Stdlib.List.prepend(reverse, c))
+  | c :: rest -> collectQuoted(rest, Stdlib.List.prepend(reverse, c))
+
+let quotedFields (chars: List<Char>) (fields: List<String>) : List<String> =
+  match chars with
+  | [] -> Stdlib.List.reverse(fields)
+  | '"' :: rest ->
+    let (field, suffix) = collectQuoted(rest, []) in
+    quotedFields(suffix, Stdlib.List.prepend(fields, field))
+  | _ :: rest -> quotedFields(rest, fields)
+
+quotedFields(Stdlib.String.toList("skip \"a👩‍💻\" then \"b\\\"c\" and \"é"), []) = ["a👩‍💻", "b\"c", "é"]

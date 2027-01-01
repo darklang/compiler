@@ -301,7 +301,8 @@ let plan ~isListUpdate ctx functions =
     match typ with
     | AST.TFunction (head :: _, result) ->
         head = result && dictionaryType ctx head
-        && String.starts_with ~prefix:"Darklang.Stdlib.Dict.__setHelper_" name
+        && (String.starts_with ~prefix:"Darklang.Stdlib.Dict.__setHelper_" name
+            || String.starts_with ~prefix:"Darklang.Stdlib.Dict.__removeHelper_" name)
     | _ -> false
   in
   let empty = { targets = F.empty; contracts = F.empty; workers = [] } in

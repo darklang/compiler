@@ -1,0 +1,8 @@
+// Deletion keeps persistent aliases and values borrowed before the update.
+let removeKeys (entries: Dict<Int64, String>) (index: Int64) : Dict<Int64, String> =
+  if index == 0s64 then entries
+  else removeKeys(Stdlib.Dict.remove(entries, index), index - 1s64)
+
+let entries = Stdlib.List.fold(Stdlib.List.range(1s64, 129s64), Stdlib.Dict.empty, fun acc key -> Stdlib.Dict.set(acc, key, Stdlib.display(key))) in let reduced = removeKeys(entries, 128s64) in (Stdlib.Dict.get(entries, 1s64), Stdlib.Dict.get(reduced, 1s64), Stdlib.Dict.get(reduced, 129s64)) = (Some("1"), None, Some("129")) // leak_check
+
+let entries = Stdlib.Dict.set(Stdlib.Dict.set(Stdlib.Dict.empty, 1s64, "one"), 2s64, "two") in let saved = Stdlib.Dict.get(entries, 1s64) in let reduced = Stdlib.Dict.remove(entries, 1s64) in (saved, Stdlib.Dict.get(reduced, 2s64), Stdlib.Dict.get(Stdlib.Dict.remove(reduced, 99s64), 1s64)) = (Some("one"), Some("two"), None) // leak_check

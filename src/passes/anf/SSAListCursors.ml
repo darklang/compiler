@@ -1119,18 +1119,66 @@ let fuseReversals names plans (func : S.functionDef) =
 type stringPlan = {
   walk : S.functionDef;
   countClusters : AST.functionId option;
+  companions : S.functionDef list;
 }
+
+(* When a helper returns a string and an unconsumed suffix, all its return
+   paths must produce that pair or forward one unchanged. Follow block
+   parameters back to the incoming values before changing the tuple layout. *)
+let stringReturnTuples defs (func : S.functionDef) =
+  let incoming =
+    S.LabelMap.fold
+      (fun _ block incoming ->
+        match block.S.terminator with
+        | S.Jump (label, args) -> (
+            match S.LabelMap.find_opt label func.S.blocks with
+            | Some target when List.length args = List.length target.S.parameters ->
+                List.fold_left2
+                  (fun incoming parameter arg ->
+                    M.update parameter.A.id
+                      (fun previous -> Some (arg :: Option.value ~default:[] previous))
+                      incoming)
+                  incoming target.S.parameters args
+            | _ -> incoming)
+        | _ -> incoming)
+      func.S.blocks M.empty
+  in
+  let rec follow seen = function
+    | A.Var id when Values.mem id seen -> Some seen
+    | A.Var id -> (
+        let seen = Values.add id seen in
+        match M.find_opt id defs with
+        | Some (A.Atom value | A.TypedAtom (value, _)) -> follow seen value
+        | Some (A.TupleAlloc [ _; _ ] | A.RuntimeError _ | A.RuntimeErrorString _) ->
+            Some seen
+        | Some (A.Call (target, _)) when target = func.S.id -> Some seen
+        | None ->
+            let* args = M.find_opt id incoming in
+            List.fold_left
+              (fun seen arg -> let* seen = seen in follow seen arg)
+              (Some seen) args
+        | _ -> None)
+    | _ -> None
+  in
+  S.LabelMap.fold
+    (fun _ block seen ->
+      let* seen = seen in
+      match block.S.terminator with
+      | S.Return value -> follow seen value
+      | _ -> Some seen)
+    func.S.blocks (Some Values.empty)
 
 (* A sole String.toList consumer can carry the byte offset of each virtual
    cons cell. A lookahead match advances to the next grapheme just like tail,
    including CRLF and multi-codepoint clusters. Any escaping list rejects
    the worker, so the ordinary function can still accept real lists. *)
-let stringWorker ids names clusterEnd byteSlice countClusters argument source
-    (func : S.functionDef) =
-  let name = func.S.name ^ "__string_cursor_" ^ string_of_int argument in
+let rec stringWorker ~returnsSuffix ids names functions clusterEnd byteSlice
+    countClusters argument source (func : S.functionDef) =
+  let suffix = if returnsSuffix then "__string_suffix_" else "__string_cursor_" in
+  let name = func.S.name ^ suffix ^ string_of_int argument in
   if
     StringOrder.Map.mem name ids
-    || S.LabelMap.cardinal func.S.blocks > 48
+    || S.LabelMap.cardinal func.S.blocks > 160
     || not
          (S.LabelMap.exists
             (fun _ block ->
@@ -1146,16 +1194,68 @@ let stringWorker ids names clusterEnd byteSlice countClusters argument source
     let index, state = fresh AST.TInt64 (builder func) in
     let length, state = fresh AST.TInt64 state in
     let state = { state with types = M.add source AST.TString state.types } in
-    let rec position value =
+    let* outputTuples =
+      if returnsSuffix then stringReturnTuples defs func else Some Values.empty
+    in
+    let returnType =
+      if returnsSuffix then AST.TTuple [ AST.TString; AST.TInt64 ]
+      else func.S.returnType
+    in
+    let state =
+      { state with types = Values.fold (fun id -> M.add id returnType) outputTuples state.types }
+    in
+    let rec position nested value =
       match origin defs value with
-      | A.Var root when root = source -> Some (index, 0)
+      | A.Var root when root = source -> Some (index, Some 0)
       | A.Var tail -> (
           match M.find_opt tail defs with
           | Some (A.Call (target, [ value ]))
             when hasName names "Darklang.Stdlib.List.__tail_i64" target ->
-              Option.map (fun (_, depth) -> (tail, depth + 1)) (position value)
+              Option.map
+                (fun (_, depth) -> (tail, Option.map succ depth))
+                (position nested value)
+          | Some (A.TupleGet (tuple, 1)) -> (
+              match origin defs tuple with
+              | A.Var result when M.mem result nested -> Some (tail, None)
+              | _ -> None)
           | _ -> None)
       | _ -> None
+    in
+    (* Limit cursors crossing helper calls to one level. A companion may
+       recurse over its suffix, but cannot introduce another companion. *)
+    let nested =
+      if returnsSuffix then M.empty
+      else
+        M.fold
+          (fun result operation nested ->
+            let call =
+              match operation with
+              | A.Call (target, args) when target <> func.S.id ->
+                  let* helper = F.tryFind target functions in
+                  if helper.S.returnType <> AST.TTuple [ AST.TString; AST.TList AST.TChar ]
+                  then None
+                  else (
+                    match List.filter_map
+                            (fun (i, arg) ->
+                              Option.map (fun pos -> (i, pos)) (position M.empty arg))
+                            (List.mapi (fun i arg -> (i, arg)) args)
+                    with
+                    | [ (arg, (offset, depth)) ] ->
+                        let* param = List.nth_opt helper.S.typedParams arg in
+                        let* plan =
+                          stringWorker ~returnsSuffix:true ids names functions clusterEnd byteSlice
+                            countClusters arg param.A.id helper
+                        in
+                        Some (arg, offset, depth, plan)
+                    | _ -> None)
+              | _ -> None
+            in
+            match call with Some call -> M.add result call nested | None -> nested)
+          defs M.empty
+    in
+    let position = position nested in
+    let nestedTuple value =
+      match origin defs value with A.Var id -> M.mem id nested | _ -> false
     in
     let virtualValues =
       M.fold
@@ -1164,6 +1264,99 @@ let stringWorker ids names clusterEnd byteSlice countClusters argument source
           else set)
         defs (Values.singleton source)
     in
+    (* Tuple-pattern lowering can put the list into a tuple used only for
+       projections. Drop that container along with the virtual list. *)
+    let patternTuples =
+      M.fold
+        (fun id op tuples ->
+          match op with
+          | A.TupleAlloc fields
+            when List.exists (fun field -> Option.is_some (position field)) fields ->
+              Values.add id tuples
+          | _ -> tuples)
+        defs Values.empty
+    in
+    let patternTuple atom =
+      match origin defs atom with
+      | A.Var id when Values.mem id patternTuples -> Some id
+      | _ -> None
+    in
+    let usedTuples used current =
+      Values.fold
+        (fun id used ->
+          match patternTuple (var id) with
+          | Some id -> Values.add id used
+          | None -> used)
+        current used
+    in
+    let opaqueTuples =
+      S.LabelMap.fold
+        (fun _ block used ->
+          List.fold_left
+            (fun used (_, op) ->
+              match op with
+              | A.Atom _ | A.TypedAtom _ | A.TupleGet _ -> used
+              | _ -> usedTuples used (ANFEffects.cexprTempUses op))
+            (usedTuples used (termUses block.S.terminator))
+            block.S.operations)
+        func.S.blocks Values.empty
+    in
+    let projectionOnly atom =
+      match patternTuple atom with Some id -> not (Values.mem id opaqueTuples) | None -> false
+    in
+    let headPosition atom =
+      match origin defs atom with
+      | A.Var head -> (
+          match M.find_opt head defs with
+          | Some (A.BorrowedCall (target, [ list ]))
+            when hasName names "Darklang.Stdlib.List.__headUnsafe_i64" target ->
+              Option.map (fun (offset, _) -> (head, offset)) (position list)
+          | _ -> None)
+      | _ -> None
+    in
+    let asciiComparison = function
+      | A.CanonicalBufferEq (MemoryModel.GraphemeCluster, left, right) ->
+          let candidate value = function
+            | A.StringLiteral text when String.length text = 1 ->
+                let byte = Char.code text.[0] in
+                if byte < 128 then
+                  Option.map (fun (head, offset) -> (head, offset, byte))
+                    (headPosition value)
+                else None
+            | _ -> None
+          in
+          (match candidate left right with
+          | Some _ as result -> result
+          | None -> candidate right left)
+      | _ -> None
+    in
+    (* A head used only in single-byte equality tests needs its source
+       span, not an allocated grapheme. A jump or an opaque user still
+       needs the ordinary value. *)
+    let asciiHeads, realHeads =
+      let markReal uses real =
+        Values.fold
+          (fun id real ->
+            match headPosition (var id) with
+            | Some (head, _) -> Values.add head real
+            | None -> real)
+          uses real
+      in
+      S.LabelMap.fold
+        (fun _ block (ascii, real) ->
+          List.fold_left
+            (fun (ascii, real) (_, op) ->
+              match op with
+              | A.Atom _ | A.TypedAtom _ -> (ascii, real)
+              | _ -> (
+                  match asciiComparison op with
+                  | Some (head, _, _) -> (Values.add head ascii, real)
+                  | None -> (ascii, markReal (ANFEffects.cexprTempUses op) real)))
+            (ascii, markReal (termUses block.S.terminator) real)
+            block.S.operations)
+        func.S.blocks (Values.empty, Values.empty)
+    in
+    let asciiHeads = Values.diff asciiHeads realHeads in
     let readsLength target =
       hasName names "Darklang.Stdlib.List.__length_i64" target
       || hasName names "Darklang.Stdlib.List.__length_char" target
@@ -1185,22 +1378,37 @@ let stringWorker ids names clusterEnd byteSlice countClusters argument source
         Some (Some countClusters, Some remaining, state)
       else Some (None, None, state)
     in
-    let countAt depth count state =
-      if depth = 0 then (var count, [], state)
-      else
-        let ((rest, _) as subtract), state =
-          bind (A.Prim (A.Sub, var count, word (Int64.of_int depth)))
-            AST.TInt64 state
-        in
-        let ((negative, _) as compare), state =
-          bind (A.Prim (A.Lt, var rest, word 0L)) AST.TBool state
-        in
-        let ((size, _) as clamp), state =
-          bind (A.IfValue (var negative, word 0L, var rest)) AST.TInt64 state
-        in
-        (var size, [ subtract; compare; clamp ], state)
+    let countAt offset depth count state =
+      match depth with
+      | Some 0 -> Some (var count, [], state)
+      | Some depth ->
+          let ((rest, _) as subtract), state =
+            bind (A.Prim (A.Sub, var count, word (Int64.of_int depth)))
+              AST.TInt64 state
+          in
+          let ((negative, _) as compare), state =
+            bind (A.Prim (A.Lt, var rest, word 0L)) AST.TBool state
+          in
+          let ((size, _) as clamp), state =
+            bind (A.IfValue (var negative, word 0L, var rest)) AST.TInt64 state
+          in
+          Some (var size, [ subtract; compare; clamp ], state)
+      | None ->
+          let* counter = countClusters in
+          let ((size, _) as operation), state =
+            bind (A.Call (counter, [ var source; var offset; var length; word 0L ]))
+              AST.TInt64 state
+          in
+          Some (var size, [ operation ], state)
     in
-    let plain uses = Values.is_empty (Values.inter uses virtualValues) in
+    let noNested uses =
+      not (Values.exists (fun id -> nestedTuple (var id)) uses)
+    in
+    let plain uses =
+      Values.is_empty (Values.inter uses virtualValues)
+      && Values.is_empty (Values.inter uses outputTuples)
+      && noNested uses
+    in
     let plainAtom value = plain (ANFEffects.addAtomUse value Values.empty) in
     let advance ends offset state =
       match M.find_opt offset ends with
@@ -1220,6 +1428,79 @@ let stringWorker ids names clusterEnd byteSlice countClusters argument source
         else None
       in
       match operation with
+      | A.CanonicalBufferEq (MemoryModel.GraphemeCluster, _, _) -> (
+          match asciiComparison operation with
+          | Some (head, offset, byte) when Values.mem head asciiHeads ->
+              let next, operations, ends, state = advance ends offset state in
+              let ((size, _) as sizeOp), state =
+                bind (A.Prim (A.Sub, var next, var offset)) AST.TInt64 state
+              in
+              let ((single, _) as singleOp), state =
+                bind (A.Prim (A.Eq, var size, word 1L)) AST.TBool state
+              in
+              let ((ptr, _) as pointerOp), state =
+                bind (A.StringToRawPtr (var source)) AST.TInternalRawPtr state
+              in
+              let ((index, _) as indexOp), state =
+                bind (A.Prim (A.Add, var offset, word 16L)) AST.TInt64 state
+              in
+              let ((actual, _) as loadOp), state =
+                bind (A.RawGetByte (var ptr, var index)) AST.TInt64 state
+              in
+              let ((equal, _) as equalOp), state =
+                bind (A.Prim (A.Eq, var actual, word (Int64.of_int byte)))
+                  AST.TBool state
+              in
+              let result = (result, A.Prim (A.And, var single, var equal)) in
+              Some
+                ( operations @ [ sizeOp; singleOp; pointerOp; indexOp; loadOp; equalOp; result ],
+                  ends, state )
+          | _ -> keep ())
+      | A.Call (_, args) when M.mem result nested ->
+          let* arg, offset, depth, plan = M.find_opt result nested in
+          if not (List.for_all Fun.id
+                    (List.mapi (fun i value -> i = arg || plainAtom value) args))
+          then None
+          else
+            let args = List.mapi (fun i value -> if i = arg then var source else value) args in
+            let args = args @ [ var offset; var length ] in
+            let* args, setup, state =
+              match plan.countClusters with
+              | None -> Some (args, [], state)
+              | Some counter -> (
+                  match remaining with
+                  | Some count ->
+                      let* size, setup, state = countAt offset depth count state in
+                      Some (args @ [ size ], setup, state)
+                  | None ->
+                      let ((size, _) as countOp), state =
+                        bind (A.Call (counter, [ var source; var offset; var length; word 0L ]))
+                          AST.TInt64 state
+                      in
+                      Some (args @ [ var size ], [ countOp ], state))
+            in
+            let state = { state with types = M.add result plan.walk.S.returnType state.types } in
+            Some (setup @ [ (result, A.Call (plan.walk.S.id, args)) ], ends, state)
+      | (A.Atom value | A.TypedAtom (value, _)) when nestedTuple value ->
+          let typ = AST.TTuple [ AST.TString; AST.TInt64 ] in
+          let state = { state with types = M.add result typ state.types } in
+          Some ([ (result, A.TypedAtom (value, typ)) ], ends, state)
+      | A.TupleGet (tuple, field) when nestedTuple tuple ->
+          let typ = if field = 1 then AST.TInt64 else AST.TString in
+          let state = { state with types = M.add result typ state.types } in
+          Some ([ binding ], ends, state)
+      | A.TupleAlloc _ when projectionOnly (var result) -> Some ([], ends, state)
+      | (A.Atom _ | A.TypedAtom _) when projectionOnly (var result) ->
+          Some ([], ends, state)
+      | A.TupleGet (tuple, _) when projectionOnly tuple ->
+          if Values.mem result virtualValues then Some ([], ends, state)
+          else Some ([ (result, A.Atom (origin defs (var result))) ], ends, state)
+      | A.TupleAlloc [ text; tail ] when Values.mem result outputTuples ->
+          let* offset, _ = position tail in
+          if plainAtom text then Some ([ (result, A.TupleAlloc [ text; var offset ]) ], ends, state)
+          else None
+      | A.TypedAtom (tuple, _) when Values.mem result outputTuples ->
+          Some ([ (result, A.TypedAtom (tuple, returnType)) ], ends, state)
       | A.Call (target, args) when target = func.S.id ->
           let* tail = List.nth_opt args argument in
           let* offset, depth = position tail in
@@ -1239,21 +1520,21 @@ let stringWorker ids names clusterEnd byteSlice countClusters argument source
                 args
             in
             let args = args @ [ var offset; var length ] in
-            let args, setup, state =
+            let* args, setup, state =
               match remaining with
-              | None -> (args, [], state)
+              | None -> Some (args, [], state)
               | Some count ->
-                  let size, setup, state = countAt depth count state in
-                  (args @ [ size ], setup, state)
+                  let* size, setup, state = countAt offset depth count state in
+                  Some (args @ [ size ], setup, state)
             in
             Some (setup @ [ (result, A.Call (id, args)) ], ends, state)
       | (A.Call (target, [ list ]) | A.BorrowedCall (target, [ list ]))
         when readsLength target -> (
           match position list with
           | None -> keep ()
-          | Some (_, depth) ->
+          | Some (offset, depth) ->
               let* count = remaining in
-              let size, setup, state = countAt depth count state in
+              let* size, setup, state = countAt offset depth count state in
               Some (setup @ [ (result, A.Atom size) ], ends, state))
       | A.Call (target, [ list ])
         when hasName names "Darklang.Stdlib.List.__tail_i64" target -> (
@@ -1269,6 +1550,7 @@ let stringWorker ids names clusterEnd byteSlice countClusters argument source
         when hasName names "Darklang.Stdlib.List.__headUnsafe_i64" target -> (
           match position list with
           | None -> keep ()
+          | Some _ when Values.mem result asciiHeads -> Some ([], ends, state)
           | Some (offset, _) ->
               let next, operations, ends, state = advance ends offset state in
               let ((slice, _) as load), state =
@@ -1294,7 +1576,11 @@ let stringWorker ids names clusterEnd byteSlice countClusters argument source
                   ends,
                   state )
           | None -> keep ())
-      | (A.Atom _ | A.TypedAtom _) when Values.mem result virtualValues ->
+      | (A.Atom _ | A.TypedAtom _)
+        when Values.mem result virtualValues
+             || Option.exists
+                  (fun (head, _) -> Values.mem head asciiHeads)
+                  (headPosition (var result)) ->
           Some ([], ends, state)
       | _ -> keep ()
     in
@@ -1302,7 +1588,23 @@ let stringWorker ids names clusterEnd byteSlice countClusters argument source
       S.LabelMap.fold
         (fun label block current ->
           let* blocks, state = current in
-          if not (plain (termUses block.S.terminator)) then None
+          let safeTerminator =
+            match block.S.terminator with
+            | S.Return (A.Var id) when Values.mem id outputTuples -> true
+            | S.Jump (label, args) -> (
+                match S.LabelMap.find_opt label func.S.blocks with
+                | Some target when List.length args = List.length target.S.parameters ->
+                    List.for_all2
+                      (fun parameter arg ->
+                        match arg with
+                        | A.Var id when Values.mem id outputTuples ->
+                            Values.mem parameter.A.id outputTuples
+                        | _ -> plainAtom arg)
+                      target.S.parameters args
+                | _ -> false)
+            | terminator -> plain (termUses terminator)
+          in
+          if not safeTerminator then None
           else
             let* operations, _, state =
               List.fold_left
@@ -1335,9 +1637,14 @@ let stringWorker ids names clusterEnd byteSlice countClusters argument source
       @ List.map (fun id -> { A.id; typ = AST.TInt64 }) (Option.to_list remaining)
     in
     let walk =
-      { func with S.id; name; typedParams; blocks; freshValueTypes = state.types }
+      { func with S.id; name; typedParams; blocks; returnType; freshValueTypes = state.types }
     in
-    Some { walk; countClusters }
+    let companions =
+      M.bindings nested
+      |> List.map (fun (_, (_, _, _, plan)) -> plan.walk)
+      |> List.sort_uniq (fun a b -> AST.compareFunctionId a.S.id b.S.id)
+    in
+    Some { walk; countClusters; companions }
 
 let fuseStringWalks ids names functions =
   match
@@ -1420,7 +1727,7 @@ let fuseStringWalks ids names functions =
                         match List.assoc_opt key workers with
                         | Some worker -> Some worker
                         | None ->
-                            stringWorker ids names clusterEnd byteSlice
+                            stringWorker ~returnsSuffix:false ids names functionsById clusterEnd byteSlice
                               (resolve ids "Darklang.Stdlib.String.__clusterCountFrom")
                               position param target
                       in
@@ -1482,7 +1789,9 @@ let fuseStringWalks ids names functions =
         (workers, { func with S.blocks; freshValueTypes = state.types })
       in
       let workers, functions = List.fold_left_map rewrite [] functions in
-      (functions, List.map (fun (_, plan) -> plan.walk) workers)
+      ( functions,
+        List.concat_map (fun (_, plan) -> plan.walk :: plan.companions) workers
+        |> List.sort_uniq (fun a b -> AST.compareFunctionId a.S.id b.S.id) )
   | _ -> (functions, [])
 
 let lower ~includeUserFunctions ids names functions =

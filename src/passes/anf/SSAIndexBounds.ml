@@ -959,10 +959,154 @@ let optimize names stringLength blobLength listReads version
           in
           (dispatchId, [ dispatch; worker ])
         in
+        (* A shallow vector consists of one flat table of leaf pointers.
+           Pass that table and slice base across the recursive worker. The
+           bounds guards already prove every access to the borrowed storage. *)
+        let shallowAccess () =
+          let* limit = limit in
+          let receivers =
+            List.filter_map
+              (fun proof ->
+                let receiver = proof.extent.receiver in
+                match receiver with
+                | A.Var id ->
+                    if List.assoc_opt id parameters = Some (AST.TList AST.TInt64)
+                    then Some receiver else None
+                | _ -> None)
+              requirements
+            |> List.sort_uniq Stdlib.compare
+          in
+          let strided =
+            List.exists
+              (fun proof ->
+                match proof.upper with
+                | Affine { stride; _ } -> stride <> int 1L
+                | _ -> false)
+              requirements
+          in
+          if List.length receivers < 2 || not strided then None
+          else
+            let dispatchName = fastName ^ "_vector_dispatch" in
+            let workerName = fastName ^ "_vector" in
+            let dispatchId = AST.generatedFunctionId dispatchName in
+            let workerId = AST.generatedFunctionId workerName in
+            let parameter typ (gen, types) =
+              let id, gen = A.freshVar gen in
+              ({ A.id; typ }, (gen, M.add id typ types))
+            in
+            let state, views =
+              List.fold_left_map
+                (fun state receiver ->
+                  let start, state = parameter AST.TInt64 state in
+                  let tree, state = parameter AST.TInternalRawPtr state in
+                  (state, (receiver, (start, tree))))
+                (S.freshValueGenerator fastWorker, fastWorker.S.freshValueTypes)
+                receivers
+            in
+            let viewParameters =
+              List.concat_map (fun (_, (start, tree)) -> [ start; tree ]) views
+            in
+            let viewArguments = List.map (fun p -> A.Var p.A.id) viewParameters in
+            let scalarRead = function
+              | A.Call (id, [ receiver; index ])
+              | A.BorrowedCall (id, [ receiver; index ])
+                when Seq.exists
+                       (fun (read, element) -> id = read && element = AST.TInt64)
+                       (F.values listReads) ->
+                  Option.map
+                    (fun (start, tree) -> (start, tree, index))
+                    (List.assoc_opt (resolve receiver) views)
+              | _ -> None
+            in
+            let blocks, (_, types) =
+              S.LabelMap.fold
+                (fun label block (blocks, state) ->
+                  let operations, state =
+                    List.fold_left
+                      (fun (ops, state) ((result, operation) as binding) ->
+                        match scalarRead operation with
+                        | Some (start, tree, index) ->
+                            let prim op a b setup =
+                              add (A.Prim (op, a, b)) AST.TInt64 setup
+                            in
+                            let slot, setup =
+                              prim A.Add (A.Var start.A.id) index ([], state)
+                            in
+                            let offset index setup =
+                              let bytes, setup = prim A.Shl index (int 3L) setup in
+                              prim A.Add bytes (int 8L) setup
+                            in
+                            let child, setup = prim A.Shr slot (int 5L) setup in
+                            let child, setup = offset child setup in
+                            let leaf, setup =
+                              add (A.RawGet (A.Var tree.A.id, child, Some AST.TInt64))
+                                AST.TInt64 setup
+                            in
+                            let leaf, setup =
+                              add (A.ListToRawPtr leaf) AST.TInternalRawPtr setup
+                            in
+                            let lane, setup = prim A.BitAnd slot (int 31L) setup in
+                            let lane, (loads, state) = offset lane setup in
+                            let read = (result, A.RawGet (leaf, lane, Some AST.TInt64)) in
+                            (read :: loads @ ops, state)
+                        | None -> (
+                            match operation with
+                            | A.Call (callee, args) when callee = fast ->
+                                ((result, A.Call (workerId, args @ viewArguments)) :: ops, state)
+                            | _ -> (binding :: ops, state)))
+                      ([], state) block.S.operations
+                  in
+                  ( S.LabelMap.add label
+                      { block with S.operations = List.rev operations } blocks,
+                    state ))
+                fastWorker.S.blocks (S.LabelMap.empty, state)
+            in
+            let worker =
+              {
+                fastWorker with
+                S.id = workerId;
+                name = workerName;
+                blocks;
+                freshValueTypes = types;
+                typedParams = fastWorker.S.typedParams @ viewParameters;
+              }
+            in
+            let state, sizeCheck =
+              finish (A.Prim (A.Gte, limit, int 8L))
+                ([], (S.freshValueGenerator func, func.S.freshValueTypes))
+            in
+            let state, inputs =
+              List.fold_left_map
+                (fun state receiver ->
+                  let tag, setup =
+                    add (A.Prim (A.BitAnd, receiver, int 7L)) AST.TInt64
+                      ([], state)
+                  in
+                  let state, isVector = finish (A.Prim (A.Eq, tag, int 4L)) setup in
+                  let root, setup = add (A.ListToRawPtr receiver) AST.TInternalRawPtr ([], state) in
+                  let read n setup =
+                    add (A.RawGet (root, int n, Some AST.TInt64)) AST.TInt64 setup
+                  in
+                  let shift, setup = read 24L setup in
+                  let start, setup = read 0L setup in
+                  let node, setup = read 16L setup in
+                  let tree, setup = add (A.ListToRawPtr node) AST.TInternalRawPtr setup in
+                  let state, shallow = finish (A.Prim (A.Eq, shift, int 5L)) setup in
+                  (state, ([ isVector; shallow ], [ start; tree ])))
+                state receivers
+            in
+            let guards = sizeCheck :: List.concat_map fst inputs in
+            let arguments = List.concat_map snd inputs in
+            let dispatch =
+              { (SSAListBounds.guardedEntry func workerId fast arguments guards state)
+                with S.id = dispatchId; name = dispatchName }
+            in
+            Some (dispatchId, [ dispatch; worker ])
+        in
         let entry, extra =
           match cached with
-          | None -> (fast, [])
           | Some (n, limit, read, receiver) -> makeCache n limit read receiver
+          | None -> Option.value ~default:(fast, []) (shallowAccess ())
         in
         Some
           ([

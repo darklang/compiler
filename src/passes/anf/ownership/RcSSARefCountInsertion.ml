@@ -46,6 +46,11 @@ let uniqueSets =
       flagIndex = 5;
     };
     {
+      helper = "Darklang.Stdlib.Dict.__removeHelper";
+      unique = "Darklang.Stdlib.Dict.__removeHelperUnique";
+      flagIndex = 4;
+    };
+    {
       helper = "Darklang.Stdlib.List.__setAtHelper";
       unique = "Darklang.Stdlib.List.__setAtUnique";
       flagIndex = 3;
@@ -802,15 +807,19 @@ let liveOwners definitions live =
 (* The update helper may drop the displaced slot before it stores the
    replacement. A last use of the container cannot authorize that write
    while another argument is still borrowing from the container. *)
-let uniqueSetCall definitions target args =
+let uniqueSetCall ctx definitions target args =
   match (uniqueHelperCall definitions.funcReg target args, args) with
   | (Some _ as update), A.Var source :: rest -> (
       match ownerOf definitions source with
-      | Some owner ->
+          | Some owner
+        when not
+               (named definitions.funcReg target
+                  (starts "Darklang.Stdlib.Dict.__removeHelper"))
+             || exists (Calls.eligibleCollection ctx) (M.find_opt owner definitions.types) ->
           let otherUses = List.fold_right ANFEffects.addAtomUse rest Set.empty in
           if Set.mem owner (liveOwners definitions otherUses) then None
           else update
-      | None -> None)
+      | _ -> None)
   | _ -> None
 
 let valueType definitions kind id =
@@ -1492,7 +1501,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
                       when Set.mem owner dead
                            && exists (Calls.eligibleCollection ctx)
                                 (M.find_opt owner definitions.types) -> (
-                        match uniqueSetCall definitions target args with
+                        match uniqueSetCall ctx definitions target args with
                         | Some update ->
                             (* Release a dying accumulator before the next update,
                                including roots otherwise deferred to output. *)
@@ -1900,7 +1909,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
    flag, or the flag was specialized away as false and the call moves to the
    matching unique helper.
 *)
-let markUniqueSets definitions (func : S.functionDef) =
+let markUniqueSets ctx definitions (func : S.functionDef) =
   let rec releasedNext value fresh = function
     | (_, A.RefCountDec (A.Var released, _, _, _)) :: _ when released = value -> true
     (* Releasing another value cannot observe the collection. *)
@@ -1914,7 +1923,7 @@ let markUniqueSets definitions (func : S.functionDef) =
   in
   let rec mark = function
     | (id, (A.Call (target, (A.Var value :: _ as args)) as call)) :: rest -> (
-        match uniqueSetCall definitions target args with
+        match uniqueSetCall ctx definitions target args with
         | Some updated when releasedNext value (Set.singleton id) rest ->
             (id, updated) :: mark rest
         | _ -> (id, call) :: mark rest)
@@ -1934,4 +1943,4 @@ let insertBlockLocal ?(ownListWalks = false) ?(targets = FunctionIdMap.empty)
   let definitions, inserted =
     insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail func
   in
-  markUniqueSets definitions inserted
+  markUniqueSets ctx definitions inserted
