@@ -1,0 +1,15 @@
+// Force the collision representation without relying on a particular hash.
+// Keys, values and the surviving list share dynamically allocated strings.
+let check (n: Int64) : Bool =
+  let a = Stdlib.display(n) in
+  let b = Stdlib.display(n + 1s64) in
+  let shared = [a, b] in
+  let lists = Stdlib.Dict.__allocCollision(a, shared, b, shared) in
+  let strings = Stdlib.Dict.__allocCollision(a, b, b, a) in
+  let pairs = Stdlib.Dict.__allocCollision(a, (a, shared), b, (b, shared)) in
+  Stdlib.Dict.get(lists, b) == Some(shared)
+    && Stdlib.Dict.get(strings, a) == Some(b)
+    && Stdlib.Dict.get(pairs, b) == Some((b, shared))
+    && shared == ["42", "43"]
+
+Stdlib.printLine(Stdlib.display(check(42s64)))
