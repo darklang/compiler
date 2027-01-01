@@ -138,6 +138,8 @@ class QueueTest(unittest.TestCase):
             git("add", "src")
             git("commit", "-m", "compiler")
             base = loop.clean_base()
+            self.db.execute("UPDATE control SET base=?", (base,))
+            self.db.execute("INSERT INTO scores VALUES('tinytemplate',100,80,200)")
             Path("benchmarks/PARITY.json").touch()
             git("add", "benchmarks")
             git("commit", "-m", "protected")
@@ -159,6 +161,8 @@ class QueueTest(unittest.TestCase):
                 loop.verify(self.db, row, Path(".git"))
                 git("commit", "-am", "record")
                 verified = loop.job(self.db, row["id"])
+                self.assertIn("vs Rust 1.250× → 1.000×", verified["note"])
+                self.assertIn("vs Roc 0.500× → 0.400×", verified["note"])
                 loop.publish(self.db, verified, "title", "body", None)
                 self.assertEqual(loop.job(self.db, row["id"])["state"], "review")
                 self.assertEqual(git("rev-parse", "origin/" + row["branch"]), git("rev-parse", "HEAD"))
@@ -180,16 +184,82 @@ class QueueTest(unittest.TestCase):
 
     def test_refresh_removes_wins_and_preserves_overrides(self):
         loop.adjust(self.db, "skip", "other")
-        with patch.object(loop, "snapshot"), patch.object(loop, "losses",
+        with patch.object(loop, "snapshot"), patch.object(loop, "comparisons", return_value=[]), \
+                patch.object(loop, "losses",
                 return_value=[("other", 10, 2), ("new", 5, 1)]):
             loop.refresh(self.db, "next")
         self.assertEqual([r["name"] for r in loop.pending(self.db)], ["new"])
 
+    def test_dashboard_shows_all_workloads_without_changing_dispatch(self):
+        names = [f"workload_{i:02}" for i in range(47)]
+        self.db.executemany("INSERT INTO scores VALUES(?,?,?,?)",
+                            [(n, 100, 50, 200) for n in names])
+        self.db.execute("UPDATE scores SET rust=100,roc=NULL WHERE name=?", (names[0],))
+        self.db.execute("INSERT INTO publications VALUES(1,unixepoch(),NULL,NULL)")
+        text = loop.render_dashboard(self.db, 145, 50)
+        self.assertIn("1 opened", text)
+        self.assertIn("Roc 46/46", text)
+        self.assertIn("↑2.000×", text)
+        self.assertIn("↓0.500×", text)
+        self.assertIn("=1.000×", text)
+        self.assertIn("—", text)
+        self.assertNotIn("\033", text)
+        for name in names:
+            self.assertEqual(text.count(name), 1)
+        self.assertEqual(loop.pending(self.db).fetchone()["name"], "tinytemplate")
+        self.assertEqual(loop.ANSI.sub("", loop.render_dashboard(self.db, 145, 50, True)), text)
+
+    def test_narrow_terminal_pages_cover_all_benchmarks(self):
+        names = [f"long_workload_{i:02}" for i in range(47)]
+        self.db.executemany("INSERT INTO scores VALUES(?,?,?,?)",
+                            [(n, 12345678, 12345, 2345678) for n in names])
+        for width, height in [(79, 23), (42, 19), (116, 22)]:
+            pages = set()
+            for page in range(12):
+                frame = loop.render_dashboard(self.db, width, height, True, page)
+                self.assertLessEqual(len(frame.splitlines()), height)
+                self.assertTrue(all(loop.cells(line) <= width for line in frame.splitlines()))
+                self.assertIn("vs Rust", frame)
+                self.assertIn("vs Roc", frame)
+                pages.update(n for n in names if n in frame)
+            self.assertEqual(set(names), pages)
+
+    def test_worker_description_and_pr_result_survive_reverification(self):
+        row = loop.reserve(self.db)
+        claim = argparse.Namespace(command="claim", area="fusion", description="Fuse adjacent loops.")
+        with patch.object(loop, "git", return_value=row["branch"]):
+            loop.worker(self.db, claim, Path("."))
+        loop.update(self.db, row, "testing", "Doing tests")
+        self.assertIn(claim.description, loop.render_dashboard(self.db, 145))
+        self.db.execute("UPDATE jobs SET pr='https://github.com/darklang/compiler/pull/42'")
+        info = dict(title="Remove repeated passes", state="OPEN", headRefOid="published",
+                    body="## Solution\n\nRead each element once.\n\n## Verification\nNot a description.")
+        base = dict(track={}, contract_sha256="hash", benchmarks=[dict(name=row["name"], instructions=100)])
+        head = dict(base, benchmarks=[dict(name=row["name"], instructions=75)])
+        with patch.object(loop, "git", return_value="previous"), patch.object(loop, "herdr") as herdr, \
+                patch.object(loop, "snapshot", side_effect=[base, {}, head]), \
+                patch.object(loop, "comparisons", return_value=[(row["name"], 100, 80, 150)]):
+            loop.cache_result(self.db, row, info)
+            loop.cache_result(self.db, row, info)
+            self.assertEqual(herdr.call_count, 1)
+        self.db.execute("UPDATE control SET base='new-main'")
+        loop.update(self.db, row, "verifying", "./build --ai")
+        frame = loop.render_dashboard(self.db, 145, 50)
+        for text in ("OPT 1", "PR #42", claim.description, "Read each element once.", "-25.00%",
+                     "1.250× → 0.938×", "0.667× → 0.500×", "base previous"):
+            self.assertIn(text, frame)
+        with contextlib.redirect_stdout(io.StringIO()) as stream:
+            loop.show_job(self.db, row["id"])
+        self.assertIn("Read each element once.", stream.getvalue())
+        self.assertNotIn("Not a description", stream.getvalue())
+
     def test_ci_failure_then_merge(self):
         row = loop.reserve(self.db)
         loop.update(self.db, row, "PR", "url", "review")
+        row = loop.job(self.db, row["id"])
         info = dict(state="OPEN", statusCheckRollup=[{"conclusion": "FAILURE"}])
-        with patch.object(loop, "herdr"), patch.object(loop, "output", side_effect=[
+        with patch.object(loop, "herdr"), patch.object(loop, "cache_result"), \
+                patch.object(loop, "output", side_effect=[
                 json.dumps(info), json.dumps({"state": "MERGED"})]):
             loop.check_pr(self.db, row, {})
             self.assertEqual(loop.job(self.db, row["id"])["checks"], "CI failed")

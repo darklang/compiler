@@ -24,6 +24,7 @@ repository, run any of the following commands with the same script.
 | `drain` | Stop dispatch, wait for current workers and switch to paused |
 | `prioritize fft` | Move an unassigned loss to the front |
 | `skip fft` | Exclude it from future assignments |
+| `show 1` | Read OPT 1's explanation, PR link, exact counts and both multiplier changes |
 | `history fft` | Read progress, attempts and PR events |
 | `retry fft` | Requeue a skipped or completed investigation with its prior notes |
 | `retire 7 "workspace lost"` | Park an abandoned unpublished worker after checking its pane |
@@ -43,6 +44,28 @@ budget is part of the worker brief. Use the pane to redirect an agent or
 resolve a question. Herdr idle, unknown and blocked states retain the slot
 until the agent explicitly parks or publishes. At most three investigations
 and open PRs combined are reserved. One PR and two workers can coexist.
+
+## Reading the dashboard
+
+Each worker claims an area with a short explanation of the compiler change,
+for example `claim list-reuse "Reuse list nodes when their last owner releases them."`
+The explanation stays visible across phase updates. Once published, the
+dashboard shows the PR title or claim, the first sentence of its Solution
+section, the instruction change and the Dark/Rust and Dark/Roc multipliers.
+The controller compares the published head with its merge base using the same
+reference counts on both sides. These numbers stay on screen during a rebase
+until the replacement head is published. Herdr notifications and workspace
+metadata include the comparisons. A custom workspace label is preserved.
+
+The main table ranks every full-profile workload by Dark/Rust instructions.
+Green ↓ means Dark executed fewer instructions, red ↑ means more, and =
+means equal. A change from 1.100× to 0.900× goes from 10% more instructions
+to 10% fewer. A dash indicates missing or stale reference data. Roc is
+informational. Only audited Rust losses enter the queue.
+
+Wide terminals show raw counts alongside the ratios. Short panes cycle through
+pages on refresh. Use `optloop status` for the whole list at once. Redirected
+output omits terminal control sequences, and `NO_COLOR` disables color.
 
 ## Verification and publication
 
