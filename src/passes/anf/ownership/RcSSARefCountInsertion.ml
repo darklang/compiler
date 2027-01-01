@@ -1097,8 +1097,16 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
           block.S.operations)
       func.S.blocks
   in
-  (* A managed list can have a deep drop. Keep unrelated block cleanup
-     grouped, but end borrows promptly when another update can reuse storage. *)
+  let dictionaryOwnsChildren id =
+    let managed typ =
+      P.rcShapeNeedsOwnedScopeRelease (Shape.outerShapeForType ctx typ)
+    in
+    match M.find_opt id definitions.types with
+    | Some (AST.TDict (key, value)) -> managed key || managed value
+    | _ -> false
+  in
+  (* Keep unrelated block cleanup grouped when a collection can release
+     children, but end borrows promptly when an update can reuse storage. *)
   let releaseEarly =
     if selfRecursive || Set.is_empty collections
        || M.exists
@@ -1114,7 +1122,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
         (fun id ->
           match M.find_opt id definitions.types with
           | Some (AST.TList elem) -> EscapeAnalysisFacts.isScalarType elem
-          | _ -> true)
+          | _ -> not (dictionaryOwnsChildren id))
         collections
   in
   let initial =
@@ -1467,7 +1475,14 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
               let deferredHere =
                 if selfRecursive then Set.empty
                 else if Set.mem id output then dead
-                else Set.diff dead releaseEarly
+                else
+                  let deferred = Set.diff dead releaseEarly in
+                  (* A discarded dictionary has no consumer to authorize
+                     early release of its keys or values. Private raw count
+                     probes can still observe those edges within this scope. *)
+                  if Set.mem id dead && dictionaryOwnsChildren id then
+                    Set.add id deferred
+                  else deferred
               in
               let operation, deferredHere =
                 match operation with
