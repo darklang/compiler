@@ -315,9 +315,16 @@ for bench in $BENCHMARKS; do
     if [ "$FORCE_BUILD" = true ] || [ ! -x "$QUICK_BIN" ] || [ "$QUICK_DARK" -nt "$QUICK_BIN" ] || [ "$COMPILER_EXE" -nt "$QUICK_BIN" ]; then
         NEEDS_BUILD=true
     fi
-    if [ "$NEEDS_BUILD" = true ] && ! "$PROJECT_ROOT/dark" --allow-internal --emit-result "$QUICK_DARK" -o "$QUICK_BIN" -q 2>/dev/null; then
-        BUILD_FAILURES+=("$bench")
-        continue
+    if [ "$NEEDS_BUILD" = true ]; then
+        # Reuse the same standard library across all programs in this run.
+        if [ ! -f "$TEMP_DIR/stdlib" ]; then
+            "$PROJECT_ROOT/dark" prepare -o "$TEMP_DIR/stdlib"
+        fi
+        if ! "$PROJECT_ROOT/dark" --prepared-stdlib "$TEMP_DIR/stdlib" --allow-internal \
+                --emit-result "$QUICK_DARK" -o "$QUICK_BIN" -q; then
+            BUILD_FAILURES+=("$bench")
+            continue
+        fi
     fi
 
     RUST_NEEDS_BUILD=false
