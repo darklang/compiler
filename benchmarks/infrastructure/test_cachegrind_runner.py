@@ -16,7 +16,7 @@ RUNNER = INFRASTRUCTURE_DIR / "cachegrind_runner.sh"
 
 
 class CachegrindRunnerTests(unittest.TestCase):
-    def test_runner_disables_cache_and_branch_simulation(self) -> None:
+    def test_validates_one_instruction_only_run_even_in_background(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             binary = root / "benchmark"
@@ -24,6 +24,9 @@ class CachegrindRunnerTests(unittest.TestCase):
             binary.write_text(
                 "#!/bin/sh\n"
                 'echo invoked >> "$0.calls"\n'
+                # The runtime installs handlers only for signals that are not ignored.
+                "python3 -c 'import signal; assert all(signal.getsignal(s) != signal.SIG_IGN "
+                "for s in (signal.SIGINT, signal.SIGTERM))' || exit 1\n"
                 f'echo {int(invocation.expected_stdout)}\n'
             )
             binary.chmod(0o755)
@@ -46,6 +49,7 @@ class CachegrindRunnerTests(unittest.TestCase):
             environment["FAKE_VALGRIND_ARGUMENTS"] = str(arguments_log)
             completed = subprocess.run(
                 [
+                    "sh", "-c", 'trap "" INT TERM; exec "$@"', "background",
                     str(RUNNER),
                     "ackermann",
                     str(root),

@@ -2,6 +2,7 @@
 """Measure a native benchmark once and validate stdout from that same execution."""
 
 from pathlib import Path
+import signal
 import subprocess
 import sys
 
@@ -23,6 +24,10 @@ def measure_binary(root: Path, binary: Path, name: str, profile: str,
 
 
 if __name__ == "__main__":
+    # Bash background workers inherit an ignored SIGINT. Dark would then
+    # skip installing its terminal handler and count fewer startup instructions.
+    for signum in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(signum, signal.SIG_DFL)
     root = Path(__file__).resolve().parents[1]
     name, profile, language, binary = sys.argv[1:]
     try:

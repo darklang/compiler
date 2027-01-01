@@ -400,7 +400,9 @@ unless `--quiet` is passed explicitly.
 The full runner builds each Dark benchmark once into its results directory.
 Its native smoke gate validates those binaries before measurement. Each
 Cachegrind run checks the measured program's exit status and exact stdout
-without a separate execution. Standalone `quick_check.sh --smoke` compiles
+without a separate execution. Serial and parallel workers give the measured
+program the same initial SIGINT and SIGTERM settings so Dark installs the
+same startup handlers. Standalone `quick_check.sh --smoke` compiles
 the selection in one batch unless the caller supplies `--prebuilt-dir`.
 
 Dark snapshots live under `baselines/` and contain a schema version, suite and
