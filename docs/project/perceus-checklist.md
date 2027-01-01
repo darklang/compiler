@@ -16,13 +16,16 @@ general reuse across calls and recursive functions.
   recursive records through typed release-plan back-edges. It retains
   replacement children, releases displaced children with their complete
   recursive release plans in field order, and then overwrites the block.
-  Straight-line boxed sums now preserve instantiated type and variant payload
+  Boxed sums preserve instantiated type and variant payload
   metadata through ANF and reuse the same two-word block with source-layout
   cleanup before target-layout stores. Complete sum metadata admits safe nested
-  and regular recursive payloads through typed release-plan back-edges. Streams
-  and containers holding them fail closed; cross-branch reuse, type-growing
-  record or sum cycles, closures, and interprocedural reuse remain before this
-  item is complete.
+  and regular recursive payloads through typed release-plan back-edges.
+  Record constructors, record updates and boxed sums can reuse storage in
+  individual arms of nested branches. Each arm proves the old value and
+  borrowed fields are dead after the write, including uses beyond a join.
+  Remaining work includes carrying reuse opportunities through shared joins,
+  type-growing record or sum cycles, closures and interprocedural reuse.
+  Streams and containers holding them remain excluded.
 - [ ] **Support managed elements and observable destruction.** Extend reuse to
   collections containing managed values and broader function bodies. Track
   destruction effects so cleanup preserves Stream finalizers and other

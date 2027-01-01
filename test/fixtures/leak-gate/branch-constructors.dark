@@ -1,0 +1,36 @@
+// Retain incoming fields before dropping either displaced edge. The two
+// record slots can share a list and a variant can change its payload layout.
+type Packet = { left: List<String>, right: List<String> }
+type Reply = Texts of List<String> | Count of Int64 | Copies of List<String>
+
+let chooseManaged (n: Int64) (xs: List<String>) : Packet =
+  let original = Packet { left = xs, right = [Stdlib.display(n)] } in
+  if n % 3s64 == 0s64 then original
+  else if n % 3s64 == 1s64 then { original with right = original.left }
+  else { original with left = original.right, right = original.left }
+
+let chooseReply (n: Int64) (xs: List<String>) : Reply =
+  let original = Texts(xs) in
+  if n % 3s64 == 0s64 then original
+  else if n % 3s64 == 1s64 then Count(n)
+  else Copies(xs)
+
+let check (n: Int64) : Bool =
+  let xs = [Stdlib.display(n + 1s64)] in
+  let other = [Stdlib.display(n)] in
+  let packet = chooseManaged(n, xs) in
+  let reply = chooseReply(n, packet.right) in
+  let correct =
+    match reply with
+    | Texts(items) -> n % 3s64 == 0s64 && items == other && packet.left == xs
+    | Count(value) -> n % 3s64 == 1s64 && value == n && packet.left == xs && packet.right == xs
+    | Copies(items) -> n % 3s64 == 2s64 && items == xs && packet.left == other
+  in
+  correct && xs == [Stdlib.display(n + 1s64)]
+
+let loop (n: Int64) : Bool =
+  if n <= 0s64 then true
+  else if check(n) then loop(n - 1s64)
+  else false
+
+Stdlib.printLine (Stdlib.display(loop(600s64)))

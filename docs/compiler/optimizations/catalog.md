@@ -30,10 +30,10 @@ from Git history.
 - **Interprocedural and aggregate work:** uniform literal direct-parameter
   propagation, bounded scalar-literal cloning, ownership-safe tuple projection
   forwarding, projection-only scalar tuple and record replacement, unique
-  fixed-layout record-clone allocation reuse across Float, non-observable
+  fixed-layout record construction and update reuse across Float, non-observable
   buffers, structurally safe composite fields, and regular recursive nominal
-  records; straight-line boxed-sum constructor reuse for structurally safe,
-  regularly recursive payloads; and unused ANF binding elimination.
+  records, boxed-sum constructor reuse for structurally safe,
+  regularly recursive payloads, and unused ANF binding elimination.
 - **Loops and control flow:** bounded recursive-loop unrolling, tail recursion
   modulo native-width wrapping addition, recursive-left subtraction,
   multiplication, or immutable list/sum/record constructors; effect-free call
@@ -173,23 +173,29 @@ forwarded argument and returned value must still refer to that state. The outer
 entry owns the slots, copies in the initial fields and constructs the result.
 
 After scalar replacement, a remaining uniquely owned record may transfer its
-fixed block to a sole compatible clone. Eligible layouts contain immediate
-fields, non-observable `String`, `Blob`, and `BigInt` buffers, or tuples, lists,
+fixed block to a compatible constructor or update. Eligible layouts contain
+immediate fields, non-observable `String`, `Blob`, and `BigInt` buffers, or tuples, lists,
 and dictionaries recursively composed from those leaves. Nominal records are
 admitted when registry metadata and concrete generic substitution prove every
-nested field safe; regular recursive cycles use a typed release-plan back-edge.
+nested field safe. Regular recursive cycles use a typed release-plan back-edge.
 Replacement children are retained before displaced children are released with
-their recursive plans and the block is overwritten. Straight-line boxed sums
-carry their instantiated nominal type and source and target variant payload
-layouts through ANF, so a compatible later constructor can perform the same
-ordered transfer. Complete sum-shape metadata
-admits safe nested and regular recursive sums through typed release-plan
-back-edges. Streams and containers holding them are rejected; type-growing
-record or sum cycles, closures, returns, calls, closure capture, storage,
-candidates that cross branches or joins, raw operations, and unknown uses
-preserve the ordinary allocation.
-Focused tests cover projection, alias, clone-chain, ownership ordering, and
-branch shapes plus the conservative call and observable-field boundaries.
+their recursive plans and the block is overwritten. Boxed sums carry their
+instantiated nominal type and both variant payload layouts through ANF, so
+a compatible constructor can perform the same ordered transfer. Complete
+sum metadata admits safe nested and regular recursive sums through typed
+release-plan back-edges. Streams, containers holding them, closures and type-growing
+record or sum cycles remain ineligible.
+
+For example, after constructing `pair`, the expression
+`if change then { pair with value = n + 1s64 } else pair` can overwrite
+the block in the first arm. The other arm returns the original. Each branch
+successor with a single predecessor inherits the proof independently,
+including through nested conditions. Any call, capture, storage or raw use
+of the parent ends that proof on the current path. A jump also ends the
+search for a replacement. Liveness still includes uses after a join, so
+returning `(updated, pair)` or keeping a borrowed child across the write
+prevents reuse. The tests in `branch-constructor-reuse.e2e` and
+`branch-constructor-ownership.e2e` cover the heap bound and saved values.
 
 ## Indexed list loops
 

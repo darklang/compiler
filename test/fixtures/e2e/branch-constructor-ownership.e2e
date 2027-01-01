@@ -1,0 +1,38 @@
+// Branch updates must preserve saved parents and values borrowed before a split.
+type BranchEntry = { items: List<String>, count: Int64 }
+
+let keepParent (change: Bool) (x: String) : (Int64 * Int64 * List<String>) =
+  let source = BranchEntry { items = [x], count = 1s64 } in
+  let saved = source in
+  let next = if change then { source with count = 2s64, items = [] } else source in
+  (next.count, saved.count, saved.items)
+
+keepParent(true, "first") = (2s64, 1s64, ["first"]) disable_opt_inline=true
+keepParent(false, "second") = (1s64, 1s64, ["second"])
+
+let keepChild (change: Bool) (x: String) : (List<String> * List<String>) =
+  let source = BranchEntry { items = [x], count = 1s64 } in
+  let saved = source.items in
+  let next = if change then { source with items = [Stdlib.String.append(x, "!")] } else source in
+  (next.items, saved)
+
+keepChild(true, "before") = (["before!"], ["before"]) disable_opt_inline=true
+keepChild(false, "same") = (["same"], ["same"])
+
+let capture (change: Bool) (n: Int64) : (Int64 * Int64) =
+  let source = BranchEntry { items = [], count = n } in
+  let saved = fun _ -> source.count in
+  let next = if change then { source with count = n + 1s64 } else source in
+  (next.count, saved ())
+
+capture(true, 5s64) = (6s64, 5s64) disable_opt_inline=true
+
+// A variant used as the new payload is still live even when the new tag fits.
+type BranchTree = LeafValue of Int64 | Wrapped of BranchTree
+
+let wrapChoice (wrap: Bool) (n: Int64) : BranchTree =
+  let source = LeafValue(n) in
+  if wrap then Wrapped(source) else source
+
+wrapChoice(true, 9s64) = Wrapped(LeafValue(9s64)) disable_opt_inline=true
+wrapChoice(false, 7s64) = LeafValue(7s64)

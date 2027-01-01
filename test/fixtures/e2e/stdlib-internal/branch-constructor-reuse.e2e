@@ -1,0 +1,36 @@
+// Leave 1 MiB for 36,000 two-word values and their headers. With recycling
+// disabled, another allocation in just one arm would exhaust that budget.
+
+type BranchPair = { value: Int64, initial: Int64 }
+
+(let choosePair (n: Int64) : BranchPair =
+   let pair = BranchPair { value = n, initial = n } in
+   if n % 3s64 == 0s64 then BranchPair { value = n + 2s64, initial = n }
+   else if n % 3s64 == 1s64 then { pair with value = n + 1s64 }
+   else pair
+ let countChanges (n: Int64) (total: Int64) : Int64 =
+   if n <= 0s64 then total
+   else
+     let pair = choosePair(n) in
+     countChanges((n - 1s64), (total + pair.value - pair.initial))
+ let bytes = 4293918720s64 in
+ let padding = __raw_alloc(bytes) in
+ let result = countChanges(36000s64, 0s64) in
+ let _ = __raw_free_sized(padding, bytes) in
+ result) = stdout="36000\n" stderr="" isolated=true disable_opt_inline=true disable_opt_freelist=true
+
+type BranchChoice = Initial of Int64 | Changed of Int64
+
+(let chooseVariant (n: Int64) : BranchChoice =
+   let initial = Initial(n) in
+   if n % 2s64 == 0s64 then Changed(n + 1s64) else initial
+ let countVariants (n: Int64) (total: Int64) : Int64 =
+   if n <= 0s64 then total
+   else
+     let delta = match chooseVariant(n) with | Initial(v) -> v - n | Changed(v) -> v - n in
+     countVariants((n - 1s64), (total + delta))
+ let bytes = 4293918720s64 in
+ let padding = __raw_alloc(bytes) in
+ let result = countVariants(36000s64, 0s64) in
+ let _ = __raw_free_sized(padding, bytes) in
+ result) = stdout="18000\n" stderr="" isolated=true disable_opt_inline=true disable_opt_freelist=true
