@@ -1112,6 +1112,12 @@ let inlineTupleLoop config state block index result args candidate depth count =
     | AST.TList elem -> EscapeAnalysisFacts.isScalarType elem
     | typ -> EscapeAnalysisFacts.isScalarType typ
   in
+  (* A scanner can carry its input string around the loop and return
+     scalar positions. The cloned edges remain visible to ownership
+     insertion. Keep the existing restrictions on result fields. *)
+  let supportedParameter (param : A.typedParam) =
+    match param.A.typ with AST.TString -> true | typ -> supported typ
+  in
   match fn.S.returnType with
   | AST.TTuple elements
     when state.func.S.id <> fn.S.id
@@ -1124,9 +1130,7 @@ let inlineTupleLoop config state block index result args candidate depth count =
          && candidate.size <= state.copyBudget
          && List.length fn.S.typedParams = List.length args
          && List.for_all supported elements
-         && List.for_all
-              (fun (p : A.typedParam) -> supported p.A.typ)
-              fn.S.typedParams -> (
+         && List.for_all supportedParameter fn.S.typedParams -> (
       match tryLoopProjection state.func block index result elements with
       | None -> None
       | Some (parameters, remaining) ->
