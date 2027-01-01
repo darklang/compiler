@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 import tempfile
@@ -20,8 +21,9 @@ from benchmark_baseline import (  # noqa: E402
     load_snapshot,
     machine_architecture,
     print_suite_results,
+    project_counts,
 )
-from benchmark_profiles import load_profile  # noqa: E402
+from benchmark_profiles import load_profile, profile_names  # noqa: E402
 
 
 def git(project_root: Path, *args: str) -> str:
@@ -45,6 +47,11 @@ def resolve_parent(project_root: Path, revision: str | None) -> str:
     return parent
 
 
+def parent_membership(project_root: Path, parent: str, architecture: str) -> list[str]:
+    manifest = json.loads(git(project_root, "show", f"{parent}:benchmarks/profiles.json"))
+    return profile_names(manifest, "full", architecture)
+
+
 def compare_with_parent(
     project_root: Path,
     results_dir: Path,
@@ -52,8 +59,9 @@ def compare_with_parent(
     quiet: bool,
 ) -> int:
     benchmarks_dir = project_root / "benchmarks"
-    profile = load_profile(benchmarks_dir, "full")
     architecture = machine_architecture()
+    profile = load_profile(benchmarks_dir, "full", architecture)
+    original = parent_membership(project_root, parent, architecture)
     track = TRACKS[f"{architecture}-full-cachegrind"]
     snapshot_relative = f"benchmarks/baselines/dark-{track.id}.json"
     snapshot_document = git(project_root, "show", f"{parent}:{snapshot_relative}")
@@ -62,11 +70,14 @@ def compare_with_parent(
         snapshot_file.write(snapshot_document)
         snapshot_file.flush()
         snapshot = load_snapshot(
-            Path(snapshot_file.name), benchmarks_dir, "dark", track
+            Path(snapshot_file.name), benchmarks_dir, "dark", track, parent_profile=original
         )
 
     current = load_dark_counts(results_dir, profile)
-    comparison = compare_dark_performance(benchmarks_dir, current, snapshot.benchmarks)
+    if len(profile) > len(original):
+        print(f"Measured all {len(profile)} workloads. Comparing the {len(original)} in the parent snapshot.")
+        print("New workloads awaiting live parent comparison: " + ", ".join(profile[len(original):]))
+    comparison = compare_dark_performance(benchmarks_dir, project_counts(current, original), snapshot.benchmarks)
     if not quiet:
         print(f"Task parent: {parent}")
         print(

@@ -1,7 +1,6 @@
 """Reference preservation and compatibility tests; no real toolchains run."""
 
 import json
-import shutil
 import tempfile
 import threading
 import unittest
@@ -11,7 +10,7 @@ from unittest.mock import patch
 
 from benchmark_baseline import BenchmarkCount, CompilerAttribution, TRACKS, create_snapshot, write_snapshot
 from benchmark_reports import application_counts, generate_reports, report_for_track, server_table
-from reference_cli import diagnostics, measure_binary, record_applications, refresh
+from reference_cli import measure_binary, record_applications, refresh
 from reference_snapshots import measured_reference, read_json, reference_path, row_status, save_reference, source_digest
 
 
@@ -44,88 +43,47 @@ def reference(root: Path, language: str, names: tuple[str, ...] = ("alpha", "bet
 
 
 class ReferenceMaintenanceTests(unittest.TestCase):
-    def test_diagnostics_measure_each_binary_once_and_keep_scores_separate(self) -> None:
+    def test_regular_snapshots_supply_the_roc_comparison(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            fixture(root, ("alpha",))
-            # Only beta is outside the scored profile. Pass a quoted query intact.
-            micro = root / "problems/micro"
-            shutil.copytree(micro / "alpha", micro / "beta")
-            roc = micro / "beta/roc/main.roc"
-            roc.parent.mkdir()
-            roc.write_text("fixture")
-            contract = read_json(root / "PARITY.json")
-            contract["benchmarks"]["beta"] = contract["benchmarks"]["alpha"]
-            (root / "PARITY.json").write_text(json.dumps(contract))
+            fixture(root)
+            for name in ("alpha", "beta"):
+                source = root / "problems/micro" / name / "roc/main.roc"
+                source.parent.mkdir()
+                source.write_text("fixture")
+            save_reference(root, reference(root, "rust"))
+            roc = reference(root, "roc")
+            roc["benchmarks"][1]["instructions"] = 150
+            save_reference(root, roc)
+            generate_reports(root)
+            def beta():
+                return next(line for line in (root / "RESULTS.md").read_text().splitlines() if "beta" in line)
+            self.assertIn("3.000×", beta())
+            self.assertIn("2.000×", beta())
+            source.write_text("changed")
+            generate_reports(root)
+            self.assertIn("3.000×", beta())
+            self.assertNotIn("2.000×", beta())
+
+    def test_informational_rust_pair_still_counts_for_dark_regressions(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            fixture(root)
             profiles = read_json(root / "profiles.json")
-            query = '"items"|>"id"<|'
-            profiles["workloads"]["beta"] = {
-                mode: {"args": ["3", query], "expected_stdout": "2\n"} for mode in ("full", "quick")
-            }
+            profiles["informational_rust"] = ["beta"]
             (root / "profiles.json").write_text(json.dumps(profiles))
-            baseline = root / "baselines/dark-arm64-full-cachegrind.json"
-            original = baseline.read_bytes()
-            snapshot = root / "diagnostics/arm64-full-cachegrind.json"
-            calls = []
-
-            roc_stdout = "2\n"
-
-            def execute(command, **kwargs):
-                if command[0] == str(root / "roc"):
-                    if "--help" in command:
-                        return SimpleNamespace(stdout="--optimize")
-                    Path(command[-2].removeprefix("--output=")).touch()
-                if command[0] != "valgrind":
-                    return
-                calls.append(command)
-                language = Path(command[-3]).parent.name
-                count = {"dark": 300, "roc": 150}.get(language, 200)
-                stdout = roc_stdout if language == "roc" else "2\n"
-                return SimpleNamespace(stdout=stdout, stderr=f"==1== I refs: {count}\n")
-
-            with patch("reference_cli.command_version", return_value="fixture-version"), \
-                 patch("reference_cli.machine_architecture", return_value="arm64"), \
-                 patch("reference_cli.subprocess.run", side_effect=execute):
-                diagnostics(root, "full", 60, record=True, roc_compiler=root / "roc")
-                self.assertEqual(len(calls), 3)
-                for command in calls:
-                    self.assertEqual(command[-2:], ["3", query])
-                    self.assertIn("--cache-sim=no", command)
-                    self.assertIn("--branch-sim=no", command)
-                saved = read_json(snapshot)
-                self.assertEqual(list(saved["benchmarks"]), ["beta"])
-                self.assertEqual(saved["roc_version"], "fixture-version")
-                self.assertEqual(saved["roc_build_flags"], ["build", "--optimize", "--max-threads=1"])
-                self.assertEqual(saved["benchmarks"]["beta"]["roc"], 150)
-                self.assertIn("2.000×", (root / "RESULTS.md").read_text())
-                self.assertIn("1.500×", (root / "RESULTS.md").read_text())
-                self.assertEqual(original, baseline.read_bytes())
-                before = snapshot.read_bytes()
-                with patch("reference_cli.measure_rust", side_effect=ValueError("Rust output mismatch")):
-                    with self.assertRaisesRegex(ValueError, "Rust output mismatch"):
-                        diagnostics(root, "full", 60, record=True, roc_compiler=root / "roc")
-                roc_stdout = "wrong\n"
-                with self.assertRaisesRegex(ValueError, "roc output mismatch"):
-                    diagnostics(root, "full", 60, record=True, roc_compiler=root / "roc")
-                with patch("reference_cli.shutil.which", return_value=None):
-                    with self.assertRaisesRegex(ValueError, "requires Roc"):
-                        diagnostics(root, "full", 60, record=True)
-                    calls.clear()
-                    diagnostics(root, "full", 60, record=False)
-                    self.assertEqual(len(calls), 2)
-                self.assertEqual(before, snapshot.read_bytes())
-
-            roc.write_text("changed")
-            generate_reports(root)
-            results = (root / "RESULTS.md").read_text()
-            self.assertIn("stale", results)
-            self.assertIn("1.500×", results)
-            self.assertNotIn("2.000×", results)
-            (micro / "beta/dark/main.dark").write_text("2L")
-            generate_reports(root)
-            results = (root / "RESULTS.md").read_text()
-            self.assertIn("stale", results)
-            self.assertNotIn("1.500×", results)
+            contract = read_json(root / "PARITY.json")
+            contract["benchmarks"]["beta"].update(status="reduced", reason="subset")
+            (root / "PARITY.json").write_text(json.dumps(contract))
+            dark = create_snapshot(root, "dark", TRACKS["arm64-full-cachegrind"],
+                [BenchmarkCount("alpha", 200), BenchmarkCount("beta", 300)],
+                "2026-09-30T00:00:00+00:00", CompilerAttribution("a" * 40, "fixture"))
+            write_snapshot(root / "baselines/dark-arm64-full-cachegrind.json", dark)
+            save_reference(root, reference(root, "rust"))
+            report, headline = report_for_track(root, "arm64-full-cachegrind")
+            self.assertEqual(headline, {"micro": "2.000x"})
+            self.assertIn("All 2 workloads", report)
+            self.assertIn("3.000x", report)
 
     def test_diagnostics_reject_mismatched_measured_stdout(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

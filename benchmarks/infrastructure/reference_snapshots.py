@@ -74,27 +74,6 @@ def workload_digest(root: Path, profile: str, name: str) -> str:
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
 
-def diagnostic_inputs(root: Path, profile: str) -> dict[str, dict[str, str]]:
-    """Bind each unscored comparison to the source trees, argv and expected stdout."""
-    scored = set(load_profile(root, profile))
-    contract = load_contract(root)
-    if set(contract) != set(problem_dirs(root)):
-        raise ValueError("benchmark directories and parity contract disagree")
-    inputs = {}
-    for name, entry in sorted(contract.items()):
-        if name in scored or entry["status"] == "dark-only":
-            continue
-        inputs[name] = {
-            "workload_sha256": workload_digest(root, profile, name),
-            "dark_sha256": source_digest(root, name, "dark"),
-            "rust_sha256": source_digest(root, name, "rust"),
-        }
-        roc = source_digest(root, name, "roc")
-        if roc is not None:
-            inputs[name]["roc_sha256"] = roc
-    return inputs
-
-
 def reference_path(root: Path, track: str, language: str) -> Path:
     return root / "references" / track / f"{language}.json"
 

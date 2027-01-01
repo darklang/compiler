@@ -16,11 +16,11 @@ from pathlib import Path
 from benchmark_baseline import CACHEGRIND_POLICY, atomic_write_json, load_dark_counts, machine_architecture
 from benchmark_parity import load_contract, validate_entry
 from benchmark_profiles import informational_rust, load_invocation, load_profile
-from benchmark_reports import application_counts, diagnostic_table, documents, generate_reports, server_table
+from benchmark_reports import application_counts, comparison_table, documents, generate_reports, server_table
 from diagnostic_references import command_version, implementation_version, measure_one, parse_instruction_count
 from native_references import COMPILERS, build_flags, measure_native, roc_mode, version_command
 from reference_snapshots import (
-    LANGUAGES, REFERENCE_LANGUAGES, applications, diagnostic_inputs, measured_reference, read_json, reference_path,
+    LANGUAGES, REFERENCE_LANGUAGES, applications, measured_reference, read_json, reference_path,
     row_status, save_reference, source_path, source_digest, validate_reference, workload_digest,
 )
 
@@ -58,58 +58,6 @@ def measure_binary(root: Path, binary: Path, name: str, profile: str, timeout: i
     if measured.stdout != invocation.expected_stdout:
         raise ValueError(f"{name} {language} output mismatch: {measured.stdout!r}")
     return {"name": name, "instructions": parse_instruction_count(measured.stderr), "output_valid": True}
-
-
-def diagnostics(root: Path, profile: str, timeout: int, record: bool,
-                roc_compiler: Path | None = None) -> None:
-    """Compare unscored programs in one batch, checking the measured stdout itself."""
-    inputs = diagnostic_inputs(root, profile)
-    if not inputs:
-        raise ValueError("no diagnostic workloads available")
-    contract = load_contract(root)
-    failures = [error for name in inputs for error in validate_entry(root, name, contract[name])]
-    if failures:
-        raise ValueError("; ".join(failures))
-
-    track = f"{machine_architecture()}-{profile}-cachegrind"
-    commit = command_version(["git", "-C", str(root), "rev-parse", "HEAD"])
-    snapshot = {
-        "schema_version": 1, "track": track, "measurement_policy": CACHEGRIND_POLICY,
-        "generated_at": datetime.now(timezone.utc).isoformat(), "compiler": commit,
-        "rustc": command_version(VERSIONS["rust"]), "cargo": command_version(["cargo", "--version"]),
-        "rust_build_flags": BUILD_FLAGS["rust"], "valgrind": command_version(["valgrind", "--version"]),
-        "benchmarks": {},
-    }
-    roc = str(roc_compiler.resolve()) if roc_compiler else shutil.which("roc")
-    if roc is None:
-        if record:
-            raise ValueError("recording these diagnostics requires Roc on PATH or --roc-compiler")
-        print("Roc unavailable. Measuring Dark and Rust only.", file=sys.stderr)
-    else:
-        mode = roc_mode(roc)
-        snapshot["roc_version"] = command_version(version_command("roc", roc, mode))
-        snapshot["roc_build_flags"] = build_flags("roc", mode)
-    subprocess.run([str(root.parent / "build"), "--ai"], cwd=root.parent, check=True, timeout=timeout)
-    with tempfile.TemporaryDirectory() as temporary:
-        directory = Path(temporary)
-        dark = directory / "binaries"
-        subprocess.run([str(root / "infrastructure/build_dark_batch.sh"), f"--output-dir={dark}", *inputs],
-                       cwd=root.parent, check=True, timeout=timeout)
-        for name, hashes in inputs.items():
-            dark_row = measure_binary(root, dark / name / "dark/main", name, profile, timeout, "Dark")
-            rust_row = measure_rust(root, directory, name, profile, timeout)
-            row = {**hashes, "dark": dark_row["instructions"], "rust": rust_row["instructions"]}
-            if roc:
-                roc_row = measure_native(root, directory, name, "roc", profile, roc, mode, timeout)
-                row["roc"] = roc_row["instructions"]
-            snapshot["benchmarks"][name] = row
-    if inputs != diagnostic_inputs(root, profile):
-        raise ValueError("diagnostic inputs changed during measurement")
-    print(f"Diagnostic comparisons for {track} (outside scored averages)")
-    print("\n".join(diagnostic_table(root, snapshot)))
-    if record:
-        atomic_write_json(root / "diagnostics" / f"{track}.json", snapshot)
-        generate_reports(root)
 
 
 def record_applications(root: Path, directory: Path, profile: str) -> None:
@@ -341,14 +289,8 @@ def status(root: Path, profile: str) -> None:
         print(f"{LANGUAGES[language]}: sources {coverage}/{len(names)}, current {current}/{len(names)}, "
               f"stored version {version}; {executable} {installed}")
 
-    path = root / "diagnostics" / f"{track}.json"
-    if path.is_file():
-        snapshot = read_json(path)
-        if snapshot.get("track") != track:
-            raise ValueError(f"{path}: diagnostic track mismatch")
-        print(f"Diagnostic comparisons measured at {snapshot['compiler']} with {snapshot['rustc']} "
-              f"and {snapshot.get('roc_version', 'Roc unavailable')}")
-        print("\n".join(diagnostic_table(root, snapshot)))
+    if "roc" in stored:
+        print("\n".join(comparison_table(root, track, stored)))
 
 
 def main() -> int:
@@ -363,11 +305,6 @@ def main() -> int:
     refresh_parser.add_argument("--compiler", type=Path, help="explicit GHC, Roc, or Koka compiler executable")
     refresh_parser.add_argument("--darklang-interpreter", type=Path)
     refresh_parser.add_argument("--darklang-rundir", type=Path, help="prepared interpreter package/trace run directory")
-    diagnostic_parser = commands.add_parser("diagnostics", help="measure unscored Dark, Rust and Roc programs once with Cachegrind")
-    diagnostic_parser.add_argument("--profile", choices=("full", "quick"), default="full")
-    diagnostic_parser.add_argument("--roc-compiler", type=Path, help="path to Roc (default: roc on PATH)")
-    diagnostic_parser.add_argument("--timeout", type=int, default=3600)
-    diagnostic_parser.add_argument("--record", action="store_true", help="save a complete measurement and regenerate reports")
     server = commands.add_parser("server", help="compare Dark with the upstream Rust Axum TFB server on Linux")
     server.add_argument("--dark", type=Path, required=True, help="compiled benchmarks/server/server.dark")
     server.add_argument("--axum", type=Path, required=True, help="upstream TFB release binary")
@@ -399,10 +336,6 @@ def main() -> int:
             if args.darklang_interpreter is not None and args.language not in {"darklang-interpreter", "all"}:
                 parser.error("interpreter options apply to darklang-interpreter or all")
             refresh(root, args)
-        elif args.command == "diagnostics":
-            if args.timeout <= 0:
-                parser.error("--timeout must be positive")
-            diagnostics(root, args.profile, args.timeout, args.record, args.roc_compiler)
         elif args.command == "server":
             from server.run import compare
             result = compare(args.dark, args.axum, args.seconds, args.plaintext_connections, args.json_connections)

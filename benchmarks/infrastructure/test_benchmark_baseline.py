@@ -29,7 +29,7 @@ from benchmark_baseline import (
     _quick_command,
 )
 from benchmark_profiles import load_invocation, load_profile
-from reference_snapshots import diagnostic_inputs, source_path
+from reference_snapshots import source_path
 
 
 class SuiteSelectionTests(unittest.TestCase):
@@ -62,10 +62,19 @@ class SuiteSelectionTests(unittest.TestCase):
             result = subprocess.run([runner, "--list", "--suite", "apps", option], capture_output=True)
             self.assertNotEqual(result.returncode, 0)
 
-    def test_diagnostic_python_outputs_match_both_input_sizes(self) -> None:
+    def test_regression_profiles_include_the_new_programs_once(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        additions = {"astar", "base64_decode", "base64_encode", "constant_fold", "deriv",
+                     "dissimilar", "jql", "json_decode", "lru", "pulldown_cmark", "words_trie"}
+        for profile in ("full", "quick"):
+            names = load_profile(root, profile, "arm64")
+            self.assertTrue(additions.issubset(names))
+            self.assertEqual(len(names), len(set(names)))
+
+    def test_python_outputs_match_both_input_sizes(self) -> None:
         root = Path(__file__).resolve().parents[1]
         for profile in ("quick", "full"):
-            for name in diagnostic_inputs(root, profile):
+            for name in load_profile(root, profile):
                 with self.subTest(profile=profile, name=name):
                     invocation = load_invocation(root, profile, name)
                     result = subprocess.check_output(

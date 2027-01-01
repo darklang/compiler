@@ -213,6 +213,10 @@ def load_count_rows(path: Path, expected_names: Iterable[str]) -> tuple[Benchmar
 
 def contract_digest(benchmarks_dir: Path, profile_name: str, architecture: str | None = None) -> str:
     names = load_profile(benchmarks_dir, profile_name, architecture)
+    return _contract_digest(benchmarks_dir, profile_name, names)
+
+
+def _contract_digest(benchmarks_dir: Path, profile_name: str, names: list[str]) -> str:
     parity = _load_json(benchmarks_dir / "PARITY.json")
     if not isinstance(parity, dict) or parity.get("schema") != 3:
         raise BaselineError("PARITY.json must use schema 3")
@@ -398,6 +402,8 @@ def load_snapshot(
     benchmarks_dir: Path,
     expected_language: str,
     expected_track: BenchmarkTrack,
+    *,
+    parent_profile: list[str] | None = None,
 ) -> Snapshot:
     raw = _load_json(path)
     if not isinstance(raw, dict):
@@ -467,7 +473,18 @@ def load_snapshot(
     expected_track_dict = track_dict(expected_track)
     if track_raw != expected_track_dict:
         raise BaselineError("snapshot track metadata is incompatible")
-    expected_digest = contract_digest(benchmarks_dir, expected_track.profile, expected_track.architecture)
+    expected_names = snapshot_names(
+        benchmarks_dir, expected_language, expected_track.profile, expected_track.architecture
+    )
+    if parent_profile is not None:
+        # Only the stored parent comparison can project a strict extension.
+        # Hash the current contracts for every original workload in order.
+        if expected_language != "dark" or expected_names[:len(parent_profile)] != tuple(parent_profile):
+            raise BaselineError("candidate must retain the complete ordered parent profile")
+        expected_names = tuple(parent_profile)
+        expected_digest = _contract_digest(benchmarks_dir, expected_track.profile, parent_profile)
+    else:
+        expected_digest = contract_digest(benchmarks_dir, expected_track.profile, expected_track.architecture)
     if raw["contract_sha256"] != expected_digest:
         raise BaselineError("snapshot workload contract digest is incompatible")
     if (
@@ -486,9 +503,6 @@ def load_snapshot(
         raise BaselineError("snapshot generated_at must be ISO-8601") from error
     if parsed_timestamp.tzinfo is None:
         raise BaselineError("snapshot generated_at must include a UTC offset")
-    expected_names = snapshot_names(
-        benchmarks_dir, expected_language, expected_track.profile, expected_track.architecture
-    )
     validated_rows = validate_counts(rows, expected_names)
     return Snapshot(
         SCHEMA_VERSION,

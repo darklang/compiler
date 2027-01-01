@@ -92,8 +92,8 @@ def informational_rust(benchmarks_dir: Path) -> set[str]:
     return set(_load_contract(benchmarks_dir).get("informational_rust", []))
 
 
-def load_profile(benchmarks_dir: Path, name: str, architecture: str | None = None) -> list[str]:
-    data = _load_contract(benchmarks_dir)
+def profile_names(data: dict, name: str, architecture: str) -> list[str]:
+    """Read ordered membership, including from a parent revision's manifest."""
     profiles = data["profiles"]
     benchmarks = profiles.get(name) if isinstance(profiles, dict) else None
     if not isinstance(benchmarks, list):
@@ -104,9 +104,13 @@ def load_profile(benchmarks_dir: Path, name: str, architecture: str | None = Non
         raise ValueError(f"benchmark profile contains duplicates: {name}")
 
     # Tracks expand only when their complete native snapshots are available.
-    arch = (architecture or platform.machine()).lower()
+    arch = architecture.lower()
     excluded = data.get("architecture_exclusions", {}).get("x86_64" if arch == "amd64" else arch, [])
-    benchmarks = [benchmark for benchmark in benchmarks if benchmark not in excluded]
+    return [benchmark for benchmark in benchmarks if benchmark not in excluded]
+
+
+def load_profile(benchmarks_dir: Path, name: str, architecture: str | None = None) -> list[str]:
+    benchmarks = profile_names(_load_contract(benchmarks_dir), name, architecture or platform.machine())
     paths = problem_dirs(benchmarks_dir)
     missing = [benchmark for benchmark in benchmarks if benchmark not in paths]
     if missing:
