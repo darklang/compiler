@@ -429,15 +429,43 @@ let __getAtFloat(list: List<Float>, idx: Int64): Stdlib.Option.Option<Float> =
     Builtin.listGetAt(list, idx)
 
 
-// Find first element satisfying a predicate - O(n)
+// Visit the same preorder as fold, stopping at the first successful call.
 let __findFirst<'a>(list: List<a>, fn: (a) -> Bool): Stdlib.Option.Option<a> =
-    if Stdlib.List.__isEmpty<a>(list) then None
+    if __list_is_null<a>(list) then None
+    else if __list_get_tag<a>(list) == 4 then
+        let root = __list_to_rawptr<a>(list) in
+        let start = __raw_get<Int64>(root, 0) in
+        let tree = __list_to_rawptr<a>(__raw_get<List<a>>(root, 16)) in
+        let shift = __raw_get<Int64>(root, 24) in
+        let leaf = Stdlib.List.__vectorLeafAt(tree, shift, start) in
+        Stdlib.List.__vectorFindFirst<a>(tree, shift, leaf, start, start + __raw_get<Int64>(root, 8), fn)
     else
-        match Stdlib.List.__head<a>(list) with
-        | None -> None
-        | Some(h) ->
-            if fn(h) then Some(h)
-            else Stdlib.List.__findFirst<a>(Stdlib.List.__tail<a>(list), fn)
+        let digit = __list_to_rawptr<a>(list) in
+        let found = Stdlib.List.__findFirstTree<a>(__raw_get<List<a>>(digit, 16), __raw_get<Int64>(digit, 0), fn) in
+        match found with
+        | Some(_) -> found
+        | None -> Stdlib.List.__findFirst<a>(__raw_get<List<a>>(digit, 24), fn)
+
+let __findFirstTree<'a>(tree: List<a>, weight: Int64, fn: (a) -> Bool): Stdlib.Option.Option<a> =
+    let node = __list_to_rawptr<a>(tree) in
+    let value = __raw_get<a>(node, 0) in
+    if fn(value) then Some(value)
+    else if weight == 1 then None
+    else
+        let childWeight = (weight - 1) / 2 in
+        let found = Stdlib.List.__findFirstTree<a>(__raw_get<List<a>>(node, 8), childWeight, fn) in
+        match found with
+        | Some(_) -> found
+        | None -> Stdlib.List.__findFirstTree<a>(__raw_get<List<a>>(node, 16), childWeight, fn)
+
+let __vectorFindFirst<'a>(tree: RawPtr, shift: Int64, leaf: RawPtr, slot: Int64, end_: Int64, fn: (a) -> Bool): Stdlib.Option.Option<a> =
+    if slot >= end_ then None
+    else
+        let lane = Stdlib.Int64.__bitwiseAnd(slot, 31) in
+        let current = if lane == 0 then Stdlib.List.__vectorLeafAt(tree, shift, slot) else leaf in
+        let value = __raw_get<a>(current, 8 + lane * 8) in
+        if fn(value) then Some(value)
+        else Stdlib.List.__vectorFindFirst<a>(tree, shift, current, slot + 1, end_, fn)
 
 // Take first n elements - O(n)
 let __take<'a>(list: List<a>, n: Int64): List<a> =

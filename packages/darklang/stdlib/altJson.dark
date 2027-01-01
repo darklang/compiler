@@ -301,12 +301,12 @@ let __parseRaw(source: String): Stdlib.Result.Result<Stdlib.AltJson.__InternalRa
 let __floatDigits(text: String, index: Int64, endIndex: Int64, acc: Float): Float =
     if index >= endIndex then acc
     else
-        Stdlib.AltJson.__floatDigits(text, index + 1, endIndex, acc * 10.0 + Stdlib.Int64.toFloat64(__raw_get_byte(__string_to_rawptr(text), index + 16) - (48)))
+        let digit = Stdlib.String.__byteAtUnchecked(text, index) - 48 in
+        Stdlib.AltJson.__floatDigits(text, index + 1, endIndex, acc * 10.0 + Builtin.int64ToFloat64(digit))
 
-let __pow10(exponent: Int64, acc: Float): Float =
+let __floatPowerOfTen(exponent: Int64, acc: Float): Float =
     if exponent == 0 then acc
-    else if exponent > 0 then Stdlib.AltJson.__pow10(exponent - 1, acc * 10.0)
-    else Stdlib.AltJson.__pow10(exponent + 1, acc / 10.0)
+    else Stdlib.AltJson.__floatPowerOfTen(exponent - 1, acc * 10.0)
 
 let __findNumberMarker(text: String, index: Int64, markerA: Int64, markerB: Int64): Int64 =
     if index >= Stdlib.String.__byteLength(text) then -1
@@ -389,9 +389,6 @@ let __numberToFloat(text: String): Stdlib.Option.Option<Float> =
     let integerEnd = if dot < 0 || dot > mantissaEnd then mantissaEnd else dot in
     let fractionStart = if dot < 0 || dot > mantissaEnd then mantissaEnd else dot + 1 in
     let fractionDigits = mantissaEnd - fractionStart in
-    let digits =
-        Stdlib.String.__byteSlice(text, start, integerEnd) +
-        Stdlib.String.__byteSlice(text, fractionStart, mantissaEnd) in
     let exponentStart0 = if exponentMarker < 0 then length else exponentMarker + 1 in
     let exponentNegative = exponentStart0 < length && __raw_get_byte(__string_to_rawptr(text), exponentStart0 + 16) == 45 in
     let exponentStart =
@@ -401,12 +398,25 @@ let __numberToFloat(text: String): Stdlib.Option.Option<Float> =
         else exponentStart0 in
     let exponentMagnitude = Stdlib.AltJson.__parseSmallExponent(text, exponentStart, length, 0) in
     let explicitExponent = if exponentNegative then 0 - exponentMagnitude else exponentMagnitude in
+    let decimalExponent = explicitExponent - fractionDigits in
+    let digitCount = integerEnd - start + fractionDigits in
     if exponentMagnitude > 1000 then Stdlib.Option.Option.None
+    // Up to 15 digits fit exactly in binary64, and 5^22 fits in the
+    // significand, so powers through 10^22 are exact too. Round once,
+    // in the final multiply or divide.
+    else if digitCount <= 15 && decimalExponent >= -22 && decimalExponent <= 22 then
+        let whole = Stdlib.AltJson.__floatDigits(text, start, integerEnd, 0.0) in
+        let significand = Stdlib.AltJson.__floatDigits(text, fractionStart, mantissaEnd, whole) in
+        let power = Stdlib.AltJson.__floatPowerOfTen(Stdlib.Int64.__absoluteValue(decimalExponent), 1.0) in
+        let magnitude = if decimalExponent >= 0 then significand * power else significand / power in
+        Stdlib.AltJson.__applyNumberSign(text, Some(magnitude))
     else
+        let digits =
+            Stdlib.String.__byteSlice(text, start, integerEnd) +
+            Stdlib.String.__byteSlice(text, fractionStart, mantissaEnd) in
         // Number scanning has already established that `digits` is a non-empty
         // decimal magnitude, so constructing it directly avoids a redundant parse Result.
         let significand = Stdlib.BigInt.__value(digits) in
-        let decimalExponent = explicitExponent - fractionDigits in
         let power = Stdlib.BigInt.__power(10z, Stdlib.BigInt.fromInt64(Stdlib.Int64.__absoluteValue(decimalExponent))) in
         if decimalExponent >= 0 then
             Stdlib.AltJson.__applyNumberSign(text, Stdlib.AltJson.__ratioToFloat(Stdlib.Multiply.multiply(significand, power), 1z))

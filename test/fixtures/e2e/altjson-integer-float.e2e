@@ -8,3 +8,10 @@ Stdlib.AltJson.parse("9007199254740993") = Ok(Stdlib.AltJson.Json.Integer(900719
 Stdlib.AltJson.parse("99999999999999999999") = Ok(Stdlib.AltJson.Json.Float(100000000000000000000.0))
 Stdlib.AltJson.format (Stdlib.AltJson.Json.Array([Stdlib.AltJson.Json.Integer(3s64), Stdlib.AltJson.Json.Float(2.5)])) = "[3,2.5]"
 Stdlib.AltJson.toInt64 (Stdlib.AltJson.Json.Float(1.0)) = Stdlib.Option.Option.None
+
+// Short magnitudes are rounded once, including at the exponent cutoff.
+Stdlib.Json.parse<Float>("0.1") = Ok(0.1)
+Stdlib.Json.parse<Float>("-999999999999999e-22") = Ok(-9.99999999999999e-8)
+Stdlib.Json.parse<Float>("999999999999999e22") = Ok(9.99999999999999e36)
+Stdlib.Json.parse<Float>("999999999999999e23") = Ok(9.99999999999999e37)
+Stdlib.Json.parse<Float>("9007199254740993") = Ok(9007199254740992.0)

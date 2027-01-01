@@ -1,0 +1,29 @@
+// Leave 1 MiB available and disable recycling so repeated temporary allocations
+// accumulate. Ordinary JSON decimals and managed list searches fit in this space.
+(let parse (remaining: Int64) (total: Float) : Float =
+   if remaining == 0s64 then total
+   else
+     let text = if remaining % 2s64 == 0s64 then "1.25" else "-0.5" in
+     match Stdlib.Json.parse(text) with
+     | Ok(value) -> parse(remaining - 1s64, total + value)
+     | Error(_) -> Builtin.crash("Invalid JSON")
+ let bytes = 4293918720s64 in
+ let padding = __raw_alloc(bytes) in
+ let total = parse(400s64, 0.0) in
+ let _ = __raw_free_sized(padding, bytes) in
+ total) = stdout="150.0\n" stderr="" isolated=true disable_opt_freelist=true
+
+(let search (values: List<String>) (remaining: Int64) (total: Int64) : Int64 =
+   if remaining == 0s64 then total
+   else
+     let needle = if remaining % 2s64 == 0s64 then "79" else "80" in
+     let found = Stdlib.List.findFirst(values, fun value -> value == needle) in
+     match found with
+     | Some(value) -> search(values, remaining - 1s64, total + Stdlib.String.length(value))
+     | None -> Builtin.crash("Missing value")
+ let values = Stdlib.List.range(1s64, 80s64) |> Stdlib.List.map(fun n -> Stdlib.display(n)) in
+ let bytes = 4293918720s64 in
+ let padding = __raw_alloc(bytes) in
+ let total = search(values, 500s64, 0s64) in
+ let _ = __raw_free_sized(padding, bytes) in
+ total) = stdout="1000\n" stderr="" isolated=true disable_opt_freelist=true
