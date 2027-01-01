@@ -1,0 +1,23 @@
+// The first trip through both loops sends two references to the same
+// list around the outer backedge. Both caller snapshots must survive.
+let step (xs: List<Int64>) (ys: List<Int64>) (i: Int64) : (List<Int64> * List<Int64>) =
+  if i <= 0s64 then (ys, xs)
+  else if i == 1s64 then (xs, xs)
+  else step(ys, xs, (i - 1s64))
+
+let sum (xs: List<Int64>) : Int64 =
+  Stdlib.List.fold(xs, 0s64, (fun acc x -> acc + x))
+
+let loop (xs: List<Int64>) (ys: List<Int64>) (n: Int64) : Int64 =
+  if n <= 0s64 then sum(xs) * 100s64 + sum(ys)
+  else
+    let pair = step(xs, ys, (if n == 100000s64 then 2s64 else 0s64)) in
+    loop((Stdlib.Tuple2.first(pair)), (Stdlib.Tuple2.second(pair)), (n - 1s64))
+
+let result =
+  let xs = Stdlib.List.range(10s64, 11s64) in
+  let ys = Stdlib.List.range(20s64, 21s64) in
+  let score = loop(xs, ys, 100000s64) in
+  score * 10000s64 + sum(xs) * 100s64 + sum(ys)
+
+Stdlib.printLine (Stdlib.display(result))

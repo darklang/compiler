@@ -335,6 +335,15 @@ transfer each new tail across the backedge. A dictionary accumulator can
 transfer alongside it when the whole loop passes the ownership proof.
 The base case can return the accumulator's owned result.
 
+When an inlined loop just forwards scalar lists, the outer loop can
+retain its inputs once and transfer them on each iteration. For example,
+an inner loop that swaps `xs` and `ys` can feed both lists directly back
+to `repeatSwap(xs, ys, n)`. The analysis first follows typed aliases and
+block arguments from real inputs, then removes any value with an
+unsupported predecessor, including outer recursive arguments. A cycle
+alone cannot establish ownership. Each transfer still needs a distinct
+reference, and the caller can keep using its original lists.
+
 A scalar-returning loop can consume multiple list arguments or a tuple or
 record containing lists. Update demand must reach at least one such input.
 For example, `loop(xs, ys, n)` can call `step(xs, ys)`, take both lists from
