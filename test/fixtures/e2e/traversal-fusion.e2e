@@ -65,3 +65,6 @@ let sharedBytes (bytes: Bytes) : List<UInt8> =
   Stdlib.List.fold(values, values, fun acc byte -> Stdlib.List.prepend(acc, byte))
 
 sharedBytes(Stdlib.Utf8.encode("AB")) = [66u8, 65u8, 65u8, 66u8] // leak_check
+
+// A user cursor and the prepared string-join cursors can coexist in one executable.
+let pieces = ["ab", "cd", "ef", "gh"] in (concatenated(pieces, ""), Stdlib.String.join(pieces, ":")) = ("abcdefgh", "ab:cd:ef:gh") // leak_check

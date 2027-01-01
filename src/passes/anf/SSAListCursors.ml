@@ -429,7 +429,8 @@ let vectorFallback ids cursors backwards (walk : S.functionDef)
     else Some None
   in
   let workerName = walk.S.name ^ "_vector" in
-  let name = workerName ^ "_entry" in
+  (* MIR reserves the worker's _entry suffix for its internal entry block. *)
+  let name = workerName ^ "_dispatch" in
   if StringOrder.Map.mem name ids || StringOrder.Map.mem workerName ids then
     None
   else
@@ -656,8 +657,9 @@ let skewCursor ids cursors (walk : S.functionDef) =
     | _ -> None
   in
   let name = walk.S.name ^ "_shallow_skew" in
-  let entryName = name ^ "_entry" in
-  if StringOrder.Map.mem name ids || StringOrder.Map.mem entryName ids then None
+  let dispatchName = name ^ "_dispatch" in
+  if StringOrder.Map.mem name ids || StringOrder.Map.mem dispatchName ids then
+    None
   else
     let id = AST.generatedFunctionId name in
     let extra typ state =
@@ -838,8 +840,8 @@ let skewCursor ids cursors (walk : S.functionDef) =
     let dispatch =
       {
         walk with
-        S.id = AST.generatedFunctionId entryName;
-        name = entryName;
+        S.id = AST.generatedFunctionId dispatchName;
+        name = dispatchName;
         entry;
         blocks;
         freshValueTypes = state.types;
@@ -937,7 +939,7 @@ let plan ~includeUserFunctions ids names (func : S.functionDef) =
       let walkId, walkName = fresh "__list_cursor" in
       let slowId, slowName = fresh "__list_tail_walk" in
       let backwardId, backwardName = fresh "__reverse_cursor" in
-      let reverseId, reverseName = fresh "__reverse_cursor_entry" in
+      let reverseId, reverseName = fresh "__reverse_cursor_dispatch" in
       let* () =
         if
           List.exists
