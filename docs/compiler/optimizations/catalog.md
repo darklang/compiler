@@ -162,9 +162,9 @@ A returned or stored result still needs its ordinary representation.
 
 When every incoming edge supplies a known scalar tuple or record to a
 projection-only join, SSA passes its fields as separate block arguments.
-A self-tail-recursive function can similarly pass a projection-only scalar
-tuple as separate worker parameters. The original entry projects the incoming
-tuple and preserves the function signature.
+A self-tail-recursive function can also carry a tuple or record as separate
+[loop parameters](self-recursion.md#aggregate-parameters), including lists
+whose elements have non-observable destruction.
 
 A known List fold with a tuple of two to four immediate fields can instead keep
 one private set of scalar slots shared with its tree and vector workers. The

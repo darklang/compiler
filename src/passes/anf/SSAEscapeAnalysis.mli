@@ -2,7 +2,9 @@
 (* Include aliases and reject escapes through block arguments and returns. *)
 val hasOnlyLocalAggregateUses : SSAANF.functionDef -> ANF.tempId -> bool
 
-val scalarizeTupleLoops :
+val splitAggregateLoops :
+  TypeRegistries.typeRegistry ->
+  MemoryModel.rcSumShapeRegistry ->
   AST.functionId StringOrder.Map.t ->
   SSAANF.functionDef list ->
   SSAANF.functionDef list

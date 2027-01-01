@@ -93,7 +93,7 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | Applications           | svg_render      |  63,998,421 |   5,923,290 |  14,621,820 |     10.805× |     4.377× | informational |
 | Application components | fft             |     658,641 |     449,087 |     428,980 |      1.467× |     1.535× | audited       |
 | Application components | huffman         |  20,910,659 |   2,568,109 | 129,949,007 |      8.142× |     0.161× | audited       |
-| Application components | myers_diff      |     949,347 |     681,556 |   5,087,246 |      1.393× |     0.187× | audited       |
+| Application components | myers_diff      |     949,313 |     681,556 |   5,087,246 |      1.393× |     0.187× | audited       |
 | Application components | raytracer       |  14,621,185 |   4,071,826 |  11,652,581 |      3.591× |     1.255× | audited       |
 | Application components | regex_lite      |     325,402 |     413,076 |     476,697 |      0.788× |     0.683× | audited       |
 | Application components | warden          |     241,269 |     274,342 |     249,905 |      0.879× |     0.965× | audited       |

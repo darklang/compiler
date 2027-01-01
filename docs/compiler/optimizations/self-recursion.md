@@ -26,6 +26,33 @@ values are captured before destinations are overwritten, and cyclic register
 moves use a temporary location. The same rule applies to integer and floating
 point parameters.
 
+## Aggregate parameters
+
+Before reference counting, SSA can split one tuple or record accumulator
+into separate worker parameters. For example, a recursive call that updates
+`{ state with items = updated, count = state.count + 1s64 }` can pass
+`updated` and the incremented count directly. The list then participates in
+the usual ownership analysis. A saved version still protects its contents.
+
+Every self-tail call must forward the accumulator or supply all fields of
+a known constructor. Record updates already contain projections of the
+unchanged fields. The pass checks the instantiated record layout, follows
+aliases and rejects uses that need the current aggregate intact, such as a
+snapshot passed in a second argument. Fields can be immediate values,
+strings or lists with non-observable destruction. The expanded signature
+must fit both register banks to avoid packing arguments on each iteration
+or exceeding the floating-point argument limit.
+
+The original entry projects the fields once and keeps its signature.
+A direct caller that constructs the argument in the same block can supply
+the fields itself. Ordinary escape analysis then removes constructors
+whose remaining uses need only their fields. If the function returns the
+accumulator directly, each such exit constructs the result from the final
+fields. For example, a counter that returns its record after 100,000
+updates can allocate the result once, preserving the caller's initial
+record. Reference counting handles the returned child references, even
+when the loop runs zero times.
+
 ## Ownership
 
 Reference-count insertion must prove that cleanup can occur before the

@@ -1,0 +1,27 @@
+// Alternate between two rows of strings. Even when both rows start out
+// identical, each replacement affects only the selected row.
+type Rows = { current: List<String>, other: List<String>, remaining: Int64 }
+
+let first (xs: List<String>) : String =
+  match Stdlib.List.getAt(xs, 0s64) with
+  | Some(word) -> word
+  | None -> "empty"
+
+let change (xs: List<String>) (word: String) : List<String> =
+  match Stdlib.List.setAt(xs, 0s64, word) with
+  | Ok(ys) -> ys
+  | Error(_) -> xs
+
+let paint (state: Rows) : String =
+  if state.remaining <= 0s64 then first(state.current) + "/" + first(state.other)
+  else
+    let word = Stdlib.display(state.remaining) in
+    let updated = change(state.current, word) in
+    paint(({ state with current = state.other, other = updated, remaining = state.remaining - 1s64 }))
+
+let run (n: Int64) : String =
+  let xs = Stdlib.List.repeat(33s64, (Stdlib.display(n))) in
+  let result = paint((Rows { current = xs, other = xs, remaining = n })) in
+  first(xs) + " " + result
+
+Stdlib.printLine (run(10001s64))

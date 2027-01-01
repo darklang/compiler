@@ -25,7 +25,7 @@ Every workload counts toward Dark regressions. Only audited pairs enter the Rust
 
 | Language             | Version / compiler commit                                                          | Measured                         | Current rows | Audited current rows | Build flags                                              | Runtime flags       |
 | -------------------- | ---------------------------------------------------------------------------------- | -------------------------------- | ------------ | -------------------- | -------------------------------------------------------- | ------------------- |
-| Darklang             | cfc20587ff02ff5ae9b9ccec3d1d10dceae80f29                                           | 2027-01-01T16:49:21+00:00        | 47/47        | 32/47                | not recorded                                             | not recorded        |
+| Darklang             | 56d816e7640807ad6858fd4ab75faf13b8910775                                           | 2027-01-01T18:00:41+00:00        | 47/47        | 32/47                | not recorded                                             | not recorded        |
 | Rust                 | rustc 1.100.1 (20ddd0171 2026-11-25)                                               | 2027-01-01T16:14:43.182466+00:00 | 47/47        | 32/47                | rustc -C opt-level=3; Cargo --release --locked --offline | not recorded        |
 | Haskell              | The Glorious Glasgow Haskell Compilation System, version 9.10.3                    | 2026-09-30T23:16:41.656847+00:00 | 29/47        | 0/29                 | -O2, -j1, -fno-full-laziness                             | not recorded        |
 | Python               | Python 3.14.4                                                                      | 2027-01-01T16:16:14.780782+00:00 | 47/47        | 0/47                 | not recorded                                             | not recorded        |
@@ -64,7 +64,7 @@ Output validation alone does not establish algorithm parity.
 | mandelbrot      |  15,140,221 |  12,563,900 |            152,762,299 |  1,379,262,081 |          1,603,591,927 |  14,596,279 |             27,494,555 |             24,805,233 |  75,903,469,772 (stale source) |
 | matmul          |   3,586,907 |     653,800 |              2,291,323 |     53,730,314 |            553,659,724 |   3,527,229 |              1,387,961 |              4,612,594 |   2,849,175,849 (stale source) |
 | merkletrees     |   3,869,184 |   2,525,632 |             16,803,531 |  2,037,416,256 |          1,598,893,490 |  79,255,097 |             21,266,422 |            111,489,582 |  46,987,635,452 (stale source) |
-| myers_diff      |     949,347 |     681,556 |              2,015,809 |     43,052,218 |            541,452,321 |   5,087,246 |              1,886,025 |              4,607,829 |  49,678,067,699 (stale source) |
+| myers_diff      |     949,313 |     681,556 |              2,015,809 |     43,052,218 |            541,452,321 |   5,087,246 |              1,886,025 |              4,607,829 |  49,678,067,699 (stale source) |
 | nbody           |  10,352,624 |   4,206,232 |             10,853,927 |    893,736,186 |          1,303,265,830 |  30,086,346 |             12,867,536 |            195,226,396 |  24,304,253,249 (stale source) |
 | nqueen          |   6,923,924 |   5,917,332 |              8,914,559 |    496,905,237 |            578,875,108 | 334,831,371 |             11,932,641 |              7,613,051 |  18,125,344,494 (stale source) |
 | nsieve          |   7,054,191 |     372,535 |              1,044,317 |     41,272,443 |            536,073,290 |     467,942 |                805,016 |              2,374,896 |   1,356,945,184 (stale source) |
@@ -179,7 +179,7 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              2.660x |        244,426,266 |        10/10 | audited    |
+| Darklang             |              2.660x |        244,426,232 |        10/10 | audited    |
 | Rust                 |              1.000x |         36,591,544 |        10/10 | audited    |
 | Haskell              |         unavailable |        unavailable |         6/10 | incomplete |
 | Python               |             64.214x |      2,668,176,155 |        10/10 | unaudited  |
@@ -227,7 +227,7 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              2.778x |      1,290,008,007 |        47/47 | unaudited  |
+| Darklang             |              2.778x |      1,290,007,973 |        47/47 | unaudited  |
 | Rust                 |              1.000x |        813,028,574 |        47/47 | unaudited  |
 | Haskell              |         unavailable |        unavailable |        29/47 | incomplete |
 | Python               |             66.274x |     41,460,164,722 |        47/47 | unaudited  |
