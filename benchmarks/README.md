@@ -92,10 +92,11 @@ language when measurement is appropriate:
 ```bash
 ./benchmarks/bench refresh ocaml
 ./benchmarks/bench refresh python --profile quick
+./benchmarks/bench site node --profile quick  # standalone journal, no snapshot
 ./benchmarks/bench refresh all
 ```
 
-Refreshes build and measure sequentially under Cachegrind. They check exact
+By default, refreshes build and measure sequentially under Cachegrind. They check exact
 stdout, capture compiler/runtime versions and flags, detect source/workload
 changes during the run, and atomically replace only the measured language's
 snapshot after successful validation. Other languages' files remain intact,
@@ -103,13 +104,14 @@ even when stale. A failed build, execution, or output check preserves that
 language's old snapshot. In `refresh all`, each successful language is committed
 independently before the next; a later failure preserves earlier refreshes.
 Supported references are Rust, Haskell, Python, Node, Roc, OCaml 5, Koka, and
-the Darklang interpreter. Rust, Roc and Python cover all 47 workloads.
-The other reference languages cover the original 29. The interpreter reuses
-Dark sources through a compatibility adapter.
+the Darklang interpreter. All eight references cover all 47 ARM64 regression
+workloads. The interpreter reuses Dark sources through a compatibility adapter.
+The [standalone site](problems/README.md#static-site-generator) also has
+ports for all languages and stays outside the regression profiles.
 See [implementation provenance](IMPLEMENTATIONS.md) for upstream adaptations,
-tested toolchains, and algorithm differences. OCaml refresh requires major
-version 5. Cargo application builds use `--release --locked --offline`; prepare
-cached dependencies beforehand.
+tested toolchains, and algorithm differences. The OCaml A* port uses
+`Stdlib.Pqueue`, available since OCaml 5.4. Cargo application builds use
+`--release --locked --offline` and need cached dependencies.
 
 GHC, Roc, and Koka are found on `PATH`, or selected explicitly for one refresh:
 
@@ -131,11 +133,20 @@ Roc uses its detected legacy `--optimize --max-threads=1` or current
 `--opt=speed --jobs=1` interface. The sources currently target the legacy Roc
 syntax and a pinned basic-cli platform; the first build may download it.
 
-The interpreter needs an executable and a prepared runtime directory containing
-its package database. To prepare one, run the installed interpreter once with
-`DARK_CONFIG_RUNDIR=/absolute/path/to/prepared-rundir/` (for example, `version`),
-and check that its database is initialized. Each workload receives a private
-copy; the supplied directory is not used for execution. `refresh all` includes
+The interpreter needs a CLI binary and a prepared package database. Use an
+empty temporary home for setup. Some CLI releases open `$HOME/.darklang`
+even when `DARK_CONFIG_RUNDIR` is set. For example, with CLI v0.0.112 installed
+at `/path/to/dark`, run
+
+```bash
+home=$(mktemp -d)
+HOME="$home" DARK_CONFIG_RUNDIR="$home/.darklang/" /path/to/dark version
+./benchmarks/bench refresh darklang-interpreter \
+  --darklang-interpreter /path/to/dark --darklang-rundir "$home/.darklang"
+```
+
+The runner copies the prepared directory into a temporary home for every
+version check and workload, then removes the copy. `refresh all` includes
 the interpreter only when both interpreter flags are supplied, otherwise prints
 an explicit skip. It preflights the installed native toolchains before measuring
 any references. Full interpreter runs can be substantially slower than native
@@ -550,16 +561,12 @@ independently:
   --jobs=4
 ```
 
-The Darklang CLI currently accepts script arguments but does not expose them to
-the executed expression. The diagnostic runner therefore prepares a temporary
-copy of each Dark benchmark with its declared `profiles.json` integer arguments
-substituted at the `Stdlib.Cli.__Args.int64` boundary. That copy also
-translates the compiler's documented interpreter-compatibility spellings where
-the interpreter surface differs (including dictionary type
-arguments, tuple projections, enum-value qualification, and unwrapping
-`Int64.fromFloat64` conversions. Out-of-range conversions still fail.
-Each parallel interpreter worker receives a private copy of the prepared
-rundir, preventing trace-store lock contention from affecting the measurement.
+The CLI exposes the script's arguments as a top-level `List<String>`. The
+runner passes each profile argument unchanged, including multiline source
+text and quoted queries. A temporary copy of each program reads this list
+instead of the compiler's private argument module. The adapter also translates
+parameter lists, patterns, constructor fields, tuple projections and library
+names. Failed numeric conversions remain errors.
 The runner validates exact stdout before recording the instruction count. The
 maintained benchmark sources are not changed. A full interpreter refresh can
 take tens of minutes per workload under Cachegrind, so the runner's default

@@ -1,7 +1,7 @@
 # Reference implementation provenance
 
-Rust, Roc and Python implement all 47 ARM64 regression workloads. Haskell,
-Koka, OCaml and Node implement the original 29. The interpreter uses the
+Dark, Rust, Roc, Python, Haskell, Koka, OCaml and Node implement all 47
+ARM64 regression workloads. The Darklang interpreter uses the
 Dark sources through the argument and compatibility adapter. `profiles.json`
 owns arguments and expected stdout for both the quick and full profiles.
 
@@ -33,17 +33,26 @@ retained in the Haskell sources.
 ## Regression workloads
 
 The following 18 programs run in both ARM64 regression profiles.
-See [Dark, Rust and Roc instruction counts](RESULTS.md) or run
-`./benchmarks/bench status`. All 18 enter the Dark regression checks.
-The four components and the derivative workload also enter the audited
-Dark/Rust averages. The ten applications and three library operations
-have informational Rust comparisons.
-Each program handles one input per invocation. All four languages share the
+See [instruction counts](RESULTS.md) or run `./benchmarks/bench status`.
+All 18 enter the Dark regression checks and audited Dark/Rust averages.
+The additional language comparisons remain informational.
+Each program handles one input per invocation. All languages share the
 input parameters, transformations and expected output. The Rust drivers
 use locked Cargo dependencies for Dissimilar, JQL, Pulldown Cmark and three library
 operations. The other Rust programs build with `rustc` alone. Python supplies
 an independent output check, including `difflib` for the controlled document
 edits and `OrderedDict` for cache recency.
+
+Node uses `Buffer` and `JSON.parse`. Haskell, OCaml and Koka implement the
+padded Base64 operations and parse the measured JSON grammars directly.
+Haskell uses Parsec. These parsers cover the generated inputs, including
+the two coordinate field orders. They are not general JSON implementations.
+The four additional document diff ports retain edit paths during a forward
+Myers search and combine small equalities before rendering. For example,
+the dot between two single-letter replacements joins them into one change.
+The OCaml A* port uses the priority queue added in OCaml 5.4. Use OCaml
+5.4.0 to reproduce the ARM64 measurements. On this target the Collatz
+executable built with 5.5.2 crashed under Valgrind 3.26.0.
 
 The Roc programs target [Roc d73ea10](https://github.com/roc-lang/roc/commit/d73ea109cc21442da01387c1e5e911607c74692d)
 with [basic-cli 0.20.0](https://github.com/roc-lang/basic-cli/releases/tag/0.20.0).
@@ -54,7 +63,7 @@ for dynamic values. Each source pins its dependencies by content hash.
 ### Search, CSV analytics and CSS minification
 
 These original programs exercise workflows from the Rust benchmarks linked
-below. All four ports implement the same bounded operations. The Rust ports use
+below. All ports implement the same bounded operations. The Rust ports use
 the standard library. The results measure these ports, without the upstream
 engines or their additional features. Both Dark and Rust use sorted posting-list
 merges for search, a hash join for CSV analytics, and adjacent-rule merging for
@@ -94,7 +103,7 @@ becomes `a,b{color:#abc}`.
 ### Source statistics, Python linting, JavaScript minification and SVG rendering
 
 These four original applications model parts of the upstream workflows below.
-The Rust implementations use the standard library. All four languages process
+The Rust implementations use the standard library. All languages process
 the same generated ASCII input once, including parsing. The runner constructs
 the input before measurement. The counts measure these implementations alone.
 
@@ -136,7 +145,7 @@ covers the grammar and work exercised by the measured documents.
 
 | Application | Input and output | Scope |
 |---|---|---|
-| [dissimilar](problems/apps/dissimilar/) | Compare two revisions with substitutions, deletions and insertions. Render unchanged text and inline `del` and `ins` spans. | Adapted from [Dissimilar 1.0.11](https://docs.rs/dissimilar/1.0.11/dissimilar/) under [Apache 2.0](licenses/Dissimilar-Apache-2.0.txt). Dark and Roc use ASCII offsets, bidirectional Myers search, adjacent edit merging and small-equality cleanup. All four turn `X.Y` → `A.B` into `<del>X.Y</del><ins>A.B</ins>`. The crate supports additional Unicode boundary and overlap rules. |
+| [dissimilar](problems/apps/dissimilar/) | Compare two revisions with substitutions, deletions and insertions. Render unchanged text and inline `del` and `ins` spans. | Adapted from [Dissimilar 1.0.11](https://docs.rs/dissimilar/1.0.11/dissimilar/) under [Apache 2.0](licenses/Dissimilar-Apache-2.0.txt). Dark and Roc use ASCII offsets, bidirectional Myers search, adjacent edit merging and small-equality cleanup. All ports turn `X.Y` → `A.B` into `<del>X.Y</del><ins>A.B</ins>`. The crate supports additional Unicode boundary and overlap rules. |
 | [jql](problems/apps/jql/) | Parse repository records, evaluate the query supplied in argv and serialize the result. The full query returns separate owner and repository name arrays. | [JQL runner 9.0.6](https://docs.rs/jql-runner/9.0.6/jql_runner/) executes the groups serially. Dark and Roc support quoted keys, array pipes and comma-separated groups for these inputs. Keep groups below eight to stay on the serial path. |
 | [pulldown_cmark](problems/apps/pulldown_cmark/) | Convert Markdown release notes into HTML, including escaped code, ampersands and a Unicode check mark. | Based on [Pulldown-cmark's combined parse and render benchmark](https://github.com/pulldown-cmark/pulldown-cmark/blob/a9dc6d93641238c5256e6e7a6a6ed072483c6e5e/bench/benches/html_rendering.rs). Rust uses 0.13.0. Dark and Roc handle the generated headings, paragraphs, tight lists and flat strong, code and link spans. |
 
@@ -232,8 +241,8 @@ are parsed and report data built once; rendering and checksum run per iteration.
 Python/Node use dictionaries/objects, OCaml buffers and associations,
 Haskell immutable maps, Roc dictionaries, and Koka algebraic values and lists.
 
-The interpreter refresh is pinned to Darklang CLI v0.0.35
-(`0b3888d8e4f30d48ecd738f5cbe5cc2b8d958460`), which accepts the shared
-benchmark sources through the compatibility adapter. Upgrading the interpreter
-may require updating that adapter; its source is included in measurement
-identity so an adapter change invalidates stored interpreter counts.
+The interpreter adapter targets Darklang CLI v0.0.112 (`alpha-1e8e434`).
+It passes the same command-line arguments as the compiled programs and
+uses a private copy of the prepared runtime for each process. The instruction
+counts include CLI startup and script parsing. The adapter source contributes
+to measurement identity, so changing it invalidates stored interpreter counts.

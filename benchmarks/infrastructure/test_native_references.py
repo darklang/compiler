@@ -8,14 +8,57 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from benchmark_profiles import load_profile
 from diagnostic_references import measure_one
 from native_references import build_flags, measure_native, roc_mode, version_command
-from reference_cli import preflight, refresh
-from reference_snapshots import measured_reference, reference_path, save_reference, source_digest
+from reference_cli import main, preflight, refresh
+from reference_snapshots import (
+    LANGUAGES, measured_reference, reference_path, save_reference, source_digest, source_path,
+)
 from test_reference_maintenance import fixture
 
 
 class NativeReferenceTests(unittest.TestCase):
+    def test_all_regression_profiles_have_every_language(self):
+        root = Path(__file__).resolve().parent.parent
+        for profile in ("quick", "full"):
+            for name in [*load_profile(root, profile, "arm64"), "static_site"]:
+                for language in LANGUAGES:
+                    with self.subTest(profile=profile, workload=name, language=language):
+                        source = source_path(root, name, language)
+                        self.assertTrue(source.is_file(), f"missing {source}")
+
+    def test_site_command_measures_only_one_workload_without_recording(self):
+        argv = ["bench", "site", "python", "--profile", "quick"]
+        output = io.StringIO()
+        with (
+            patch("sys.argv", argv),
+            contextlib.redirect_stdout(output),
+            patch("reference_cli.preflight", return_value=("3.14", {})),
+            patch("reference_cli.measure_one", return_value={"instructions": 1234}) as measure,
+            patch("reference_cli.save_reference") as save,
+            patch("reference_cli.generate_reports") as report,
+        ):
+            self.assertEqual(main(), 0)
+        measure.assert_called_once()
+        self.assertEqual(measure.call_args.args[2:5], ("static_site", "python", "quick"))
+        self.assertFalse(measure.call_args.args[1].exists())
+        self.assertIn("1,234", output.getvalue())
+        save.assert_not_called()
+        report.assert_not_called()
+
+    def test_ocaml_preflight_requires_pqueue_only_for_astar(self):
+        root = Path(__file__).resolve().parent.parent
+        with (
+            patch("reference_cli.shutil.which", side_effect=lambda value: value),
+            patch("reference_cli.command_version", return_value="5.3.0"),
+            patch("reference_cli.load_profile", return_value=["astar"]),
+        ):
+            with self.assertRaisesRegex(ValueError, "Pqueue"):
+                preflight(root, "ocaml", "full")
+            version, _ = preflight(root, "ocaml", "full", SimpleNamespace(command="site"))
+            self.assertEqual(version, "5.3.0")
+
     def test_import_changes_invalidate_measurements_but_build_products_do_not(self):
         for language, extension in (("haskell", "hs"), ("roc", "roc"), ("koka", "kk")):
             with self.subTest(language=language), tempfile.TemporaryDirectory() as temporary:
@@ -109,7 +152,7 @@ class NativeReferenceTests(unittest.TestCase):
                     refresh(root, args)
             self.assertEqual(before, path.read_bytes())
 
-    def test_interpreter_execution_isolates_prepared_state_and_injects_arguments(self):
+    def test_interpreter_execution_isolates_prepared_state_and_passes_arguments(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / "root"
             fixture(root)
@@ -123,8 +166,9 @@ class NativeReferenceTests(unittest.TestCase):
             def execute(command, **kwargs):
                 self.assertEqual(command[0], "valgrind")
                 self.assertIn("run", command)
-                prepared = Path(command[-1])
-                self.assertIn("Ok(1s64)", prepared.read_text())
+                self.assertEqual(command[-1], "1")
+                prepared = Path(command[-2])
+                self.assertIn("Stdlib.Int64.parse(value)", prepared.read_text())
                 private = Path(kwargs["env"]["DARK_CONFIG_RUNDIR"])
                 self.assertNotEqual(private, rundir)
                 self.assertEqual((private / "data.db").read_text(), "prepared packages")

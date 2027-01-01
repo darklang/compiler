@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import argparse
-import json
+from contextlib import contextmanager, nullcontext
 import os
 import platform
 import re
@@ -39,38 +39,60 @@ SINGLE_VALUE_DICT_FUNCTION_PATTERN = re.compile(
 )
 
 
-def inject_interpreter_arguments(source: str, arguments: tuple[str, ...]) -> str:
-    """Replace public CLI argument lookups with equivalent literal Results."""
+def interpreter_arguments(source: str) -> str:
+    """Pass the CLI's top-level args list through the shared benchmark helper."""
+    source = source.replace(
+        "let benchmarkArg (index: Int64)", "let benchmarkArg (args: List<String>, index: Int64)"
+    ).replace("benchmarkArg(", "benchmarkArg(args, ")
 
-    def replacement(match: re.Match[str]) -> str:
-        operation, position = match.groups()
+    def lookup(match: re.Match[str]) -> str:
+        operation, index = match.groups()
+        value = "Ok(value)" if operation == "get" else "Stdlib.Int64.parse(value)"
+        return (
+            f"(match Stdlib.List.getAt(args, {index}) with "
+            f'| Some(value) -> {value} | None -> Error("missing benchmark argument"))'
+        )
 
-        def value_at(index: int) -> str:
-            if index >= len(arguments):
-                raise ValueError(f"interpreter source requests argument index {index}")
-            value = arguments[index]
-            if operation == "get":
-                return json.dumps(value, ensure_ascii=False)
-            if not re.fullmatch(r"-?[0-9]+", value):
-                raise ValueError(f"interpreter argument {index} is not an Int64")
-            return f"{value}s64"
-
-        if position == "index":
-            cases = " ".join(
-                f"| {index} -> Ok({value_at(index)})" for index in range(len(arguments))
-            )
-            return f'(match index with {cases} | _ -> Error("missing benchmark argument"))'
-        return f"Ok({value_at(int(position))})"
-
-    transformed, replacements = ARGUMENT_PATTERN.subn(replacement, source)
-    if replacements == 0:
+    adapted, count = ARGUMENT_PATTERN.subn(lookup, source)
+    if not count:
         raise ValueError("interpreter source has no benchmark argument lookups")
-    return transformed
+    return adapted
 
 
-def adapt_interpreter_source(source: str, arguments: tuple[str, ...]) -> str:
-    """Translate compiler compatibility syntax to the current interpreter surface."""
-    transformed = inject_interpreter_arguments(source, arguments)
+# The benchmark patterns contain identifiers, quoted literals, tuples and
+# single-level constructors. Only rewrite cons chains on the pattern side.
+PATTERN_ITEM = r"""(?:\w+\([^()]*\)|\([^()]*\)|\w+|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')"""
+CONS_CHAIN = re.compile(rf"(?:{PATTERN_ITEM} :: )+\w+")
+
+
+def list_pattern(match: re.Match[str]) -> str:
+    *heads, tail = match.group().split(" :: ")
+    return "[" + ", ".join([*heads, "..." + tail]) + "]"
+
+
+def variant_fields(match: re.Match[str]) -> str:
+    # Parenthesized products are one tuple field, not several constructor fields.
+    constructor, fields = match.groups()
+    fields = fields.strip()
+    if "(" not in fields:
+        fields = fields.replace(" * ", ", ")
+    return f"{constructor}({fields})"
+
+
+def adapt_interpreter_source(source: str) -> str:
+    """Translate the benchmark subset of compiler syntax to the CLI dialect."""
+    transformed = interpreter_arguments(source)
+    transformed = re.sub(r"\)\s+\((?=\w+:)", ", ", transformed)
+    transformed = re.sub(r"(?m)^let (\w+) : \w+ =", r"let \1 =", transformed)
+    transformed = re.sub(r"fun (\w+) (\w+) ->", r"fun (\1, \2) ->", transformed)
+    transformed = transformed.replace("prev.selectors @ selectors", "[...prev.selectors, ...selectors]")
+    transformed = transformed.replace("Stdlib.UInt8.toInt64", "Stdlib.Int64.fromUInt8")
+    transformed = transformed.replace("Stdlib.Int64.toFloat64", "Stdlib.Int64.toFloat")
+    transformed = transformed.replace("Stdlib.Float64.", "Stdlib.Float.")
+    # The CLI needs an explicit target for the typed coordinate decoder.
+    transformed = transformed.replace("Stdlib.Json.parse(", "Stdlib.Json.parse<Document>(")
+    # The two substring operations use validated spans. The CLI returns text directly.
+    transformed = re.sub(r"match (Stdlib\.String\.slice\([^\n]*\)) with", r"match Ok(\1) with", transformed)
     # The diagnostic source runs in the interpreter, whose failure builtin differs.
     transformed = transformed.replace("Builtin.crash", "Builtin.testRuntimeError")
     transformed = SINGLE_VALUE_DICT_PATTERN.sub(r"Dict<String, \1>", transformed)
@@ -133,6 +155,9 @@ def adapt_interpreter_source(source: str, arguments: tuple[str, ...]) -> str:
                     constructors[case.group(1)] = active_type
     adapted_lines = []
     for line_number, line in enumerate(transformed.splitlines()):
+        if line_number in declaration_lines:
+            adapted_lines.append(re.sub(r"(\w+) of ([^|]*\S)(?=\s*(?:\||$))", variant_fields, line))
+            continue
         parts = re.split(r"((?<!\|)\|(?![>|])|->)", line)
         in_pattern = False
         adapted = []
@@ -141,7 +166,9 @@ def adapt_interpreter_source(source: str, arguments: tuple[str, ...]) -> str:
                 in_pattern = True
             elif part == "->":
                 in_pattern = False
-            elif line_number not in declaration_lines and not in_pattern:
+            elif in_pattern:
+                part = CONS_CHAIN.sub(list_pattern, part)
+            else:
                 for constructor, type_name in constructors.items():
                     part = re.sub(
                         rf"(?<![.A-Za-z0-9_]){re.escape(constructor)}\b",
@@ -155,27 +182,30 @@ def adapt_interpreter_source(source: str, arguments: tuple[str, ...]) -> str:
     if "Stdlib.Int64.fromFloat64" in transformed:
         transformed = transformed.replace("Stdlib.Int64.fromFloat64", "interpreterInt64FromFloat")
         transformed = (
-            "let interpreterInt64FromFloat (value: Float) : Int64 =\n"
-            "    match Stdlib.Int64.fromFloat64(value) with\n"
-            "    | Some(number) -> number\n"
-            "    | None -> Builtin.testRuntimeError(\"float is outside Int64 range\")\n\n"
-            + transformed
-        )
-    needs_grapheme_adapter = "Stdlib.String.toGraphemes" in transformed
-    if needs_grapheme_adapter:
-        transformed = transformed.replace("Stdlib.String.toGraphemes", "interpreterToGraphemes")
-    if needs_grapheme_adapter:
-        transformed = (
-            "let interpreterToGraphemesLoop (value: String) (index: BigInt) "
-            "(length: BigInt) (reversed: List<String>) : List<String> =\n"
-            "    if index >= length then Stdlib.List.reverse(reversed)\n"
-            "    else interpreterToGraphemesLoop(value, index + 1, length, "
-            "Stdlib.List.prepend(reversed, Stdlib.String.slice(value, index, index + 1)))\n\n"
-            "let interpreterToGraphemes (value: String) : List<String> =\n"
-            "    interpreterToGraphemesLoop(value, 0, Stdlib.String.length(value), [])\n\n"
+            "let interpreterInt64FromFloat (value: Float) : Stdlib.Result.Result<Int64, String> =\n"
+            "    match Stdlib.Int64.fromFloat(value) with\n"
+            "    | Some(number) -> Ok(number)\n"
+            '    | None -> Error("float is outside Int64 range")\n\n'
             + transformed
         )
     return transformed
+
+
+def interpreter_site(source: str) -> str:
+    """Use the CLI file API and the runner's private output directory."""
+    return (
+        source.replace("let run ()", "let run (args: List<String>)")
+        .replace("match run ()", "match run (args)")
+        .replace("Stdlib.Cli.__exit(1s64)", "Builtin.crash(message)")
+        .replace("[Stdlib.Html.h1([], [heading])] @ content", "[Stdlib.Html.h1([], [heading]), ...content]")
+        .replace('[date] @ content @ [link("index.html", "Journal")]', '[date, ...content, link("index.html", "Journal")]')
+        .replace(r'[Stdlib.Html.text("\n")] @ lines(links)', r'[Stdlib.Html.text("\n"), ...lines(links)]')
+        .replace("File.writeBytes(path, bytes)", "File.writeText(path, html)")
+        .replace(
+            "(Stdlib.Cli.Dir.withTemp(fun dir -> build(sources, dir)) |> Stdlib.Result.mapError(Stdlib.display))?",
+            'build(sources, ".")',
+        )
+    )
 
 
 def parse_instruction_count(stderr: str) -> int:
@@ -200,15 +230,24 @@ def command_version(command: list[str], environment: dict[str, str] | None = Non
     return (result.stdout or result.stderr).strip().splitlines()[0]
 
 
+@contextmanager
+def interpreter_environment(rundir: Path):
+    # Some releases always open $HOME/.darklang, even for the version query.
+    # Isolate both locations so upgrades and traces never touch the original.
+    with tempfile.TemporaryDirectory(prefix="benchmark-dark-home-") as home:
+        private = Path(home) / ".darklang"
+        shutil.copytree(rundir, private)
+        yield {**os.environ, "HOME": home, "DARK_CONFIG_RUNDIR": str(private) + "/"}
+
+
 def implementation_version(
     language: str, interpreter: Path | None, interpreter_rundir: Path | None
 ) -> str:
     if language == "darklang-interpreter":
         if interpreter is None or interpreter_rundir is None:
             raise ValueError("Darklang interpreter binary and rundir are required")
-        environment = os.environ.copy()
-        environment["DARK_CONFIG_RUNDIR"] = str(interpreter_rundir.resolve()) + "/"
-        return command_version([str(interpreter), "version"], environment)
+        with interpreter_environment(interpreter_rundir) as environment:
+            return command_version([str(interpreter), "version"], environment)
     if language == "node":
         return command_version(["node", "--version"])
     if language == "ocaml":
@@ -242,17 +281,18 @@ def measure_one(
         return None
     invocation = load_invocation(benchmarks_dir, profile, name)
     arguments = tuple(invocation.args)
-    environment = os.environ.copy()
+    environment = nullcontext(None)
     if language == "darklang-interpreter":
         if interpreter is None or interpreter_rundir is None:
             raise ValueError("Darklang interpreter binary and rundir are required")
-        transformed = adapt_interpreter_source(source.read_text(), arguments)
+        text = source.read_text()
+        if name == "static_site":
+            text = interpreter_site(text)
+        transformed = adapt_interpreter_source(text)
         prepared = build_dir / f"{name}.dark"
         prepared.write_text(transformed)
-        command = [str(interpreter), "run", str(prepared)]
-        isolated_rundir = build_dir / f"{name}-rundir"
-        shutil.copytree(interpreter_rundir, isolated_rundir)
-        environment["DARK_CONFIG_RUNDIR"] = str(isolated_rundir.resolve()) + "/"
+        command = [str(interpreter), "run", str(prepared), *arguments]
+        environment = interpreter_environment(interpreter_rundir)
     elif language == "node":
         command = ["node", "--stack-size=400000", str(source), *arguments]
     elif language == "python":
@@ -269,21 +309,33 @@ def measure_one(
             timeout=timeout,
         )
         command = [str(binary), *arguments]
-    measured = subprocess.run(
-        [
-            "valgrind",
-            "--tool=cachegrind",
-            "--cache-sim=no",
-            "--branch-sim=no",
-            "--main-stacksize=536870912",
-            "--cachegrind-out-file=/dev/null",
-            *command,
-        ],
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-        env=environment,
-    )
+    with environment as env:
+        cwd = None
+        if name == "static_site":
+            cwd = build_dir.resolve() / "pages"
+            cwd.mkdir()
+            if language == "darklang-interpreter":
+                # Only the disposable CLI instance can write to this empty directory.
+                subprocess.run(
+                    [str(interpreter), "permissions", "allow", "file", "write", str(cwd)],
+                    check=True, capture_output=True, text=True, timeout=timeout, env=env,
+                )
+        measured = subprocess.run(
+            [
+                "valgrind",
+                "--tool=cachegrind",
+                "--cache-sim=no",
+                "--branch-sim=no",
+                "--main-stacksize=536870912",
+                "--cachegrind-out-file=/dev/null",
+                *command,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            env=env,
+            cwd=cwd,
+        )
     if measured.returncode != 0:
         raise ValueError(
             f"{name} {language} exited {measured.returncode}: "

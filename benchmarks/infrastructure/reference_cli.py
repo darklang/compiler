@@ -90,7 +90,7 @@ def preflight(root: Path, language: str, profile: str, args=None) -> tuple[str, 
     for tool in ("valgrind", executable):
         if shutil.which(tool) is None:
             raise ValueError(f"required executable is unavailable: {tool}")
-    names = load_profile(root, profile)
+    names = ["static_site"] if getattr(args, "command", None) == "site" else load_profile(root, profile)
     if not any(source_path(root, name, language).is_file() for name in names):
         raise ValueError(f"{LANGUAGES[language]} has no implementations in {profile}")
     if language == "rust":
@@ -108,6 +108,8 @@ def preflight(root: Path, language: str, profile: str, args=None) -> tuple[str, 
         version = command_version(version_command(language, executable, mode) if language in COMPILERS else VERSIONS[language])
     if language == "ocaml" and version.split(".", 1)[0] != "5":
         raise ValueError(f"OCaml 5 is required; installed version is {version}")
+    if language == "ocaml" and "astar" in names and int(version.split(".")[1]) < 4:
+        raise ValueError(f"A* requires OCaml 5.4 or newer for Stdlib.Pqueue. Installed version is {version}")
     tools = {"valgrind": command_version(["valgrind", "--version"]),
              "machine": platform.platform()}
     if language in COMPILERS or language == "darklang-interpreter":
@@ -119,6 +121,21 @@ def preflight(root: Path, language: str, profile: str, args=None) -> tuple[str, 
     if language == "rust" and shutil.which("cargo"):
         tools["cargo"] = command_version(["cargo", "--version"])
     return version, tools
+
+
+def measure_reference(root: Path, temporary: Path, name: str, language: str, tools: dict, args) -> dict:
+    if language == "rust":
+        row = measure_rust(root, temporary, name, args.profile, args.timeout)
+    elif language in COMPILERS:
+        row = measure_native(root, temporary, name, language, args.profile,
+                             tools["executable"], tools.get("roc_build_mode", "legacy"), args.timeout)
+    else:
+        row = measure_one(root, temporary, name, language, args.profile,
+                          Path(tools["executable"]) if language == "darklang-interpreter" else None,
+                          getattr(args, "darklang_rundir", None), args.timeout)
+    if row is None:
+        raise ValueError(f"{name} {language}: implementation disappeared during refresh")
+    return row
 
 
 def refresh(root: Path, args) -> None:
@@ -150,17 +167,7 @@ def refresh(root: Path, args) -> None:
         rows = []
         with tempfile.TemporaryDirectory(prefix="benchmark-reference-") as temporary:
             def measure(name):
-                if language == "rust":
-                    row = measure_rust(root, Path(temporary), name, args.profile, args.timeout)
-                elif language in COMPILERS:
-                    row = measure_native(root, Path(temporary), name, language, args.profile,
-                                         tools["executable"], tools.get("roc_build_mode", "legacy"), args.timeout)
-                else:
-                    row = measure_one(root, Path(temporary), name, language, args.profile,
-                                      getattr(args, "darklang_interpreter", None),
-                                      getattr(args, "darklang_rundir", None), args.timeout)
-                if row is None:
-                    raise ValueError(f"{name} {language}: implementation disappeared during refresh")
+                row = measure_reference(root, Path(temporary), name, language, tools, args)
                 print(f'{language} {name}: {row["instructions"]:,}', flush=True)
                 return row
 
@@ -284,13 +291,16 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     refresh_parser = commands.add_parser("refresh", help="build and measure a language, then regenerate reports")
     refresh_parser.add_argument("language", choices=["dark", *REFERENCE_LANGUAGES, "all"])
-    refresh_parser.add_argument("--profile", choices=("full", "quick"), default="full")
     refresh_parser.add_argument("--metric", choices=("instructions",), default="instructions")
     refresh_parser.add_argument("--jobs", type=int, default=1, help="parallel reference workloads (default: 1)")
-    refresh_parser.add_argument("--timeout", type=int, default=3600)
-    refresh_parser.add_argument("--compiler", type=Path, help="explicit GHC, Roc, or Koka compiler executable")
-    refresh_parser.add_argument("--darklang-interpreter", type=Path)
-    refresh_parser.add_argument("--darklang-rundir", type=Path, help="prepared interpreter package/trace run directory")
+    site = commands.add_parser("site", help="measure one standalone site reference without changing snapshots")
+    site.add_argument("language", choices=[lang for lang in REFERENCE_LANGUAGES if lang != "rust"])
+    for command in (refresh_parser, site):
+        command.add_argument("--profile", choices=("full", "quick"), default="full")
+        command.add_argument("--timeout", type=int, default=3600)
+        command.add_argument("--compiler", type=Path, help="explicit GHC, Roc, or Koka compiler executable")
+        command.add_argument("--darklang-interpreter", type=Path)
+        command.add_argument("--darklang-rundir", type=Path, help="prepared interpreter package/trace run directory")
     server = commands.add_parser("server", help="compare Dark with the upstream Rust Axum TFB server on Linux")
     server.add_argument("--dark", type=Path, required=True, help="compiled benchmarks/server/server.dark")
     server.add_argument("--axum", type=Path, required=True, help="upstream TFB release binary")
@@ -310,8 +320,8 @@ def main() -> int:
     args = parser.parse_args()
     root = Path(__file__).resolve().parent.parent
     try:
-        if args.command == "refresh":
-            if args.timeout <= 0 or args.jobs <= 0:
+        if args.command in ("refresh", "site"):
+            if args.timeout <= 0 or getattr(args, "jobs", 1) <= 0:
                 parser.error("--timeout and --jobs must be positive")
             if args.language == "dark" and args.jobs != 1:
                 parser.error("--jobs applies to reference refreshes")
@@ -321,7 +331,13 @@ def main() -> int:
                 parser.error("--darklang-interpreter and --darklang-rundir must be provided together")
             if args.darklang_interpreter is not None and args.language not in {"darklang-interpreter", "all"}:
                 parser.error("interpreter options apply to darklang-interpreter or all")
-            refresh(root, args)
+            if args.command == "site":
+                version, tools = preflight(root, args.language, args.profile, args)
+                with tempfile.TemporaryDirectory(prefix="benchmark-site-") as temporary:
+                    row = measure_reference(root, Path(temporary), "static_site", args.language, tools, args)
+                    print(f'{args.language} {version} static_site: {row["instructions"]:,}')
+            else:
+                refresh(root, args)
         elif args.command == "server":
             from server.run import compare
             result = compare(args.dark, args.axum, args.seconds, args.plaintext_connections, args.json_connections)

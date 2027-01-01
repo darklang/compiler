@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Focused tests for diagnostic reference benchmark measurement."""
 
-import json
-import re
+import tempfile
 import unittest
 from pathlib import Path
+from subprocess import CompletedProcess
+from unittest.mock import patch
 
 from diagnostic_references import (
     adapt_interpreter_source,
-    inject_interpreter_arguments,
+    implementation_version,
+    measure_one,
     parse_instruction_count,
     source_path,
 )
@@ -16,36 +18,79 @@ from benchmark_profiles import load_invocation, load_profile
 
 
 class DiagnosticReferenceTests(unittest.TestCase):
-    def test_interpreter_arguments_replace_each_cli_lookup(self) -> None:
-        source = (
-            "match (Stdlib.Cli.__Args.int64(0s64), "
-            "Stdlib.Cli.__Args.int64(1)) with\n"
-            "| (Ok(first), Ok(second)) -> first + second\n"
+    def test_interpreter_passes_args_to_nested_helper(self) -> None:
+        transformed = adapt_interpreter_source(
+            "let benchmarkArg (index: Int64) : Int64 =\n"
+            "    match Stdlib.Cli.__Args.int64(index) with | Ok(v) -> v\n"
+            "benchmarkArg(1s64)"
         )
+        self.assertIn("benchmarkArg (args: List<String>, index: Int64)", transformed)
+        self.assertIn("Stdlib.List.getAt(args, index)", transformed)
+        self.assertIn("Stdlib.Int64.parse(value)", transformed)
+        self.assertIn("benchmarkArg(args, 1s64)", transformed)
 
-        transformed = inject_interpreter_arguments(source, ("4", "7"))
+    def test_version_and_script_isolate_both_runtime_paths(self) -> None:
+        root = Path(__file__).resolve().parent.parent
+        invocation = load_invocation(root, "quick", "js_minify")
+        self.assertIn("\n", invocation.args[0])
+        with tempfile.TemporaryDirectory() as temporary:
+            build = Path(temporary)
+            runtime = build / "prepared"
+            runtime.mkdir()
+            (runtime / "data.db").write_text("prepared")
+            homes = []
 
-        self.assertIn("match (Ok(4s64), Ok(7s64)) with", transformed)
-        self.assertNotIn("Stdlib.Cli.__Args.int64", transformed)
+            def run(command, *, env, **kwargs):
+                home = Path(env["HOME"])
+                homes.append(home)
+                private = home / ".darklang"
+                self.assertEqual(private, Path(env["DARK_CONFIG_RUNDIR"]))
+                self.assertEqual("prepared", (private / "data.db").read_text())
+                (private / "data.db").write_text("upgraded")
+                if command[-1] == "version":
+                    return CompletedProcess(command, 0, "test version", "")
+                self.assertEqual(command[-1], invocation.args[0])
+                self.assertNotIn(invocation.args[0], Path(command[-2]).read_text())
+                return CompletedProcess(command, 0, invocation.expected_stdout, "I refs: 100")
 
-    def test_interpreter_injects_quoted_string_arguments(self) -> None:
-        query = '"items"|>"id"<|'
-        result = inject_interpreter_arguments("Stdlib.Cli.__Args.get(1s64)", ("3", query))
-        self.assertEqual(result, f"Ok({json.dumps(query)})")
+            with patch("diagnostic_references.subprocess.run", side_effect=run):
+                language = "darklang-interpreter"
+                cli = build / "dark"
+                self.assertEqual(implementation_version(language, cli, runtime), "test version")
+                measure_one(root, build, "js_minify", language, "quick", cli, runtime, 60)
+            self.assertEqual(len(set(homes)), 2)
+            self.assertFalse(any(home.exists() for home in homes))
+            self.assertEqual("prepared", (runtime / "data.db").read_text())
 
-    def test_interpreter_argument_injection_rejects_an_unknown_index(self) -> None:
-        with self.assertRaisesRegex(ValueError, "argument index 2"):
-            inject_interpreter_arguments(
-                "Stdlib.Cli.__Args.int64(2)", ("4", "7")
-            )
+    def test_site_allows_only_the_disposable_output_directory(self) -> None:
+        root = Path(__file__).resolve().parent.parent
+        invocation = load_invocation(root, "quick", "static_site")
+        with tempfile.TemporaryDirectory() as temporary:
+            build = Path(temporary).resolve()
+            runtime = build / "prepared"
+            runtime.mkdir()
+            cli = build / "dark"
+            pages = build / "pages"
+            with patch("diagnostic_references.subprocess.run") as run:
+                run.return_value = CompletedProcess([], 0, invocation.expected_stdout, "I refs: 100")
+                measure_one(root, build, "static_site", "darklang-interpreter", "quick", cli, runtime, 60)
+            permission, measurement = run.call_args_list
+            self.assertEqual(permission.args[0], [
+                str(cli), "permissions", "allow", "file", "write", str(pages),
+            ])
+            self.assertEqual(permission.kwargs["env"], measurement.kwargs["env"])
+            self.assertNotEqual(Path(permission.kwargs["env"]["DARK_CONFIG_RUNDIR"]), runtime)
+            self.assertEqual(measurement.kwargs["cwd"], pages)
+            self.assertTrue(pages.is_dir())
 
-    def test_interpreter_arguments_support_the_shared_index_helper(self) -> None:
-        transformed = inject_interpreter_arguments(
-            "match Stdlib.Cli.__Args.int64(index) with | Ok(value) -> value",
-            ("4", "7"),
+    def test_interpreter_patterns_and_fields(self) -> None:
+        transformed = adapt_interpreter_source(
+            "type T = Pair of (String * Int64) | Two of Int64 * Int64\n"
+            "match Stdlib.Cli.__Args.get(0s64) with\n"
+            '| Ok(s) -> match xs with | a :: b :: rest -> "out of range"'
         )
-
-        self.assertIn("match index with | 0 -> Ok(4s64) | 1 -> Ok(7s64)", transformed)
+        self.assertIn("Pair((String * Int64)) | Two(Int64, Int64)", transformed)
+        self.assertIn('[a, b, ...rest] -> "out of range"', transformed)
 
     def test_instruction_count_requires_one_positive_cachegrind_summary(self) -> None:
         self.assertEqual(parse_instruction_count("==1== I refs: 12,345\n"), 12345)
@@ -56,22 +101,21 @@ class DiagnosticReferenceTests(unittest.TestCase):
         benchmarks_dir = Path(__file__).resolve().parent.parent
         for name in load_profile(benchmarks_dir, "full"):
             with self.subTest(name=name):
-                invocation = load_invocation(benchmarks_dir, "full", name)
                 source = source_path(benchmarks_dir, name, "darklang-interpreter").read_text()
-                transformed = adapt_interpreter_source(source, tuple(invocation.args))
+                transformed = adapt_interpreter_source(source)
                 self.assertNotIn("Stdlib.Cli.__Args.int64", transformed)
                 self.assertNotRegex(transformed, r"Stdlib\.[A-Za-z0-9_.]*__")
 
     def test_float_conversion_retains_failure_on_out_of_range_values(self) -> None:
         transformed = adapt_interpreter_source(
-            "Stdlib.Int64.fromFloat64 (1.5)\nStdlib.Cli.Args.int64(0)", ("4",))
+            "Stdlib.Int64.fromFloat64 (1.5)\nStdlib.Cli.Args.int64(0)")
         self.assertIn("interpreterInt64FromFloat (1.5)", transformed)
-        self.assertIn("| Some(number) -> number", transformed)
-        self.assertIn('| None -> Builtin.testRuntimeError("float is outside Int64 range")', transformed)
+        self.assertIn("| Some(number) -> Ok(number)", transformed)
+        self.assertIn('| None -> Error("float is outside Int64 range")', transformed)
 
     def test_interpreter_adapter_translates_public_crash(self) -> None:
         transformed = adapt_interpreter_source(
-            'Builtin.crash("failure")\nStdlib.Cli.Args.int64(0)', ("4",))
+            'Builtin.crash("failure")\nStdlib.Cli.Args.int64(0)')
         self.assertIn('Builtin.testRuntimeError("failure")', transformed)
         self.assertNotIn("Builtin.crash", transformed)
 
@@ -89,9 +133,9 @@ class DiagnosticReferenceTests(unittest.TestCase):
             "Stdlib.Cli.__Args.int64(0)\n"
         )
 
-        transformed = adapt_interpreter_source(source, ("4",))
+        transformed = adapt_interpreter_source(source)
 
-        self.assertIn("type Tree = Leaf | Node of Int64", transformed)
+        self.assertIn("type Tree = Leaf | Node(Int64)", transformed)
         self.assertIn("Dict<String, Int64>", transformed)
         self.assertIn("Stdlib.Dict.get<String, Int64>", transformed)
         self.assertIn("Stdlib.Tuple2.first(pair)", transformed)

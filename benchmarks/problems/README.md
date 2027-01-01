@@ -27,13 +27,21 @@ for 12 applications in total.
 
 ## Static site generator
 
-This original Dark and Rust pair builds a journal. The timed workload
-generates 8 (`quick`) or 32 (`full`) Markdown posts in memory, parses and
-sorts them by descending date and title, escapes HTML, writes one page per
-post and a linked index in a temporary directory, then removes it. Both
-programs print the sum of the page checksums. File operations contribute
-user-space instructions to Cachegrind. Kernel time and disk latency are
-outside that metric.
+Each port builds a journal from 8 (`quick`) or 32 (`full`) generated Markdown
+posts. It parses and sorts posts by descending date and title, escapes HTML,
+writes one page per post and a linked index, and prints the sum of the page
+checksums. File operations contribute user-space instructions to Cachegrind.
+Kernel time and disk latency are outside that metric.
+
+Use `./benchmarks/bench site node --profile quick` to measure a single
+diagnostic reference. The same command accepts `python`, `ocaml`, `haskell`,
+`roc`, `koka` or `darklang-interpreter` with the usual
+[toolchain options](../README.md#unified-reference-maintenance). It checks
+the profile output without changing snapshots or remeasuring the other
+applications. The runner provides and removes a private working directory.
+The interpreter also gets a temporary file-write permission for that directory
+in its private copy of the CLI runtime. The compiled Dark and Rust pair
+include temporary directory management in their own instruction counts.
 
 Run `./benchmarks/run_benchmarks.sh --suite apps quick` for the diagnostic
 suite. To compare both programs on the timed inputs and inspect file parity
@@ -46,7 +54,7 @@ rustc -O "$site/rust/main.rs" -o /tmp/site-rust
 python3 "$site/check.py" /tmp/site-dark /tmp/site-rust
 ```
 
-Both programs also accept `INPUT_DIR OUTPUT_DIR` to keep a site. Use an
+The compiled Dark and Rust programs also accept `INPUT_DIR OUTPUT_DIR` to keep a site. Use an
 empty output directory. Each UTF-8 `*.md` input starts with a date such as
 `2026-05-01`, then a `# Title` line. The body supports `## Heading`,
 `> Quote` and one paragraph per nonempty text line.
