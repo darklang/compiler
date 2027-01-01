@@ -16,9 +16,8 @@ belongs in `micro`. See [implementation origins](../IMPLEMENTATIONS.md) and
 
 Run `./benchmarks/run_benchmarks.sh --suite components full` from the repository
 root. Use `quick` for smaller inputs or add `--list` to inspect the selection.
-Use `--suite components all` to include diagnostic workloads at full input size.
-The [implementation notes](../IMPLEMENTATIONS.md#diagnostic-workloads) describe
-which paths the diagnostic programs exercise and their comparison limits.
+The [implementation notes](../IMPLEMENTATIONS.md#regression-workloads)
+describe the workload inputs, algorithms and limits of each comparison.
 
 ## Static site generator
 

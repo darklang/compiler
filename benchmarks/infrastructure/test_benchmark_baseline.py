@@ -147,6 +147,39 @@ class BenchmarkTrackTests(unittest.TestCase):
             self.compiler,
         )
 
+    def test_parent_projection_requires_unchanged_original_contracts(self) -> None:
+        track = TRACKS["arm64-full-cachegrind"]
+        path = snapshot_path(self.benchmarks, "dark", track)
+        manifest = self.benchmarks / "profiles.json"
+        profiles = json.loads(manifest.read_text())
+        profiles["profiles"]["full"] = ["alpha", "beta"]
+        for workload in profiles["workloads"].values():
+            workload["full"] = workload["quick"]
+        manifest.write_text(json.dumps(profiles))
+        parity = self.benchmarks / "PARITY.json"
+        contract = json.loads(parity.read_text())
+        for entry in contract["benchmarks"].values():
+            entry["status"] = "comparable"
+        parity.write_text(json.dumps(contract))
+        write_snapshot(path, self.snapshot("dark", track.id, (100, 200)))
+        (self.benchmarks / "problems/micro/gamma").mkdir()
+        profiles["workloads"]["gamma"] = profiles["workloads"]["alpha"]
+        profiles["profiles"]["full"].append("gamma")
+        manifest.write_text(json.dumps(profiles))
+        contract["benchmarks"]["gamma"] = {"status": "reduced"}
+        parity.write_text(json.dumps(contract))
+        original = ["alpha", "beta"]
+        with self.assertRaises(BaselineError):
+            load_snapshot(path, self.benchmarks, "dark", track)
+        snapshot = load_snapshot(path, self.benchmarks, "dark", track, parent_profile=original)
+        self.assertEqual([row.name for row in snapshot.benchmarks], original)
+        with self.assertRaisesRegex(BaselineError, "ordered parent"):
+            load_snapshot(path, self.benchmarks, "dark", track, parent_profile=["beta", "alpha"])
+        profiles["workloads"]["beta"]["full"]["args"] = ["42"]
+        manifest.write_text(json.dumps(profiles))
+        with self.assertRaisesRegex(BaselineError, "digest"):
+            load_snapshot(path, self.benchmarks, "dark", track, parent_profile=original)
+
     def test_snapshot_paths_include_complete_track_identity(self) -> None:
         cachegrind = snapshot_path(
             self.benchmarks, "dark", TRACKS["arm64-quick-cachegrind"]

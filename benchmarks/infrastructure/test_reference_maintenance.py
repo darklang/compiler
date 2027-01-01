@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from benchmark_baseline import BenchmarkCount, CompilerAttribution, TRACKS, create_snapshot, write_snapshot
+from cachegrind_processor import load_reference_counts
 from benchmark_reports import application_counts, generate_reports, report_for_track, server_table
 from reference_cli import measure_binary, record_applications, refresh
 from reference_snapshots import measured_reference, read_json, reference_path, row_status, save_reference, source_digest
@@ -60,6 +61,9 @@ class ReferenceMaintenanceTests(unittest.TestCase):
                 return next(line for line in (root / "RESULTS.md").read_text().splitlines() if "beta" in line)
             self.assertIn("3.000×", beta())
             self.assertIn("2.000×", beta())
+            with patch("benchmark_baseline.machine_architecture", return_value="arm64"):
+                references = load_reference_counts(root, "full")
+            self.assertEqual([row["language"] for row in references["beta"]], ["rust", "roc"])
             source.write_text("changed")
             generate_reports(root)
             self.assertIn("3.000×", beta())

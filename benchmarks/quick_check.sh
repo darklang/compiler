@@ -298,9 +298,28 @@ if [ "$QUIET_MODE" != true ]; then
     echo ""
 fi
 
+# Quick and full use the same executable programs with different argv.
+# Build stale programs together so one compiler prepares the library once.
+REBUILD=()
+declare -A PROBLEM_DIRS
 for bench in $BENCHMARKS; do
     PROBLEM_DIR=$(python3 "$SCRIPT_DIR/infrastructure/benchmark_profiles.py" directory "$bench")
-    QUICK_DARK="$PROBLEM_DIR/dark/main.dark"
+    PROBLEM_DIRS[$bench]="$PROBLEM_DIR"
+    QUICK_BIN="$PROBLEM_DIR/dark/quick"
+    if [ "$FORCE_BUILD" = true ] || [ ! -x "$QUICK_BIN" ] || \
+       [ "$PROBLEM_DIR/dark/main.dark" -nt "$QUICK_BIN" ] || [ "$COMPILER_EXE" -nt "$QUICK_BIN" ]; then
+        REBUILD+=("$bench")
+    fi
+done
+if [ "${#REBUILD[@]}" -ne 0 ]; then
+    "$SCRIPT_DIR/infrastructure/build_dark_batch.sh" --output-dir="$TEMP_DIR/binaries" "${REBUILD[@]}"
+    for bench in "${REBUILD[@]}"; do
+        cp "$TEMP_DIR/binaries/$bench/dark/main" "${PROBLEM_DIRS[$bench]}/dark/quick"
+    done
+fi
+
+for bench in $BENCHMARKS; do
+    PROBLEM_DIR="${PROBLEM_DIRS[$bench]}"
     QUICK_BIN="$PROBLEM_DIR/dark/quick"
     QUICK_RUST="$PROBLEM_DIR/rust/main.rs"
     QUICK_RUST_BIN="$PROBLEM_DIR/rust/quick"
@@ -309,22 +328,6 @@ for bench in $BENCHMARKS; do
     if ! QUICK_PARITY_STATUS=$(python3 "$SCRIPT_DIR/infrastructure/benchmark_parity.py" status "$bench" quick); then
         FAILURES+=("$bench: quick parity status unavailable")
         continue
-    fi
-
-    NEEDS_BUILD=false
-    if [ "$FORCE_BUILD" = true ] || [ ! -x "$QUICK_BIN" ] || [ "$QUICK_DARK" -nt "$QUICK_BIN" ] || [ "$COMPILER_EXE" -nt "$QUICK_BIN" ]; then
-        NEEDS_BUILD=true
-    fi
-    if [ "$NEEDS_BUILD" = true ]; then
-        # Reuse the same standard library across all programs in this run.
-        if [ ! -f "$TEMP_DIR/stdlib" ]; then
-            "$PROJECT_ROOT/dark" prepare -o "$TEMP_DIR/stdlib"
-        fi
-        if ! "$PROJECT_ROOT/dark" --prepared-stdlib "$TEMP_DIR/stdlib" --allow-internal \
-                --emit-result "$QUICK_DARK" -o "$QUICK_BIN" -q; then
-            BUILD_FAILURES+=("$bench")
-            continue
-        fi
     fi
 
     RUST_NEEDS_BUILD=false

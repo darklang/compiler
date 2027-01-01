@@ -70,6 +70,13 @@ branch, pass `--parent "$(git merge-base HEAD origin/main)"` explicitly.
 This local check validates the snapshot's workload contract. Record verified
 improvements according to the benchmark snapshot rules below.
 
+When a PR appends workloads, the local check still requires valid measurements
+for the entire new profile. It compares all parent rows after validating the
+ordered parent membership and the current source and input contracts for
+those rows. The new rows have no stored parent counts. CI builds each new
+source with both compilers and compares all rows. Existing workloads continue
+to use the sources from their respective revisions.
+
 CircleCI builds both revisions and measures the canonical full profile on the
 same worker. PRs compare with their merge base with `main`. Runs on `main`
 compare with the commit's first parent. Both versions must pass the smoke gate.

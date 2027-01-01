@@ -1,8 +1,9 @@
 # Reference implementation provenance
 
-All seven reference languages implement the same 29 canonical workloads. The interpreter executes those 29 Dark sources
-through the argument/compatibility adapter. `profiles.json` owns arguments and
-expected stdout; sources are shared between quick and full profiles.
+Rust, Roc and Python implement all 40 ARM64 regression workloads. Haskell,
+Koka, OCaml and Node implement the original 29. The interpreter uses the
+Dark sources through the argument and compatibility adapter. `profiles.json`
+owns arguments and expected stdout for both the quick and full profiles.
 
 Existing implementations were used where available. The table records direct
 upstream adaptations; other ports translate the existing Rust/Python/OCaml
@@ -29,9 +30,14 @@ authors. The Energy-Languages mirror provides an
 [MIT notice](licenses/Energy-Languages-MIT.txt); Game contributor attribution is
 retained in the Haskell sources.
 
-## Diagnostic workloads
+## Regression workloads
 
-Run `./benchmarks/bench diagnostics` for the [Dark, Rust and Roc instruction counts](RESULTS.md).
+The following 11 programs run in both ARM64 regression profiles.
+See [Dark, Rust and Roc instruction counts](RESULTS.md) or run
+`./benchmarks/bench status`. All 11 enter the Dark regression checks.
+The four components and the derivative workload also enter the audited
+Dark/Rust averages. The three applications and three library operations
+have informational Rust comparisons.
 Each program handles one input per invocation. All four languages share the
 input parameters, transformations and expected output. The Rust drivers
 use locked Cargo dependencies for the three applications and three library
@@ -74,7 +80,7 @@ inputs, so these rows also compare codec implementations.
 ([MIT notice](licenses/Kostya-MIT.txt)) with alternating field order and a
 weighted sum over three axes. The full input decodes 64 points once and prints
 `1184`. Library implementations differ in chunking, parsing and validation.
-These ratios stay outside the scored comparisons.
+These ratios stay outside the audited Rust averages.
 
 ## Comparison limits
 

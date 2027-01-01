@@ -12,9 +12,9 @@ The [workload directories](problems/README.md) define four suites. The
 [main comparison](RESULTS.md) leads with applications and reports application
 components, benchmark games and microbenchmarks separately. The application
 suite runs TinyTemplate inventory rendering, static site generation, document
-comparison, JSON queries and Markdown rendering. TinyTemplate and Static Site have an
-audited Dark/Rust ratio.
-The regression profile keeps its existing 29 workloads, including TinyTemplate.
+comparison, JSON queries and Markdown rendering. TinyTemplate and Static Site have
+audited Dark/Rust ratios. The ARM64 regression profiles include all of these
+applications except the static site generator, which runs in the application suite.
 
 The [HTTP server benchmarks](server/README.md) include TechEmpower Plaintext
 and JSON. Run them separately to measure throughput, latency and memory.
@@ -46,39 +46,31 @@ suite average requires human review of every pair. The default
 advance the full snapshot. Verification, reset and refresh require the complete
 full profile. Use `quick_check.sh` for quick snapshot comparisons and recording.
 
-Use `all` to include [diagnostic workloads](IMPLEMENTATIONS.md#diagnostic-workloads)
-at full input size, either across the pool or within a suite. For example,
+Use `all` for every workload at full input size, including the static site generator. For example,
 `./benchmarks/run_benchmarks.sh base64_decode` measures just decoding.
 `./benchmarks/quick_check.sh --smoke --profile=quick --benchmarks=jql,deriv`
 checks two smaller inputs without changing a snapshot.
 
-### Diagnostic comparisons
+### Regression workloads
 
-Use `./benchmarks/bench diagnostics` to compare Dark, Rust and Roc on the 11
-unscored workloads with all three implementations. The default uses full inputs.
-Add `--profile quick` for smaller inputs. Select Roc with `--roc-compiler /path/to/roc`
-or put `roc` on `PATH`. Without Roc, a read-only run compares Dark and Rust
-and marks Roc as missing. Recording requires Roc. The separate applications
-report also includes the Dark/Rust static site generator.
+`./benchmarks/run_benchmarks.sh full` and `./benchmarks/quick_check.sh` each
+exercise 40 Dark workloads on Linux ARM64. The same 40 enter the full CI
+comparison, including the application workloads, components, symbolic
+differentiation, Base64 and typed JSON described in the
+[implementation notes](IMPLEMENTATIONS.md#regression-workloads).
+The five-workload `quick-fast` selection is unchanged.
 
-The command builds the native Dark compiler and uses the same Rust and Roc
-build settings as reference refreshes. Populate the Cargo cache first with
-`cargo fetch --locked --manifest-path <workload>/rust/Cargo.toml` for each
-Cargo workload.
+The [Dark, Rust and Roc table](RESULTS.md) and `./benchmarks/bench status`
+read the standard Dark snapshot and independent Rust and Roc measurements.
+For example, a Dark / Roc ratio of 0.500× means Dark executed half as many
+instructions. A missing or stale reference hides only the affected ratios.
+Use `./benchmarks/bench refresh rust` and `./benchmarks/bench refresh roc`
+to remeasure the references. For Cargo workloads, populate the cache with
+`cargo fetch --locked --manifest-path <workload>/rust/Cargo.toml` first.
 
-Cachegrind runs each binary once with the same arguments. The runner checks
-the measured stdout against the shared expected result. The counts include
-startup, input construction, the operation and output validation. For example,
-the full Base64 decoder checks one 12,289-byte result.
-
-Add `--record` to save all counts from one complete run in
-`diagnostics/<architecture>-<profile>-cachegrind.json` and regenerate
-[RESULTS.md](RESULTS.md). Each ratio divides Dark instructions by the reference
-count. For example, 0.500× means Dark executed half as many instructions.
-A changed Roc source invalidates only the Roc count and Dark / Roc ratio.
-Changing the shared input or expected output invalidates the whole row.
-These rows have [different comparison limits](IMPLEMENTATIONS.md#diagnostic-workloads)
-and never enter regression gates or scored averages.
+The x86-64 tracks retain their 29-workload contracts through
+`architecture_exclusions` in `profiles.json`. Expanding those tracks requires
+complete compatible measurements for the native and QEMU snapshots.
 
 ## Unified reference maintenance
 
@@ -108,8 +100,9 @@ even when stale. A failed build, execution, or output check preserves that
 language's old snapshot. In `refresh all`, each successful language is committed
 independently before the next; a later failure preserves earlier refreshes.
 Supported references are Rust, Haskell, Python, Node, Roc, OCaml 5, Koka, and
-the Darklang interpreter. All seven reference languages cover 29 workloads; the interpreter reuses the
-29 Dark sources through a compatibility adapter.
+the Darklang interpreter. Rust, Roc and Python have 40 implementations.
+The other reference languages cover the original 29. The interpreter reuses
+Dark sources through a compatibility adapter.
 See [implementation provenance](IMPLEMENTATIONS.md) for upstream adaptations,
 tested toolchains, and algorithm differences. OCaml refresh requires major
 version 5. Cargo application builds use `--release --locked --offline`; prepare
@@ -332,9 +325,12 @@ authority for ordered profile membership, positional argv workloads, and expecte
 stdout for the `full`, `quick`, and `quick-fast` profiles. Every implementation
 reads those workload values from the command line, so profiles select different
 sizes without creating different source programs. Every run checks the source
-hashes and invocation contract before recording numbers. The full profile accepts only `comparable`
-pairs; reduced, Dark-only, and incomparable programs remain available for
-diagnostics without contributing to canonical ratios.
+hashes and invocation contract before recording numbers. Every full-profile
+program counts toward Dark regressions. The Rust geometric means cover the
+34 comparable pairs on ARM64. The six programs in `informational_rust` use
+different library implementations or support different feature sets. Their
+individual comparisons remain visible. Missing or stale measurements for
+required pairs make the affected average unavailable.
 
 Rust single-file programs are built with `rustc -C opt-level=3`; vendored
 multi-file applications use a release Cargo profile with `opt-level = 3` and a
@@ -356,8 +352,7 @@ metrics that the benchmark policy does not consume. Useful for:
 
 This is the primary way we are tracking performance.
 
-The `full` profile is the canonical comparable benchmark set and currently
-contains 29 pairs. Its workload sizes are chosen in descending order of Dark
+The `full` profile defines the canonical Dark regression set. Its workload sizes are chosen in descending order of Dark
 execution cost: repeated identical work is removed first, then inputs are
 reduced only while preserving the benchmark's defining algorithm, generated
 data variants, and meaningful control-flow paths. Fannkuch still runs a
@@ -399,7 +394,7 @@ the current directory layout, so a change to classification needs no new
 measurements. The combined ratio remains available for historical comparison.
 Full-profile checks also reject any individual loss of 0.1% or more. Both
 checks use exact integer comparisons. Logarithms only display the ratio.
-For example, one extra instruction in the sole application blocks promotion
+For example, an increase in the applications geometric mean blocks promotion
 even if all microbenchmarks improve. Quick comparisons apply the suite checks
 without the individual threshold. Snapshots advance as a whole.
 
@@ -408,7 +403,8 @@ without the individual threshold. Snapshots advance as a whole.
 Every problem has one `dark/main.dark` and one `rust/main.rs`. The quick profile
 invokes those same sources with reduced argv workloads declared in
 `profiles.json`. `quick_check.sh` builds the current Dark compiler, compiles Rust with
-the same `rustc -C opt-level=3` setting as the full suite, validates both native
+the same `rustc -C opt-level=3` setting as the full suite, prepares the standard
+library once for Dark builds, validates both native
 outputs, and counts both binaries under the same Cachegrind options. The entire
 selected run is validated before comparison or mutation. A complete improved
 `quick` run atomically replaces the whole architecture snapshot; equality passes
@@ -579,7 +575,6 @@ benchmarks/
   run_benchmarks.sh          # Darklang measurement and recording runner
   quick_check.sh             # Complete reduced-workload monotonic gate
   README.md                  # This file
-  diagnostics/               # Unscored Cachegrind comparisons
   baselines/                 # Canonical Dark and diagnostic reference snapshots
   profiles.json              # Membership, argv, and expected stdout contract
 
@@ -645,10 +640,10 @@ After running benchmarks, you'll see output like:
 
 3. Add quick and full arguments and expected stdout under `workloads` in
    `profiles.json`. Record source hashes and comparison status in `PARITY.json`.
-   New workloads run by name and through `all`. The `./benchmarks/bench diagnostics`
-   command measures unscored workloads with Dark, Rust and Roc sources. Adding
-   a workload to the scored profiles also requires parity review and compatible
-   snapshots.
+   New workloads run by name and through `all`. Append new regression workloads
+   to the profile lists after reviewing parity. Record complete compatible
+   snapshots for the expanded tracks. An informational Rust comparison must
+   retain its reason in `PARITY.json` and appear in `informational_rust`.
 
 4. Run: `./benchmarks/run_benchmarks.sh new_bench`
 
