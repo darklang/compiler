@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-31T22:05:12+00:00",
+  "generated_at": "2027-01-01T02:58:43+00:00",
   "compiler": {
-    "commit": "f745e7f9b22f65efad078ce08453db8b49face5a",
-    "subject": "Check collection address data flow across ARM64 scratch register choices"
+    "commit": "723e61c1007d1f09e2c74135b7925cd9cd96aefc",
+    "subject": "Pass projected tuple results directly from tail-recursive list loops"
   },
   "benchmarks": [
     {
@@ -38,7 +38,7 @@
     },
     {
       "name": "fannkuch",
-      "instructions": 66229879
+      "instructions": 65921241
     },
     {
       "name": "fasta",
@@ -110,7 +110,7 @@
     },
     {
       "name": "spectral_norm",
-      "instructions": 28220632
+      "instructions": 28220182
     },
     {
       "name": "string_equality",

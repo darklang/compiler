@@ -668,7 +668,7 @@ let runCase case =
     if case.skipInlining then last localSSA
     else
       SSAInlining.inlineProgramWithExternalCandidatesAndExclusions
-        InliningCommon.defaultConfig
+        ~inlineTupleLoops:true InliningCommon.defaultConfig
         (SSAInlining.externalCandidates InliningCommon.defaultConfig
            (List.map (fun fixture -> fixture.ssa) externals))
         Functions.empty

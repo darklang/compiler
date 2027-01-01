@@ -239,6 +239,9 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
     if options.disableInlining then ssaBeforeSpecialization
     else
       SSAInlining.inlineProgramWithExternalCandidatesAndExclusions
+        ~inlineTupleLoops:
+          (specializeInternalSignatures
+          && not (options.disableSSAOpt || options.disableTCO))
         inliningConfig externals nonInlineableFunctionNames initialSSA
         ssaBeforeSpecialization
   in

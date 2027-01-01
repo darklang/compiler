@@ -14,6 +14,7 @@ val addDependencyProjections :
   SSAANF.functionDef FunctionIdMap.t
 
 val inlineProgramWithExternalCandidatesAndExclusions :
+  inlineTupleLoops:bool ->
   InliningCommon.inliningConfig ->
   SSAANF.functionDef FunctionIdMap.t ->
   SpecializationIdentity.FunctionSet.t ->

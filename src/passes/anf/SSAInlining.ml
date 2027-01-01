@@ -37,9 +37,9 @@ type state = {
   nextLabel : int;
   processed : Set.t;
   depths : int M.t;
-  (* Operations a caller may still gain from continuations copied per
-     return. Each copy can hold calls whose returns copy it again, so without
-     a total a run of such calls grows the caller exponentially. *)
+  (* Operations a caller may still gain from inlined loops and continuations
+     copied per return. Each copy can hold calls whose returns copy it
+     again. The shared budget bounds growth across nested copies. *)
   copyBudget : int;
 }
 
@@ -348,8 +348,7 @@ let canShareLargeContinuation = function
   | _ -> false
 
 type projectionPlan = {
-  tupleId : A.tempId;
-  fields : A.atom list;
+  returns : A.atom list M.t;
   parameters : A.typedParam list;
   remaining : (A.tempId * A.cExpr) list;
 }
@@ -508,8 +507,101 @@ let tryProjectedPlan (config : I.inliningConfig) (func : S.functionDef)
               (fun index typ -> { A.id = requiredIndex index ids; typ })
               types
           in
-          Some { tupleId; fields; parameters; remaining }
+          Some { returns = M.singleton tupleId fields; parameters; remaining }
     | _ -> None
+
+(* Redirect only direct self calls that produce the entire return value.
+   The cloned entry will have parameters, so no old edge may target it. *)
+let tupleLoop (fn : S.functionDef) elements =
+  let self = function
+    | _, (A.Call (target, _) | A.BorrowedCall (target, _)) -> target = fn.S.id
+    | _ -> false
+  in
+  let rec scan exits loops blocks = function
+    | [] ->
+        if loops && not (M.is_empty exits) then
+          Some ({ fn with S.blocks }, exits)
+        else None
+    | (label, (block : S.block)) :: rest -> (
+        let keep exits loops block =
+          scan exits loops (S.LabelMap.add label block blocks) rest
+        in
+        match block.S.terminator with
+        | S.Return (A.Var returned) -> (
+            match List.rev block.S.operations with
+            | (id, A.Call (target, args)) :: rev
+              when id = returned && target = fn.S.id
+                   && List.length args = List.length fn.S.typedParams
+                   && not (List.exists self rev) ->
+                keep exits true
+                  {
+                    block with
+                    S.operations = List.rev rev;
+                    terminator = S.Jump (fn.S.entry, args);
+                  }
+            | (id, A.TupleAlloc fields) :: rev
+              when id = returned
+                   && List.length fields = List.length elements
+                   && not (List.exists self rev) ->
+                keep (M.add id fields exits) loops block
+            | _ -> None)
+        | S.Jump (target, _) when target = fn.S.entry -> None
+        | S.Branch (_, yes, no) when yes = fn.S.entry || no = fn.S.entry -> None
+        | (S.Jump _ | S.Branch _) when not (List.exists self block.S.operations)
+          ->
+            keep exits loops block
+        | _ -> None)
+  in
+  match S.LabelMap.find_opt fn.S.entry fn.S.blocks with
+  | Some { S.parameters = []; _ }
+    when fn.S.entryRetained = [] && fn.S.returnOwnership = A.OwnedReturn ->
+      scan M.empty false S.LabelMap.empty (S.LabelMap.bindings fn.S.blocks)
+  | _ -> None
+
+(* Inlined destructuring may read a field more than once, including for
+   wildcard patterns. Give it one continuation parameter and keep repeated
+   reads as local aliases, so every subsequent use remains visible to RC. *)
+let tryLoopProjection func (block : S.block) index result elements =
+  let _, _, after = splitAtOperation index block.S.operations in
+  let rec collect aliases reads remaining = function
+    | [] ->
+        let uses (_, op) =
+          ANFEffects.foldCExprTempIds
+            (fun id used -> used || Set.mem id aliases)
+            op false
+        in
+        let escapes =
+          List.exists uses remaining
+          || S.LabelMap.exists
+               (fun label other ->
+                 terminatorUsesAny aliases other.S.terminator
+                 || label <> block.S.label
+                    && List.exists uses other.S.operations)
+               func.S.blocks
+        in
+        if escapes || IndexMap.cardinal reads <> List.length elements then None
+        else
+          let parameters = List.map snd (IndexMap.bindings reads) in
+          Some (parameters, List.rev remaining)
+    | (id, (A.Atom (A.Var src) | A.TypedAtom (A.Var src, _))) :: rest
+      when Set.mem src aliases && valueType func src = valueType func id ->
+        collect (Set.add id aliases) reads remaining rest
+    | (id, A.TupleGet (A.Var source, field)) :: rest
+      when Set.mem source aliases && field >= 0 -> (
+        match List.nth_opt elements field with
+        | Some typ when valueType func id = typ -> (
+            match IndexMap.find_opt field reads with
+            | None ->
+                collect aliases
+                  (IndexMap.add field { A.id; typ } reads)
+                  remaining rest
+            | Some param ->
+                let copy = (id, A.Atom (A.Var param.A.id)) in
+                collect aliases reads (copy :: remaining) rest)
+        | _ -> None)
+    | op :: rest -> collect aliases reads (op :: remaining) rest
+  in
+  collect (Set.singleton result) IndexMap.empty [] after
 
 let tryExpandBoundedCall (config : I.inliningConfig) state (block : S.block)
     index result args candidate =
@@ -595,7 +687,15 @@ let cloneAt state (block : S.block) index result args candidate depth projection
     Option.fold ~none:after ~some:(fun plan -> plan.remaining) projection
   in
   let parameterMapping, bindings, state =
-    bindParameters candidate.body.S.typedParams args state
+    if candidate.isRecursive then (M.empty, [], state)
+    else bindParameters candidate.body.S.typedParams args state
+  in
+  (* The loop header receives fresh block parameters. Binding them to the
+     initial arguments would incorrectly carry the first values on backedges. *)
+  let parameters (body : S.block) =
+    if candidate.isRecursive && body.S.label = candidate.body.S.entry then
+      candidate.body.S.typedParams
+    else body.S.parameters
   in
   let labels, state =
     S.LabelMap.fold
@@ -607,7 +707,7 @@ let cloneAt state (block : S.block) index result args candidate depth projection
   let definitions =
     S.LabelMap.bindings candidate.body.S.blocks
     |> List.concat_map (fun (_, body) ->
-        List.map (fun (param : A.typedParam) -> param.A.id) body.S.parameters
+        List.map (fun (param : A.typedParam) -> param.A.id) (parameters body)
         @ List.map fst body.S.operations)
   in
   let returnedValues =
@@ -646,7 +746,7 @@ let cloneAt state (block : S.block) index result args candidate depth projection
         let operations =
           List.filter_map
             (fun (old, operation) ->
-              if exists (fun plan -> old = plan.tupleId) projection then None
+              if exists (fun plan -> M.mem old plan.returns) projection then None
               else
                 let id =
                   match M.find_opt old mapping with
@@ -658,14 +758,15 @@ let cloneAt state (block : S.block) index result args candidate depth projection
         in
         let terminator =
           match (projection, body.S.terminator) with
-          | Some plan, S.Return (A.Var returned) when returned = plan.tupleId ->
-              S.Jump (continuation, List.map (renameAtom mapping) plan.fields)
+          | Some plan, S.Return (A.Var returned) ->
+              let fields = requiredTemp returned plan.returns in
+              S.Jump (continuation, List.map (renameAtom mapping) fields)
           | _ -> renameTerminator labels mapping continuation body.S.terminator
         in
         ( label,
           {
             S.label;
-            parameters = List.map remapParameter body.S.parameters;
+            parameters = List.map remapParameter (parameters body);
             operations;
             terminator;
           } ))
@@ -679,7 +780,7 @@ let cloneAt state (block : S.block) index result args candidate depth projection
     {
       block with
       S.operations = before @ bindings;
-      terminator = S.Jump (entry, []);
+      terminator = S.Jump (entry, (if candidate.isRecursive then args else []));
     }
   in
   let continuationBlock : S.block =
@@ -701,13 +802,18 @@ let cloneAt state (block : S.block) index result args candidate depth projection
          (S.LabelMap.add block.S.label source state.func.S.blocks))
       clonedBlocks
   in
-  let depths =
+  (* Keep calls inside a copied loop intact. Expanding them can duplicate
+     the loop's exits and hide an input transfer behind an unrelated join. *)
+  let depths, processed =
     List.fold_left
-      (fun depths (_, cloned) ->
+      (fun acc (_, cloned) ->
         List.fold_left
-          (fun depths (id, _) -> M.add id (addInt depth 1) depths)
-          depths cloned.S.operations)
-      state.depths clonedBlocks
+          (fun (depths, processed) (id, _) ->
+            if candidate.isRecursive then (depths, Set.add id processed)
+            else (M.add id (addInt depth 1) depths, processed))
+          acc cloned.S.operations)
+      (state.depths, Set.add result state.processed)
+      clonedBlocks
   in
   let resultState =
     {
@@ -721,7 +827,7 @@ let cloneAt state (block : S.block) index result args candidate depth projection
               state.func.S.freshValueTypes;
         };
       depths;
-      processed = Set.add result state.processed;
+      processed;
     }
   in
   let returns =
@@ -881,7 +987,7 @@ let cloneLinearAt state (block : S.block) index result args candidate depth
           let operations =
             List.filter_map
               (fun (old, operation) ->
-                if exists (fun plan -> old = plan.tupleId) projection then None
+                if exists (fun plan -> M.mem old plan.returns) projection then None
                 else
                   Some
                     (requiredTemp old mapping, I.renameCExpr mapping operation))
@@ -890,10 +996,15 @@ let cloneLinearAt state (block : S.block) index result args candidate depth
           let resultOperations =
             match projection with
             | Some plan ->
+                let fields =
+                  match returned with
+                  | A.Var id -> requiredTemp id plan.returns
+                  | _ -> Crash.crash "Projected tuple has no result identity"
+                in
                 List.map2
                   (fun (param : A.typedParam) field ->
                     (param.A.id, A.Atom (renameAtom mapping field)))
-                  plan.parameters plan.fields
+                  plan.parameters fields
             | None -> [ (result, A.Atom (renameAtom mapping returned)) ]
           in
           let replacement =
@@ -995,8 +1106,43 @@ let shouldInline candidate (config : I.inliningConfig) depth func result
      || (config.I.maxInlineDepth > 0 && isExternalIdentity candidate))
   && (ordinary || projectedSum config candidate func result siteCount)
 
-let inlineFunction (config : I.inliningConfig) candidates externals
-    (func : S.functionDef) =
+let inlineTupleLoop config state block index result args candidate depth count =
+  let fn = candidate.body in
+  let supported = function
+    | AST.TList elem -> EscapeAnalysisFacts.isScalarType elem
+    | typ -> EscapeAnalysisFacts.isScalarType typ
+  in
+  match fn.S.returnType with
+  | AST.TTuple elements
+    when state.func.S.id <> fn.S.id
+         && depth < config.I.maxInlineDepth
+         && (not
+               (candidate.hasClosures || candidate.hasTailCalls
+              || candidate.isExternal))
+         && candidate.size <= config.I.maxProjectedInlineSize
+         && count <= config.I.maxProjectedInlineSites
+         && candidate.size <= state.copyBudget
+         && List.length fn.S.typedParams = List.length args
+         && List.for_all supported elements
+         && List.for_all
+              (fun (p : A.typedParam) -> supported p.A.typ)
+              fn.S.typedParams -> (
+      match tryLoopProjection state.func block index result elements with
+      | None -> None
+      | Some (parameters, remaining) ->
+          Option.map
+            (fun (body, returns) ->
+              let projection = Some { returns; parameters; remaining } in
+              let state =
+                { state with copyBudget = state.copyBudget - candidate.size }
+              in
+              cloneAt state block index result args { candidate with body }
+                depth projection)
+            (tupleLoop fn elements))
+  | _ -> None
+
+let inlineFunction ~inlineTupleLoops (config : I.inliningConfig) candidates
+    externals (func : S.functionDef) =
   let useExternal =
     countExternalCalls externals func <= config.I.maxExternalInlineSites
   in
@@ -1045,7 +1191,17 @@ let inlineFunction (config : I.inliningConfig) candidates externals
               tryExpandBoundedCall config state block index id args candidate
             with
             | Some expanded -> visitNext expanded
-            | None -> visitNext state)
+            | None when not inlineTupleLoops -> visitNext state
+            | None -> (
+                let count =
+                  Option.value ~default:0 (FunctionIdMap.tryFind name counts)
+                in
+                match
+                  inlineTupleLoop config state block index id args candidate
+                    depth count
+                with
+                | Some next -> visitNext next
+                | None -> visitNext state))
         | Some candidate, Some block
           when ((not candidate.isExternal)
                || useExternal
@@ -1232,8 +1388,8 @@ let addDependencyProjections config contracts dependencies templates =
        (fun known id fn -> FunctionIdMap.add id fn known)
        templates
 
-let inlineWith onlyGenerated selected config externals excluded
-    localSource functions =
+let inlineWith ~inlineTupleLoops onlyGenerated selected config externals
+    excluded localSource functions =
   let source =
     FunctionIdMap.ofList (List.map (fun (f : S.functionDef) -> (f.S.id, f)) localSource)
   in
@@ -1274,12 +1430,13 @@ let inlineWith onlyGenerated selected config externals excluded
   in
   List.map
     (fun (func : S.functionDef) ->
-      if selected func.S.id then inlineFunction config candidates externals func
+      if selected func.S.id then
+        inlineFunction ~inlineTupleLoops config candidates externals func
       else func)
     functions
 
-let inlineProgramWithExternalCandidatesAndExclusions config =
-  inlineWith false (fun _ -> true) config
+let inlineProgramWithExternalCandidatesAndExclusions ~inlineTupleLoops config =
+  inlineWith ~inlineTupleLoops false (fun _ -> true) config
 
 let inlineGeneratedInto selected config =
-  inlineWith true selected config
+  inlineWith ~inlineTupleLoops:false true selected config
