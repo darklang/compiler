@@ -77,14 +77,6 @@ let worker name accumulator callback =
     entryRetained = [];
   }
 
-let foldWorker functionIds folds target accumulator =
-  let* name = FunctionIdMap.tryFind target folds in
-  let name = name ^ "__from_bytes" in
-  if StringOrder.Map.mem name functionIds then None
-  else
-    let callback = AST.TFunction ([ accumulator; AST.TUInt8 ], accumulator) in
-    Some (worker name accumulator callback)
-
 let fuse functionIds registry functions =
   let toList =
     List.filter_map
@@ -97,7 +89,7 @@ let fuse functionIds registry functions =
         if
           String.starts_with ~prefix:"Darklang.Stdlib.List.fold_u8_" name
           || String.starts_with ~prefix:"Darklang.Stdlib.List.__fold_u8_" name
-        then FunctionIdMap.add id name folds
+        then FunctionIdMap.add id () folds
         else folds)
       functionIds FunctionIdMap.empty
   in
@@ -176,12 +168,23 @@ let fuse functionIds registry functions =
                       removed
                   then None
                   else
+                    let workerName =
+                      func.S.name ^ "__fold_bytes_"
+                      ^ AST.functionIdString target
+                    in
+                    let workerId = AST.generatedFunctionId workerName in
                     let* worker =
-                      match FunctionIdMap.tryFind target workers with
+                      match FunctionIdMap.tryFind workerId workers with
                       | Some worker -> Some worker
+                      | None when StringOrder.Map.mem workerName functionIds ->
+                          None
                       | None ->
                           let* accumulator = returnType target id in
-                          foldWorker functionIds folds target accumulator
+                          let callback =
+                            AST.TFunction
+                              ([ accumulator; AST.TUInt8 ], accumulator)
+                          in
+                          Some (worker workerName accumulator callback)
                     in
                     let edits =
                       List.fold_left
@@ -193,7 +196,7 @@ let fuse functionIds registry functions =
                           (Some
                              (A.Call (worker.S.id, [ bytes; initial; callback ])))
                           edits,
-                        FunctionIdMap.add target worker workers )
+                        FunctionIdMap.add workerId worker workers )
                 in
                 Option.value edit ~default:current)
               current block.S.operations)
