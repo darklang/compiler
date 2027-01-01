@@ -84,14 +84,10 @@ let fuse functionIds registry functions =
       [ "Darklang.Stdlib.Bytes.toList"; "Darklang.Stdlib.__Bytes.toList" ]
   in
   let folds =
-    StringOrder.Map.fold
-      (fun name id folds ->
-        if
-          String.starts_with ~prefix:"Darklang.Stdlib.List.fold_u8_" name
-          || String.starts_with ~prefix:"Darklang.Stdlib.List.__fold_u8_" name
-        then FunctionIdMap.add id () folds
-        else folds)
-      functionIds FunctionIdMap.empty
+    let add _ id folds = FunctionIdMap.add id () folds in
+    FunctionIdMap.empty
+    |> StringOrder.foldPrefix "Darklang.Stdlib.List.__fold_u8_" add functionIds
+    |> StringOrder.foldPrefix "Darklang.Stdlib.List.fold_u8_" add functionIds
   in
   let rewrite workers (func : S.functionDef) =
     let hasProducer =

@@ -200,6 +200,7 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   let ssaBeforeSpecialization = ssaBeforeSpecialization @ fallbackWorkers in
   recordPassTiming passTimingRecorder "SSA Optimizations"
     (elapsed () -. ssaOptStart);
+  let fusionStart = elapsed () in
   let ssaBeforeSpecialization, mapFoldWorkers =
     if options.disableSSAOpt then (ssaBeforeSpecialization, [])
     else
@@ -223,6 +224,7 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   let workers = mapFoldWorkers @ bytesFoldWorkers @ partitionWorkers in
   let initialSSA = initialSSA @ workers in
   let ssaBeforeSpecialization = ssaBeforeSpecialization @ workers in
+  recordPassTiming passTimingRecorder "SSA Fusion" (elapsed () -. fusionStart);
   let externals =
     if options.disableInlining || FunctionIdMap.isEmpty externalInlineCandidates
     then FunctionIdMap.empty
@@ -257,6 +259,10 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
         inliningConfig externals nonInlineableFunctionNames initialSSA
         ssaBeforeSpecialization
   in
+  let inlineElapsed = elapsed () -. inlineStart in
+  recordPassTiming passTimingRecorder "SSA Inlining" inlineElapsed;
+  elapsedDetail true inlineElapsed;
+  let boundsStart = elapsed () in
   let ssaInlined =
     if options.disableSSAOpt || not specializeInternalSignatures then ssaInlined
     else
@@ -264,9 +270,8 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
         ~functionRegistry:preSpecializationContext.RcTypeFacts.funcReg
         ~version:(not options.disableTCO) ssaInlined
   in
-  let inlineElapsed = elapsed () -. inlineStart in
-  recordPassTiming passTimingRecorder "SSA Inlining" inlineElapsed;
-  elapsedDetail true inlineElapsed;
+  recordPassTiming passTimingRecorder "SSA Index Bounds"
+    (elapsed () -. boundsStart);
   if verbosity >= 1 && specializeInternalSignatures then
     Output.println
       "  [ssa.specialize-closures] SSA Higher-Order Specialization...";

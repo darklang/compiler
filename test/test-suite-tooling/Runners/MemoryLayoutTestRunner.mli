@@ -4,6 +4,8 @@
 *)
 open Dark_compiler
 
+val baseOptions : CompilerOptions.compilerOptions
+
 val tests :
   CompilationContexts.stdlibResult ->
   string array ->

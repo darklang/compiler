@@ -85,15 +85,16 @@ let numberAt text start signed =
   if last = first then None
   else Some (String.sub text start (last - start), last)
 
+let baseOptions = { O.defaultOptions with O.enableLeakCheck = false }
+
 let runCase stdlib path test =
   let options =
     {
-      O.defaultOptions with
+      baseOptions with
       O.nativeLayoutProbe =
         (if test.expected = "root = tuple(shared_word, shared_word)" then
            O.TupleWords
          else O.RootWord);
-      enableLeakCheck = false;
     }
   in
   let report =

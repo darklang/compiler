@@ -68,6 +68,11 @@ before its normal value renderer runs. For example, `root = word(42)` verifies
 that a result occupies that machine word at the native boundary. Pair layout
 fixtures with `.e2e` cases for language behavior.
 
+On ARM64, selecting the whole layout suite prepares the native output
+functions once for the layout probe settings. E2E tests with the same
+settings share those functions. A filter selecting individual layout cases
+skips this setup, as does code generation profiling.
+
 `root = tuple(shared_word, shared_word)` observes the two words stored in a
 returned tuple and requires the same nonzero pointer in both positions. Use it
 for direct managed-payload wrappers: a separate wrapper allocation would give

@@ -915,19 +915,23 @@ let catalog (globals : globals) symbols =
           sameTypes;
         }
       in
-      bind
-        (foldNamed
-           (fun (name, _) -> Some name)
-           (fun () (_, (signature : functionSignature)) ->
-             List.fold_left
-               (fun result typ ->
-                 bind result (fun () ->
-                     TraitResolution.checkType catalog signature.bounds typ))
-               (Ok ())
-               (signature.return :: signature.parameters))
-           ()
-           (M.bindings globals.functions))
-        (fun () -> Ok catalog))
+      (* With no bounds on declared types, checkType succeeds for every
+         parameter and result, including those inherited from the library. *)
+      if M.is_empty typeBounds then Ok catalog
+      else
+        bind
+          (foldNamed
+             (fun (name, _) -> Some name)
+             (fun () (_, (signature : functionSignature)) ->
+               List.fold_left
+                 (fun result typ ->
+                   bind result (fun () ->
+                       TraitResolution.checkType catalog signature.bounds typ))
+                 (Ok ())
+                 (signature.return :: signature.parameters))
+             ()
+             (M.bindings globals.functions))
+          (fun () -> Ok catalog))
 
 let checkSignatureBounds (globals : globals) state
     (signature : functionSignature) types =
