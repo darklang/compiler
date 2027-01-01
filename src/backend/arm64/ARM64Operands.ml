@@ -176,11 +176,15 @@ let virtualToFVirtual = function
         | LIR.X5 -> LIR.D5
         | LIR.X6 -> LIR.D6
         | LIR.X7 -> LIR.D7
-        | LIR.X8 | LIR.X9 | LIR.X10 | LIR.X11 | LIR.X12 | LIR.X13 | LIR.X14
-        | LIR.X15 | LIR.X16 | LIR.X17 | LIR.X19 | LIR.X20 | LIR.X21 | LIR.X22
-        | LIR.X23 | LIR.X24 | LIR.X25 | LIR.X26 | LIR.X27 | LIR.X29 | LIR.X30
-        | LIR.SP ->
-            LIR.D15)
+        | LIR.X8 -> LIR.D8
+        | LIR.X9 -> LIR.D9
+        | LIR.X10 -> LIR.D10
+        | LIR.X11 -> LIR.D11
+        | LIR.X12 -> LIR.D12
+        | LIR.X13 -> LIR.D13
+        | LIR.X14 -> LIR.D14
+        | LIR.X15 -> LIR.D15
+        | _ -> Crash.crash "Invalid physical register for a Float heap store")
 
 (*
    Generate ARM64 instructions to load an immediate into a register

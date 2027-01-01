@@ -1,0 +1,25 @@
+// Variable offsets and fixed scalar slots use the same raw storage contract.
+let slots (first: Int64) (floating: Float) (offset: Int64) : (Int64 * Float * Int64) =
+  let buf = __raw_alloc(32s64) in
+  let _ = __raw_slot_init<Int64>(buf, 0s64, first) in
+  let _ = __raw_slot_init<Float>(buf, 8s64, floating) in
+  let _ = __raw_write_word(buf, offset, 90s64) in
+  let a = __raw_get<Int64>(buf, offset) in
+  let b = __raw_get<Float>(buf, 8s64) in
+  let c = __raw_get_byte(buf, 0s64) in
+  let _ = __raw_free_sized(buf, 32s64) in
+  (a, b, c)
+
+slots(7s64, -2.5, 16s64) = (90s64, -2.5, 7s64) // leak_check
+slots(7s64, 3.25, 0s64) = (90s64, 3.25, 90s64) // leak_check
+
+let valueAcrossCall (x: Float) : Float =
+  let p = __raw_alloc(24s64) in
+  let value = x * 2.0 in
+  let _ = Stdlib.printLine("store") in
+  let _ = __raw_slot_init<Float>(p, 8s64, value) in
+  let read = __raw_get<Float>(p, 8s64) in
+  let _ = __raw_free_sized(p, 24s64) in
+  read
+
+valueAcrossCall(3.25) = stdout="store\n6.5\n" stderr="" disable_opt_inline=true

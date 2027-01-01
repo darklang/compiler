@@ -1505,13 +1505,24 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
       (ptr, M.Int64Const offset, ((M.Register _ | M.Int64Const _) as value))
     when fixedOffset offset ->
       integerUnary
-        (fun p -> L.HeapStore (p, Int64.to_int offset, convertOperand value, None))
+        (fun p ->
+          L.HeapStore (p, Int64.to_int offset, convertOperand value, None))
         ptr
   (* a constant is never a heap pointer, so it needs no retain *)
   | M.RawSlotInit (ptr, M.Int64Const offset, (M.Int64Const _ as value), _)
     when fixedOffset offset ->
       integerUnary
-        (fun p -> L.HeapStore (p, Int64.to_int offset, convertOperand value, None))
+        (fun p ->
+          L.HeapStore (p, Int64.to_int offset, convertOperand value, None))
+        ptr
+  | M.RawSlotInit (ptr, M.Int64Const offset, M.Register value, typ)
+    when arch = Platform.ARM64 && fixedOffset offset
+         && EscapeAnalysisFacts.isScalarType typ ->
+      let fixedType = if typ = AST.TFloat64 then Some typ else None in
+      integerUnary
+        (fun p ->
+          L.HeapStore
+            (p, Int64.to_int offset, L.Reg (vregToLIRReg value), fixedType))
         ptr
   | M.RawWriteWord (ptr, offset, value) ->
       integerTernary (fun p o v -> L.RawWriteWord (p, o, v)) ptr offset value

@@ -66,9 +66,39 @@ let convertFunction ?(runtimeHelper = false) heapOverflowTrapBody
   match convertCFG funcCtx epilogueLabel func.LIR.cfg with
   | Error error -> Error error
   | Ok cfgInstructions ->
+      (* These leaf accessors neither call out nor use the frame register. *)
+      let ordinary reg =
+        reg <> Symbolic.SP && reg <> Symbolic.X29 && reg <> Symbolic.X30
+      in
+      let frameless =
+        (not runtimeHelper) && func.LIR.name <> "_start"
+        && (not (profiling ctx))
+        && func.LIR.stackSize = 0
+        && func.LIR.usedCalleeSaved = []
+        && usedCalleeSavedF = []
+        && LIR.LabelMap.cardinal func.LIR.cfg.LIR.blocks = 1
+        && List.for_all
+             (function
+               | Symbolic.Label _ -> true
+               | Symbolic.MOV_reg (dest, src)
+               | Symbolic.ADD_imm (dest, src, _)
+               | Symbolic.LDR (dest, src, _)
+               | Symbolic.LDRB_imm (dest, src, _) ->
+                   ordinary dest && ordinary src
+               | Symbolic.LDR_index (dest, base, index)
+               | Symbolic.LDRB (dest, base, index) ->
+                   ordinary dest && ordinary base && ordinary index
+               | _ -> false)
+             cfgInstructions
+        && LIR.LabelMap.for_all
+             (fun _ block -> block.LIR.terminator = LIR.Ret)
+             func.LIR.cfg.LIR.blocks
+      in
       let prologue =
-        generatePrologue func.LIR.usedCalleeSaved usedCalleeSavedF
-          func.LIR.stackSize
+        if frameless then []
+        else
+          generatePrologue func.LIR.usedCalleeSaved usedCalleeSavedF
+            func.LIR.stackSize
       in
       let heapInit =
         if func.LIR.name = "_start" then
@@ -105,6 +135,7 @@ let convertFunction ?(runtimeHelper = false) heapOverflowTrapBody
           @ leakCheckReport
           @ (if profiling ctx then ARM64Profile.finishHook else [])
           @ runtimeInstrs (PrintAndExit.generateExit ctx.target)
+        else if frameless then [ Symbolic.RET ]
         else
           generateEpilogue func.LIR.usedCalleeSaved usedCalleeSavedF
             func.LIR.stackSize

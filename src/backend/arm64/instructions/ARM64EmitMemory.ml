@@ -346,66 +346,30 @@ let emitRawFreeSized (ctx : codeGenContext) (ptr : LIR.reg) (size : LIR.reg) =
              ])
           @ generateLeakCounterDec ctx))
 
-(*
-   Load 8 bytes from ptr + byteOffset
-   X15 = ptr + offset
-   dest = [X15]
-*)
-let emitRawGet (_ctx : codeGenContext) (dest : LIR.reg) (ptr : LIR.reg)
-    (byteOffset : LIR.reg) =
+let emitIndexedLoad make dest ptr byteOffset =
   lirRegToARM64Reg dest
-  |> bind (fun destReg ->
+  |> bind (fun dest ->
       lirRegToARM64Reg ptr
-      |> bind (fun ptrReg ->
+      |> bind (fun ptr ->
           lirRegToARM64Reg byteOffset
-          |> Result.map (fun offsetReg ->
-              [
-                Symbolic.ADD_reg (Symbolic.X15, ptrReg, offsetReg);
-                Symbolic.LDR (destReg, Symbolic.X15, 0);
-              ])))
+          |> Result.map (fun offset -> [ make dest ptr offset ])))
 
-(*
-   Load 1 byte from ptr + byteOffset (zero-extended to 64 bits)
-   X15 = ptr + offset
-   dest = [X15] (byte, zero-extended)
-*)
-let emitRawGetByte (_ctx : codeGenContext) (dest : LIR.reg) (ptr : LIR.reg)
-    (byteOffset : LIR.reg) =
-  lirRegToARM64Reg dest
-  |> bind (fun destReg ->
-      lirRegToARM64Reg ptr
-      |> bind (fun ptrReg ->
-          lirRegToARM64Reg byteOffset
-          |> Result.map (fun offsetReg ->
-              [
-                Symbolic.ADD_reg (Symbolic.X15, ptrReg, offsetReg);
-                Symbolic.LDRB_imm (destReg, Symbolic.X15, 0);
-              ])))
+let emitRawGet _ctx dest ptr byteOffset =
+  emitIndexedLoad
+    (fun d p o -> Symbolic.LDR_index (d, p, o))
+    dest ptr byteOffset
 
-(*
-   Store 8 unmanaged bytes at ptr + byteOffset.
-   temp = ptr + offset
-   [temp] = value
-*)
-let emitRawWriteWord (_ctx : codeGenContext) (ptr : LIR.reg)
-    (byteOffset : LIR.reg) (value : LIR.reg) =
+let emitRawGetByte _ctx dest ptr byteOffset =
+  emitIndexedLoad (fun d p o -> Symbolic.LDRB (d, p, o)) dest ptr byteOffset
+
+let emitRawWriteWord _ctx ptr byteOffset value =
   lirRegToARM64Reg ptr
-  |> bind (fun ptrReg ->
+  |> bind (fun ptr ->
       lirRegToARM64Reg byteOffset
-      |> bind (fun offsetReg ->
+      |> bind (fun offset ->
           lirRegToARM64Reg value
-          |> Result.map (fun valueReg ->
-              let tempReg =
-                if
-                  ptrReg = Symbolic.X15 || offsetReg = Symbolic.X15
-                  || valueReg = Symbolic.X15
-                then Symbolic.X14
-                else Symbolic.X15
-              in
-              [
-                Symbolic.ADD_reg (tempReg, ptrReg, offsetReg);
-                Symbolic.STR (valueReg, tempReg, 0);
-              ])))
+          |> Result.map (fun value ->
+              [ Symbolic.STR_index (value, ptr, offset) ])))
 
 (*
    Store 8 bytes at ptr + byteOffset.
@@ -421,18 +385,8 @@ let emitRawSlotInit (ctx : codeGenContext) (ptr : LIR.reg)
       |> bind (fun offsetReg ->
           lirRegToARM64Reg value
           |> Result.map (fun valueReg ->
-              let tempReg =
-                if
-                  ptrReg = Symbolic.X15 || offsetReg = Symbolic.X15
-                  || valueReg = Symbolic.X15
-                then Symbolic.X14
-                else Symbolic.X15
-              in
               let storeValue =
-                [
-                  Symbolic.ADD_reg (tempReg, ptrReg, offsetReg);
-                  Symbolic.STR (valueReg, tempReg, 0);
-                ]
+                [ Symbolic.STR_index (valueReg, ptrReg, offsetReg) ]
               in
               let retainTarget =
                 match ctx.rawSlotInitRetainTargets with

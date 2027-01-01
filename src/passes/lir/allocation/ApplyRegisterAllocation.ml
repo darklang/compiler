@@ -677,7 +677,8 @@ let applyOne arch mapping instr =
   | LIR.HeapStore (addr, offset, src, vt) ->
       let addrReg, addrLoads = loadSpilled mapping addr LIR.X12 in
       let srcOp, srcLoads =
-        if isX86_64 arch then (applyToOperandNoLoad mapping src, [])
+        if vt = Some AST.TFloat64 then (src, [])
+        else if isX86_64 arch then (applyToOperandNoLoad mapping src, [])
         else applyToOperand mapping src LIR.X13
       in
       addrLoads @ srcLoads @ [ LIR.HeapStore (addrReg, offset, srcOp, vt) ]

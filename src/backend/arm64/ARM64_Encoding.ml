@@ -693,6 +693,17 @@ let encodeSymbolicWord instr =
       let rn = encodeReg addr lsl 5 in
       let rt = encodeReg src in
       size lor vOpc lor imm12 lor rn lor rt
+  | ( Symbolic.LDR_index (value, base, index)
+    | Symbolic.STR_index (value, base, index) ) as instruction ->
+      let opcode =
+        match instruction with
+        | Symbolic.LDR_index _ -> 0xF8606800l
+        | _ -> 0xF8206800l
+      in
+      opcode
+      lor (encodeReg index lsl 16)
+      lor (encodeReg base lsl 5)
+      lor encodeReg value
   | Symbolic.LDRB (dest, baseReg, indexReg) ->
       let size = 0l lsl 30 in
       let bits29to21 = 0b111000011l lsl 21 in
