@@ -41,3 +41,23 @@ let counter = streamCounter () in let _ = streamAbandonSum(counter) in streamCou
 let counter = streamCounter () in let _ = streamAbandonList(counter) in streamCountAndFree(counter) = stdout="1\n" stderr="" // list retains and releases a Stream root
 let counter = streamCounter () in let _ = streamAbandonDict(counter) in streamCountAndFree(counter) = stdout="1\n" stderr="" // Dict retains and releases a Stream root
 let counter = streamCounter () in let _ = streamAbandonClosure(counter) in streamCountAndFree(counter) = stdout="1\n" stderr="" // closure capture retains and releases a Stream root
+
+// Dropping the outer sum closes the stream before the replacement reads
+// the counter. The other arm keeps the stream until its explicit close.
+type BranchResource = KeptStream of Stream<Int64> | DroppedStream of Int64
+(let selectStream (counter: RawPtr) (drop: Bool) : BranchResource =
+   let resource = KeptStream(streamProbe(counter, [7s64])) in
+   if drop then DroppedStream(__raw_get<Int64>(counter, 0s64)) else resource
+ let observeBranch (counter: RawPtr) (drop: Bool) : Int64 =
+   match selectStream(counter, drop) with
+   | KeptStream(stream) ->
+       let before = __raw_get<Int64>(counter, 0s64) in
+       let _ = Stdlib.Stream.close(stream) in
+       before
+   | DroppedStream(closed) -> closed
+ let countBranchCloses (drop: Bool) : (Int64 * Int64) =
+   let counter = streamCounter () in
+   let during = observeBranch(counter, drop) in
+   let after = streamCountAndFree(counter) in
+   (during, after)
+ (countBranchCloses(true), countBranchCloses(false))) = ((1s64, 1s64), (0s64, 1s64)) disable_opt_inline=true

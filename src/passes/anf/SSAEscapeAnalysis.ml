@@ -12,11 +12,6 @@ type aggregate = { fields : A.atom list }
 let atomUses id atom = ANFEffects.atomsUseTemp id [ atom ]
 let operationUses = ANFEffects.cexprUsesTemp
 
-let terminatorUses id = function
-  | S.Return atom -> atomUses id atom
-  | S.Jump (_, args) -> ANFEffects.atomsUseTemp id args
-  | S.Branch (condition, _, _) -> atomUses id condition
-
 let allOperations (func : S.functionDef) =
   S.LabelMap.bindings func.S.blocks
   |> List.concat_map (fun (_, block) -> block.S.operations)
@@ -415,12 +410,13 @@ let scalarizeTupleLoops reservedIds functions =
      a worker is needed instead of copying it for every entry expression. *)
   let usedNames =
     List.fold_left
-      (fun names (func : S.functionDef) -> StringOrder.Set.add func.S.name names)
+      (fun names (func : S.functionDef) ->
+        StringOrder.Set.add func.S.name names)
       StringOrder.Set.empty functions
   in
   let rec freshName used name =
-    if StringOrder.Map.mem name reservedIds || StringOrder.Set.mem name used then
-      freshName used (name ^ "_")
+    if StringOrder.Map.mem name reservedIds || StringOrder.Set.mem name used
+    then freshName used (name ^ "_")
     else name
   in
   let plans, _ =
@@ -654,148 +650,167 @@ let scalarizeAggregateJoins (func : S.functionDef) =
 let usesAny ids operation =
   Set.exists (fun id -> operationUses id operation) ids
 
-let increment value = Int32.to_int (Int32.add (Int32.of_int value) 1l)
+module B = S.LabelMap
+module Live = RcSSAValueLiveness
 
-(*
-   The ANF reuse rule stops at a branch or join. The matching SSA scope is
-   one block, with a whole-function use check to rule out escaping aliases.
-*)
-let reusesInBlock typeReg sumReg (func : S.functionDef) (block : S.block) =
-  let rec visit processed = function
-    | [] -> List.rev processed
-    | (sourceId, sourceOperation) :: tail ->
-        let descriptor =
-          match sourceOperation with
-          | A.RecordAlloc (descriptor, _)
-          | A.RecordClone (descriptor, _, _)
-          | A.RecordReuse (_, descriptor, _, _) ->
-              Some descriptor
-          | _ -> None
-        in
-        let replacement =
-          Option.bind descriptor (fun sourceDescriptor ->
-              if
-                not
-                  (E.descriptorHasNonObservableDestruction typeReg sumReg
-                     sourceDescriptor)
-              then None
-              else
-                let isSum =
-                  match sourceDescriptor.A.valueType with
-                  | AST.TSum _ -> true
-                  | _ -> false
-                in
-                let rec scan index tracked projections = function
-                  | [] -> None
-                  | (candidateId, candidate) :: later -> (
-                      let target =
-                        match candidate with
-                        | A.RecordClone (target, A.Var origin, fields)
-                          when (not isSum) && target = sourceDescriptor
-                               && Set.mem origin tracked
-                               && not
-                                    (Set.exists
-                                       (fun id ->
-                                         ANFEffects.atomsUseTemp id fields)
-                                       tracked) ->
-                            Some (target, A.Var origin, fields)
-                        | A.RecordAlloc (target, fields)
-                          when isSum
-                               && target.A.valueType
-                                  = sourceDescriptor.A.valueType
-                               && List.length target.A.fields
-                                  = List.length sourceDescriptor.A.fields
-                               && List.for_all
-                                    (fun (_, typ) ->
-                                      E.hasNonObservableDestruction typeReg
-                                        sumReg true typ)
-                                    target.A.fields
-                               && not (usesAny tracked candidate) ->
-                            Some (target, A.Var sourceId, fields)
-                        | _ -> None
-                      in
-                      match target with
-                      | Some (target, origin, fields) ->
-                          let ids = Set.union tracked projections in
-                          let escaped =
-                            S.LabelMap.exists
-                              (fun label other ->
-                                label <> block.S.label
-                                && (List.exists
-                                      (fun (_, operation) ->
-                                        usesAny ids operation)
-                                      other.S.operations
-                                   || Set.exists
-                                        (fun id ->
-                                          terminatorUses id other.S.terminator)
-                                        ids))
-                              func.S.blocks
-                          in
-                          let live =
-                            List.exists
-                              (fun (_, operation) -> usesAny tracked operation)
-                              later
-                            || List.exists
-                                 (fun (_, operation) ->
-                                   usesAny projections operation)
-                                 later
-                            || Set.exists
-                                 (fun id ->
-                                   terminatorUses id block.S.terminator)
-                                 ids
-                            || escaped
-                          in
-                          if live then None
-                          else
-                            Some
-                              ( index,
-                                A.RecordReuse
-                                  (sourceDescriptor, target, origin, fields) )
-                      | None -> (
-                          match candidate with
-                          | A.Atom (A.Var origin)
-                          | A.TypedAtom (A.Var origin, _)
-                            when Set.mem origin tracked ->
-                              scan (increment index)
-                                (Set.add candidateId tracked)
-                                projections later
-                          | A.Atom (A.Var origin)
-                          | A.TypedAtom (A.Var origin, _)
-                            when Set.mem origin projections ->
-                              scan (increment index) tracked
-                                (Set.add candidateId projections)
-                                later
-                          | A.TupleGet (A.Var origin, _)
-                          | A.RecordGet (_, A.Var origin, _)
-                            when Set.mem origin tracked ->
-                              scan (increment index) tracked
-                                (Set.add candidateId projections)
-                                later
-                          | _ when not (usesAny tracked candidate) ->
-                              scan (increment index) tracked projections later
-                          | _ -> None))
-                in
-                scan 0 (Set.singleton sourceId) Set.empty tail)
-        in
-        let tail =
-          match replacement with
-          | None -> tail
-          | Some (target, operation) ->
-              List.mapi
-                (fun index (id, current) ->
-                  (id, if index = target then operation else current))
-                tail
-        in
-        visit ((sourceId, sourceOperation) :: processed) tail
+(* A jump may transfer an owned value even when its parameter is unused.
+   Count every argument as a use until RC insertion has chosen the owners. *)
+let reuseLiveness (func : S.functionDef) =
+  let parameters =
+    B.fold
+      (fun _ block parameters ->
+        List.fold_left
+          (fun ids (param : A.typedParam) -> Set.add param.A.id ids)
+          parameters block.S.parameters)
+      func.S.blocks Set.empty
   in
-  { block with S.operations = visit [] block.S.operations }
+  Live.analyze ~owned:parameters func
+
+let reuseTarget typeReg sumReg sourceId source aliases operation =
+  let containsSource fields =
+    Set.exists (fun id -> ANFEffects.atomsUseTemp id fields) aliases
+  in
+  match (source.A.valueType, operation) with
+  | AST.TSum _, A.RecordAlloc (target, fields)
+    when target.A.valueType = source.A.valueType
+         && List.length target.A.fields = List.length source.A.fields
+         && (not (containsSource fields))
+         && E.descriptorHasNonObservableDestruction typeReg sumReg target ->
+      Some (A.RecordReuse (source, target, A.Var sourceId, fields))
+  | AST.TRecord _, A.RecordAlloc (target, fields)
+    when target = source && not (containsSource fields) ->
+      Some (A.RecordReuse (source, target, A.Var sourceId, fields))
+  | AST.TRecord _, A.RecordClone (target, A.Var origin, fields)
+    when target = source && Set.mem origin aliases
+         && not (containsSource fields) ->
+      Some (A.RecordReuse (source, target, A.Var origin, fields))
+  | _ -> None
+
+(* Follow borrows through projections as well as direct copies. A nested
+   list element may still depend on the displaced payload after the write. *)
+let mayBorrow = function
+  | A.Call _ | A.IfValue _ | A.RawTake _ | A.Prim ((A.BitAnd | A.BitOr), _, _)
+    ->
+      true
+  | operation -> RcValueFacts.isBorrowingExpr operation
+
+(* Follow each fresh block until it escapes or transfers to a constructor.
+   A split gives each arm its own proof. Only a sole predecessor can supply
+   such a proof, while liveness includes uses beyond any subsequent join. *)
+let reuseConstructors typeReg sumReg (func : S.functionDef) =
+  let predecessors = lazy (SSAOptimization.predecessorCounts func) in
+  let liveness = lazy (reuseLiveness func) in
+  let plan (initial, sourceId, source, tail) plans =
+    let rec scan plans aliases projections block = function
+      | [] -> (
+          match block.S.terminator with
+          | S.Branch (condition, yes, no)
+            when not (Set.exists (fun id -> atomUses id condition) aliases) ->
+              let live =
+                match
+                  B.find_opt block.S.label
+                    (Lazy.force liveness).Live.atTerminator
+                with
+                | Some ids -> ids
+                | None -> Crash.crash "Missing liveness at a constructor branch"
+              in
+              (* Do not extend an already dead allocation into the arms. *)
+              if Set.disjoint live aliases && Set.disjoint live projections then
+                plans
+              else
+                let follow label plans =
+                  if
+                    label = initial.S.label || label = func.S.entry
+                    || B.find_opt label (Lazy.force predecessors) <> Some 1
+                  then plans
+                  else
+                    match B.find_opt label func.S.blocks with
+                    | Some child ->
+                        scan plans aliases projections child child.S.operations
+                    | None ->
+                        Crash.crash "Missing successor of a constructor branch"
+                in
+                plans |> follow yes |> follow no
+          | _ -> plans)
+      | (id, operation) :: rest -> (
+          let lastUse () =
+            match M.find_opt id (Lazy.force liveness).Live.afterDefinition with
+            | Some live ->
+                Set.disjoint aliases live && Set.disjoint projections live
+            | None -> Crash.crash "Missing liveness after a constructor"
+          in
+          match
+            reuseTarget typeReg sumReg sourceId source aliases operation
+          with
+          (* An unrelated constructor can match the layout while this source
+             is still live. Keep looking until it escapes or is consumed. *)
+          | Some replacement when (not (M.mem id plans)) && lastUse () ->
+              M.add id replacement plans
+          | _ -> (
+              match operation with
+              | (A.Atom (A.Var origin) | A.TypedAtom (A.Var origin, _))
+                when Set.mem origin aliases ->
+                  scan plans (Set.add id aliases) projections block rest
+              | (A.TupleGet (A.Var origin, _) | A.RecordGet (_, A.Var origin, _))
+                when Set.mem origin aliases ->
+                  scan plans aliases (Set.add id projections) block rest
+              | _ when usesAny aliases operation -> plans
+              | _ ->
+                  let projections =
+                    if mayBorrow operation && usesAny projections operation then
+                      Set.add id projections
+                    else projections
+                  in
+                  scan plans aliases projections block rest))
+    in
+    scan plans (Set.singleton sourceId) Set.empty initial tail
+  in
+  (* Most functions have no pair of allocations. Skip destruction and
+     liveness analysis for them. The tails share the original operation lists. *)
+  let collect _ block sites =
+    let rec visit sites = function
+      | [] -> sites
+      | (id, operation) :: tail ->
+          let sites =
+            match operation with
+            | A.RecordAlloc (source, _)
+            | A.RecordClone (source, _, _)
+            | A.RecordReuse (_, source, _, _) ->
+                (block, id, source, tail) :: sites
+            | _ -> sites
+          in
+          visit sites tail
+    in
+    visit sites block.S.operations
+  in
+  let plans =
+    match B.fold collect func.S.blocks [] with
+    | [] | [ _ ] -> M.empty
+    | sites ->
+        List.fold_left
+          (fun plans ((_, _, source, _) as site) ->
+            if E.descriptorHasNonObservableDestruction typeReg sumReg source
+            then plan site plans
+            else plans)
+          M.empty (List.rev sites)
+  in
+  if M.is_empty plans then func
+  else
+    let rewrite block =
+      let operations =
+        List.map
+          (fun ((id, _) as original) ->
+            match M.find_opt id plans with
+            | None -> original
+            | Some operation -> (id, operation))
+          block.S.operations
+      in
+      { block with S.operations }
+    in
+    { func with S.blocks = B.map rewrite func.S.blocks }
 
 let optimizeFunction typeReg sumReg func =
   let replaced =
     replaceScalars typeReg sumReg 3 (scalarizeAggregateJoins func)
   in
-  {
-    replaced with
-    S.blocks =
-      S.LabelMap.map (reusesInBlock typeReg sumReg replaced) replaced.S.blocks;
-  }
+  reuseConstructors typeReg sumReg replaced
