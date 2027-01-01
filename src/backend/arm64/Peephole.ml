@@ -250,6 +250,19 @@ let peepholeOptimize (instrs : Symbolic.instr list) =
            && overwrittenBeforeReadOrEnd allOnes rest ->
         optimize (Symbolic.BIC_reg (dest, left, value) :: acc) rest
     | Symbolic.MOV_reg (dest, src) :: rest when dest = src -> optimize acc rest
+    (* The add overwrites the copy, so all later uses see the sum. Replace
+       both operands if necessary. Register 31 reads as SP in a move from
+       SP but as zero in the shifted-register encoding of ADD. *)
+    | Symbolic.MOV_reg (temp, src)
+      :: Symbolic.ADD_reg (dest, left, right)
+      :: rest
+      when dest = temp
+           && (left = temp || right = temp)
+           && temp <> ARM64.SP && src <> ARM64.SP ->
+        let forward reg = if reg = temp then src else reg in
+        optimize
+          (Symbolic.ADD_reg (dest, forward left, forward right) :: acc)
+          rest
     | Symbolic.FMOV_reg (dest, src) :: rest when dest = src -> optimize acc rest
     | Symbolic.ADD_imm (dest, src, 0) :: rest when dest = src ->
         optimize acc rest
