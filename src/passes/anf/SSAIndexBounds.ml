@@ -423,7 +423,7 @@ let optimize names stringLength blobLength listReads version
                       actuals
                 | _ -> false
               in
-              let counters =
+              let counterBounds =
                 List.filter_map
                   (fun fact ->
                     if
@@ -437,7 +437,7 @@ let optimize names stringLength blobLength listReads version
                 let counter value limit =
                   Option.map
                     (fun bound -> (value, limit bound))
-                    (List.assoc_opt value counters)
+                    (List.assoc_opt value counterBounds)
                 in
                 match definition index with
                 | Some (A.Prim (A.Mod, base, A.IntLiteral (A.Int64 modulus)))
@@ -513,7 +513,11 @@ let optimize names stringLength blobLength listReads version
                     else None
                   in
                   let fastBlocks, _ = rewriteBlocks prove in
-                  Some (fastBlocks, counter, requirements)
+                  Some
+                    ( fastBlocks,
+                      counter,
+                      List.assoc_opt counter counterBounds,
+                      requirements )
               | _ -> None
         in
         List.find_map (fun (target, facts) -> worker target facts) edges
@@ -524,7 +528,7 @@ let optimize names stringLength blobLength listReads version
     with
     | None when localCount = 0 -> None
     | None -> Some [ { func with S.blocks = local; freshValueTypes = types } ]
-    | Some (fastBlocks, counter, requirements) ->
+    | Some (fastBlocks, counter, limit, requirements) ->
         let fastName = func.S.name ^ "__index_in_bounds" in
         let slowName = func.S.name ^ "__index_checked" in
         let fast = AST.generatedFunctionId fastName
@@ -598,12 +602,276 @@ let optimize names stringLength blobLength listReads version
                   finish (A.Prim (A.Lte, limit, room)) setup)
             state requirements
         in
+        let fastWorker =
+          rehome fast fastName fastBlocks func.S.freshValueTypes
+        in
+        let period =
+          List.filter_map
+            (fun proof ->
+              match proof.upper with
+              | Count n
+                when n > 1L && n <= 4095L && Int64.logand n (Int64.pred n) <> 0L
+                ->
+                  Some n
+              | _ -> None)
+            requirements
+          |> List.sort_uniq Int64.compare
+        in
+        let forwardIteration args =
+          match counter with
+          | A.Var induction ->
+              let params = List.map (fun p -> p.A.id) func.S.typedParams in
+              let actuals = List.combine params args in
+              Option.exists
+                (fun next ->
+                  match definition next with
+                  | Some (A.Prim (A.Add, left, right)) ->
+                      (resolve left = counter && resolve right = int 1L)
+                      || (resolve right = counter && resolve left = int 1L)
+                  | _ -> false)
+                (List.assoc_opt induction actuals)
+          | _ -> false
+        in
+        let modulo n = function
+          | A.Prim (A.Mod, base, modulus) ->
+              resolve base = counter && modulus = int n
+          | _ -> false
+        in
+        let matchingRead n = function
+          | A.Call (target, [ receiver; index ])
+          | A.BorrowedCall (target, [ receiver; index ]) ->
+              let* op = definition index in
+              if
+                (not (modulo n op))
+                || not
+                     (Seq.exists
+                        (fun (read, element) ->
+                          target = read && element = AST.TInt64)
+                        (F.values listReads))
+              then None
+              else
+                let* proof =
+                  List.find_opt
+                    (fun proof ->
+                      proof.upper = Count n
+                      && proof.extent.receiver = resolve receiver
+                      && same proof.access index)
+                    requirements
+                in
+                Some (target, proof.extent.receiver)
+          | _ -> None
+        in
+        let cached =
+          let* n = match period with [ n ] -> Some n | _ -> None in
+          let* limit = limit in
+          let recursionsAdvance =
+            S.LabelMap.for_all
+              (fun _ block ->
+                List.for_all
+                  (function
+                    | _, A.Call (call, args) when call = fast ->
+                        forwardIteration args
+                    | _ -> true)
+                  block.S.operations)
+              fastWorker.S.blocks
+          in
+          let reads =
+            S.LabelMap.fold
+              (fun _ block reads ->
+                List.filter_map
+                  (fun (_, operation) -> matchingRead n operation)
+                  block.S.operations
+                @ reads)
+              fastWorker.S.blocks []
+            |> List.sort_uniq compare
+          in
+          match reads with
+          | [ (read, receiver) ] when recursionsAdvance ->
+              Some (n, limit, read, receiver)
+          | _ -> None
+        in
+        let makeCache n limit read receiver =
+          (* The checked worker already proves that the entire prefix exists.
+             Cache its scalar words once when the loop spans several periods. *)
+          let name = fastName ^ "_cached" in
+          let id = AST.generatedFunctionId name in
+          let dispatchName = fastName ^ "_cycle" in
+          let dispatchId = AST.generatedFunctionId dispatchName in
+          let bind typ expression state =
+            let ((id, _) as operation), state =
+              SSAListBounds.bind expression typ state
+            in
+            (A.Var id, operation, state)
+          in
+          let parameter typ (gen, types) =
+            let id, gen = A.freshVar gen in
+            ({ A.id; typ }, (gen, M.add id typ types))
+          in
+          let slot, workerState =
+            parameter AST.TInt64
+              (S.freshValueGenerator fastWorker, fastWorker.S.freshValueTypes)
+          in
+          let buffer, workerState = parameter AST.TInternalRawPtr workerState in
+          let slotValue = A.Var slot.A.id and raw = A.Var buffer.A.id in
+          let blocks, (_, types) =
+            S.LabelMap.fold
+              (fun label block (blocks, state) ->
+                let state, operations =
+                  List.fold_left_map
+                    (fun state ((result, operation) as binding) ->
+                      if modulo n operation then
+                        (state, [ (result, A.Atom slotValue) ])
+                      else if Option.is_some (matchingRead n operation) then
+                        let offset, scale, state =
+                          bind AST.TInt64
+                            (A.Prim (A.Mul, slotValue, int 8L))
+                            state
+                        in
+                        ( state,
+                          [
+                            scale;
+                            (result, A.RawGet (raw, offset, Some AST.TInt64));
+                          ] )
+                      else
+                        match operation with
+                        | A.Call (call, args) when call = fast ->
+                            let incremented, advance, state =
+                              bind AST.TInt64
+                                (A.Prim (A.Add, slotValue, int 1L))
+                                state
+                            in
+                            let wrap, check, state =
+                              bind AST.TBool
+                                (A.Prim (A.Eq, incremented, int n))
+                                state
+                            in
+                            let next, select, state =
+                              bind AST.TInt64
+                                (A.IfValue (wrap, zero, incremented))
+                                state
+                            in
+                            ( state,
+                              [
+                                advance;
+                                check;
+                                select;
+                                (result, A.Call (id, args @ [ next; raw ]));
+                              ] )
+                        | _ -> (state, [ binding ]))
+                    state block.S.operations
+                in
+                ( S.LabelMap.add label
+                    { block with S.operations = List.concat operations }
+                    blocks,
+                  state ))
+              fastWorker.S.blocks
+              (S.LabelMap.empty, workerState)
+          in
+          let worker =
+            {
+              fastWorker with
+              S.id;
+              name;
+              blocks;
+              freshValueTypes = types;
+              typedParams = fastWorker.S.typedParams @ [ slot; buffer ];
+            }
+          in
+          let args = List.map (fun p -> A.Var p.A.id) func.S.typedParams in
+          let state = (S.freshValueGenerator func, func.S.freshValueTypes) in
+          let threshold = int (Int64.mul 4L n) in
+          let room, checkLimit, state =
+            bind AST.TBool (A.Prim (A.Gte, limit, threshold)) state
+          in
+          let latestStart, subtract, state =
+            bind AST.TInt64 (A.Prim (A.Sub, limit, threshold)) state
+          in
+          let useCache, checkCounter, state =
+            bind AST.TBool (A.Prim (A.Lte, counter, latestStart)) state
+          in
+          let bytes = int (Int64.mul 8L n) in
+          let cache, alloc, state =
+            bind AST.TInternalRawPtr (A.RawAlloc bytes) state
+          in
+          let index, state = parameter AST.TInt64 state in
+          let i = A.Var index.A.id in
+          let more, checkFill, state =
+            bind AST.TBool (A.Prim (A.Lt, i, int n)) state
+          in
+          let value, load, state =
+            bind AST.TInt64 (A.Call (read, [ receiver; i ])) state
+          in
+          let offset, scale, state =
+            bind AST.TInt64 (A.Prim (A.Mul, i, int 8L)) state
+          in
+          let _, store, state =
+            bind AST.TUnit (A.RawWriteWord (cache, offset, value)) state
+          in
+          let nextIndex, advance, state =
+            bind AST.TInt64 (A.Prim (A.Add, i, int 1L)) state
+          in
+          let phase, initSlot, state =
+            bind AST.TInt64 (A.Prim (A.Mod, counter, int n)) state
+          in
+          let value, call, state =
+            bind func.S.returnType (A.Call (id, args @ [ phase; cache ])) state
+          in
+          let _, release, state =
+            bind AST.TUnit (A.RawFreeSized (cache, bytes)) state
+          in
+          let ordinary, fallbackCall, (_, types) =
+            bind func.S.returnType (A.Call (fast, args)) state
+          in
+          let entry = S.Label 0
+          and start = S.Label 1
+          and allocate = S.Label 2
+          and header = S.Label 3
+          and fill = S.Label 4
+          and done_ = S.Label 5
+          and fallback = S.Label 6 in
+          let block label parameters operations terminator =
+            (label, { S.label; parameters; operations; terminator })
+          in
+          let dispatch =
+            {
+              func with
+              S.id = dispatchId;
+              name = dispatchName;
+              entry;
+              freshValueTypes = types;
+              blocks =
+                S.LabelMap.of_list
+                  [
+                    block entry [] [ checkLimit ]
+                      (S.Branch (room, start, fallback));
+                    block start [] [ subtract; checkCounter ]
+                      (S.Branch (useCache, allocate, fallback));
+                    block allocate [] [ alloc ] (S.Jump (header, [ zero ]));
+                    block header [ index ] [ checkFill ]
+                      (S.Branch (more, fill, done_));
+                    block fill []
+                      [ load; scale; store; advance ]
+                      (S.Jump (header, [ nextIndex ]));
+                    block done_ [] [ initSlot; call; release ] (S.Return value);
+                    block fallback [] [ fallbackCall ] (S.Return ordinary);
+                  ];
+            }
+          in
+          (dispatchId, [ dispatch; worker ])
+        in
+        let entry, extra =
+          match cached with
+          | None -> (fast, [])
+          | Some (n, limit, read, receiver) -> makeCache n limit read receiver
+        in
         Some
-          [
-            SSAListBounds.guardedEntry func fast slow [] (lower :: upper) state;
-            rehome fast fastName fastBlocks func.S.freshValueTypes;
-            rehome slow slowName local types;
-          ]
+          ([
+             SSAListBounds.guardedEntry func entry slow [] (lower :: upper)
+               state;
+             fastWorker;
+             rehome slow slowName local types;
+           ]
+          @ extra)
 
 let apply (context : ANFConstants.optimizeContext) options ~functionRegistry
     ~version functions =

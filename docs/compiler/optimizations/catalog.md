@@ -206,6 +206,16 @@ check selects a worker that reads the payload directly and carries the list
 length. Every recursive step must keep the same list and prove its next
 index in bounds. An invalid starting index enters the original checked scan.
 
+A forward tail cursor can walk a singleton or three-node skew digit
+directly. It keeps one pending right child and the original list. Larger
+digits and mixed vector suffixes resume ordinary indexing at the logical
+position.
+
+Pure complementary Int64 filters over one list can share a stable partition.
+The large-list worker streams one input buffer into three output buffers.
+A sole fold of `Bytes.toList(bytes)` can read the original byte payload in
+order and invoke the same callback on each byte.
+
 ## Index bounds proofs
 
 After inlining, SSA reuses ordered comparisons from dominating branch edges.
@@ -219,6 +229,10 @@ constant offsets, and signed remainders with a positive constant divisor.
 Offsets compare the loop limit with the available space before doing index
 arithmetic. Failed entry guards select the checked worker. Dead length calls
 are removed with the checks they served.
+A scan with a fixed positive remainder can cache its in-bounds scalar
+prefix when its loop range spans at least four periods. The cached worker advances a
+wrapping slot and releases its private buffer on return.
+
 
 MIR combines the lower and upper comparisons into one unsigned comparison
 when the extent is known nonnegative. Native String and Bytes lengths are
