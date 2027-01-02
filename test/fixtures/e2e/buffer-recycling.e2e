@@ -1,0 +1,21 @@
+// Repeatedly replace a temporary string while a second owner keeps the first alive.
+let replaceBuffer (value: String) (width: Int64) (remaining: Int64) : String =
+    if remaining == 0s64 then value
+    else
+        let fill = if Stdlib.String.startsWith(value, "a") then "b" else "a" in
+        replaceBuffer(Stdlib.String.repeat(fill, width), width, remaining - 1s64)
+
+let checkBuffers (width: Int64) : Bool =
+    let first = Stdlib.String.repeat("a", width) in
+    let last = replaceBuffer(first, width, 5s64) in
+    first == Stdlib.String.repeat("a", width) && last == Stdlib.String.repeat("b", width)
+
+// Empty, word-aligned, and one byte into the next class.
+checkBuffers(0s64) = true
+checkBuffers(8s64) = true
+checkBuffers(9s64) = true
+
+// The 16-byte header counts towards the 8192-byte small block limit.
+checkBuffers(8175s64) = true
+checkBuffers(8176s64) = true
+checkBuffers(8177s64) = true

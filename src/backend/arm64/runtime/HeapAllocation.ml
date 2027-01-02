@@ -143,8 +143,9 @@ let generateBlockRoutines target =
     ]
   in
   (* Only the large-block paths need more than two scratch registers. *)
+  let savePair = S.STP_pre (S.X9, S.X10, S.SP, -16) in
   let enter label large =
-    [ S.Label label; S.STP_pre (S.X9, S.X10, S.SP, -16) ]
+    [ S.Label label; savePair ]
     @ overClasses S.X15 S.X9 large
   in
   let return = [ S.LDP_post (S.X9, S.X10, S.SP, 16); S.RET ] in
@@ -221,6 +222,7 @@ let generateBlockRoutines target =
     save [ S.X0; S.X1; S.X2; S.X8; S.X11; S.X12; S.X13; S.X14; S.X16 ]
   in
   let free = blockFreeLabel in
+  let freeLargeEntry = free ^ "_large_entry" in
   let freeLarge = free ^ "_large" in
   let freeKeep = free ^ "_keep" in
   let freeWalk = free ^ "_walk" in
@@ -273,7 +275,9 @@ let generateBlockRoutines target =
     @ [
         S.LDR (S.X10, S.X9, 0); S.STR (S.X10, S.X14, 0); S.STR (S.X14, S.X9, 0);
       ]
-    @ return @ [ S.Label freeLarge ] @ freeSave
+    @ return
+    (* A buffer already classified as large can skip the size test. *)
+    @ [ S.Label freeLargeEntry; savePair; S.Label freeLarge ] @ freeSave
     @ [
         S.MOVZ (S.X9, 1, 16);
         S.CMP_reg (S.X15, S.X9);
@@ -351,27 +355,45 @@ let generateBlockRoutines target =
      conservative capacity when a producer reserved extra bytes. Raw
      retagging may expose buffers outside the arena; those stay put. *)
   let recycle = bufferRecycleLabel in
+  let recycleLarge = recycle ^ "_large" in
   let recycleDone = recycle ^ "_done" in
-  let recycleSave, recycleRestore = save [ S.X15; S.X30; S.X13 ] in
-  let maxLength = Int64.sub maxBufferBytes 16L in
+  let header = 16 in
+  let maxLength = Int64.sub maxBufferBytes (Int64.of_int header) in
   let recycleRoutine =
-    [ S.Label recycle ] @ recycleSave
+    [
+      S.Label recycle;
+      savePair;
+      S.CMP_reg (S.X14, S.X27);
+      S.B_cond_label (S.LO, recycleDone);
+      S.CMP_reg (S.X14, S.X28);
+      S.B_cond_label (S.HS, recycleDone);
+      (* Compare before rounding so an invalid length cannot wrap into a
+         small class. The slot offset is align8(length + header) - 8. *)
+      S.LDR (S.X9, S.X14, 8);
+      S.MOVZ (S.X10, freeListSize - header, 0);
+      S.CMP_reg (S.X9, S.X10);
+      S.B_cond_label (S.HI, recycleLarge);
+      S.ADD_imm (S.X9, S.X9, header - 1);
+      S.AND_imm (S.X9, S.X9, -8L);
+      S.LDR_index (S.X10, S.X27, S.X9);
+      S.STR (S.X10, S.X14, 0);
+      S.STR_index (S.X14, S.X27, S.X9);
+      S.Label recycleDone;
+    ]
+    @ return
     @ [
-        S.CMP_reg (S.X14, S.X27);
-        S.B_cond_label (S.LO, recycleDone);
-        S.CMP_reg (S.X14, S.X28);
-        S.B_cond_label (S.HS, recycleDone);
-        S.LDR (S.X15, S.X14, 8);
-        S.MOVZ (S.X13, Int64.to_int (Int64.logand maxLength 0xFFFFL), 0);
-        S.MOVK (S.X13, Int64.to_int (Int64.shift_right maxLength 16), 16);
-        S.CMP_reg (S.X15, S.X13);
+        S.Label recycleLarge;
+        S.MOVZ (S.X10, Int64.to_int (Int64.logand maxLength 0xFFFFL), 0);
+        S.MOVK (S.X10, Int64.to_int (Int64.shift_right maxLength 16), 16);
+        S.CMP_reg (S.X9, S.X10);
         S.B_cond_label (S.HI, recycleDone);
-        S.ADD_imm (S.X15, S.X15, 23);
+        S.STP_pre (S.X15, S.X30, S.SP, -16);
+        S.ADD_imm (S.X15, S.X9, header + 7);
         S.AND_imm (S.X15, S.X15, -8L);
-        S.BL blockFreeLabel;
-        S.Label recycleDone;
+        S.BL freeLargeEntry;
+        S.LDP_post (S.X15, S.X30, S.SP, 16);
       ]
-    @ recycleRestore () @ [ S.RET ]
+    @ return
   in
   allocRoutine @ freeRoutine @ recycleRoutine
   @ generateHeapOverflowTrapBlock (preparedHeapOverflowTrapBody target) blockOomLabel

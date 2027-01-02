@@ -59,11 +59,11 @@ Lower instruction ratios are better.
 
 | Architecture | Suite                  | Workloads | Audited Rust pairs | Dark / Rust |
 | ------------ | ---------------------- | --------: | -----------------: | ----------: |
-| arm64        | Applications           |        11 |                 11 |      3.600x |
-| arm64        | Application components |        10 |                 10 |      1.542x |
+| arm64        | Applications           |        11 |                 11 |      3.562x |
+| arm64        | Application components |        10 |                 10 |      1.541x |
 | arm64        | Benchmark games        |        14 |                 14 |      1.214x |
-| arm64        | Microbenchmarks        |        12 |                 12 |      0.318x |
-| arm64        | All workloads          |        47 |                 47 |      1.170x |
+| arm64        | Microbenchmarks        |        12 |                 12 |      0.316x |
+| arm64        | All workloads          |        47 |                 47 |      1.166x |
 | x86_64       | Applications           |         1 |                  1 |    110.198x |
 | x86_64       | Application components |         6 |                  6 |      4.755x |
 | x86_64       | Benchmark games        |        13 |                 13 |      6.447x |
@@ -84,53 +84,53 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 
 | Suite                  | Workload        |       Dark |      Rust |        Roc | Dark / Rust | Dark / Roc | Rust parity |
 | ---------------------- | --------------- | ---------: | --------: | ---------: | ----------: | ---------: | ----------- |
-| Applications           | tinytemplate    |  1,497,823 |   412,477 |  1,251,758 |      3.631× |     1.197× | audited     |
-| Applications           | dissimilar      |  1,545,106 |   567,276 |  1,729,049 |      2.724× |     0.894× | audited     |
-| Applications           | jql             |    464,385 |   992,719 |    696,898 |      0.468× |     0.666× | audited     |
-| Applications           | pulldown_cmark  |  1,243,655 |   423,927 |    586,744 |      2.934× |     2.120× | audited     |
-| Applications           | search_engine   | 16,696,230 | 4,187,121 |  8,451,224 |      3.988× |     1.976× | audited     |
-| Applications           | csv_analytics   |  5,416,124 |   811,128 |  1,514,752 |      6.677× |     3.576× | audited     |
-| Applications           | css_minify      |  2,952,835 |   835,567 |  1,712,478 |      3.534× |     1.724× | audited     |
-| Applications           | source_stats    |  1,225,377 |   469,668 |  1,258,761 |      2.609× |     0.973× | audited     |
-| Applications           | python_lint     |  6,630,652 |   601,230 |  1,203,454 |     11.028× |     5.510× | audited     |
-| Applications           | js_minify       |  6,239,126 |   749,672 |  1,614,613 |      8.322× |     3.864× | audited     |
-| Applications           | svg_render      |  5,688,461 | 1,323,791 |  2,839,896 |      4.297× |     2.003× | audited     |
-| Application components | fft             |    643,012 |   448,823 |    428,983 |      1.433× |     1.499× | audited     |
-| Application components | huffman         |  5,104,283 |   867,237 | 11,684,368 |      5.886× |     0.437× | audited     |
-| Application components | myers_diff      |    929,672 |   681,326 |  5,087,238 |      1.365× |     0.183× | audited     |
-| Application components | raytracer       |  1,466,191 |   648,545 |  1,398,546 |      2.261× |     1.048× | audited     |
-| Application components | regex_lite      |    313,472 |   412,808 |    476,693 |      0.759× |     0.658× | audited     |
-| Application components | warden          |    185,422 |   274,085 |    249,858 |      0.677× |     0.742× | audited     |
-| Application components | astar           |  1,087,952 |   578,766 |  1,783,193 |      1.880× |     0.610× | audited     |
-| Application components | constant_fold   |    849,863 | 3,644,026 |  1,558,269 |      0.233× |     0.545× | audited     |
-| Application components | lru             |  1,360,997 |   497,164 |  1,550,871 |      2.738× |     0.878× | audited     |
-| Application components | words_trie      |  2,493,116 |   527,405 |  2,011,009 |      4.727× |     1.240× | audited     |
-| Benchmark games        | binary_trees    |    633,205 | 4,182,165 |  4,244,363 |      0.151× |     0.149× | audited     |
-| Benchmark games        | edigits         |  1,781,965 |   340,443 |    785,528 |      5.234× |     2.268× | audited     |
-| Benchmark games        | fannkuch        |  6,509,287 |   448,334 |  2,496,896 |     14.519× |     2.607× | audited     |
-| Benchmark games        | fasta           |    977,404 |   376,552 |  1,074,892 |      2.596× |     0.909× | audited     |
-| Benchmark games        | mandelbrot      |  1,550,031 | 1,522,254 |  1,726,041 |      1.018× |     0.898× | audited     |
-| Benchmark games        | matmul          |    202,937 |   313,322 |    547,696 |      0.648× |     0.371× | audited     |
-| Benchmark games        | merkletrees     |    485,881 |   547,026 | 10,098,270 |      0.888× |     0.048× | audited     |
-| Benchmark games        | nbody           |    988,498 |   659,962 |  3,211,143 |      1.498× |     0.308× | audited     |
-| Benchmark games        | nqueen          |  1,470,198 | 1,465,553 | 63,362,290 |      1.003× |     0.023× | audited     |
-| Benchmark games        | nsieve          |    126,961 |   282,921 |    265,644 |      0.449× |     0.478× | audited     |
-| Benchmark games        | primes          |    435,730 |   696,274 |    835,929 |      0.626× |     0.521× | audited     |
-| Benchmark games        | quicksort       |  1,998,896 |   834,415 |    644,646 |      2.396× |     3.101× | audited     |
-| Benchmark games        | spectral_norm   |    973,245 |   403,820 |  1,627,437 |      2.410× |     0.598× | audited     |
-| Benchmark games        | deriv           |  2,386,530 | 6,701,394 |  6,970,944 |      0.356× |     0.342× | audited     |
-| Microbenchmarks        | ackermann       |  1,893,947 | 1,640,155 |  1,854,463 |      1.155× |     1.021× | audited     |
-| Microbenchmarks        | collatz         |  1,914,705 | 3,031,450 |  3,976,667 |      0.632× |     0.481× | audited     |
-| Microbenchmarks        | factorial       |      3,006 |   264,452 |    219,894 |      0.011× |     0.014× | audited     |
-| Microbenchmarks        | fib             |    689,270 |   767,887 |    848,911 |      0.898× |     0.812× | audited     |
-| Microbenchmarks        | leibniz         |    851,840 |   960,748 |  5,522,986 |      0.887× |     0.154× | audited     |
-| Microbenchmarks        | pisum           |     82,929 |   344,593 |    763,359 |      0.241× |     0.109× | audited     |
-| Microbenchmarks        | string_equality |      8,112 |   276,261 |    230,745 |      0.029× |     0.035× | audited     |
-| Microbenchmarks        | sum_to_n        |     52,725 |   264,541 |    259,623 |      0.199× |     0.203× | audited     |
-| Microbenchmarks        | tak             |  1,228,758 | 1,265,266 |  1,137,797 |      0.971× |     1.080× | audited     |
-| Microbenchmarks        | base64_decode   |    154,947 |   278,197 |    352,273 |      0.557× |     0.440× | audited     |
-| Microbenchmarks        | base64_encode   |    112,741 |   277,367 |    373,118 |      0.406× |     0.302× | audited     |
-| Microbenchmarks        | json_decode     |    147,606 |   283,150 |    309,560 |      0.521× |     0.477× | audited     |
+| Applications           | tinytemplate    |  1,473,659 |   412,477 |  1,251,758 |      3.573× |     1.177× | audited     |
+| Applications           | dissimilar      |  1,543,286 |   567,276 |  1,729,049 |      2.721× |     0.893× | audited     |
+| Applications           | jql             |    453,297 |   992,719 |    696,898 |      0.457× |     0.650× | audited     |
+| Applications           | pulldown_cmark  |  1,228,465 |   423,927 |    586,744 |      2.898× |     2.094× | audited     |
+| Applications           | search_engine   | 16,619,676 | 4,187,121 |  8,451,224 |      3.969× |     1.967× | audited     |
+| Applications           | csv_analytics   |  5,342,470 |   811,128 |  1,514,752 |      6.586× |     3.527× | audited     |
+| Applications           | css_minify      |  2,921,083 |   835,567 |  1,712,478 |      3.496× |     1.706× | audited     |
+| Applications           | source_stats    |  1,215,479 |   469,668 |  1,258,761 |      2.588× |     0.966× | audited     |
+| Applications           | python_lint     |  6,572,482 |   601,230 |  1,203,454 |     10.932× |     5.461× | audited     |
+| Applications           | js_minify       |  6,159,312 |   749,672 |  1,614,613 |      8.216× |     3.815× | audited     |
+| Applications           | svg_render      |  5,672,333 | 1,323,791 |  2,839,896 |      4.285× |     1.997× | audited     |
+| Application components | fft             |    642,970 |   448,823 |    428,983 |      1.433× |     1.499× | audited     |
+| Application components | huffman         |  5,104,227 |   867,237 | 11,684,368 |      5.886× |     0.437× | audited     |
+| Application components | myers_diff      |    929,532 |   681,326 |  5,087,238 |      1.364× |     0.183× | audited     |
+| Application components | raytracer       |  1,466,149 |   648,545 |  1,398,546 |      2.261× |     1.048× | audited     |
+| Application components | regex_lite      |    313,416 |   412,808 |    476,693 |      0.759× |     0.657× | audited     |
+| Application components | warden          |    184,904 |   274,085 |    249,858 |      0.675× |     0.740× | audited     |
+| Application components | astar           |  1,087,910 |   578,766 |  1,783,193 |      1.880× |     0.610× | audited     |
+| Application components | constant_fold   |    849,835 | 3,644,026 |  1,558,269 |      0.233× |     0.545× | audited     |
+| Application components | lru             |  1,360,927 |   497,164 |  1,550,871 |      2.737× |     0.878× | audited     |
+| Application components | words_trie      |  2,486,088 |   527,405 |  2,011,009 |      4.714× |     1.236× | audited     |
+| Benchmark games        | binary_trees    |    633,163 | 4,182,165 |  4,244,363 |      0.151× |     0.149× | audited     |
+| Benchmark games        | edigits         |  1,781,923 |   340,443 |    785,528 |      5.234× |     2.268× | audited     |
+| Benchmark games        | fannkuch        |  6,509,259 |   448,334 |  2,496,896 |     14.519× |     2.607× | audited     |
+| Benchmark games        | fasta           |    977,376 |   376,552 |  1,074,892 |      2.596× |     0.909× | audited     |
+| Benchmark games        | mandelbrot      |  1,549,989 | 1,522,254 |  1,726,041 |      1.018× |     0.898× | audited     |
+| Benchmark games        | matmul          |    202,909 |   313,322 |    547,696 |      0.648× |     0.370× | audited     |
+| Benchmark games        | merkletrees     |    485,839 |   547,026 | 10,098,270 |      0.888× |     0.048× | audited     |
+| Benchmark games        | nbody           |    988,470 |   659,962 |  3,211,143 |      1.498× |     0.308× | audited     |
+| Benchmark games        | nqueen          |  1,470,170 | 1,465,553 | 63,362,290 |      1.003× |     0.023× | audited     |
+| Benchmark games        | nsieve          |    126,919 |   282,921 |    265,644 |      0.449× |     0.478× | audited     |
+| Benchmark games        | primes          |    435,702 |   696,274 |    835,929 |      0.626× |     0.521× | audited     |
+| Benchmark games        | quicksort       |  1,998,854 |   834,415 |    644,646 |      2.396× |     3.101× | audited     |
+| Benchmark games        | spectral_norm   |    973,203 |   403,820 |  1,627,437 |      2.410× |     0.598× | audited     |
+| Benchmark games        | deriv           |  2,386,502 | 6,701,394 |  6,970,944 |      0.356× |     0.342× | audited     |
+| Microbenchmarks        | ackermann       |  1,893,905 | 1,640,155 |  1,854,463 |      1.155× |     1.021× | audited     |
+| Microbenchmarks        | collatz         |  1,914,677 | 3,031,450 |  3,976,667 |      0.632× |     0.481× | audited     |
+| Microbenchmarks        | factorial       |      2,964 |   264,452 |    219,894 |      0.011× |     0.013× | audited     |
+| Microbenchmarks        | fib             |    689,242 |   767,887 |    848,911 |      0.898× |     0.812× | audited     |
+| Microbenchmarks        | leibniz         |    851,812 |   960,748 |  5,522,986 |      0.887× |     0.154× | audited     |
+| Microbenchmarks        | pisum           |     82,887 |   344,593 |    763,359 |      0.241× |     0.109× | audited     |
+| Microbenchmarks        | string_equality |      7,916 |   276,261 |    230,745 |      0.029× |     0.034× | audited     |
+| Microbenchmarks        | sum_to_n        |     52,683 |   264,541 |    259,623 |      0.199× |     0.203× | audited     |
+| Microbenchmarks        | tak             |  1,228,702 | 1,265,266 |  1,137,797 |      0.971× |     1.080× | audited     |
+| Microbenchmarks        | base64_decode   |    154,667 |   278,197 |    352,273 |      0.556× |     0.439× | audited     |
+| Microbenchmarks        | base64_encode   |    112,461 |   277,367 |    373,118 |      0.405× |     0.301× | audited     |
+| Microbenchmarks        | json_decode     |    145,996 |   283,150 |    309,560 |      0.516× |     0.472× | audited     |
 
 ## HTTP throughput relative to Rust
 
