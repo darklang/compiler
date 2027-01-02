@@ -24,3 +24,17 @@ let combine (n: Int64) : Int64 =
     if n < 0s64 then last - a else a - last
 combine(2s64) = -194s64
 combine(-2s64) = 594s64
+
+// A callback with effects and a checked read must keep its bounds checks
+// and visit each offset exactly once, stopping at the first matching byte.
+let probeByte (text: String) (index: Int64) (wanted: UInt8) : Bool =
+    let _ = Stdlib.printLine(Stdlib.display(index)) in
+    match Stdlib.String.getByteAt(text, index) with
+    | Some(byte) -> byte == wanted
+    | None -> false
+
+let findByte (text: String) (offsets: List<Int64>) (wanted: UInt8) : Option<Int64> =
+    Stdlib.List.findFirst(offsets, fun i -> probeByte(text, i, wanted))
+
+findByte("é", [-1s64, 2s64, 1s64, 0s64], 169u8) = stdout="-1\n2\n1\nSome(1)\n" stderr=""
+findByte("", [0s64], 0u8) = stdout="0\nNone\n" stderr=""
