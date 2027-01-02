@@ -1,0 +1,12 @@
+// Returning a suffix must count only elements visited since the vector slice began.
+let startingAt (items: List<Int64>) (stop: Int64) : List<Int64> =
+  match items with
+  | [] -> []
+  | value :: rest -> if value == stop then items else startingAt(rest, stop)
+
+let suffixLength (last: Int64) : Int64 =
+  let slice = Stdlib.List.drop(Stdlib.List.range(1s64, last), 33s64) in
+  Stdlib.List.length(startingAt(slice, 65s64))
+
+let _ = Builtin.printLine(Stdlib.display(suffixLength(1088s64))) in
+Builtin.printLine(Stdlib.display(suffixLength(96s64)))
