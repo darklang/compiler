@@ -111,20 +111,9 @@ let generateFloatCalleeSavedRestores regs baseOffset =
   in
   emit regs baseOffset
 
-(*
-   Generate function prologue
-   Saves FP, LR, callee-saved registers, and allocates stack space
-   Prologue sequence:
-   1. Save FP (X29) and LR (X30) with pre-indexed addressing (combines SUB and STP)
-   2. Set FP = SP: MOV X29, SP
-   3. Allocate stack space for spills and callee-saved registers
-   4. Save callee-saved registers
-   Use pre-indexed STP to save FP/LR and decrement SP in one instruction
-   Calculate total additional stack space needed
-   Allocate all stack space at once (for spills + callee-saved)
-   Save callee-saved registers at [SP]
-   (callee-saved are at the bottom of the frame, spill space is above them)
-*)
+(* FP still points at the frame record above the spill area. The first
+   saved pair is at offset zero from the final SP, so its pre-indexed store
+   can allocate the whole extra area. Pair offsets are signed, scaled by 8. *)
 let generatePrologue usedCalleeSaved usedCalleeSavedF stackSize =
   let saveFpLr =
     [ Symbolic.STP_pre (Symbolic.X29, Symbolic.X30, Symbolic.SP, -16) ]
@@ -153,21 +142,19 @@ let generatePrologue usedCalleeSaved usedCalleeSavedF stackSize =
   let saveFloatInstrs =
     generateFloatCalleeSavedSaves usedCalleeSavedF calleeSavedSpace
   in
-  saveFpLr @ setFp @ allocStack @ saveCalleeSavedInstrs @ saveFloatInstrs
+  let saves =
+    match[@warning "-4"] (allocStack, saveCalleeSavedInstrs) with
+    | ( [ Symbolic.SUB_imm (Symbolic.SP, Symbolic.SP, bytes) ],
+        Symbolic.STP (first, second, Symbolic.SP, 0) :: rest )
+      when bytes <= 512 && bytes mod 8 = 0 ->
+        Symbolic.STP_pre (first, second, Symbolic.SP, -bytes) :: rest
+    | _ -> allocStack @ saveCalleeSavedInstrs
+  in
+  saveFpLr @ setFp @ saves @ saveFloatInstrs
 
-(*
-   Generate function epilogue
-   Restores callee-saved registers, FP, LR, and returns
-   Epilogue sequence (reverse of prologue):
-   1. Restore callee-saved registers from [SP + stackSize]
-   2. Deallocate stack space (spills + callee-saved) at once
-   3. Restore FP and LR with post-indexed addressing (combines LDP and ADD)
-   4. Return: RET
-   Restore callee-saved registers from [SP]
-   (callee-saved are at the bottom of the frame, spill space is above them)
-   Deallocate all stack space at once
-   Use post-indexed LDP to restore FP/LR and increment SP in one instruction
-*)
+(* Restore the bottom pair last so every other restore still uses the
+   original SP. The positive writeback limit is one word smaller than
+   the negative limit, so a 512-byte allocation needs a separate ADD. *)
 let generateEpilogue usedCalleeSaved usedCalleeSavedF stackSize =
   let calleeSavedSpace = calleeSavedStackSpace usedCalleeSaved in
   let restoreCalleeSavedInstrs = generateCalleeSavedRestores usedCalleeSaved in
@@ -187,9 +174,16 @@ let generateEpilogue usedCalleeSaved usedCalleeSavedF stackSize =
       [ Symbolic.ADD_imm (Symbolic.SP, Symbolic.SP, totalExtraStack) ]
     else []
   in
-  let restoreFpLr =
-    [ Symbolic.LDP_post (Symbolic.X29, Symbolic.X30, Symbolic.SP, 16) ]
+  let restores =
+    match[@warning "-4"] (restoreCalleeSavedInstrs, deallocStack) with
+    | ( Symbolic.LDP (first, second, Symbolic.SP, 0) :: rest,
+        [ Symbolic.ADD_imm (Symbolic.SP, Symbolic.SP, bytes) ] )
+      when bytes <= 504 && bytes mod 8 = 0 ->
+        rest @ [ Symbolic.LDP_post (first, second, Symbolic.SP, bytes) ]
+    | _ -> restoreCalleeSavedInstrs @ deallocStack
   in
-  let ret = [ Symbolic.RET ] in
-  restoreFloatInstrs @ restoreCalleeSavedInstrs @ deallocStack @ restoreFpLr
-  @ ret
+  restoreFloatInstrs @ restores
+  @ [
+      Symbolic.LDP_post (Symbolic.X29, Symbolic.X30, Symbolic.SP, 16);
+      Symbolic.RET;
+    ]

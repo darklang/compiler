@@ -255,12 +255,9 @@ let testLIRToARM64ComparisonIgnoresExpectedLabels () =
       let expected =
         [
           Symbolic.Label "test";
-          Symbolic.STP_pre (ARM64.X29, ARM64.X30, ARM64.SP, -16);
-          Symbolic.MOV_reg (ARM64.X29, ARM64.SP);
           Symbolic.MOVZ (ARM64.X1, 10, 0);
           Symbolic.SUB_imm (ARM64.X1, ARM64.X1, 3);
           Symbolic.MOV_reg (ARM64.X0, ARM64.X1);
-          Symbolic.LDP_post (ARM64.X29, ARM64.X30, ARM64.SP, 16);
           Symbolic.RET;
         ]
       in

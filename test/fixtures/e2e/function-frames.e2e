@@ -1,0 +1,33 @@
+// Branching leaf functions must return to the right caller on every path.
+let adjustReading (x: Int64) : Int64 =
+  if x < 0s64 then x * 2s64
+  else if x < 10s64 then x + 3s64
+  else x - 5s64
+
+let sumReadings (n: Int64) (total: Int64) : Int64 =
+  if n < -2s64 then total
+  else sumReadings(n - 1s64, total + adjustReading(n))
+
+sumReadings(11s64, 0s64) = 80s64
+
+// A call on just one path must preserve the return address and live input.
+let applyPositive (f: Int64 -> Int64) (x: Int64) : Int64 =
+  if x < 0s64 then x else f(x) + x
+
+(applyPositive(adjustReading, -2s64), applyPositive(adjustReading, 9s64), applyPositive(adjustReading, 10s64)) = (-2s64, 21s64, 15s64)
+
+// Stack arguments remain available even when the callee makes no calls.
+let selectEndpoint (a: Int64) (b: Int64) (c: Int64) (d: Int64) (e: Int64) (f: Int64) (g: Int64) (h: Int64) (i: Int64) : Int64 =
+  if a < i then b + c + d + e + f + g + h + i else a
+
+selectEndpoint(1s64, 2s64, 3s64, 4s64, 5s64, 6s64, 7s64, 8s64, 9s64) = 44s64
+
+// Both integer and floating-point values survive nested calls and multiple returns.
+let weightedTree (depth: Int64) (left: Int64) (right: Int64) (weight: Float) : (Int64 * Float) =
+  if depth == 0s64 then (left - right, weight)
+  else
+    let (a, x) = weightedTree(depth - 1s64, right, left, weight + 1.0) in
+    let (b, y) = weightedTree(depth - 1s64, left, right, weight + 2.0) in
+    (a + b + left, x + y + weight)
+
+weightedTree(3s64, 2s64, 5s64, 1.0) = (23s64, 66.0)
