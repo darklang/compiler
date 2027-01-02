@@ -19,9 +19,9 @@ val verifyAllTransfers :
   SSAANF.functionDef list ->
   (unit, string) result
 
-val recordGuards :
+val reuseGuards :
   SSAANF.functionDef ->
   ANF.cExpr RcTypeFacts.TempMap.t ->
   ANF.tempId RcTypeFacts.TempMap.t
-(** Map a validated record count load to the equality test guarding its write.
+(** Map a validated block count load to the equality test guarding its write.
 *)

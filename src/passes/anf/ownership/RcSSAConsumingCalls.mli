@@ -13,7 +13,7 @@ val workerSize : SSAANF.functionDef -> int
 (** Count blocks and operations for consuming and exclusive variants. *)
 
 val plan :
-  reuseRecords:bool ->
+  reuseBlocks:bool ->
   isListUpdate:(string -> bool) ->
   RcTypeFacts.typeContext ->
   SSAANF.functionDef list ->
@@ -32,6 +32,10 @@ val scalarList : SSAANF.functionDef -> ANF.tempId -> bool
 
 val scalarListTest : SSAANF.functionDef -> ANF.cExpr -> bool
 (** A scalar list compared with the empty sentinel, without exposing storage. *)
+
+val transferTypes : SSAANF.functionDef -> AST.semanticType RcTypeFacts.TempMap.t
+(** Recover the nominal type of boxed sums whose release uses a concrete tuple.
+*)
 
 val transferable :
   RcTypeFacts.typeContext -> SSAANF.functionDef -> RcValueFacts.TempSet.t

@@ -1,0 +1,46 @@
+// Replacing a boxed variant must release the old payload according to
+// its own type. The original box and its child may each have aliases.
+type Entry = Amount of Int64 | Label of String | Missing
+
+let changeEntry (entry: Entry) : Entry =
+  match entry with
+  | Amount(n) -> Label(Stdlib.display(n))
+  | Label(s) -> Amount(Stdlib.String.length(s))
+  | Missing -> Amount(100s64)
+
+let applyChanges (n: Int64) (entry: Entry) : Entry =
+  if n <= 0s64 then entry
+  else applyChanges(n - 1s64, changeEntry(entry))
+
+let checkChanges (n: Int64) : (Entry * Entry * String) =
+  let name = Stdlib.display(n) in
+  let start = Label(name) in
+  let saved = [start] in
+  let latest = applyChanges(n, start) in
+  match saved with
+  | old :: _ -> (old, latest, name)
+  | [] -> (Missing, Missing, "")
+
+checkChanges(123s64) = (Label("123"), Amount(1s64), "123") disable_opt_inline=true
+applyChanges(2s64, Missing) = Label("100") disable_opt_inline=true
+applyChanges(0s64, Label("saved")) = Label("saved") disable_opt_inline=true
+
+// A replacement can keep a child of the displaced variant. Preserve
+// the child before releasing the reference stored in the old box.
+type Parcel<'a> = Waiting of a | Sent of a | Cancelled
+
+let sendParcel (item: Parcel<String>) : Parcel<String> =
+  match item with
+  | Waiting(s) -> Sent(s)
+  | Sent(s) -> Waiting(s)
+  | Cancelled -> Cancelled
+
+let forwardParcel (n: Int64) (item: Parcel<String>) : Parcel<String> =
+  if n <= 0s64 then item
+  else forwardParcel(n - 1s64, sendParcel(item))
+
+let sendName (n: Int64) : Parcel<String> =
+  forwardParcel(n, Waiting(Stdlib.display(n)))
+
+sendName(99s64) = Sent("99") disable_opt_inline=true
+sendName(100s64) = Waiting("100") disable_opt_inline=true

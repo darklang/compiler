@@ -249,11 +249,6 @@ let includeCompiledFunctions ~graph (functions : SSAANF.functionDef list)
   {
     context with
     symbols;
-    typeCheckEnv =
-      {
-        context.typeCheckEnv with
-        Types.functionCatalog = CheckedAST.functionCatalog symbols;
-      };
     writtenEnvironment =
       Option.map
         (WrittenChecking.includeAllocatedFunctions symbols)
@@ -311,11 +306,7 @@ let buildContext ?parent ~libraryShapes target symbols
   {
     symbols;
     target;
-    typeCheckEnv =
-      {
-        typeCheckEnv with
-        Types.functionCatalog = CheckedAST.functionCatalog symbols;
-      };
+    typeCheckEnv;
     libraryShapes;
     writtenEnvironment = None;
     checkedValues;

@@ -567,6 +567,10 @@ let bindingId ordinal = LocalBindingId (ordinal, None)
 let namedBindingId ordinal name = LocalBindingId (ordinal, Some name)
 let topLevelValueId canonical = TopLevelValueId canonical
 
+let topLevelValueName = function
+  | TopLevelValueId canonical -> Some canonical
+  | LocalBindingId _ -> None
+
 let bindingDisplayName = function
   | LocalBindingId (_, name) -> name
   | TopLevelValueId canonical -> Some canonical

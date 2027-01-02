@@ -35,8 +35,6 @@ type aliasRegistry = (string list * AST.semanticType) StringOrder.Map.t
 type substitution = AST.semanticType StringOrder.Map.t
 
 type typeCheckEnv = {
-  typeCatalog : CheckedAST.typeCatalog;
-  functionCatalog : CheckedAST.functionCatalog;
   typeReg : typeRegistry;
   indexedTypeReg : indexedTypeRegistry;
   recordTypeNames : StringOrder.Set.t;

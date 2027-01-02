@@ -25,3 +25,14 @@ impl AliasIdentity for Int64 =
   let renderIdentity (value: Int64) : String = "competing"
 OriginalIdentity.renderIdentity(42s64)
 ) = compileerror="Ambiguous implementation"
+
+// New function bounds use the preamble's canonical trait identity.
+(
+let renderInherited<'a: OriginalIdentity> (value: 'a) : String = AliasIdentity.renderIdentity(value)
+renderInherited(42s64)
+) = "shared"
+
+(
+let requireInherited<'a: OriginalIdentity> (_value: 'a) : Int64 = 1s64
+requireInherited(true)
+) = compileerror="has no implementation of"

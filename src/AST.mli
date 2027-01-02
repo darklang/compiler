@@ -322,6 +322,7 @@ val mapLetPatternBindings : (string -> string) -> letPattern -> letPattern
 val bindingId : int -> bindingId
 val namedBindingId : int -> string -> bindingId
 val topLevelValueId : string -> bindingId
+val topLevelValueName : bindingId -> string option
 val bindingDisplayName : bindingId -> string option
 val functionId : int64 -> functionId
 val functionIdValue : functionId -> int64
