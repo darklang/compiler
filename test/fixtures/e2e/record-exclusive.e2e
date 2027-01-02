@@ -1,0 +1,37 @@
+// The same update is reached with a private input, a saved record and a
+// join where only one of the incoming records has another owner.
+type Ledger = { label: String, total: Int64 }
+
+let credit (book: Ledger) (n: Int64) : Ledger =
+  if n % 2s64 == 0s64 then { book with total = book.total + n }
+  else Ledger { label = Stdlib.display(n), total = book.total + 1s64 }
+
+let applyCredits (book: Ledger) (n: Int64) : Ledger =
+  if n <= 0s64 then book
+  else applyCredits(credit(book, n), n - 1s64)
+
+let checkLedger (n: Int64) (useSaved: Bool) : (String * Int64 * String * Int64) =
+  let saved = Ledger { label = Stdlib.display(n), total = n } in
+  let history = [saved] in
+  let start = if useSaved then saved else Ledger { label = "new", total = 0s64 } in
+  let result = applyCredits(start, n) in
+  match history with
+  | old :: _ -> (old.label, old.total, result.label, result.total)
+  | [] -> ("missing history", 0s64, "", 0s64)
+
+checkLedger(4s64, true) = ("4", 4s64, "1", 12s64) disable_opt_inline=true
+checkLedger(4s64, false) = ("4", 4s64, "1", 8s64) disable_opt_inline=true
+
+// The zero-iteration loop can return a shared argument. Its caller must
+// preserve the saved record when it updates that result.
+let runCredits (n: Int64) : (String * Int64 * String * Int64) =
+  let privateBook = applyCredits(Ledger { label = "new", total = 0s64 }, n) in
+  let saved = Ledger { label = Stdlib.display(n), total = n } in
+  let history = [saved] in
+  let original = applyCredits(saved, 0s64) in
+  let latest = credit(original, n) in
+  match history with
+  | old :: _ -> (old.label, old.total, privateBook.label, privateBook.total + latest.total)
+  | [] -> ("missing history", 0s64, "", 0s64)
+
+runCredits(4s64) = ("4", 4s64, "1", 16s64) disable_opt_inline=true

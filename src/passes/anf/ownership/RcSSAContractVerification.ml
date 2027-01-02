@@ -113,7 +113,7 @@ let scalarHeadReads (func : S.functionDef) =
 
 (* A record owner is not a general raw pointer. Only recognize the trailing
    count load that guards a matching in-place write on the true edge. *)
-let recordCountReads (func : S.functionDef) defs =
+let recordGuards (func : S.functionDef) defs =
   let matches source offset = function
     | ( _,
         A.RecordReuse
@@ -142,11 +142,11 @@ let recordCountReads (func : S.functionDef) defs =
                   Some arm )
                 when M.find_opt count func.S.freshValueTypes = Some AST.TInt64
                      && List.exists (matches source offset) arm.S.operations ->
-                  Set.add count reads
+                  M.add count test reads
               | _ -> reads)
           | _ -> reads)
       | _ -> reads)
-    func.S.blocks Set.empty
+    func.S.blocks M.empty
 
 (* Interpret the emitted program independently of demand and liveness. A
    value can hold several units after a retain. The borrowing ABI supplies
@@ -167,12 +167,14 @@ let verifyTransfers ~eligibleTransfer
           (fun state mode arg ->
             let* ((ids, loans) as inputs) = state in
             match (mode, arg) with
-            | O.ConsumedCallParameter, A.Var source -> (
+            | (O.ConsumedCallParameter | O.UniqueCallParameter), A.Var source
+              -> (
                 match M.find_opt source func.S.freshValueTypes with
                 | Some typ when eligibleTransfer typ -> Ok (source :: ids, loans)
                 | _ -> error "wrong consumed argument type")
             | O.ConsumedCallParameter, A.IntLiteral (A.Int64 0L) -> Ok inputs
-            | O.ConsumedCallParameter, _ -> error "missing owned argument"
+            | (O.ConsumedCallParameter | O.UniqueCallParameter), _ ->
+                error "missing owned argument"
             | O.BorrowedCallParameter, A.Var source ->
                 Ok (ids, Set.add source loans)
             | _ -> Ok inputs)
@@ -330,7 +332,7 @@ let verifyTransfers ~eligibleTransfer
       if Set.for_all readable uses then Ok ()
       else error "use without a live owner through a value or alias"
     in
-    let countReads = lazy (recordCountReads func defs) in
+    let countReads = lazy (recordGuards func defs) in
     let headReads = lazy (scalarHeadReads func) in
     let execute state (id, op) =
       let* ((balance, dead) as state) = state in
@@ -385,7 +387,7 @@ let verifyTransfers ~eligibleTransfer
         | A.Prim (A.BitAnd, A.Var source, A.IntLiteral (A.Int64 7L))
           when RcSSAConsumingCalls.scalarList func source ->
             Ok state
-        | A.RawGet _ when Set.mem id (Lazy.force countReads) -> Ok state
+        | A.RawGet _ when M.mem id (Lazy.force countReads) -> Ok state
         | A.ListToRawPtr _ when Set.mem id (Lazy.force headReads) -> Ok state
         | _ -> error "unsupported escape of a transferred unit"
       in

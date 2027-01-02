@@ -25,11 +25,12 @@ general reuse across calls and recursive functions.
   block of the same layout. A saved parent or borrowed field that survives
   the write prevents reuse. Streams and containers holding them remain
   excluded. Direct calls can transfer a record to an update helper,
-  including through recursive accumulators. The helper checks the reference
-  count before writing and copies a shared input. Remaining work includes
-  joins with different payload cleanup requirements, type-growing record or
-  sum cycles, closures, boxed sums across calls and propagating proven
-  uniqueness through calls to eliminate redundant runtime checks.
+  including through recursive accumulators. The helper copies a shared
+  input. Local calls can omit the count check for a single proven private
+  record and propagate fresh results through recursive updates. Remaining
+  work includes multiple private inputs, separately compiled calls, joins
+  with different payload cleanup requirements, type-growing record or sum
+  cycles, closures and boxed sums across calls.
 - [ ] **Support managed elements and observable destruction.** Extend reuse to
   collections containing managed values and broader function bodies. Track
   destruction effects so cleanup preserves Stream finalizers and other

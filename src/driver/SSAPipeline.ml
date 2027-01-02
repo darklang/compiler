@@ -509,10 +509,25 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
       RcSSAExclusiveLists.specialize ~audit:options.enableLeakCheck
         ~publish:(not specializeInternalSignatures) funcReg contracts ssaAfterRC
   in
-  let ctx =
-    { ctx with RcTypeFacts.funcReg = SSAANF.extendRegistry exclusive funcReg }
+  (* A private record entry is local to this unit. Its stronger input
+     contract is only available to callers proved here, after RC insertion. *)
+  let ssaAfterRC, records, contracts =
+    if
+      options.disableSSAOpt || options.disableTCO
+      || not specializeInternalSignatures
+    then (ssaAfterRC, [], contracts)
+    else
+      RcSSAExclusiveRecords.specialize ~audit:options.enableLeakCheck contracts
+        ssaAfterRC
   in
-  let ssaAfterRC = ssaAfterRC @ exclusive in
+  let ctx =
+    {
+      ctx with
+      RcTypeFacts.funcReg =
+        SSAANF.extendRegistry (exclusive @ records) funcReg;
+    }
+  in
+  let ssaAfterRC = ssaAfterRC @ exclusive @ records in
   let* () = RcSSAContractVerification.verify ctx contracts ssaAfterRC in
   let* () =
     RcSSAContractVerification.verifyAllTransfers

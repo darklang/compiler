@@ -290,6 +290,22 @@ checks above. If a history list also owns the record, the helper allocates
 the result and releases its reference to the old record. The history still
 sees the original fields.
 
+After reference-count insertion, a call can skip this test when the
+compiler proves that the caller transfers a private record. In the example
+above, a fresh initial `state` can enter a private loop. If every return
+from `advance` supplies a new or recycled block, the recursive call can
+stay in that loop. A return of the original argument without an update
+does not establish this guarantee for a shared input.
+
+The proof covers only the outer record. Reading a field preserves the
+proof. A retain, capture or unknown use ends it. At a join every incoming
+path must provide the record exclusively, and an edge cannot move one
+record twice. The compiler emits private entries only for local calls that
+reach a removable test. A shared input still takes the checked entry.
+Leak-check builds keep the test and fail if a private write would have
+taken the copy arm. The `record-exclusive` fixture exercises mixed joins
+and a shared result from a zero-iteration loop.
+
 The analysis first propagates demand for collection updates. For example,
 when updating `s.distance` with `Dict.set`, releasing the last reference to
 `s` may let the dictionary update in place. Keeping `s` for record reuse

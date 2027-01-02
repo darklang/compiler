@@ -18,3 +18,10 @@ val verifyAllTransfers :
   OwnedIR.callSignature FunctionIdMap.t ->
   SSAANF.functionDef list ->
   (unit, string) result
+
+val recordGuards :
+  SSAANF.functionDef ->
+  ANF.cExpr RcTypeFacts.TempMap.t ->
+  ANF.tempId RcTypeFacts.TempMap.t
+(** Map a validated record count load to the equality test guarding its write.
+*)
