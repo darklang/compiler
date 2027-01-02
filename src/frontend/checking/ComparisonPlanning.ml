@@ -59,19 +59,14 @@ let tryDecodeInternalTypeApp expr =
   | _ -> None)
   [@warning "-4"]
 
-let sumTypeHasPayload lookup name =
-  M.exists (fun _ (owner, _, _, fields) -> owner = name && fields <> []) lookup
-
 (*
    Parsed source names are initially represented as TRecord. Canonicalize
-   names owned by the variant registry before constructing equality plans.
+   names in the sum index before constructing equality plans.
 *)
-let rec canonicalEqualityType lookup typ =
-  let visit = canonicalEqualityType lookup in
+let rec canonicalEqualityType sums typ =
+  let visit = canonicalEqualityType sums in
   match typ with
-  | TRecord (name, args)
-    when M.exists (fun _ (owner, _, _, _) -> owner = name) lookup ->
-      TSum (name, List.map visit args)
+  | TRecord (name, args) when M.mem name sums -> TSum (name, List.map visit args)
   | TRecord (name, args) -> TRecord (name, List.map visit args)
   | TSum (name, args) -> TSum (name, List.map visit args)
   | TTuple args -> TTuple (List.map visit args)
@@ -89,7 +84,7 @@ let rec canonicalEqualityType lookup typ =
    no plan can exist here, before specialization can turn them into runtime
    control flow.
 *)
-let validateJsonTargetType aliases registry lookup sums target =
+let validateJsonTargetType aliases registry sums target =
   let unsupported typ =
     Error
       (CheckingDiagnostics.GenericError
@@ -98,7 +93,7 @@ let validateJsonTargetType aliases registry lookup sums target =
          ^ ". Some types are not supported in Json serialization"))
   in
   let rec validate visited typ =
-    let typ = canonicalEqualityType lookup (Types.resolveType aliases typ) in
+    let typ = canonicalEqualityType sums (Types.resolveType aliases typ) in
     let identity = CheckingDiagnostics.typeToHelperIdentityString typ in
     if S.mem identity visited then Ok ()
     else
@@ -149,8 +144,7 @@ let validateJsonTargetType aliases registry lookup sums target =
 (*
    Every concrete compound comparable type has one equality entry point.
 *)
-let needsEqHelperForResolvedType lookup typ =
-  match canonicalEqualityType lookup typ with
+let needsEqHelperForResolvedType = function
   | TFunction _ | TList _ | TDict _ | TTuple _ | TRecord _ | TSum _ -> true
   | TInt8 | TInt16 | TInt32 | TInt64 | TInt128 | TInt | TUInt8 | TUInt16
   | TUInt32 | TUInt64 | TUInt128 | TBool | TFloat64 | TString | TBlob | TChar
@@ -216,8 +210,8 @@ let chainAndExpr = function
    A generic comparison cannot select a representation-level operation
    until specialization. Preserve the typed plan through substitution.
 *)
-let buildEqExprForType aliases lookup typ left right =
-  let resolved = canonicalEqualityType lookup (Types.resolveType aliases typ) in
+let buildEqExprForType aliases sums typ left right =
+  let resolved = canonicalEqualityType sums (Types.resolveType aliases typ) in
   let dispatch typ =
     makeInternalTypeApp (EqHelperDispatchTypeApp (typ, left, right))
   in
@@ -233,7 +227,7 @@ let buildEqExprForType aliases lookup typ left right =
   | TInt8 | TInt16 | TInt32 | TInt64 | TUInt8 | TUInt16 | TUInt32 | TUInt64
   | TBool | TFloat64 | TChar | TDateTime | TUnit | TNever | TInternalRawPtr
   | TTuple _ | TRecord _ | TSum _ | TStream _ | TDict _ ->
-      if needsEqHelperForResolvedType lookup resolved then dispatch resolved
+      if needsEqHelperForResolvedType resolved then dispatch resolved
       else BinOp (Eq, left, right)
 
 let comparisonNumericType = function

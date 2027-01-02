@@ -143,8 +143,8 @@ let rec collectHelperTypes symbols aliases expr =
            (function C.StringExpr expr -> Some expr | C.StringText _ -> None)
            parts)
 
-let rec rewriteHelperCalls symbols aliases records sums variants expr =
-  let recurse = rewriteHelperCalls symbols aliases records sums variants in
+let rec rewriteHelperCalls symbols aliases records sums expr =
+  let recurse = rewriteHelperCalls symbols aliases records sums in
   let args = NonEmptyList.map recurse in
   let resolved name =
     match C.tryFindFunctionId name symbols with
@@ -181,8 +181,8 @@ let rec rewriteHelperCalls symbols aliases records sums variants expr =
     ->
       let helperType = Types.resolveType aliases (C.semanticType target) in
       let values = NonEmptyList.fromList [ recurse left; recurse right ] in
-      if ComparisonPlanning.needsEqHelperForResolvedType variants helperType
-      then C.Call (resolved (ComparisonPlanning.eqHelperName helperType), values)
+      if ComparisonPlanning.needsEqHelperForResolvedType helperType then
+        C.Call (resolved (ComparisonPlanning.eqHelperName helperType), values)
       else C.TypeApp (id, [ target ], values)
   | C.TypeApp (id, [ target ], values)
     when (C.functionName id symbols = Some "__compare"
@@ -293,8 +293,7 @@ let materializeBatch ~previous ~isCompiled symbols aliases typeReg variants
   in
   let equalityState =
     S.fold
-      (HelperDependencies.ensureEqHelperForType aliases typeReg variants
-         indexedSums)
+      (HelperDependencies.ensureEqHelperForType aliases typeReg indexedSums)
       equality
       ({ HelperDependencies.inProgress = Names.empty; generated = M.empty }
         : HelperDependencies.eqHelperGenerationState)
@@ -318,7 +317,7 @@ let materializeBatch ~previous ~isCompiled symbols aliases typeReg variants
   let keyEqualityState =
     S.fold
       (HelperDependencies.ensureEqHelperForType ~key:true aliases typeReg
-         variants indexedSums)
+         indexedSums)
       keyEquality
       ({ HelperDependencies.inProgress = Names.empty; generated = M.empty }
         : HelperDependencies.eqHelperGenerationState)
@@ -367,19 +366,18 @@ let materializeBatch ~previous ~isCompiled symbols aliases typeReg variants
                 func with
                 C.body =
                   rewriteHelperCalls symbols aliases typeReg indexedSums
-                    variants func.C.body;
+                    func.C.body;
               }
         | C.Expression expr ->
             C.Expression
-              (rewriteHelperCalls symbols aliases typeReg indexedSums variants
-                 expr)
+              (rewriteHelperCalls symbols aliases typeReg indexedSums expr)
         | C.ValueDef value ->
             C.ValueDef
               {
                 value with
                 C.body =
                   rewriteHelperCalls symbols aliases typeReg indexedSums
-                    variants value.C.body;
+                    value.C.body;
               }
         | other -> other)
       topLevels

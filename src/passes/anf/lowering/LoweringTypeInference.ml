@@ -144,7 +144,7 @@ let rec inferWithLookup sums names expr environment registry variants functions
               let expected =
                 List.map
                   (fun (name, typ) ->
-                    (name, R.canonicalizeBareSumTypeRefs variants typ))
+                    (name, R.canonicalizeBareSumTypeRefs sums.P.names typ))
                   info.R.fields
               in
               let values =
@@ -161,7 +161,7 @@ let rec inferWithLookup sums names expr environment registry variants functions
                     | Some expr ->
                         let* actual = recurse expr in
                         let actual =
-                          R.canonicalizeBareSumTypeRefs variants actual
+                          R.canonicalizeBareSumTypeRefs sums.P.names actual
                         in
                         let* more = T.matchTypePattern typ actual in
                         bindings rest (acc @ more))

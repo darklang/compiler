@@ -7,7 +7,6 @@ val buildEqHelperExpr :
   ?key:bool ->
   Types.aliasRegistry ->
   Types.indexedTypeRegistry ->
-  Types.variantLookup ->
   Types.indexedSumTypeRegistry ->
   eqHelperExprMode ->
   AST.semanticType ->

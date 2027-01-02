@@ -304,8 +304,7 @@ let canonicalVariants names variants =
       ( owner,
         parameters,
         tag,
-        if boundary then
-          List.map (R.canonicalizeBareSumTypeRefsWithNames names) fields
+        if boundary then List.map (R.canonicalizeBareSumTypeRefs names) fields
         else fields ))
     variants
 

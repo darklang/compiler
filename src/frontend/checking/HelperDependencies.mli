@@ -15,7 +15,6 @@ val ensureEqHelperForType :
   ?key:bool ->
   Types.aliasRegistry ->
   Types.indexedTypeRegistry ->
-  Types.variantLookup ->
   Types.indexedSumTypeRegistry ->
   AST.semanticType ->
   eqHelperGenerationState ->

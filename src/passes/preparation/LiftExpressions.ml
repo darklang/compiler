@@ -39,7 +39,7 @@ let infer expr state =
   match
     A.simpleInferType expr state.A.typeEnv state.A.funcParams
       state.A.funcReturnTypes state.A.genericFuncDefs state.A.typeReg
-      state.A.variantLookup
+      state.A.variantLookup state.A.sumMetadata.LoweringPrimitives.names
       (R.typeNamesFromSymbols state.A.symbols)
       state.A.symbols
   with

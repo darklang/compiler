@@ -315,14 +315,14 @@ let rec reconcileBranchTypes left right =
    Complex expressions require full type inference
 *)
 let rec simpleInferType expr typeEnv funcParams funcReturns genericDefs typeReg
-    variants names symbols =
+    variants sumNames names symbols =
   let infer expr =
     simpleInferType expr typeEnv funcParams funcReturns genericDefs typeReg
-      variants names symbols
+      variants sumNames names symbols
   in
   let inferWith environment expr =
     simpleInferType expr environment funcParams funcReturns genericDefs typeReg
-      variants names symbols
+      variants sumNames names symbols
   in
   let fieldIndex id =
     match R.tryFindFieldIndex id names with
@@ -415,7 +415,7 @@ let rec simpleInferType expr typeEnv funcParams funcReturns genericDefs typeReg
           | Some (info : R.recordTypeInfo) -> (
               let expected =
                 List.map
-                  (fun (_, typ) -> R.canonicalizeBareSumTypeRefs variants typ)
+                  (fun (_, typ) -> R.canonicalizeBareSumTypeRefs sumNames typ)
                   info.R.fields
               in
               let actual =
@@ -434,7 +434,7 @@ let rec simpleInferType expr typeEnv funcParams funcReturns genericDefs typeReg
                         | Some typ -> (
                             match
                               T.matchTypePattern expected
-                                (R.canonicalizeBareSumTypeRefs variants typ)
+                                (R.canonicalizeBareSumTypeRefs sumNames typ)
                             with
                             | Ok values -> accumulated @ values
                             | Error _ -> accumulated)))
@@ -618,6 +618,7 @@ let inferLambdaReturnType body state =
   match
     simpleInferType body state.typeEnv state.funcParams state.funcReturnTypes
       state.genericFuncDefs state.typeReg state.variantLookup
+      state.sumMetadata.P.names
       (R.typeNamesFromSymbols state.symbols)
       state.symbols
   with

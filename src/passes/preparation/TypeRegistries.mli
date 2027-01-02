@@ -31,11 +31,8 @@ val listHeadUnsafeExpr :
 
 type aliasRegistry = (string list * AST.semanticType) StringOrder.Map.t
 
-val canonicalizeBareSumTypeRefsWithNames :
-  StringOrder.Set.t -> AST.semanticType -> AST.semanticType
-
 val canonicalizeBareSumTypeRefs :
-  Types.variantLookup -> AST.semanticType -> AST.semanticType
+  StringOrder.Set.t -> AST.semanticType -> AST.semanticType
 
 val canonicalizeNamedTypeRefs :
   StringOrder.Set.t -> StringOrder.Set.t -> AST.semanticType -> AST.semanticType

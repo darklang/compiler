@@ -319,10 +319,7 @@ let buildRegistriesInternal ?overlayOf phaseRecorder symbols
   let variants =
     M.map
       (fun (name, params, tag, fields) ->
-        ( name,
-          params,
-          tag,
-          List.map (R.canonicalizeBareSumTypeRefsWithNames sums) fields ))
+        (name, params, tag, List.map (R.canonicalizeBareSumTypeRefs sums) fields))
       rawVariants
   in
   let records = StringOrder.Set.of_list (List.map fst (M.bindings base)) in
