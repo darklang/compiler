@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-02T00:26:47+00:00",
+  "generated_at": "2027-01-02T03:10:08+00:00",
   "compiler": {
-    "commit": "e9ddf044fe30bdc4000b3a06a5380ff6d979ddd3",
-    "subject": "Reuse fixed-layout records across consuming calls and recursive loops"
+    "commit": "572840d8de48fcafde401c707475fbb29c870337",
+    "subject": "Reuse matched payload-free variants in call arguments"
   },
   "benchmarks": [
     {
@@ -190,7 +190,7 @@
     },
     {
       "name": "source_stats",
-      "instructions": 1225377
+      "instructions": 1139920
     },
     {
       "name": "python_lint",
