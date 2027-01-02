@@ -134,50 +134,10 @@ let generateRecursiveNominalRefCountDecHelper
     match plan with
     | MemoryModel.NoReleasePlan -> []
     | MemoryModel.DynamicBufferRelease operation ->
-        let doneLabel = label (Printf.sprintf "%s_dynamic_done" path) in
-        let leakRelease =
-          [ Symbolic.CBNZ (Symbolic.X1, doneLabel) ]
-          @ recycleBufferCall Symbolic.X0
-          @
-          if ctx.options.enableLeakCheck then
-            let labelRef = dataLabel leakCounterLabel in
-            [
-              Symbolic.ADRP (Symbolic.X17, labelRef);
-              Symbolic.ADD_label (Symbolic.X17, Symbolic.X17, labelRef);
-              Symbolic.LDR (Symbolic.X16, Symbolic.X17, 0);
-              Symbolic.SUB_imm (Symbolic.X16, Symbolic.X16, 1);
-              Symbolic.STR (Symbolic.X16, Symbolic.X17, 0);
-            ]
-          else []
-        in
-        let taggedGuard =
-          match operation with
-          | MemoryModel.DynamicIntBuffer ->
-              [
-                Symbolic.AND_imm (Symbolic.X3, Symbolic.X0, 1L);
-                Symbolic.CBNZ (Symbolic.X3, doneLabel);
-              ]
-          | _ -> []
-        in
-        [ Symbolic.CBZ (Symbolic.X0, doneLabel) ]
-        @ taggedGuard
-        @ [
-            Symbolic.CMP_reg (Symbolic.X0, Symbolic.X27);
-            Symbolic.B_cond_label (Symbolic.LT, doneLabel);
-            Symbolic.CMP_reg (Symbolic.X0, Symbolic.X28);
-            Symbolic.B_cond_label (Symbolic.GT, doneLabel);
-            Symbolic.LDR (Symbolic.X1, Symbolic.X0, 0);
-            Symbolic.MOVZ (Symbolic.X3, 0xFFFF, 0);
-            Symbolic.MOVK (Symbolic.X3, 0xFFFF, 16);
-            Symbolic.MOVK (Symbolic.X3, 0xFFFF, 32);
-            Symbolic.MOVK (Symbolic.X3, 0x7FFF, 48);
-            Symbolic.CMP_reg (Symbolic.X1, Symbolic.X3);
-            Symbolic.B_cond_label (Symbolic.EQ, doneLabel);
-            Symbolic.SUB_imm (Symbolic.X1, Symbolic.X1, 1);
-            Symbolic.STR (Symbolic.X1, Symbolic.X0, 0);
-          ]
-        @ leakRelease
-        @ [ Symbolic.Label doneLabel ]
+        releaseBuffer HeapBuffer
+          ~tagged:(operation = MemoryModel.DynamicIntBuffer)
+          Symbolic.X0 ~count:Symbolic.X1
+          (LeakAccounting.generateLeakCounterDec ctx)
     | MemoryModel.RecursiveRelease recursiveType ->
         [ Symbolic.BL (recursiveNominalRefCountDecHelperLabel recursiveType) ]
     | MemoryModel.RootRelease (_, MemoryModel.DictHeap, _) ->
@@ -388,40 +348,10 @@ let generateClosureRefCountDecHelper
     @ [ Symbolic.Label childSkipFreelist ]
     @ leakDec
     @ [ Symbolic.Label childDone ]
-  and releaseDynamicBufferChildField (baseReg : Symbolic.reg)
-      (fieldOffset : int) (operation : MemoryModel.rcOperation)
-      (doneLabel : string) : Symbolic.instr list =
-    let bufferDone =
-      label (Printf.sprintf "%s_dynamic_buffer_%d_done" doneLabel fieldOffset)
-    in
-    let refcountUpdate =
-      releaseBufferCount Symbolic.X12 Symbolic.X15 leakDec
-    in
-    let taggedGuard =
-      match operation with
-      | MemoryModel.DynamicIntBuffer ->
-          [
-            Symbolic.AND_imm (Symbolic.X13, Symbolic.X12, 1L);
-            Symbolic.CBNZ (Symbolic.X13, bufferDone);
-          ]
-      | _ -> []
-    in
-    [
-      Symbolic.LDR (Symbolic.X12, baseReg, int16 fieldOffset);
-      Symbolic.CBZ (Symbolic.X12, bufferDone);
-    ]
-    @ taggedGuard
-    @ [
-        Symbolic.LDR (Symbolic.X15, Symbolic.X12, 0);
-        Symbolic.MOVZ (Symbolic.X13, 0xFFFF, 0);
-        Symbolic.MOVK (Symbolic.X13, 0xFFFF, 16);
-        Symbolic.MOVK (Symbolic.X13, 0xFFFF, 32);
-        Symbolic.MOVK (Symbolic.X13, 0x7FFF, 48);
-        Symbolic.CMP_reg (Symbolic.X15, Symbolic.X13);
-        Symbolic.B_cond_label (Symbolic.EQ, bufferDone);
-      ]
-    @ refcountUpdate
-    @ [ Symbolic.Label bufferDone ]
+  and releaseDynamicBufferChildField baseReg fieldOffset tagged =
+    Symbolic.LDR (Symbolic.X12, baseReg, int16 fieldOffset)
+    :: releaseBuffer NullableBuffer ~tagged Symbolic.X12 ~count:Symbolic.X15
+         leakDec
   and releaseManagedRootChildField (baseReg : Symbolic.reg) (fieldOffset : int)
       (helperLabel : string) (doneLabel : string) : Symbolic.instr list =
     let childDone =
@@ -446,7 +376,8 @@ let generateClosureRefCountDecHelper
       Symbolic.instr list =
     match fieldReleasePlan with
     | MemoryModel.DynamicBufferRelease operation ->
-        releaseDynamicBufferChildField baseReg fieldOffset operation doneLabel
+        releaseDynamicBufferChildField baseReg fieldOffset
+          (operation = MemoryModel.DynamicIntBuffer)
     | MemoryModel.RootRelease (_, MemoryModel.TaggedList, _) ->
         releaseManagedRootChildField baseReg fieldOffset
           (listHelperForReleasePlan fieldReleasePlan)
@@ -505,39 +436,6 @@ let generateClosureRefCountDecHelper
             @ [ Symbolic.B_label sumDone; Symbolic.Label nextCase ])
         |> List.concat)
       @ [ Symbolic.Label sumDone ]
-  in
-  let releaseDynamicCapture (skipTagged : bool) (fieldOffset : int)
-      (doneLabel : string) : Symbolic.instr list =
-    let bufferDone =
-      label (Printf.sprintf "%s_dynamic_capture_%d_done" doneLabel fieldOffset)
-    in
-    let refcountUpdate =
-      releaseBufferCount Symbolic.X12 Symbolic.X15 leakDec
-    in
-    let taggedGuard =
-      if skipTagged then
-        [
-          Symbolic.AND_imm (Symbolic.X13, Symbolic.X12, 1L);
-          Symbolic.CBNZ (Symbolic.X13, bufferDone);
-        ]
-      else []
-    in
-    [
-      Symbolic.LDR (Symbolic.X12, Symbolic.X0, int16 fieldOffset);
-      Symbolic.CBZ (Symbolic.X12, bufferDone);
-    ]
-    @ taggedGuard
-    @ [
-        Symbolic.LDR (Symbolic.X15, Symbolic.X12, 0);
-        Symbolic.MOVZ (Symbolic.X13, 0xFFFF, 0);
-        Symbolic.MOVK (Symbolic.X13, 0xFFFF, 16);
-        Symbolic.MOVK (Symbolic.X13, 0xFFFF, 32);
-        Symbolic.MOVK (Symbolic.X13, 0x7FFF, 48);
-        Symbolic.CMP_reg (Symbolic.X15, Symbolic.X13);
-        Symbolic.B_cond_label (Symbolic.EQ, bufferDone);
-      ]
-    @ refcountUpdate
-    @ [ Symbolic.Label bufferDone ]
   in
   let fixedBlockFieldReleases (releasePlan : MemoryModel.rcReleasePlan)
       (doneLabel : string) : Symbolic.instr list =
@@ -598,18 +496,14 @@ let generateClosureRefCountDecHelper
               let fieldOffset = mul (add captureIndex 1) 8 in
               match captureType with
               | AST.TString | AST.TChar | AST.TBlob ->
-                  releaseDynamicCapture false fieldOffset
-                    (Printf.sprintf "captures_%d_%d" index captureIndex)
+                  releaseDynamicBufferChildField Symbolic.X0 fieldOffset false
               | AST.TInt ->
-                  releaseDynamicCapture true fieldOffset
-                    (Printf.sprintf "captures_%d_%d" index captureIndex)
+                  releaseDynamicBufferChildField Symbolic.X0 fieldOffset true
               | _ -> (
                   match tryRcReleasePlanOfType ctx.releaseTypes captureType with
                   | Some (MemoryModel.DynamicBufferRelease operation) ->
-                      releaseDynamicCapture
+                      releaseDynamicBufferChildField Symbolic.X0 fieldOffset
                         (operation = MemoryModel.DynamicIntBuffer)
-                        fieldOffset
-                        (Printf.sprintf "captures_%d_%d" index captureIndex)
                   | Some
                       (MemoryModel.RootRelease
                          ( _,

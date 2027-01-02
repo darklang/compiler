@@ -143,35 +143,11 @@ let generateListRefCountDecHelperWith (helperLabel : string)
     ]
   in
   let releaseDynamicBufferPayload =
-    let refcountUpdate = releaseBufferCount Symbolic.X12 Symbolic.X14 leakDec in
-    let taggedGuard =
-      if helperLabel = listRefCountDecBlobHelperLabel then
-        [
-          Symbolic.AND_imm (Symbolic.X13, Symbolic.X12, 1L);
-          Symbolic.CBNZ (Symbolic.X13, leafPayloadDone);
-        ]
-      else []
-    in
-    [
-      Symbolic.LDR
-        (Symbolic.X12, ARM64EmitReferenceCounts.(scratchTraversal.node), 0);
-      Symbolic.CBZ (Symbolic.X12, leafPayloadDone);
-    ]
-    @ taggedGuard
-    @ [
-        Symbolic.CMP_reg (Symbolic.X12, Symbolic.X27);
-        Symbolic.B_cond_label (Symbolic.LT, leafPayloadDone);
-        Symbolic.CMP_reg (Symbolic.X12, Symbolic.X28);
-        Symbolic.B_cond_label (Symbolic.GT, leafPayloadDone);
-        Symbolic.LDR (Symbolic.X14, Symbolic.X12, 0);
-      ]
-    @ ARM64Operands.loadImmediate Symbolic.X13 Int64.max_int
-    @ [
-        Symbolic.CMP_reg (Symbolic.X14, Symbolic.X13);
-        Symbolic.B_cond_label (Symbolic.EQ, leafPayloadDone);
-      ]
-    @ refcountUpdate
-    @ [ Symbolic.Label leafPayloadDone ]
+    Symbolic.LDR
+      (Symbolic.X12, ARM64EmitReferenceCounts.(scratchTraversal.node), 0)
+    :: releaseBuffer HeapBuffer
+         ~tagged:(helperLabel = listRefCountDecBlobHelperLabel)
+         Symbolic.X12 ~count:Symbolic.X14 leakDec
   in
   let releaseRecursivePayload (sourceType : AST.semanticType) =
     [
@@ -299,42 +275,6 @@ let generateListRefCountDecHelperWith (helperLabel : string)
       Symbolic.Label leafPayloadDone;
     ]
   in
-  let releasePlanDynamicBufferFieldFrom (baseReg : Symbolic.reg)
-      (fieldOffset : int) (path : string) (operation : MemoryModel.rcOperation)
-      : Symbolic.instr list =
-    let fieldDone =
-      label (Printf.sprintf "leaf_plan_dynamic_%s_%d_done" path fieldOffset)
-    in
-    let refcountUpdate = releaseBufferCount Symbolic.X12 Symbolic.X14 leakDec in
-    let taggedGuard =
-      match operation with
-      | MemoryModel.DynamicIntBuffer ->
-          [
-            Symbolic.AND_imm (Symbolic.X13, Symbolic.X12, 1L);
-            Symbolic.CBNZ (Symbolic.X13, fieldDone);
-          ]
-      | _ -> []
-    in
-    [
-      Symbolic.LDR (Symbolic.X12, baseReg, int16 fieldOffset);
-      Symbolic.CBZ (Symbolic.X12, fieldDone);
-    ]
-    @ taggedGuard
-    @ [
-        Symbolic.CMP_reg (Symbolic.X12, Symbolic.X27);
-        Symbolic.B_cond_label (Symbolic.LT, fieldDone);
-        Symbolic.CMP_reg (Symbolic.X12, Symbolic.X28);
-        Symbolic.B_cond_label (Symbolic.GT, fieldDone);
-        Symbolic.LDR (Symbolic.X14, Symbolic.X12, 0);
-      ]
-    @ ARM64Operands.loadImmediate Symbolic.X15 Int64.max_int
-    @ [
-        Symbolic.CMP_reg (Symbolic.X14, Symbolic.X15);
-        Symbolic.B_cond_label (Symbolic.EQ, fieldDone);
-      ]
-    @ refcountUpdate
-    @ [ Symbolic.Label fieldDone ]
-  in
   let releasePlanManagedRootFieldFrom (baseReg : Symbolic.reg)
       (fieldOffset : int) (path : string) (helperLabel : string) :
       Symbolic.instr list =
@@ -368,7 +308,10 @@ let generateListRefCountDecHelperWith (helperLabel : string)
       Symbolic.instr list =
     match fieldReleasePlan with
     | MemoryModel.DynamicBufferRelease operation ->
-        releasePlanDynamicBufferFieldFrom baseReg fieldOffset path operation
+        Symbolic.LDR (Symbolic.X12, baseReg, int16 fieldOffset)
+        :: releaseBuffer HeapBuffer
+             ~tagged:(operation = MemoryModel.DynamicIntBuffer)
+             Symbolic.X12 ~count:Symbolic.X14 leakDec
     | MemoryModel.RootRelease (_, MemoryModel.TaggedList, _) ->
         releasePlanManagedRootFieldFrom baseReg fieldOffset path
           (leafListHelperLabelForReleasePlan fieldReleasePlan)

@@ -66,7 +66,7 @@ type fReg =
   | D30
   | D31
 
-type condition = EQ | NE | LT | GT | LE | GE | LO | HI | LS | HS
+type condition = EQ | NE | LT | GT | LE | GE | LO | HI | LS | HS | VS | VC
 
 type extend =
   | ExtendUXTB
