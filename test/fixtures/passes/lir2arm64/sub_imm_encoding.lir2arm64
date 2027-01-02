@@ -11,7 +11,6 @@ Ret
 STP_pre(X29, X30, SP, -16)
 MOV_reg(X29, SP)
 MOVZ(X1, 10, 0)
-SUB_imm(X1, X1, 3)
-MOV_reg(X0, X1)
+SUB_imm(X0, X1, 3)
 LDP_post(X29, X30, SP, 16)
 RET
