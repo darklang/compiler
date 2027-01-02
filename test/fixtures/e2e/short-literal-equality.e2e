@@ -1,0 +1,10 @@
+// Match runtime buffers by their full UTF-8 byte lengths, including embedded zeros.
+Stdlib.List.map(Stdlib.String.split("a,,bb,", ","), fun s -> s == "") = [false, true, false, true]
+Stdlib.List.map(Stdlib.String.split("a,a\0,a\0b,a\0c", ","), fun s -> "a\0b" == s) = [false, false, true, false]
+Stdlib.List.map(Stdlib.String.toList("!¡é🚲🚗"), fun c -> match c with | '!' -> 1s64 | 'é' -> 2s64 | '🚲' -> 3s64 | _ -> 0s64) = [1s64, 0s64, 2s64, 3s64, 0s64]
+Stdlib.List.map(Stdlib.String.split("café,cafe,cafè,cafés", ","), fun s -> s != "café") = [false, true, true, true]
+
+// Check both ends of a full word and the first byte beyond it.
+Stdlib.List.map(Stdlib.String.split("abcdefgh,xbcdefgh,abcdefgX,abcdefg,abcdefghi", ","), fun s -> s == "abcdefgh") = [true, false, false, false, false]
+Stdlib.List.map(Stdlib.String.split("abcdefgh,abcdefghi,abcdefghX", ","), fun s -> s == "abcdefghi") = [false, true, false]
+Stdlib.List.map([None, Some(""), Some("a")], fun value -> value == Some("")) = [false, true, false]
