@@ -1,0 +1,25 @@
+// Recursive scans must preserve preorder across a deep skew tree and its suffix.
+let prefixValues (n: Int64) (items: List<Int64>) : List<Int64> =
+  if n <= 0s64 then items
+  else prefixValues(n - 1s64, Stdlib.List.prepend(items, n))
+
+let scanDigits (items: List<Int64>) (stop: Int64) (acc: Int64) : Int64 =
+  match items with
+  | [] -> acc
+  | x :: rest -> if x == stop then acc else scanDigits(rest, stop, acc * 10s64 + x)
+
+scanDigits([], 0s64, 42s64) = 42s64
+scanDigits(prefixValues(3s64, []), 0s64, 0s64) = 123s64
+// The first four elements of a seven-node tree end at the left subtree's right leaf.
+let xs = prefixValues(7s64, []) in (scanDigits(xs, 1s64, 0s64), scanDigits(xs, 4s64, 0s64), scanDigits(xs, 5s64, 0s64), scanDigits(xs, 0s64, 0s64)) = (0s64, 123s64, 1234s64, 1234567s64)
+let xs = prefixValues(15s64, []) in (scanDigits(xs, 6s64, 0s64), scanDigits(xs, 9s64, 0s64)) = (12345s64, 12345678s64)
+// A singleton before a deep digit changes the logical offset of the indexed continuation.
+scanDigits(prefixValues(8s64, []), 0s64, 0s64) = 12345678s64
+let xs = prefixValues(7s64, Stdlib.List.range(8s64, 40s64)) in scanDigits(xs, 10s64, 0s64) = 123456789s64
+
+// A caller can use both directions of the same scan and retain the original list.
+let scanBoth (xs: List<Int64>) : (Int64 * Int64 * Int64) =
+  let back = scanDigits(Stdlib.List.reverse(xs), 3s64, 0s64) in
+  (back, scanDigits(xs, 5s64, 0s64), Stdlib.List.length(xs))
+
+scanBoth(prefixValues(7s64, [])) = (7654s64, 1234s64, 7s64)
