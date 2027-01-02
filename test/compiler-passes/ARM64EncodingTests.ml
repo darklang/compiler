@@ -273,6 +273,42 @@ let testPreparedChunksPreserveWholeProgramEncoding () =
       "Prepared chunk composition changed whole-program encoding or retained a \
        group-local relocation"
 
+(* Put a load at PC + 4, with the pool at the last reachable word.
+   Moving the pool eight bytes farther must also move the branch target. *)
+let testFloatLiteralReach () =
+  let prepare code = (code, prepareSymbolicChunk code) in
+  let padding words = prepare (List.init words (fun _ -> Symbolic.RET)) in
+  let page = padding 1024 in
+  let pages = List.init 255 (fun _ -> page) in
+  let branch = prepare [ Symbolic.B_label "after" ] in
+  let load =
+    prepare
+      [
+        Symbolic.LDR_fp_literal (D2, 0.2); Symbolic.Label "after"; Symbolic.RET;
+      ]
+  in
+  let floats = LiteralPool.createFloatPool (List.to_seq [ 0.2 ]) in
+  let encode tailWords =
+    let sources, chunks =
+      List.split (branch :: load :: padding tailWords :: pages)
+    in
+    let fitted = fitFloatLoads floats ~sources:(fun () -> sources) chunks in
+    encodePreparedChunksWithPools fitted LiteralPool.emptyStringPool floats
+      Platform.Linux false
+  in
+  let near = encode 1020 in
+  let far = encode 1022 in
+  let pageOffset = ELF.dataStart (4 * Array.length far) mod 4096 in
+  if near.(0) <> 0x14000002l || near.(1) <> 0x5C7FFFE2l then
+    Error "branch or maximum positive LDR D2 displacement is incorrect"
+  else if
+    far.(0) <> 0x14000004l
+    || far.(1) <> 0x90000809l
+    || far.(2) <> encodeWord (ADD_imm (X9, X9, pageOffset))
+    || far.(3) <> encodeWord (LDR_fp (D2, X9, 0))
+  then Error "out-of-range load or relocated branch does not address its target"
+  else Ok ()
+
 let testRotatedLogicalImmediateEncoding () =
   match encode (AND_imm (X2, X0, 0xfffffffffffffff8L)) with
   | [ word ] when word = 0x927df002l -> Ok ()
@@ -332,6 +368,7 @@ let tests =
     ("BIC register encoding", testBICRegisterEncoding);
     ( "prepared chunks preserve whole-program encoding",
       testPreparedChunksPreserveWholeProgramEncoding );
+    ("float-literal reach and branch relocation", testFloatLiteralReach);
     ("rotated logical immediate encoding", testRotatedLogicalImmediateEncoding);
     ("byte popcount sequence encoding", testBytePopcountSequenceEncoding);
     ( "invalid ASSERT-DIFFERENT value is rejected",

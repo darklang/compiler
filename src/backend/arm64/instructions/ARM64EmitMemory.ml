@@ -105,12 +105,9 @@ let emitHeapStore (ctx : codeGenContext) (addr : LIR.reg) (offset : int)
             (loadStringLiteralPointer Symbolic.X9 value
             @ [ Symbolic.STR (Symbolic.X9, addrReg, int16 offset) ])
       | LIR.FloatSymbol value, _ ->
-          let labelRef = floatDataLabel value in
           Ok
             [
-              Symbolic.ADRP (Symbolic.X9, labelRef);
-              Symbolic.ADD_label (Symbolic.X9, Symbolic.X9, labelRef);
-              Symbolic.LDR_fp (Symbolic.D15, Symbolic.X9, 0);
+              Symbolic.LDR_fp_literal (Symbolic.D15, value);
               Symbolic.STR_fp (Symbolic.D15, addrReg, int16 offset);
             ]
       | _ -> Error "Unsupported operand type in HeapStore")

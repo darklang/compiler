@@ -234,7 +234,6 @@ let emitSleep (ctx : codeGenContext) (effectId : int) (delayMs : LIR.fReg) =
       let interruptedLabel = label "interrupted" in
       let releaseLabel = label "release" in
       let completeLabel = label "complete" in
-      let millionLabel = floatDataLabel 1000000.0 in
       let resultCheck =
         match ARM64.targetOS ctx.target with
         | Platform.Linux ->
@@ -268,9 +267,7 @@ let emitSleep (ctx : codeGenContext) (effectId : int) (delayMs : LIR.fReg) =
               ] )
       in
       [
-        Symbolic.ADRP (Symbolic.X9, millionLabel);
-        Symbolic.ADD_label (Symbolic.X9, Symbolic.X9, millionLabel);
-        Symbolic.LDR_fp (Symbolic.D16, Symbolic.X9, 0);
+        Symbolic.LDR_fp_literal (Symbolic.D16, 1000000.0);
         Symbolic.FMUL (Symbolic.D16, delayReg, Symbolic.D16);
         Symbolic.FCVTZS (Symbolic.X9, Symbolic.D16);
         Symbolic.CMP_imm (Symbolic.X9, 0);

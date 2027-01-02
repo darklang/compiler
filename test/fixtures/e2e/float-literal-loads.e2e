@@ -1,0 +1,8 @@
+// Branches select adjacent binary64 values and the binary64 limits.
+let selectRate (higher: Bool) : Float = if higher then 0.20000000000000004 else 0.2
+Stdlib.Float64.toBits (selectRate(true)) = 4596373779694328219u64
+Stdlib.Float64.toBits (selectRate(false)) = 4596373779694328218u64
+let selectLimit (index: Int64) : Float = if index < 0s64 then -0.0 else if index == 0s64 then 5e-324 else 1.7976931348623157e308
+Stdlib.Float64.toBits (selectLimit (-1s64)) = 9223372036854775808u64
+Stdlib.Float64.toBits (selectLimit(0s64)) = 1u64
+Stdlib.Float64.toBits (selectLimit(1s64)) = 9218868437227405311u64
