@@ -259,6 +259,7 @@ let prettyPrintLabelRef = function
    Floating-point instructions
 *)
 let prettyPrintARM64Instr = function
+  | Symbolic.LiteralWord word -> Printf.sprintf "LiteralWord(%ld)" word
   | Symbolic.ClosurePayloadSize bytes ->
       Printf.sprintf "ClosurePayloadSize(%d)" bytes
   | Symbolic.MOVZ (dest, imm, shift) ->
@@ -1113,7 +1114,7 @@ let prettyPrintARM64Instr = function
 (* Compare executable instructions independently of labels and entry metadata. *)
 let arm64Instructions =
   List.filter (function
-    | Symbolic.Label _ | Symbolic.ClosurePayloadSize _ -> false
+    | Symbolic.Label _ | Symbolic.ClosurePayloadSize _ | Symbolic.LiteralWord _ -> false
     | _ -> true)
 
 let prettyPrintARM64 instrs =

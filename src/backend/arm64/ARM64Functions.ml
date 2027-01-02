@@ -28,8 +28,8 @@ open ProcessLifecycle
    can fall through. The terminating epilogue makes the overflow trap a
    cold out-of-line block reached only by explicit allocation branches.
 *)
-let convertFunction ?(runtimeHelper = false) heapOverflowTrapBody
-    (ctx : codeGenContext) (func : LIR.functionDef) =
+let convertBody ~runtimeHelper heapOverflowTrapBody (ctx : codeGenContext)
+    (func : LIR.functionDef) =
   let epilogueLabel = "_epilogue_" ^ func.LIR.name in
   let overflowLabel = heapOverflowLabelPrefix ^ func.LIR.name in
   let needsHeapOverflowTrap =
@@ -140,23 +140,6 @@ let convertFunction ?(runtimeHelper = false) heapOverflowTrapBody
           generateEpilogue func.LIR.usedCalleeSaved usedCalleeSavedF
             func.LIR.stackSize
       in
-      let functionEntryLabel =
-        let entry = Symbolic.Label func.LIR.name in
-        if runtimeHelper || func.LIR.name = "_start" then [ entry ]
-        else
-          (* The process starts at the first word of the text segment.
-             All callable functions store the closure payload size just
-             before their entry label. *)
-          let payloadSize =
-            let facts =
-              match func.LIR.codegenFacts with
-              | Some facts -> facts
-              | None -> LIR.analyzeFunctionCodegenFacts func
-            in
-            Option.value facts.LIR.closurePayloadSizeFromParams ~default:8
-          in
-          [ Symbolic.ClosurePayloadSize payloadSize; entry ]
-      in
       let rootFrameInit =
         if func.LIR.name = "_start" then
           [
@@ -167,10 +150,38 @@ let convertFunction ?(runtimeHelper = false) heapOverflowTrapBody
         else []
       in
       Ok
-        (functionEntryLabel @ rootFrameInit @ prologue @ heapInit @ entryHook
-       @ cfgInstructions @ epilogueLabelInstructions @ epilogue
-       @ heapOverflowTrap
-       @
-       if func.LIR.name = "_start" then
-         ProcessLifecycle.generateTerminalRuntime ctx.target
-       else [])
+        (rootFrameInit @ prologue @ heapInit @ entryHook @ cfgInstructions
+       @ epilogueLabelInstructions @ epilogue @ heapOverflowTrap
+        @
+        if func.LIR.name = "_start" then
+          ProcessLifecycle.generateTerminalRuntime ctx.target
+        else [])
+
+let convertFunction ?(runtimeHelper = false) heapOverflowTrapBody
+    (ctx : codeGenContext) (func : LIR.functionDef) =
+  let functionEntryLabel =
+    let entry = Symbolic.Label func.LIR.name in
+    if runtimeHelper || func.LIR.name = "_start" then [ entry ]
+    else
+      (* The process starts at the first word of the text segment.
+         All callable functions store the closure payload size just
+         before their entry label. *)
+      let payloadSize =
+        let facts =
+          match func.LIR.codegenFacts with
+          | Some facts -> facts
+          | None -> LIR.analyzeFunctionCodegenFacts func
+        in
+        Option.value facts.LIR.closurePayloadSizeFromParams ~default:8
+      in
+      [ Symbolic.ClosurePayloadSize payloadSize; entry ]
+  in
+  let lookup =
+    if runtimeHelper || func.LIR.name = "_start" || profiling ctx then None
+    else ARM64FloatLookup.lower func.LIR.cfg
+  in
+  match lookup with
+  | Some body -> Ok (functionEntryLabel @ body)
+  | None ->
+      convertBody ~runtimeHelper heapOverflowTrapBody ctx func
+      |> Result.map (fun body -> functionEntryLabel @ body)

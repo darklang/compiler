@@ -87,6 +87,7 @@ type labelRef = CodeLabel of string | DataLabel of dataRef
 
 type instr =
   | ClosurePayloadSize of int
+  | LiteralWord of int32
   | MOVZ of reg * int * int
   | MOVN of reg * int * int
   | MOVK of reg * int * int
