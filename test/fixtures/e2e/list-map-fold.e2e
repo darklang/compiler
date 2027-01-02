@@ -20,3 +20,20 @@ mapFold([1s64, 2s64, 3s64]) = 220s64
 mapFold(Stdlib.List.drop(Stdlib.List.range(1s64, 65s64), 32s64)) = 134807218738971399s64
 sharedMap([1s64, 2s64, 3s64]) = (9s64, [2s64, 3s64, 4s64])
 effectfulMapFold([1s64, 2s64]) = stdout="map\nmap\ninitial\nfold\nfold\n5\n" stderr=""
+
+// Removing a cancelled capture must preserve live captures from both callbacks.
+let mixedCaptures (xs: List<Int64>) (factor: Int64) (shift: Int64) (bias: Int64) : Int64 =
+    let values = Stdlib.List.map(xs, fun x -> x * factor + shift - shift) in
+    Stdlib.List.fold(values, 0s64, fun acc x -> acc + x + bias)
+
+mixedCaptures([1s64, 2s64], 3s64, 9223372036854775807s64, 7s64) = 23s64 // leak_check
+
+let traceScale (x: Int64) : Int64 =
+    let _ = Stdlib.printLine("map") in x * 2s64 + 1s64
+
+let traceHelpers (xs: List<Int64>) : Int64 =
+    let values = Stdlib.List.map(xs, fun x -> traceScale(x)) in
+    let seed = let _ = Stdlib.printLine("seed") in 0s64 in
+    Stdlib.List.fold(values, seed, fun acc x -> acc + x)
+
+traceHelpers([1s64, 2s64]) = stdout="map\nmap\nseed\n8\n" stderr=""

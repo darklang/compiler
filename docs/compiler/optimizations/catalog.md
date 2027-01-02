@@ -111,7 +111,10 @@ one byte, preserving CRLF and multi-codepoint graphemes.
 
 When a loop builds a reversed list of characters by converting each byte
 to a Unicode scalar, `AsciiRangeCopy` checks that the reader returns the
-unmodified byte and the loop consumes one byte per step. With an empty
+unmodified byte and the loop consumes one byte per step. The check accepts
+either operand order for the end comparison and the increment. It follows
+bindings along the chain of unary conversions, so naming the byte or
+reversed characters preserves the fast path. With an empty
 accumulator and an in-bounds ASCII range, it copies the range directly.
 The original loop handles all other inputs. For example, the UTF-8 bytes
 of `é` become the two scalars `Ã©` in this loop.
@@ -131,6 +134,11 @@ and escaping tails use the persistent traversal. The short-left path in
 materialize its unvisited Int64 suffix once when it returns the suffix
 directly or alongside an accumulator. The suffix skips complete skew
 digits before rebuilding the boundary.
+
+A single-use binding can connect a producer to its consumer when the
+intervening arguments are inert reads. For example, a fold can consume a
+named `String.split` result through a local alias or a named initial value.
+If the fold callback also uses the split result, the list stays live.
 
 A single-use `String.toList` feeding a recursive cons walk can use a
 grapheme cursor. It advances across the same byte boundaries as
@@ -341,6 +349,11 @@ fields and recursive updates.
 
 ## Indexed list loops
 
+A private list of booleans can use packed storage even if the caller binds
+the allocation size first. A guard may call a helper on scalar arguments
+while the loop carries the buffer. The guard cannot access the buffer or
+a previous version through those arguments.
+
 SSA can version an indexed list loop at entry, with a checked worker and a
 worker for in-bounds indices. The range proof covers inward-moving endpoints
 and reads or writes at either endpoint. Successful list updates preserve
@@ -364,8 +377,15 @@ position.
 
 Pure complementary Int64 filters over one list can share a stable partition.
 A comparison can appear directly or in a helper whose sole operation is the
-comparison. `SSATraversal` also supplies this proof to map and filter fusion.
+comparison. A zero difference also proves equality under wrapping subtraction.
+The sign of a difference is insufficient to order the values across overflow.
 The large-list worker streams one input buffer into three output buffers.
+
+Map and filter fusion into a left fold can expand one level of straight-line
+scalar helpers within the callback size limit. Each operation must be total.
+For example, division still rules out executing a fold callback on rejected
+elements. Fused callbacks can cancel `(x + y) - y` under Int64 wraparound.
+
 A sole fold of `Bytes.toList(bytes)` can read the original byte payload in
 order and invoke the same callback on each byte.
 

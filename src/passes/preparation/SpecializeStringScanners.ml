@@ -232,7 +232,7 @@ let specialize symbols (f : C.functionDef) =
 (* Keep the original function for list callers, closures and escaped tails.
    Replace the conversion in its argument slot so every input is still
    evaluated exactly once in source order. *)
-let run ~calledFunctions ~mapCalls program =
+let run ~calledFunctions program =
   let symbols, tops = C.viewProgram program in
   let visit ((symbols, workers) as acc) = function
     | C.FunctionDef ({ C.body = C.Match _; typeParams = []; _ } as f) -> (
@@ -245,8 +245,7 @@ let run ~calledFunctions ~mapCalls program =
   let symbols, workers = List.fold_left visit (symbols, F.empty) tops in
   if F.isEmpty workers then program
   else
-    let rewrite target args =
-      let original = C.Call (target, args) in
+    let rewrite original target args =
       match F.tryFind target workers with
       | None -> original
       | Some (pos, (worker : C.functionDef)) -> (
@@ -261,7 +260,27 @@ let run ~calledFunctions ~mapCalls program =
               call worker.C.id (values @ [ C.Int64Literal 0L ])
           | _ -> original)
     in
-    let transform = mapCalls rewrite in
+    let transform body =
+      let visit () expr =
+        let result =
+          match expr with
+          | C.Call (target, args) -> rewrite expr target args
+          | C.Let
+              ( C.LPVariable id,
+                (C.Call (convert, _) as value),
+                (C.Call (target, _) as body) )
+            when F.containsKey target workers
+                 && C.functionName convert symbols
+                    = Some "Darklang.Stdlib.String.toList" -> (
+              match CheckedExpressionMap.inlineArgument id value body with
+              | Some (C.Call (_, args)) -> rewrite expr target args
+              | _ -> expr)
+          | _ -> expr
+        in
+        (result, ())
+      in
+      fst (CheckedExpressionMap.mapExpr visit () body)
+    in
     (* Only emit a cursor when a direct conversion was actually consumed.
        A function used exclusively on real lists needs no second copy. *)
     let visit used top =

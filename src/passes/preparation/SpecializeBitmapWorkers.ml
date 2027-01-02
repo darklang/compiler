@@ -66,6 +66,20 @@ let specialize symbols definitions =
   let kernel name =
     C.tryFindFunctionId ("Darklang.Stdlib.List.__" ^ name) symbols
   in
+  (* A scalar guard helper may observe its arguments, never the owner's
+     storage. Keep the call intact so exceptions and argument order survive. *)
+  let guard lists = function
+    | C.Call (target, args) when List.for_all (simple lists) (N.toList args)
+      -> (
+        match F.tryFind target (Lazy.force definitions) with
+        | Some f ->
+            C.functionReturnType f = AST.TBool
+            && List.for_all
+                 (fun (_, typ) -> scalar (C.semanticType typ))
+                 (N.toList f.C.params)
+        | None -> false)
+    | test -> simple lists test
+  in
   (* An owner is either the current version of the list or absent after a
      consuming call. A worker returning a list always returns that same buffer.
      The original functions keep their signatures for all other callers. *)
@@ -130,7 +144,7 @@ let specialize symbols definitions =
         in
         let* body, clones = tail active clones lists owner body in
         Some (C.Let (pattern, value, body), clones)
-    | C.If (test, yes, no) when simple lists test ->
+    | C.If (test, yes, no) when guard lists test ->
         let* yes, clones = recur clones yes in
         let* no, clones = recur clones no in
         Some (C.If (test, yes, no), clones)
@@ -171,9 +185,9 @@ let specialize symbols definitions =
     | _ when simple lists expr -> Some (expr, clones)
     | _ -> transfer active clones lists owner expr
   in
-  fun symbols clones (f : C.functionDef) ->
+  let allocation symbols clones expr =
     let* buffer, inputs, continuation, symbols =
-      match f.C.body with
+      match expr with
       | C.Let (C.LPVariable id, C.Call (repeat, inputs), body)
         when named repeat "repeat_bool" ->
           Some (id, inputs, body, symbols)
@@ -210,6 +224,19 @@ let specialize symbols definitions =
               continuation,
               C.Sequence (call release [ C.Local buffer ], C.Local result) ) )
     in
+    Some (symbols, clones, body)
+  in
+  (* Retain preceding bindings at their original evaluation points. Only
+     the suffix starting at the allocation owns and releases the buffer. *)
+  let rec specializeBody symbols clones expr =
+    match expr with
+    | C.Let (pattern, value, next) when simple B.empty value ->
+        let* symbols, clones, next = specializeBody symbols clones next in
+        Some (symbols, clones, C.Let (pattern, value, next))
+    | _ -> allocation symbols clones expr
+  in
+  fun symbols clones (f : C.functionDef) ->
+    let* symbols, clones, body = specializeBody symbols clones f.C.body in
     Some (symbols, clones, { f with C.body })
 
 let run program =

@@ -154,3 +154,27 @@ let rec mapExpr rewrite state expr =
         (C.BoundaryRender (renderer, value), next)
   in
   rewrite next mapped
+
+let inlineArgument binding value body =
+  let module B = ClosureAnalysis.BindingSet in
+  let independent x =
+    not (B.mem binding (ClosureAnalysis.freeVars x B.empty))
+  in
+  (* Only cross inert reads. A later argument may refer to this binding even
+     through a nested closure, in which case the original allocation must stay. *)
+  let rec replace = function
+    | [] -> None
+    | C.Local id :: rest when id = binding ->
+        if List.for_all independent rest then Some (value :: rest) else None
+    | ((C.Local _ | C.Int64Literal _ | C.BoolLiteral _) as x) :: rest ->
+        Option.map (fun xs -> x :: xs) (replace rest)
+    | _ -> None
+  in
+  let args xs =
+    Option.map NonEmptyList.fromList (replace (NonEmptyList.toList xs))
+  in
+  match body with
+  | C.Call (id, xs) -> Option.map (fun xs -> C.Call (id, xs)) (args xs)
+  | C.TypeApp (id, types, xs) ->
+      Option.map (fun xs -> C.TypeApp (id, types, xs)) (args xs)
+  | _ -> None

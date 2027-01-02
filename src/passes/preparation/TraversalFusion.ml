@@ -38,20 +38,30 @@ let plan symbols expr =
           [ list; initial; callback ]
     | _ -> None
   in
+  (* Look through single-use aliases and seeds, innermost first. An
+     intervening computation that cannot remain in order stops fusion. *)
+  let rec consumer = function
+    | C.Let (C.LPVariable id, value, body) ->
+        let* body = consumer body in
+        CheckedExpressionMap.inlineArgument id value body
+    | C.TypeApp (id, _, _) as body when named id "Darklang.Stdlib.List.fold" ->
+        Some body
+    | _ -> None
+  in
   match expr with
   | C.TypeApp (id, types, { N.head = source; tail = [ initial; callback ] })
     when named id "Darklang.Stdlib.List.fold" ->
       fold source types initial callback
   | C.Let
-      ( C.LPVariable bound,
-        source,
-        C.TypeApp
-          (id, types, { N.head = C.Local input; tail = [ initial; callback ] })
-      )
-    when bound = input
-         && named id "Darklang.Stdlib.List.fold"
-         && not (uses bound initial || uses bound callback) ->
-      fold source types initial callback
+      (C.LPVariable _, (C.Call (producer, _) | C.TypeApp (producer, _, _)), _)
+    when named producer "Darklang.Stdlib.String.split"
+         || named producer "Darklang.Stdlib.List.reverse" -> (
+      match consumer expr with
+      | Some
+          (C.TypeApp
+             (_, types, { N.head = source; tail = [ initial; callback ] })) ->
+          fold source types initial callback
+      | _ -> None)
   | C.Let
       ( C.LPVariable old,
         C.TypeApp
@@ -99,6 +109,6 @@ let rewrite symbols expr =
   | C.Let
       ( C.LPVariable _,
         (C.Call _ | C.TypeApp _),
-        C.TypeApp (_, _, { N.tail = [ _; _ ]; _ }) ) ->
+        (C.TypeApp (_, _, { N.tail = [ _; _ ]; _ }) | C.Let _) ) ->
       Option.value ~default:expr (plan symbols expr)
   | _ -> expr
