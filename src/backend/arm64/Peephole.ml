@@ -237,6 +237,16 @@ let peepholeOptimize (instrs : Symbolic.instr list) =
         else optimize (Symbolic.MOV_reg (dest, src1) :: acc) rest
     | Symbolic.B_label target :: Symbolic.Label lbl :: rest when target = lbl ->
         optimize (Symbolic.Label lbl :: acc) rest
+    (* Both paths execute the same move before joining. Keep the second
+       entry label so its other predecessors still execute the move. *)
+    | (( Symbolic.MOVZ _ | Symbolic.MOVN _ | Symbolic.MOVK _
+       | Symbolic.MOV_reg _ | Symbolic.FMOV_reg _ | Symbolic.FMOV_zero _
+       | Symbolic.FMOV_imm _ | Symbolic.FMOV_to_gp _ | Symbolic.FMOV_from_gp _
+         ) as move)
+      :: Symbolic.B_label target
+      :: (Symbolic.Label _ :: next :: Symbolic.Label join :: _ as rest)
+      when target = join && move = next ->
+        optimize acc rest
     | Symbolic.LSL_imm (lslDest, lslSrc, shift)
       :: Symbolic.ADD_reg (addDest, addSrc1, addSrc2)
       :: rest

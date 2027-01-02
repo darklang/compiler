@@ -1,0 +1,22 @@
+// Equal return values must preserve the effects of the selected arm.
+let announce (silent: Bool) : Int64 =
+  if silent then 37s64
+  else let _ = Stdlib.printLine("ready") in 37s64
+
+announce(false) = stdout="ready\n37\n" stderr="" disable_opt_inline=true
+announce(true) = stdout="37\n" stderr="" disable_opt_inline=true
+
+// A different return value or an additional effect prevents fallthrough.
+let chooseCode (silent: Bool) : Int64 =
+  if silent then 38s64
+  else let _ = Stdlib.printLine("ready") in 37s64
+
+chooseCode(false) = stdout="ready\n37\n" stderr="" disable_opt_inline=true
+chooseCode(true) = stdout="38\n" stderr="" disable_opt_inline=true
+
+let reportSide (left: Bool) : Int64 =
+  if left then let _ = Stdlib.printLine("left") in 37s64
+  else let _ = Stdlib.printLine("right") in 37s64
+
+reportSide(false) = stdout="right\n37\n" stderr="" disable_opt_inline=true
+reportSide(true) = stdout="left\n37\n" stderr="" disable_opt_inline=true
