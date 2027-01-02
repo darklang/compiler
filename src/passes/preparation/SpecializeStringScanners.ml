@@ -89,14 +89,23 @@ let group rows =
 
 let specialize symbols (f : C.functionDef) =
   let* input, position, state, split, cases = subject f in
-  let* empty =
-    match (N.toList cases.N.head.C.patterns, cases.N.head.C.guard) with
-    | [ p ], None -> (
+  (* Keep guards inside the end-of-input branch, in source order. Only
+     consume a prefix of empty patterns with an unconditional fallback. *)
+  let rec finishInput (case : C.matchCase) rest =
+    match case.C.patterns with
+    | { N.head = p; tail = [] } -> (
         match split p with
-        | Some (C.PWildcard, C.PList []) -> Some cases.N.head.C.body
+        | Some (C.PWildcard, C.PList []) -> (
+            match (case.C.guard, rest) with
+            | None, _ -> Some (case.C.body, rest)
+            | Some guard, next :: more ->
+                let* fallback, remaining = finishInput next more in
+                Some (C.If (guard, case.C.body, fallback), remaining)
+            | Some _, [] -> None)
         | _ -> None)
     | _ -> None
   in
+  let* empty, nonempty = finishInput cases.N.head cases.N.tail in
   let kernel name =
     C.tryFindFunctionId ("Darklang.Stdlib.String.__" ^ name) symbols
   in
@@ -190,7 +199,7 @@ let specialize symbols (f : C.functionDef) =
         if List.length pats > 1 && Option.is_some case.C.guard then None
         else loop rows pats
   in
-  let* rows = collect [] cases.N.tail in
+  let* rows = collect [] nonempty in
   let* step =
     match (state, rows) with
     | None, [ { C.guard = None; body; _ } ] -> Some body
