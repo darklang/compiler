@@ -332,6 +332,13 @@ let addTarget original target plan =
     contracts = F.add target.worker target.signature plan.contracts;
   }
 
+let maxWorkerSize = 1024
+
+let workerSize (func : S.functionDef) =
+  S.LabelMap.fold
+    (fun _ b n -> n + 1 + List.length b.S.operations)
+    func.S.blocks 0
+
 let plan ~reuseRecords ~isListUpdate ctx functions =
   let signature typ =
     match collectionSignature ctx typ with
@@ -379,11 +386,6 @@ let plan ~reuseRecords ~isListUpdate ctx functions =
       (fun plan func -> calls func (fun _ id _ plan -> published id plan) plan)
       empty functions
   in
-  let sizeOf (func : S.functionDef) =
-    S.LabelMap.fold
-      (fun _ b n -> n + 1 + List.length b.S.operations)
-      func.S.blocks 0
-  in
   let candidates =
     List.fold_left
       (fun candidates (func : S.functionDef) ->
@@ -403,9 +405,10 @@ let plan ~reuseRecords ~isListUpdate ctx functions =
                       else inputs)
                     Set.empty func.S.typedParams signature.O.parameters
                 in
-                let size = sizeOf func in
+                let size = workerSize func in
                 if
-                  size > 1024 || not (Set.subset inputs (transferable ctx func))
+                  size > maxWorkerSize
+                  || not (Set.subset inputs (transferable ctx func))
                 then candidates
                 else
                   let returns =
@@ -515,7 +518,7 @@ let plan ~reuseRecords ~isListUpdate ctx functions =
            ((func : S.functionDef), signature, inputs, _, size) ->
         let func, size =
           match F.tryFind id guarded with
-          | Some worker -> (worker, sizeOf worker)
+          | Some worker -> (worker, workerSize worker)
           | None -> (func, size)
         in
         if

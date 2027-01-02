@@ -7,6 +7,11 @@ type plan = {
   workers : (AST.functionId * RcValueFacts.TempSet.t * SSAANF.functionDef) list;
 }
 
+val maxWorkerSize : int
+
+val workerSize : SSAANF.functionDef -> int
+(** Count blocks and operations for consuming and exclusive variants. *)
+
 val plan :
   reuseRecords:bool ->
   isListUpdate:(string -> bool) ->
