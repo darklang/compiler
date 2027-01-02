@@ -125,6 +125,7 @@ let getUsedVRegs instr =
   | LIR.RawGet (_, ptr, byteOffset) ->
       (regToVReg ptr |> Option.to_list)
       @ (regToVReg byteOffset |> Option.to_list)
+  | LIR.RawWriteZero (ptr, byteOffset)
   | LIR.RawGetByte (_, ptr, byteOffset) ->
       (regToVReg ptr |> Option.to_list)
       @ (regToVReg byteOffset |> Option.to_list)
@@ -216,6 +217,7 @@ let getDefinedVReg instr =
   | LIR.RawFree _ -> None
   | LIR.RawFreeSized _ | LIR.RecycleFixedBlock _ | LIR.RefCountDecField _ -> None
   | LIR.MappedFree _ -> None
+  | LIR.RawWriteZero _ -> None
   | LIR.RawWriteWord _ -> None
   | LIR.RawWriteByte _ -> None
   | LIR.RawSlotInit _ -> None

@@ -852,6 +852,11 @@ let prettyPrintARM64Instr = function
           string_of_int offset;
           ")";
         ]
+  | Symbolic.STR_zero (base, offset) ->
+      Printf.sprintf "STR_zero(%s, %d)" (prettyPrintARM64Reg base) offset
+  | Symbolic.STR_zero_index (base, index) ->
+      Printf.sprintf "STR_zero_index(%s, %s)"
+        (prettyPrintARM64Reg base) (prettyPrintARM64Reg index)
   | ( Symbolic.LDR_index (value, base, index)
     | Symbolic.STR_index (value, base, index) ) as instr ->
       let name =

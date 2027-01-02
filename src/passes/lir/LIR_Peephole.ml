@@ -806,6 +806,7 @@ let foldRegUses folder state instr =
   | Lsr (_, left, right)
   | Asr (_, left, right)
   | RawGet (_, left, right)
+  | RawWriteZero (left, right)
   | RawGetByte (_, left, right) ->
       folder (folder state left) right
   | Select (_, whenTrue, whenFalse, _) ->

@@ -63,6 +63,7 @@ let addCallsFromInstr functionIds instr calls =
   | LIR.HeapAlloc _ | LIR.PrintHeapString _ | LIR.RawAlloc _ | LIR.MappedAlloc _
   | LIR.RawFree _ | LIR.RawFreeSized _ | LIR.RecycleFixedBlock _
   | LIR.MappedFree _ | LIR.RawGet _
+  | LIR.RawWriteZero _
   | LIR.RawGetByte _ | LIR.RawWriteWord _ | LIR.RawWriteByte _
   | LIR.RawSlotInit _ | LIR.RandomInt64 _ | LIR.DateTimeNow _ | LIR.Sleep _
   | LIR.FloatToString _ ->

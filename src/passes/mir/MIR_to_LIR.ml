@@ -1524,6 +1524,10 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
           L.HeapStore
             (p, Int64.to_int offset, L.Reg (vregToLIRReg value), fixedType))
         ptr
+  (* Keep XZR implicit. Materializing a virtual register here would make
+     the zero compete with both address operands during allocation. *)
+  | M.RawWriteWord (ptr, offset, M.Int64Const 0L) when arch = Platform.ARM64 ->
+      integerBinary (fun p o -> L.RawWriteZero (p, o)) ptr offset
   | M.RawWriteWord (ptr, offset, value) ->
       integerTernary (fun p o v -> L.RawWriteWord (p, o, v)) ptr offset value
   | M.RawWriteByte (ptr, offset, value) ->

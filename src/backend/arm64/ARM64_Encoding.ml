@@ -202,6 +202,15 @@ let tryEncode64BitLogicalImmediate imm =
         else None)
       (List.init 64 Fun.id)
 
+(* In the data field of STR, 31 denotes XZR. Keep it separate from
+   the address field, where the same encoding denotes SP. *)
+let encodeWordStore rt base offset =
+  let imm12 = encodeInt16UnsignedScaled12Offset "STR" offset in
+  0xF9000000l lor imm12 lor (encodeReg base lsl 5) lor rt
+
+let encodeIndexedWord opcode rt base index =
+  opcode lor (encodeReg index lsl 16) lor (encodeReg base lsl 5) lor rt
+
 (*
    Encode one symbolic ARM64 instruction to one 32-bit machine-code word.
    Symbolic branches and labels are resolved by encodeSymbolicWithLabels.
@@ -693,17 +702,12 @@ let encodeSymbolicWord instr =
       let rn = encodeReg addr lsl 5 in
       let rt = encodeReg src in
       size lor vOpc lor imm12 lor rn lor rt
-  | ( Symbolic.LDR_index (value, base, index)
-    | Symbolic.STR_index (value, base, index) ) as instruction ->
-      let opcode =
-        match instruction with
-        | Symbolic.LDR_index _ -> 0xF8606800l
-        | _ -> 0xF8206800l
-      in
-      opcode
-      lor (encodeReg index lsl 16)
-      lor (encodeReg base lsl 5)
-      lor encodeReg value
+  | Symbolic.LDR_index (value, base, index) ->
+      encodeIndexedWord 0xF8606800l (encodeReg value) base index
+  | Symbolic.STR_index (value, base, index) ->
+      encodeIndexedWord 0xF8206800l (encodeReg value) base index
+  | Symbolic.STR_zero_index (base, index) ->
+      encodeIndexedWord 0xF8206800l 31l base index
   | Symbolic.LDRB (dest, baseReg, indexReg) ->
       let size = 0l lsl 30 in
       let bits29to21 = 0b111000011l lsl 21 in
@@ -1039,12 +1043,8 @@ let encodeSymbolicWord instr =
       let rt = encodeReg reg1 in
       opc lor fixedBits lor imm7 lor rt2 lor rn lor rt
   | Symbolic.STR (src, addr, offset) ->
-      let size = 3l lsl 30 in
-      let fixedBits = 0b11100100l lsl 22 in
-      let imm12 = encodeInt16UnsignedScaled12Offset "STR" offset in
-      let rn = encodeReg addr lsl 5 in
-      let rt = encodeReg src in
-      size lor fixedBits lor imm12 lor rn lor rt
+      encodeWordStore (encodeReg src) addr offset
+  | Symbolic.STR_zero (addr, offset) -> encodeWordStore 31l addr offset
   | Symbolic.LDR (dest, addr, offset) ->
       let size = 3l lsl 30 in
       let fixedBits = 0b11100101l lsl 22 in

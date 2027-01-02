@@ -1,0 +1,34 @@
+// Clearing a word must replace all eight bytes and preserve adjacent words.
+let clearRange (p: RawPtr) (start: Int64) (stop: Int64) : Unit =
+  if start >= stop then ()
+  else
+    let _ = __raw_write_word(p, start, 0s64) in
+    clearRange(p, (start + 8s64), stop)
+
+let clearWindow (start: Int64) (stop: Int64) : (Int64 * Int64 * Int64) =
+  let p = __raw_alloc(24s64) in
+  let _ = __raw_write_word(p, 0s64, 17s64) in
+  let _ = __raw_write_word(p, 8s64, (-1s64)) in
+  let _ = __raw_write_word(p, 16s64, 4294967296s64) in
+  let _ = clearRange(p, start, stop) in
+  let result = (__raw_get<Int64>(p, 0s64), __raw_get<Int64>(p, 8s64), __raw_get<Int64>(p, 16s64)) in
+  let _ = __raw_free_sized(p, 24s64) in
+  result
+
+clearWindow(8s64, 16s64) = (17s64, 0s64, 4294967296s64) // leak_check
+clearWindow(0s64, 24s64) = (0s64, 0s64, 0s64) // leak_check
+clearWindow(8s64, 8s64) = (17s64, -1s64, 4294967296s64) // leak_check
+
+// Last encodable scaled offset and the next word. Clear after a nonzero write.
+let clearBoundary (value: Int64) : (Int64 * Int64 * Int64) =
+  let p = __raw_alloc(32776s64) in
+  let _ = __raw_write_word(p, 32752s64, value) in
+  let _ = __raw_write_word(p, 32760s64, value) in
+  let _ = __raw_write_word(p, 32768s64, value) in
+  let _ = __raw_write_word(p, 32760s64, 0s64) in
+  let _ = __raw_write_word(p, 32768s64, 0s64) in
+  let result = (__raw_get<Int64>(p, 32752s64), __raw_get<Int64>(p, 32760s64), __raw_get<Int64>(p, 32768s64)) in
+  let _ = __raw_free_sized(p, 32776s64) in
+  result
+
+clearBoundary(91s64) = (91s64, 0s64, 0s64) // leak_check

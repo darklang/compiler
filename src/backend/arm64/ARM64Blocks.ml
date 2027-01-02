@@ -190,6 +190,7 @@ let lirInstructionCaseNames =
     "FloatHeapLoad";
     "RecycleFixedBlock";
     "RefCountDecField";
+    "RawWriteZero";
   |]
 
 let readLirInstructionTag = function
@@ -291,6 +292,7 @@ let readLirInstructionTag = function
   | LIR.MappedFree _ -> 88
   | LIR.RawGet _ -> 89
   | LIR.RawGetByte _ -> 90
+  | LIR.RawWriteZero _ -> 110
   | LIR.RawWriteWord _ -> 91
   | LIR.RawWriteByte _ -> 92
   | LIR.RawSlotInit _ -> 93

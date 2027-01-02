@@ -855,6 +855,10 @@ let applyOne arch mapping instr =
         | _ -> []
       in
       ptrLoads @ offsetLoads @ [ getInstr ] @ storeInstrs
+  | LIR.RawWriteZero (ptr, byteOffset) ->
+      let ptrReg, ptrLoads = loadSpilled mapping ptr LIR.X12 in
+      let offsetReg, offsetLoads = loadSpilled mapping byteOffset LIR.X13 in
+      ptrLoads @ offsetLoads @ [ LIR.RawWriteZero (ptrReg, offsetReg) ]
   | LIR.RawWriteWord (ptr, byteOffset, value) ->
       if isX86_64 arch then
         let ptrSpilled =

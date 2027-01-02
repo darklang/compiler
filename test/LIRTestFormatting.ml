@@ -519,6 +519,8 @@ and instr (value : LIR.instr) =
       union "Instr" "RawGet" [ reg field0; reg field1; reg field2 ]
   | LIR.RawGetByte (field0, field1, field2) ->
       union "Instr" "RawGetByte" [ reg field0; reg field1; reg field2 ]
+  | LIR.RawWriteZero (ptr, byteOffset) ->
+      union "Instr" "RawWriteZero" [ reg ptr; reg byteOffset ]
   | LIR.RawWriteWord (field0, field1, field2) ->
       union "Instr" "RawWriteWord" [ reg field0; reg field1; reg field2 ]
   | LIR.RawWriteByte (field0, field1, field2) ->

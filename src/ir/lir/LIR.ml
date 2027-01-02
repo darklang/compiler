@@ -326,6 +326,8 @@ type instr =
   | MappedFree of reg
   | RawGet of reg * reg * reg
   | RawGetByte of reg * reg * reg
+  (* ARM64 indexed store with an implicit zero register source. *)
+  | RawWriteZero of reg * reg
   | RawWriteWord of reg * reg * reg
   | RawWriteByte of reg * reg * reg
   | RawSlotInit of reg * reg * reg * AST.semanticType

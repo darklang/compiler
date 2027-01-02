@@ -145,6 +145,8 @@ let translateInstr os comparisonContext (ctx : X64CodeGenTypes.funcCtx) instr =
       X64EmitMemory.emitRawGet ctx dest ptr byteOffset
   | LIR.RawGetByte (dest, ptr, byteOffset) ->
       X64EmitMemory.emitRawGetByte ctx dest ptr byteOffset
+  | LIR.RawWriteZero _ ->
+      Crash.crash "ARM64 zero store reached x64 instruction emission"
   | LIR.RawWriteWord (ptr, byteOffset, value) ->
       X64EmitMemory.emitRawWriteWord ctx ptr byteOffset value
   | LIR.RawSlotInit (ptr, byteOffset, value, valueType) ->
