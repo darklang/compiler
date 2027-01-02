@@ -17,7 +17,7 @@ let checkLedger (n: Int64) (useSaved: Bool) : (String * Int64 * String * Int64) 
   let result = applyCredits(start, n) in
   match history with
   | old :: _ -> (old.label, old.total, result.label, result.total)
-  | [] -> Builtin.crash("missing history")
+  | [] -> ("missing history", 0s64, "", 0s64)
 
 checkLedger(4s64, true) = ("4", 4s64, "1", 12s64) disable_opt_inline=true
 checkLedger(4s64, false) = ("4", 4s64, "1", 8s64) disable_opt_inline=true
@@ -32,6 +32,6 @@ let runCredits (n: Int64) : (String * Int64 * String * Int64) =
   let latest = credit(original, n) in
   match history with
   | old :: _ -> (old.label, old.total, privateBook.label, privateBook.total + latest.total)
-  | [] -> Builtin.crash("missing history")
+  | [] -> ("missing history", 0s64, "", 0s64)
 
 runCredits(4s64) = ("4", 4s64, "1", 16s64) disable_opt_inline=true
