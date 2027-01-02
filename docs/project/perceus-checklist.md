@@ -22,17 +22,17 @@ general reuse across calls and recursive functions.
   and regular recursive payloads through typed release-plan back-edges.
   Record constructors, updates and boxed sums can reuse storage in nested
   branches and after shared joins. Every incoming path must supply a unique
-  block of the same layout. A saved parent or borrowed field that survives
-  the write prevents reuse. Streams and containers holding them remain
-  excluded. Direct calls can transfer a record or boxed sum to an
-  update helper, including through recursive accumulators. A sum needs a
-  known old payload layout, proved by the match or shared by all remaining
-  variants. The helper copies a shared input. Local calls can omit the count
-  check for one proven private block and propagate fresh results through
-  recursive updates. Remaining work includes multiple private inputs,
-  separately compiled uniqueness proofs, joins and unmatched inputs with
-  different payload cleanup requirements, type-growing record or sum cycles
-  and closures.
+  block of the same instantiated type and width. A saved parent or borrowed
+  field that survives the write prevents reuse. Streams and containers holding
+  them remain excluded. Direct calls can transfer a record or boxed sum to
+  an update helper, including through recursive accumulators. The helper
+  copies a shared input. Local calls can omit the count check for one proven
+  private block and propagate fresh results through recursive updates.
+  When a match or join leaves different payload layouts possible, reuse
+  selects cleanup with up to three tests of the old tag. A common layout
+  needs no dispatch. Remaining work includes more complex cleanup choices,
+  multiple private inputs, separately compiled uniqueness proofs,
+  type-growing record or sum cycles and closures.
 - [ ] **Support managed elements and observable destruction.** Extend reuse to
   collections containing managed values and broader function bodies. Track
   destruction effects so cleanup preserves Stream finalizers and other
