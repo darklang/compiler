@@ -70,17 +70,25 @@ let comparison (func : S.functionDef) =
         | _ -> None)
   | _ -> None
 
-let build head tail push reverse =
-  let bind typ op state =
-    let ((id, _) as binding), state = SSAListBounds.bind op typ state in
-    (var id, binding, state)
-  in
-  let param typ (gen, types) =
-    let id, gen = A.freshVar gen in
-    ({ A.id; typ }, (gen, M.add id typ types))
-  in
+let name = "__dark_list_partition_i64"
+let returnType = AST.TTuple [ listType; listType; listType ]
+
+let bind typ op state =
+  let ((id, _) as binding), state = SSAListBounds.bind op typ state in
+  (var id, binding, state)
+
+let param typ (gen, types) =
+  let id, gen = A.freshVar gen in
+  ({ A.id; typ }, (gen, M.add id typ types))
+
+let parameters () =
   let source, state = param listType (A.VarGen 4000, M.empty) in
   let pivot, state = param AST.TInt64 state in
+  (source, pivot, state)
+
+(* Retain the list-only worker when the buffer helpers aren't available. *)
+let build head tail push reverse =
+  let source, pivot, state = parameters () in
   let input, state = param listType state in
   let lower, state = param listType state in
   let equal, state = param listType state in
@@ -138,11 +146,9 @@ let build head tail push reverse =
         (state, (result, operation)))
       state outputLists
   in
-  let returnType = AST.TTuple [ listType; listType; listType ] in
   let result, pack, (_, types) =
     bind returnType (A.TupleAlloc (List.map fst reversed)) state
   in
-  let name = "__dark_list_partition_i64" in
   {
     S.id = AST.generatedFunctionId name;
     name;
@@ -168,34 +174,21 @@ let build head tail push reverse =
     entryRetained = [];
   }
 
-(* Large scalar lists already use the native owned-buffer path for filter.
-   Make one input copy and stream it to three independently sized outputs. *)
-let buffered length owned finish (short : S.functionDef) =
-  let bind typ op state =
-    let ((id, _) as operation), state = SSAListBounds.bind op typ state in
-    (var id, operation, state)
-  in
-  let param (gen, types) =
-    let id, gen = A.freshVar gen in
-    ({ A.id; typ = AST.TInt64 }, (gen, M.add id AST.TInt64 types))
-  in
-  let state = (S.freshValueGenerator short, short.S.freshValueTypes) in
-  let index, state = param state in
-  let counters, state =
-    let a, state = param state in
-    let b, state = param state in
-    let c, state = param state in
-    ([ a; b; c ], state)
-  in
-  let args = List.map (fun p -> var p.A.id) short.S.typedParams in
-  let* source, pivot =
-    match args with [ source; pivot ] -> Some (source, pivot) | _ -> None
-  in
+(* Stream all three groups in encounter order, avoiding intermediate
+   reversed lists even for inputs that fit in a single vector leaf. *)
+let buffered length owned finish =
+  let items, bound, state = parameters () in
+  let source = var items.A.id and pivot = var bound.A.id in
+  let index, state = param AST.TInt64 state in
+  let lower, state = param AST.TInt64 state in
+  let equal, state = param AST.TInt64 state in
+  let higher, state = param AST.TInt64 state in
+  let counters = [ lower; equal; higher ] in
   let size, count, state =
     bind AST.TInt64 (A.Call (length, [ source ])) state
   in
-  let large, checkSize, state =
-    bind AST.TBool (A.Prim (A.Gt, size, word 32L)) state
+  let nonempty, checkSize, state =
+    bind AST.TBool (A.Prim (A.Gt, size, word 0L)) state
   in
   let bytes, scale, state =
     bind AST.TInt64 (A.Prim (A.Mul, size, word 8L)) state
@@ -203,15 +196,13 @@ let buffered length owned finish (short : S.functionDef) =
   let input, copy, state =
     bind AST.TInternalRawPtr (A.Call (owned, [ source; size ])) state
   in
-  let state, outputs =
-    List.fold_left_map
-      (fun state _ ->
-        let pointer, alloc, state =
-          bind AST.TInternalRawPtr (A.RawAlloc bytes) state
-        in
-        (state, (pointer, alloc)))
-      state counters
-  in
+  (* The lower count never exceeds the read index. After loading a word
+     its slot is safe to overwrite in this private Int64 copy. Each finish
+     consumes one buffer and frees it at the original allocation size. *)
+  let alloc = bind AST.TInternalRawPtr (A.RawAlloc bytes) in
+  let same, allocSame, state = alloc state in
+  let above, allocAbove, state = alloc state in
+  let outputs = [ (lower, input); (equal, same); (higher, above) ] in
   let slot = var index.A.id in
   let more, check, state = bind AST.TBool (A.Prim (A.Lt, slot, bytes)) state in
   let value, load, state =
@@ -232,13 +223,13 @@ let buffered length owned finish (short : S.functionDef) =
   and body = S.Label 3
   and compareEqual = S.Label 4
   and done_ = S.Label 8
-  and small = S.Label 9 in
+  and empty = S.Label 9 in
   let block label parameters operations terminator =
     (label, { S.label; parameters; operations; terminator })
   in
   let state, append =
     List.fold_left_map
-      (fun state (position, ((counter : A.typedParam), (ptr, _))) ->
+      (fun state (position, ((counter : A.typedParam), ptr)) ->
         let offset = var counter.A.id in
         let _, store, state =
           bind AST.TUnit (A.RawWriteWord (ptr, offset, value)) state
@@ -257,55 +248,51 @@ let buffered length owned finish (short : S.functionDef) =
             [] [ store; grow ]
             (S.Jump (loop, next :: offsets)) ))
       state
-      (List.mapi (fun n item -> (n, item)) (List.combine counters outputs))
-  in
-  let _, release, state =
-    bind AST.TUnit (A.RawFreeSized (input, bytes)) state
+      (List.mapi (fun n item -> (n, item)) outputs)
   in
   let state, results =
     List.fold_left_map
-      (fun state ((counter : A.typedParam), (ptr, _)) ->
+      (fun state ((counter : A.typedParam), ptr) ->
         let result, convert, state =
           bind listType (A.Call (finish, [ ptr; size; var counter.A.id ])) state
         in
         (state, (result, convert)))
-      state
-      (List.combine counters outputs)
+      state outputs
   in
   let ret, pack, state =
-    bind short.S.returnType (A.TupleAlloc (List.map fst results)) state
+    bind returnType (A.TupleAlloc (List.map fst results)) state
   in
-  let fallback, fallbackCall, (_, types) =
-    bind short.S.returnType (A.Call (short.S.id, args)) state
+  let none, packEmpty, (_, types) =
+    bind returnType (A.TupleAlloc [ source; source; source ]) state
   in
-  let name = short.S.name ^ "_buffered" in
-  Some
-    {
-      short with
-      S.id = AST.generatedFunctionId name;
-      name;
-      entry;
-      freshValueTypes = types;
-      blocks =
-        S.LabelMap.of_list
-          ([
-             block entry [] [ count; checkSize ] (S.Branch (large, init, small));
-             block init []
-               (scale :: copy :: List.map snd outputs)
-               (S.Jump (loop, [ word 0L; word 0L; word 0L; word 0L ]));
-             block loop (index :: counters) [ check ]
-               (S.Branch (more, body, done_));
-             block body [] [ load; advance; less ]
-               (S.Branch (isLower, S.Label 5, compareEqual));
-             block compareEqual [] [ equals ]
-               (S.Branch (isEqual, S.Label 6, S.Label 7));
-             block small [] [ fallbackCall ] (S.Return fallback);
-             block done_ []
-               ((release :: List.map snd results) @ [ pack ])
-               (S.Return ret);
-           ]
-          @ append);
-    }
+  {
+    typedParams = [ items; bound ];
+    returnType;
+    returnOwnership = A.OwnedReturn;
+    entryRetained = [];
+    S.id = AST.generatedFunctionId name;
+    name;
+    entry;
+    freshValueTypes = types;
+    blocks =
+      S.LabelMap.of_list
+        ([
+           block entry [] [ count; checkSize ]
+             (S.Branch (nonempty, init, empty));
+           block init []
+             [ scale; copy; allocSame; allocAbove ]
+             (S.Jump (loop, [ word 0L; word 0L; word 0L; word 0L ]));
+           block loop (index :: counters) [ check ]
+             (S.Branch (more, body, done_));
+           block body [] [ load; advance; less ]
+             (S.Branch (isLower, S.Label 5, compareEqual));
+           block compareEqual [] [ equals ]
+             (S.Branch (isEqual, S.Label 6, S.Label 7));
+           block empty [] [ packEmpty ] (S.Return none);
+           block done_ [] (List.map snd results @ [ pack ]) (S.Return ret);
+         ]
+        @ append);
+  }
 
 type filter = {
   result : A.tempId;
@@ -431,10 +418,6 @@ let rewrite filterIds comparisons worker (func : S.functionDef) =
 let fuse ids functions =
   let resolve name = StringOrder.Map.find_opt name ids in
   let plan =
-    let* head = resolve "Darklang.Stdlib.List.__headUnsafe_i64" in
-    let* tail = resolve "Darklang.Stdlib.List.__tail_i64" in
-    let* push = resolve "Darklang.Stdlib.List.__push_i64" in
-    let* reverse = resolve "Builtin.listReverse_i64" in
     let filterIds =
       List.filter_map resolve
         [
@@ -444,29 +427,28 @@ let fuse ids functions =
            (fun map id -> FunctionIdMap.add id () map)
            FunctionIdMap.empty
     in
-    if
-      FunctionIdMap.isEmpty filterIds
-      || StringOrder.Map.mem "__dark_list_partition_i64" ids
-    then None
+    if FunctionIdMap.isEmpty filterIds || StringOrder.Map.mem name ids then None
     else
-      let short = build head tail push reverse in
-      let large =
-        let* length = resolve "Darklang.Stdlib.List.__length_i64" in
-        let* owned = resolve "Darklang.Stdlib.List.__ownedBuffer_i64" in
-        let* finish = resolve "Darklang.Stdlib.List.__keptVector_i64" in
-        if StringOrder.Map.mem (short.S.name ^ "_buffered") ids then None
-        else buffered length owned finish short
+      let* worker =
+        match
+          ( resolve "Darklang.Stdlib.List.__length_i64",
+            resolve "Darklang.Stdlib.List.__ownedBuffer_i64",
+            resolve "Darklang.Stdlib.List.__keptVector_i64" )
+        with
+        | Some length, Some owned, Some finish ->
+            Some (buffered length owned finish)
+        | _ ->
+            let* head = resolve "Darklang.Stdlib.List.__headUnsafe_i64" in
+            let* tail = resolve "Darklang.Stdlib.List.__tail_i64" in
+            let* push = resolve "Darklang.Stdlib.List.__push_i64" in
+            let* reverse = resolve "Builtin.listReverse_i64" in
+            Some (build head tail push reverse)
       in
-      let worker, workers =
-        match large with
-        | Some worker -> (worker, [ short; worker ])
-        | None -> (short, [ short ])
-      in
-      Some (filterIds, worker, workers)
+      Some (filterIds, worker)
   in
   match plan with
   | None -> (functions, [])
-  | Some (filterIds, worker, workers) ->
+  | Some (filterIds, worker) ->
       let comparisons =
         List.fold_left
           (fun map func ->
@@ -484,4 +466,4 @@ let fuse ids functions =
               (used || changed, func))
             false functions
         in
-        (functions, if used then workers else [])
+        (functions, if used then [ worker ] else [])

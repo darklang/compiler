@@ -1,0 +1,16 @@
+// Leave 1 MiB for repeated stable partitions without allocation recycling.
+// Building three reversed lists and then reversing them again runs out of space.
+(let scoreGroups (items: List<Int64>) (limit: Int64) (total: Int64) : Int64 =
+   if limit <= 0s64 then total
+   else
+     let bound = limit % 32s64 in
+     let above = Stdlib.List.filter(items, fun x -> x > bound) in
+     let below = Stdlib.List.filter(items, fun x -> x < bound) in
+     let same = Stdlib.List.filter(items, fun x -> x == bound) in
+     let score = Stdlib.List.length(below) + Stdlib.List.length(same) - Stdlib.List.length(above) in
+     scoreGroups(items, limit - 1s64, total + score)
+ let size = 4293918720s64 in
+ let padding = __raw_alloc(size) in
+ let total = scoreGroups(Stdlib.List.range(0s64, 31s64), 384s64, 0s64) in
+ let _ = __raw_free_sized(padding, size) in
+ total) = stdout="384\n" stderr="" isolated=true disable_opt_freelist=true
