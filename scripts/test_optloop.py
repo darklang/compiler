@@ -12,6 +12,7 @@ import unittest
 from unittest.mock import patch
 
 import optloop as loop
+import optloop_suite as suite
 import optloop_integrate as pipeline
 import optloop_review as review
 
@@ -24,6 +25,179 @@ class QueueTest(unittest.TestCase):
         self.db.executemany("INSERT INTO queue(name,dark,rust) VALUES(?,?,?)",
                             [("tinytemplate", 100, 2), ("fannkuch", 50, 5),
                              ("mandelbrot", 11, 10), ("other", 110, 2)])
+
+    def test_compiler_work_shares_slots_rotates_and_honors_overrides(self):
+        loop.register_compiler_work(self.db)
+        self.db.execute("UPDATE control SET workers=3")
+        one, two, three = [loop.reserve(self.db) for _ in range(3)]
+        self.assertEqual((one["name"], two["name"]), ("tinytemplate", "fannkuch"))
+        self.assertIn(three["name"], suite.TARGETS)
+        self.assertIn("Reduce the time of the complete host test suite", loop.brief(self.db, three))
+        self.assertIn("Do not add parallelism, concurrency, caching", loop.brief(self.db, three))
+        self.assertNotIn("overhead vs Rust", loop.brief(self.db, three))
+        self.assertIsNone(loop.reserve(self.db))
+        self.assertFalse(any(r["name"] in suite.TARGETS for r in loop.pending(self.db)))
+        loop.update(self.db, three, "landed", "done", "integrated")
+        loop.register_compiler_work(self.db)
+        self.assertEqual(loop.reserve(self.db)["name"], "mandelbrot")
+        loop.update(self.db, one, "PR", "url", "review")
+        self.assertEqual(loop.reserve(self.db)["name"], "other")
+        loop.update(self.db, two, "PR", "url", "review")
+        self.assertNotEqual(loop.reserve(self.db)["name"], three["name"])
+
+    def test_compiler_work_without_rust_losses(self):
+        self.db.execute("DELETE FROM queue")
+        loop.register_compiler_work(self.db)
+        loop.adjust(self.db, "skip", "suite-setup")
+        loop.adjust(self.db, "prioritize", "suite-passes")
+        self.assertEqual([r["name"] for r in loop.pending(self.db)], ["suite-passes", "suite-runner"])
+        self.assertEqual(loop.reserve(self.db)["name"], "suite-passes")
+        self.assertIsNone(loop.reserve(self.db))
+        self.assertFalse(self.db.execute("SELECT * FROM scores").fetchall())
+
+    def timings(self):
+        before = dict(passed=123, total_ms=100000, e2e_logical_tests=120,
+                      e2e_physical_executions=90, e2e_batch_splits=0)
+        return dict(before=before, after=dict(before, total_ms=95000),
+                    host="linux-arm64", phases=[])
+
+    def test_suite_comparison_preserves_coverage_and_reports_slow_samples(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def capture(name, duration, count, cases, batch=8192, pattern=""):
+                folder = root / name
+                folder.mkdir(exist_ok=True)
+                summary = dict(self.timings()["before"], total_ms=duration, total=123, failed=0,
+                               e2e_batch_size=batch)
+                passes = [dict(name="Lowering", elapsed_ms=21, invocations=count)]
+                (folder / "timings.json").write_text(json.dumps(dict(summary=summary, passes=passes)))
+                results = dict(mode="execution", target="linux-arm64", filter=pattern, tests=[
+                    dict(name=n, status=s, source_file="case.e2e") for n, s in cases])
+                (folder / "results.json").write_text(json.dumps(results))
+                return folder
+            base = capture("base", 100000, 99, [("L1: equal", "pass"), ("known", "fail")])
+            cases = [("L2: equal", "pass"), ("known", "pass"), ("new", "pass")]
+            change = suite.compare(base, capture("new", 102000, 50, cases))
+            self.assertIn("100.00 → 102.00 s", suite.report(change))
+            self.assertIn("21.0 / 99 → 21.0 / 50", suite.report(change))
+            for invalid in [cases[1:], [("equal", "fail")] + cases[1:], [cases[0], cases[2]]]:
+                with self.assertRaises(ValueError):
+                    suite.compare(base, capture("new", 80000, 50, invalid))
+            for opts in [dict(batch=1), dict(pattern="one")]:
+                with self.assertRaises(ValueError):
+                    suite.compare(base, capture("new", 80000, 50, cases, **opts))
+
+    def test_suite_work_never_auto_approves_and_requires_the_verified_revision(self):
+        loop.register_compiler_work(self.db)
+        loop.adjust(self.db, "prioritize", "suite-passes")
+        row = loop.reserve(self.db)
+        self.db.execute("UPDATE jobs SET state='review',pr='url',verified='tree',base='base',checks='verified'")
+        self.db.execute("INSERT INTO results(job,head,base,title,before,after) VALUES(1,'head','base','speed',10,8)")
+        doc = dict(track={}, contract_sha256="hash", benchmarks=[dict(name="program", instructions=200)])
+        info = dict(headRefOid="head", state="OPEN", isDraft=False, reviewDecision="", body="claims",
+                    statusCheckRollup=[], headRefName=row["branch"], baseRefName="main")
+        self.db.execute("INSERT INTO compile_times VALUES(?,?,?,?)",
+                        ("head", "base", row["name"], json.dumps(self.timings())))
+        with patch.object(loop, "local_discovery", return_value=True), patch.object(loop, "check_diff"), \
+                patch.object(loop, "git", return_value="tree"), patch.object(loop, "main_snapshot", return_value=doc), \
+                patch.object(loop, "candidate_snapshot", return_value=doc) as measured, patch.object(loop, "herdr"), \
+                patch.object(pipeline, "pr_info", return_value=info), patch.object(review, "independent_review") as ai:
+            def candidate():
+                return pipeline.candidates(self.db)[0]
+            pipeline.evaluate(self.db, Path("."), candidate(), "head", info)
+            ai.assert_not_called()
+            self.assertEqual(candidate()["decision"], "human")
+            self.assertIn("Human verification", loop.render_dashboard(self.db, 145))
+            with self.assertRaisesRegex(ValueError, "Human verification"):
+                pipeline.decide(self.db, 1, "head", "approved", "Maintainer: fake", pipeline.evidence_id(info))
+            self.db.execute("UPDATE assessments SET decision='approved',reason='automatic'")
+            self.assertFalse(pipeline.ready(self.db, candidate()))
+            with self.assertRaises(ValueError):
+                pipeline.manual(self.db, 1, "old", "approved", "verified")
+            pipeline.manual(self.db, 1, "head", "approved", "checked work and coverage")
+            self.assertTrue(pipeline.ready(self.db, candidate()))
+            info["body"] = "changed"
+            self.assertFalse(pipeline.ready(self.db, candidate()))
+            info["body"] = "claims"
+            measured.return_value = dict(doc, benchmarks=[dict(name="program", instructions=201)])
+            self.assertFalse(pipeline.ready(self.db, candidate()))
+            with self.assertRaisesRegex(ValueError, "regression"):
+                pipeline.manual(self.db, 1, "head", "approved", "verified")
+            self.db.execute("DELETE FROM compile_times")
+            with self.assertRaisesRegex(ValueError, "suite profile"):
+                pipeline.manual(self.db, 1, "head", "approved", "verified")
+
+    def test_followups_are_separate_from_human_verification(self):
+        with patch.object(loop, "herdr"):
+            for reason in ("Needs x64 implementation or reviewed evidence", "Patch conflict: source",
+                           "Below 1% target and 0.1% suite thresholds", "Unresolved lifetime"):
+                row = loop.reserve(self.db)
+                self.db.execute("UPDATE jobs SET state='review',checks='verified' WHERE id=?", (row["id"],))
+                self.db.execute("INSERT INTO results(job,head,title,before,after) VALUES(?,'h','title',10,9)",
+                                (row["id"],))
+                pipeline.decide(self.db, row["id"], "h", "human", reason, "evidence")
+        review_text, followups = loop.render_dashboard(self.db, 145).split("WORKER FOLLOW-UP")
+        self.assertTrue(review.worker_followup("Memory, ownership, frame or ABI change"))
+        self.assertIn("Unresolved lifetime", review_text)
+        self.assertNotIn("Patch conflict", review_text)
+        self.assertIn("Needs x64", followups)
+        self.assertIn("Patch conflict", followups)
+        self.assertIn("Below 1%", followups)
+
+    def test_compiler_discovery_publishes_verified_timings_with_equal_instructions(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp):
+            loop.register_compiler_work(self.db)
+            loop.adjust(self.db, "prioritize", "suite-passes")
+            row = loop.reserve(self.db)
+            self.db.execute("UPDATE jobs SET area='compiler',base='base'")
+            self.db.execute("UPDATE control SET base='base'")
+            self.db.execute("INSERT INTO scores VALUES('example',100,80,200)")
+            doc = dict(track={}, contract_sha256="hash", benchmarks=[dict(name="example", instructions=100)])
+            def git(*args):
+                if args[0] == "rev-parse":
+                    return "tree" if args[1].endswith("^{tree}") else "head"
+                if args[0] == "log":
+                    return "[skip ci] faster"
+                return ""
+            logs = Path("TestResults/optloop/head")
+            logs.mkdir(parents=True)
+            body = logs / "body.md"
+            body.write_text("## Solution\nAvoid a rescan.")
+            with patch.object(loop, "git", side_effect=git), patch.object(loop, "clean_base", return_value="base"), \
+                    patch.object(loop, "slot", return_value=contextlib.nullcontext()), patch.object(loop, "herdr"), \
+                    patch.object(loop, "run_gates"), patch.object(loop, "measurements", return_value=doc), \
+                    patch.object(loop, "main_snapshot", return_value=doc), patch.object(loop, "check_diff"), \
+                    patch.object(loop, "output", return_value="url") as gh, contextlib.redirect_stdout(io.StringIO()):
+                with patch.object(loop, "compare_suite", side_effect=ValueError("timing evidence")):
+                    with self.assertRaisesRegex(ValueError, "timing evidence"):
+                        loop.verify(self.db, row, Path("."))
+                self.assertIsNone(loop.job(self.db, row["id"])["verified"])
+                with patch.object(loop, "compare_suite", return_value=self.timings()):
+                    loop.verify(self.db, row, Path("."))
+                verified = loop.job(self.db, row["id"])
+                loop.publish(self.db, verified, "title", body, None)
+                self.assertIn("100.00 → 95.00 s", gh.call_args.args[-1].read_text())
+                self.assertEqual(self.db.execute("SELECT rust_after FROM changes").fetchone()[0], 1.25)
+                self.assertEqual(loop.job(self.db, row["id"])["state"], "review")
+
+    def test_compile_history_keeps_latency_separate_from_runtime(self):
+        name = "suite-passes"
+        self.db.execute("INSERT INTO jobs(id,name,state,pr) VALUES(1,?,'review','pr/1')", (name,))
+        self.db.execute("INSERT INTO compile_times VALUES(?,?,?,?)", ("head", "base", name, json.dumps(self.timings())))
+        doc = dict(track={}, contract_sha256="hash", benchmarks=[dict(name="example", instructions=200)])
+        info = dict(headRefOid="head", title="Reuse a map", state="OPEN", body="## Solution\nAvoid a scan.")
+        with patch.object(loop, "git", return_value="base"), patch.object(loop, "snapshot", return_value=doc), \
+                patch.object(loop, "comparisons", return_value=[("example", 200, 100, 400)]), \
+                patch.object(loop, "herdr"):
+            loop.cache_result(self.db, loop.job(self.db, 1), info)
+        text = loop.render_dashboard(self.db, 125)
+        self.assertIn("100.00 → 95.00 s (-5.00%)", text)
+        self.assertIn("Rust 2.00000× → 2.00000×", text)
+        self.assertNotIn("vs Rust  —", text)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            loop.show_job(self.db, 1)
+        self.assertIn("Physical executions", out.getvalue())
+        self.assertNotIn("Dark instructions", out.getvalue())
 
     def test_review_frees_capacity_even_with_multiple_open_prs(self):
         first = loop.reserve(self.db)
@@ -510,6 +684,20 @@ class QueueTest(unittest.TestCase):
                 self.assertNotIn("[skip ci]", git("log", "-1", "--format=%s"))
                 self.assertEqual(git("rev-parse", "refs/optloop/measured/" + source), source)
             self.assertIn("(-10.00%)", report)
+
+            # A compiler-only improvement keeps the prior snapshot, but has its own measured commit.
+            Path("src/example").write_text("faster compiler")
+            git("add", "src")
+            pipeline.commit("speed")
+            row = dict(id=3, name="suite-passes", pr="url", head="speed")
+            self.db.execute("INSERT INTO results(job,title) VALUES(3,'[skip ci] compiler speed')")
+            with patch.object(loop, "run_gates"), patch.object(loop, "measurements", return_value=data), \
+                    patch.object(loop, "comparisons", return_value=[("example", 72, 50, 100)]), \
+                    patch.object(loop, "RUST", loop.DARK), patch.object(loop, "compare_suite", return_value=self.timings()):
+                report = pipeline.record_step(self.db, dict(id=1), row, Path("."), None, True, base)
+            self.assertIn("100.00 → 95.00 s", report)
+            self.assertIn("100.00 → 95.00 s", git("log", "-1", "--format=%B"))
+            self.assertEqual(loop.instructions("HEAD", "example"), 72)
 
     def ordinary_info(self, **changes):
         return dict(number=42, state="OPEN", baseRefName="main",
