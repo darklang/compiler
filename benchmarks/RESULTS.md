@@ -60,10 +60,10 @@ Lower instruction ratios are better.
 | Architecture | Suite                  | Workloads | Audited Rust pairs | Dark / Rust |
 | ------------ | ---------------------- | --------: | -----------------: | ----------: |
 | arm64        | Applications           |        11 |                 11 |      3.600x |
-| arm64        | Application components |        10 |                 10 |      1.542x |
-| arm64        | Benchmark games        |        14 |                 14 |      1.214x |
+| arm64        | Application components |        10 |                 10 |      1.532x |
+| arm64        | Benchmark games        |        14 |                 14 |      1.212x |
 | arm64        | Microbenchmarks        |        12 |                 12 |      0.318x |
-| arm64        | All workloads          |        47 |                 47 |      1.170x |
+| arm64        | All workloads          |        47 |                 47 |      1.168x |
 | x86_64       | Applications           |         1 |                  1 |    110.198x |
 | x86_64       | Application components |         6 |                  6 |      4.755x |
 | x86_64       | Benchmark games        |        13 |                 13 |      6.447x |
@@ -95,10 +95,10 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | Applications           | python_lint     |  6,630,652 |   601,230 |  1,203,454 |     11.028× |     5.510× | audited     |
 | Applications           | js_minify       |  6,239,126 |   749,672 |  1,614,613 |      8.322× |     3.864× | audited     |
 | Applications           | svg_render      |  5,688,461 | 1,323,791 |  2,839,896 |      4.297× |     2.003× | audited     |
-| Application components | fft             |    643,012 |   448,823 |    428,983 |      1.433× |     1.499× | audited     |
+| Application components | fft             |    625,724 |   448,823 |    428,983 |      1.394× |     1.459× | audited     |
 | Application components | huffman         |  5,104,283 |   867,237 | 11,684,368 |      5.886× |     0.437× | audited     |
 | Application components | myers_diff      |    929,672 |   681,326 |  5,087,238 |      1.365× |     0.183× | audited     |
-| Application components | raytracer       |  1,466,191 |   648,545 |  1,398,546 |      2.261× |     1.048× | audited     |
+| Application components | raytracer       |  1,412,305 |   648,545 |  1,398,546 |      2.178× |     1.010× | audited     |
 | Application components | regex_lite      |    313,472 |   412,808 |    476,693 |      0.759× |     0.658× | audited     |
 | Application components | warden          |    185,422 |   274,085 |    249,858 |      0.677× |     0.742× | audited     |
 | Application components | astar           |  1,087,952 |   578,766 |  1,783,193 |      1.880× |     0.610× | audited     |
@@ -108,29 +108,29 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | Benchmark games        | binary_trees    |    633,205 | 4,182,165 |  4,244,363 |      0.151× |     0.149× | audited     |
 | Benchmark games        | edigits         |  1,781,965 |   340,443 |    785,528 |      5.234× |     2.268× | audited     |
 | Benchmark games        | fannkuch        |  6,509,287 |   448,334 |  2,496,896 |     14.519× |     2.607× | audited     |
-| Benchmark games        | fasta           |    977,404 |   376,552 |  1,074,892 |      2.596× |     0.909× | audited     |
+| Benchmark games        | fasta           |    969,366 |   376,552 |  1,074,892 |      2.574× |     0.902× | audited     |
 | Benchmark games        | mandelbrot      |  1,550,031 | 1,522,254 |  1,726,041 |      1.018× |     0.898× | audited     |
 | Benchmark games        | matmul          |    202,937 |   313,322 |    547,696 |      0.648× |     0.371× | audited     |
 | Benchmark games        | merkletrees     |    485,881 |   547,026 | 10,098,270 |      0.888× |     0.048× | audited     |
-| Benchmark games        | nbody           |    988,498 |   659,962 |  3,211,143 |      1.498× |     0.308× | audited     |
+| Benchmark games        | nbody           |    988,414 |   659,962 |  3,211,143 |      1.498× |     0.308× | audited     |
 | Benchmark games        | nqueen          |  1,470,198 | 1,465,553 | 63,362,290 |      1.003× |     0.023× | audited     |
 | Benchmark games        | nsieve          |    126,961 |   282,921 |    265,644 |      0.449× |     0.478× | audited     |
-| Benchmark games        | primes          |    435,730 |   696,274 |    835,929 |      0.626× |     0.521× | audited     |
+| Benchmark games        | primes          |    425,734 |   696,274 |    835,929 |      0.611× |     0.509× | audited     |
 | Benchmark games        | quicksort       |  1,998,896 |   834,415 |    644,646 |      2.396× |     3.101× | audited     |
-| Benchmark games        | spectral_norm   |    973,245 |   403,820 |  1,627,437 |      2.410× |     0.598× | audited     |
+| Benchmark games        | spectral_norm   |    972,279 |   403,820 |  1,627,437 |      2.408× |     0.597× | audited     |
 | Benchmark games        | deriv           |  2,386,530 | 6,701,394 |  6,970,944 |      0.356× |     0.342× | audited     |
 | Microbenchmarks        | ackermann       |  1,893,947 | 1,640,155 |  1,854,463 |      1.155× |     1.021× | audited     |
 | Microbenchmarks        | collatz         |  1,914,705 | 3,031,450 |  3,976,667 |      0.632× |     0.481× | audited     |
 | Microbenchmarks        | factorial       |      3,006 |   264,452 |    219,894 |      0.011× |     0.014× | audited     |
 | Microbenchmarks        | fib             |    689,270 |   767,887 |    848,911 |      0.898× |     0.812× | audited     |
-| Microbenchmarks        | leibniz         |    851,840 |   960,748 |  5,522,986 |      0.887× |     0.154× | audited     |
-| Microbenchmarks        | pisum           |     82,929 |   344,593 |    763,359 |      0.241× |     0.109× | audited     |
+| Microbenchmarks        | leibniz         |    851,834 |   960,748 |  5,522,986 |      0.887× |     0.154× | audited     |
+| Microbenchmarks        | pisum           |     82,923 |   344,593 |    763,359 |      0.241× |     0.109× | audited     |
 | Microbenchmarks        | string_equality |      8,112 |   276,261 |    230,745 |      0.029× |     0.035× | audited     |
 | Microbenchmarks        | sum_to_n        |     52,725 |   264,541 |    259,623 |      0.199× |     0.203× | audited     |
 | Microbenchmarks        | tak             |  1,228,758 | 1,265,266 |  1,137,797 |      0.971× |     1.080× | audited     |
 | Microbenchmarks        | base64_decode   |    154,947 |   278,197 |    352,273 |      0.557× |     0.440× | audited     |
 | Microbenchmarks        | base64_encode   |    112,741 |   277,367 |    373,118 |      0.406× |     0.302× | audited     |
-| Microbenchmarks        | json_decode     |    147,606 |   283,150 |    309,560 |      0.521× |     0.477× | audited     |
+| Microbenchmarks        | json_decode     |    147,602 |   283,150 |    309,560 |      0.521× |     0.477× | audited     |
 
 ## HTTP throughput relative to Rust
 
