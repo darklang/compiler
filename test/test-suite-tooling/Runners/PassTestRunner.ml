@@ -938,6 +938,12 @@ let prettyPrintARM64Instr = function
         [
           "ADR("; prettyPrintARM64Reg dest; ", "; prettyPrintLabelRef label; ")";
         ]
+  | Symbolic.LDUR_fp (dest, addr, offset) ->
+      Printf.sprintf "LDUR_fp(%s, %s, %d)" (prettyPrintFReg dest)
+        (prettyPrintARM64Reg addr) offset
+  | Symbolic.STUR_fp (src, addr, offset) ->
+      Printf.sprintf "STUR_fp(%s, %s, %d)" (prettyPrintFReg src)
+        (prettyPrintARM64Reg addr) offset
   | Symbolic.LDR_fp (dest, addr, offset) ->
       String.concat ""
         [

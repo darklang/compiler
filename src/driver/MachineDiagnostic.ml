@@ -230,6 +230,10 @@ let armInstr (value : ARM64.instr) =
   | ARM64.ADD_label (v0, v1, v2) ->
       union "Instr" "ADD_label" [ armReg v0; armReg v1; hostString v2 ]
   | ARM64.ADR (v0, v1) -> union "Instr" "ADR" [ armReg v0; hostString v1 ]
+  | ARM64.LDUR_fp (v0, v1, v2) ->
+      union "Instr" "LDUR_fp" [ armFReg v0; armReg v1; int16 v2 ]
+  | ARM64.STUR_fp (v0, v1, v2) ->
+      union "Instr" "STUR_fp" [ armFReg v0; armReg v1; int16 v2 ]
   | ARM64.LDR_fp (v0, v1, v2) ->
       union "Instr" "LDR_fp" [ armFReg v0; armReg v1; int16 v2 ]
   | ARM64.STR_fp (v0, v1, v2) ->
@@ -596,6 +600,10 @@ let symInstr (value : Symbolic.instr) =
   | Symbolic.ADD_label (v0, v1, v2) ->
       union "Instr" "ADD_label" [ symReg v0; symReg v1; symLabelRef v2 ]
   | Symbolic.ADR (v0, v1) -> union "Instr" "ADR" [ symReg v0; symLabelRef v1 ]
+  | Symbolic.LDUR_fp (v0, v1, v2) ->
+      union "Instr" "LDUR_fp" [ symFReg v0; symReg v1; int16 v2 ]
+  | Symbolic.STUR_fp (v0, v1, v2) ->
+      union "Instr" "STUR_fp" [ symFReg v0; symReg v1; int16 v2 ]
   | Symbolic.LDR_fp (v0, v1, v2) ->
       union "Instr" "LDR_fp" [ symFReg v0; symReg v1; int16 v2 ]
   | Symbolic.STR_fp (v0, v1, v2) ->

@@ -148,6 +148,8 @@ type instr =
   | ADRP of reg * string
   | ADD_label of reg * reg * string
   | ADR of reg * string
+  | LDUR_fp of fReg * reg * int
+  | STUR_fp of fReg * reg * int
   | LDR_fp of fReg * reg * int
   | STR_fp of fReg * reg * int
   | STP_fp of fReg * fReg * reg * int
@@ -182,6 +184,7 @@ type syscallConfig = {
   syscallRegister : reg;
 }
 
+val fitsUnscaledOffset : int -> bool
 val tryEncodeFmovFloatImmediate : float -> int32 option
 val syscallConfigFor : Platform.os -> syscallConfig
 

@@ -281,7 +281,7 @@ let farStackAddress offset =
    Larger positive offset: compute address into X10, then load
 *)
 let loadStackSlot dest offset =
-  if offset >= -256 && offset <= 255 then
+  if ARM64.fitsUnscaledOffset offset then
     Ok [ Symbolic.LDUR (dest, Symbolic.X29, offset) ]
   else if offset < 0 && neg offset <= 4095 then
     Ok
@@ -324,7 +324,7 @@ let loadCliOperand dest = function
    Larger positive offset: compute address into X10, then store
 *)
 let storeStackSlot src offset =
-  if offset >= -256 && offset <= 255 then
+  if ARM64.fitsUnscaledOffset offset then
     Ok [ Symbolic.STUR (src, Symbolic.X29, offset) ]
   else if offset < 0 && neg offset <= 4095 then
     Ok
