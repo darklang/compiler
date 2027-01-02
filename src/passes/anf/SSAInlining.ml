@@ -134,17 +134,15 @@ let initialState (func : S.functionDef) =
     copyBudget = continuationCopyBudget;
   }
 
+(* Keep the prefix reversed for rev_append and share the untouched suffix.
+   A queued call always names an existing operation in the current block. *)
 let splitAtOperation index operations =
-  let before, at, after =
-    List.fold_left
-      (fun (before, at, after) (current, operation) ->
-        if current < index then (operation :: before, at, after)
-        else if current = index then (before, Some operation, after)
-        else (before, at, operation :: after))
-      ([], None, [])
-      (List.mapi (fun index operation -> (index, operation)) operations)
+  let rec split before index = function
+    | [] -> Crash.crash "SSA inlining lost a pending call"
+    | _ :: after when index = 0 -> (before, after)
+    | op :: rest -> split (op :: before) (index - 1) rest
   in
-  (List.rev before, at, List.rev after)
+  split [] index operations
 
 type boundedLoop = {
   parameters : A.tempId list;
@@ -455,7 +453,7 @@ let tryProjectedPlan (config : I.inliningConfig) (func : S.functionDef)
     || not (eligibleProjectedResult candidate config)
   then None
   else
-    let _, _, after = splitAtOperation index block.S.operations in
+    let after = List.drop (index + 1) block.S.operations in
     let returns =
       S.LabelMap.bindings candidate.body.S.blocks
       |> List.filter_map (fun (_, body) ->
@@ -564,7 +562,7 @@ let tupleLoop (fn : S.functionDef) elements =
    wildcard patterns. Give it one continuation parameter and keep repeated
    reads as local aliases, so every subsequent use remains visible to RC. *)
 let tryLoopProjection func (block : S.block) index result elements =
-  let _, _, after = splitAtOperation index block.S.operations in
+  let after = List.drop (index + 1) block.S.operations in
   let rec collect aliases reads remaining = function
     | [] ->
         let uses (_, op) =
@@ -643,14 +641,15 @@ let tryExpandBoundedCall (config : I.inliningConfig) state (block : S.block)
                   expand (remaining - 1) args (cloned @ reversed) state
               in
               let expanded, returned, state = expand rounds args [] state in
-              let before, _, after =
+              let before, after =
                 splitAtOperation index block.S.operations
               in
               let replacement =
                 {
                   block with
                   S.operations =
-                    before @ expanded @ [ (result, A.Atom returned) ] @ after;
+                    List.rev_append before
+                      (expanded @ ((result, A.Atom returned) :: after));
                 }
               in
               Some
@@ -684,7 +683,7 @@ let bindParameters parameters args state =
 *)
 let cloneAt state (block : S.block) index result args candidate depth projection
     =
-  let before, _, after = splitAtOperation index block.S.operations in
+  let before, after = splitAtOperation index block.S.operations in
   let after =
     Option.fold ~none:after ~some:(fun plan -> plan.remaining) projection
   in
@@ -781,7 +780,7 @@ let cloneAt state (block : S.block) index result args candidate depth projection
   let source =
     {
       block with
-      S.operations = before @ bindings;
+      S.operations = List.rev_append before bindings;
       terminator = S.Jump (entry, (if candidate.isRecursive then args else []));
     }
   in
@@ -961,14 +960,20 @@ let cloneAt state (block : S.block) index result args candidate depth projection
       }
   | _ -> resultState
 
+let rec collectCalls processed index pending = function
+  | [] -> pending
+  | (id, A.Call (name, args)) :: rest when not (Set.mem id processed) ->
+      collectCalls processed (index + 1) ((index, id, name, args) :: pending) rest
+  | _ :: rest -> collectCalls processed (index + 1) pending rest
+
 let cloneLinearAt state (block : S.block) index result args candidate depth
-    projection =
+    projection pending =
   match S.LabelMap.bindings candidate.body.S.blocks with
   | [ (label, body) ]
     when label = candidate.body.S.entry && body.S.parameters = [] -> (
       match body.S.terminator with
       | S.Return returned ->
-          let before, _, after = splitAtOperation index block.S.operations in
+          let before, after = splitAtOperation index block.S.operations in
           let after =
             Option.fold ~none:after
               ~some:(fun plan -> plan.remaining)
@@ -1013,15 +1018,25 @@ let cloneLinearAt state (block : S.block) index result args candidate depth
             {
               block with
               S.operations =
-                before @ bindings @ operations @ resultOperations @ after;
+                List.rev_append before
+                  (bindings @ operations @ resultOperations @ after);
             }
+          in
+          (* Calls are visited back to front. The pending prefix keeps its
+             indices, and only the cloned body can add calls. Its fresh IDs
+             have never been processed. Bindings and results are aliases. *)
+          let pending =
+            collectCalls Set.empty (index + List.length bindings) pending operations
           in
           let depths =
             List.fold_left
-              (fun depths (id, _) -> M.add id (addInt depth 1) depths)
+              (fun depths (id, op) ->
+                match op with
+                | A.Call _ -> M.add id (addInt depth 1) depths
+                | _ -> depths)
               state.depths operations
           in
-          Some
+          let state =
             {
               state with
               func =
@@ -1033,16 +1048,13 @@ let cloneLinearAt state (block : S.block) index result args candidate depth
               depths;
               processed = Set.add result state.processed;
             }
+          in
+          Some (state, replacement, pending)
       | _ -> None)
   | _ -> None
 
 let callSitesInBlock processed (block : S.block) =
-  List.mapi (fun index operation -> (index, operation)) block.S.operations
-  |> List.filter_map (function
-    | index, (id, A.Call (name, args)) when not (Set.mem id processed) ->
-        Some (index, id, name, args)
-    | _ -> None)
-  |> List.rev
+  collectCalls processed 0 [] block.S.operations
 
 (*
    Queue each block's reverse-ordered pending sites. Declined calls consume the
@@ -1092,14 +1104,46 @@ let isExternalIdentity candidate =
       param.A.id = id
   | _ -> false
 
+(* A buffer view and an optional index adjustment only form the address
+   of the returned byte. Charge one load against the ordinary call budget,
+   keeping the actual operation count for duplication and expansion limits. *)
+let isByteReader (fn : S.functionDef) =
+  match S.LabelMap.find_opt fn.S.entry fn.S.blocks with
+  | Some { S.operations; terminator = S.Return (A.Var result); _ }
+    when S.LabelMap.cardinal fn.S.blocks = 1 -> (
+      match operations with
+      | [
+          (ptr, (A.StringToRawPtr _ | A.BlobToRawPtr _));
+          (byte, A.RawGetByte (A.Var base, _));
+        ] ->
+          ptr = base && byte = result
+      | [
+          (ptr, (A.StringToRawPtr _ | A.BlobToRawPtr _));
+          (index, A.Prim ((A.Add | A.Sub), _, _));
+          (byte, A.RawGetByte (A.Var base, A.Var offset));
+        ]
+      | [
+          (index, A.Prim ((A.Add | A.Sub), _, _));
+          (ptr, (A.StringToRawPtr _ | A.BlobToRawPtr _));
+          (byte, A.RawGetByte (A.Var base, A.Var offset));
+        ] ->
+          ptr = base && index = offset && byte = result
+      | _ -> false)
+  | _ -> false
+
+let fitsOrdinarySize candidate (config : I.inliningConfig) =
+  candidate.size <= config.I.maxFunctionSize
+  || (config.I.maxFunctionSize > 0 && candidate.size <= 3
+     && isByteReader candidate.body)
+
 let shouldInline candidate (config : I.inliningConfig) depth func result
     siteCount =
   let ordinary =
     match candidate.origin with
     | CallbackPredicate -> true
-    | Local -> candidate.size <= config.I.maxFunctionSize
+    | Local -> fitsOrdinarySize candidate config
     | External ->
-        candidate.size <= config.I.maxFunctionSize
+        fitsOrdinarySize candidate config
         && S.LabelMap.cardinal candidate.body.S.blocks = 1
   in
   (not
@@ -1184,11 +1228,16 @@ let inlineFunction ~inlineTupleLoops (config : I.inliningConfig) candidates
           | (index, id, name, args) :: rest -> (index, id, name, args, rest)
           | [] -> Crash.crash "SSA inlining retained an empty site worklist"
         in
-        let sites =
-          if rest = [] then S.LabelMap.remove label sites
-          else S.LabelMap.add label (block, rest) sites
+        let withPending block = function
+          | [] -> S.LabelMap.remove label sites
+          | pending -> S.LabelMap.add label (block, pending) sites
         in
-        let visitNext next = visit next sites state.func.S.blocks in
+        let visitNext next =
+          visit next (withPending block rest) state.func.S.blocks
+        in
+        let visitLinear (next, replacement, pending) =
+          visit next (withPending replacement pending) next.func.S.blocks
+        in
         let state = { state with processed = Set.add id state.processed } in
         let depth = Option.value ~default:0 (M.find_opt id state.depths) in
         match
@@ -1226,9 +1275,9 @@ let inlineFunction ~inlineTupleLoops (config : I.inliningConfig) candidates
             | Some projection -> (
                 match
                   cloneLinearAt state block index id args candidate depth
-                    (Some projection)
+                    (Some projection) rest
                 with
-                | Some inlined -> visitNext inlined
+                | Some inlined -> visitLinear inlined
                 | None ->
                     visitNext
                       (cloneAt state block index id args candidate depth
@@ -1236,9 +1285,9 @@ let inlineFunction ~inlineTupleLoops (config : I.inliningConfig) candidates
             | None
               when shouldInline candidate config depth state.func id count -> (
                 match
-                  cloneLinearAt state block index id args candidate depth None
+                  cloneLinearAt state block index id args candidate depth None rest
                 with
-                | Some inlined -> visitNext inlined
+                | Some inlined -> visitLinear inlined
                 | None ->
                     let returns =
                       S.LabelMap.fold
@@ -1248,9 +1297,7 @@ let inlineFunction ~inlineTupleLoops (config : I.inliningConfig) candidates
                           | _ -> count)
                         candidate.body.S.blocks 0
                     in
-                    let _, _, after =
-                      splitAtOperation index block.S.operations
-                    in
+                    let after = List.drop (index + 1) block.S.operations in
                     if
                       returns <= 1
                       || canShareLargeContinuation candidate.body.S.returnType
