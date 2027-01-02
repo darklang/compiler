@@ -28,3 +28,19 @@ let useBothCounters (n: Int64) (total: Int64) : Int64 =
 
 useBothCounters(1s64, 10s64) = 12s64
 useBothCounters(5s64, 10s64) = 40s64
+
+// The counter wraps at the signed boundary, but the helper sees the old value.
+let crossSignedLimit (n: Int64) (last: Int64) : Int64 =
+    if n < 0s64 then last
+    else crossSignedLimit((n + 1s64), (addCopies(2s64, n)))
+
+crossSignedLimit(9223372036854775807s64, 0s64) = -9223372036854775803s64
+crossSignedLimit(-9223372036854775808s64, 9s64) = 9s64
+
+// A second loop argument still needs the old counter after the call.
+let keepPrevious (n: Int64) (previous: Int64) (total: Int64) : Int64 =
+    if n <= 0s64 then previous + total
+    else keepPrevious((n - 2s64), n, (addCopies(n, total)))
+
+keepPrevious(5s64, 99s64, 0s64) = 28s64
+keepPrevious(2s64, 99s64, 7s64) = 15s64

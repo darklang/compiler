@@ -315,7 +315,17 @@ let isPureLoopInstr instr =
    Hoist loop-invariant integer and float constants into simple preheaders.
 *)
 let applyLoopInvariantConstHoist (cfg : cfg) =
-  if not (hasCycle cfg) then (cfg, false)
+  (* A rescheduled loop can need another peephole iteration. Avoid cycle
+     detection and dominators when there is nothing to hoist. *)
+  let hasConstant =
+    LabelMap.exists
+      (fun _ block ->
+        List.exists
+          (fun instr -> Option.is_some (isHoistableConstInstr instr))
+          block.instrs)
+      cfg.blocks
+  in
+  if not hasConstant || not (hasCycle cfg) then (cfg, false)
   else
     let loops = findNaturalLoops cfg in
     let preds = buildPredecessors cfg in
@@ -1464,8 +1474,9 @@ let optimizeBlock block = optimizeBlockWithRegUseCounts false RegMap.empty block
    instead and let phi coalescing update it in place. Do this before
    allocation so caller saves follow the rescheduled live ranges. *)
 let sinkLoopUpdatePastCall cfg uses block =
-  match block.terminator with
-  | Jump target when List.exists isCallInstr block.instrs -> (
+  match (block.terminator, block.instrs) with
+  | Jump target, _ :: _ :: _ :: _ :: _ :: _ :: _
+    when List.exists (function Call _ -> true | _ -> false) block.instrs -> (
       match List.rev block.instrs with
       | (Mov (_, Reg (Physical X0)) as result)
         :: (RestoreRegs _ as restore)
@@ -1497,17 +1508,18 @@ let sinkLoopUpdatePastCall cfg uses block =
                            (fun instr ->
                              RegisterFacts.getDefinedVReg instr = Some id)
                            crossed) ->
-                {
-                  block with
-                  instrs = List.rev_append prefix (crossed @ [ update ]);
-                }
+                Some
+                  {
+                    block with
+                    instrs = List.rev_append prefix (crossed @ [ update ]);
+                  }
             | instr :: rest when isPureLoopInstr instr ->
                 scan (instr :: crossed) rest
-            | _ -> block
+            | _ -> None
           in
           scan [ save; args; call; restore; result ] before
-      | _ -> block)
-  | _ -> block
+      | _ -> None)
+  | _ -> None
 
 (*
    Optimize a CFG in a single pass (returns whether anything changed)
@@ -1517,11 +1529,13 @@ let optimizeCFGOnce fuseFloatMultiplyAdd (cfg : cfg) =
   let blocks', changed =
     LabelMap.fold
       (fun label block (acc, ch) ->
-        let block = sinkLoopUpdatePastCall cfg regUseCounts block in
+        let scheduled = sinkLoopUpdatePastCall cfg regUseCounts block in
         let block', blockChanged =
-          optimizeBlockWithRegUseCounts fuseFloatMultiplyAdd regUseCounts block
+          optimizeBlockWithRegUseCounts fuseFloatMultiplyAdd regUseCounts
+            (Option.value scheduled ~default:block)
         in
-        (LabelMap.add label block' acc, ch || blockChanged))
+        ( LabelMap.add label block' acc,
+          ch || blockChanged || Option.is_some scheduled ))
       cfg.blocks (LabelMap.empty, false)
   in
   let cfg' = { cfg with blocks = blocks' } in
