@@ -215,7 +215,6 @@ type functionCatalog = {
 *)
 type globalCatalog = {
   traits : TraitCatalog.t;
-  bindingNames : string BindingIdMap.t;
   valueIds : AST.bindingId StringOrder.Map.t;
   nextBindingOrdinal : int;
   functions : functionCatalog;
@@ -424,7 +423,6 @@ let emptySymbolsWithCatalogs (baseTypes : typeCatalog)
     (baseFunctions : functionCatalog) : symbols =
   {
     traits = TraitCatalog.empty;
-    bindingNames = BindingIdMap.empty;
     valueIds = StringOrder.Map.empty;
     nextBindingOrdinal = -1;
     functions = baseFunctions;
@@ -440,9 +438,6 @@ let emptySymbolsWithCatalogs (baseTypes : typeCatalog)
 let emptySymbols () =
   emptySymbolsWithCatalogs emptyTypeCatalog emptyFunctionCatalog
 
-let registerBinding id name (symbols : symbols) =
-  { symbols with bindingNames = BindingIdMap.add id name symbols.bindingNames }
-
 let int32Add value amount =
   Int32.to_int (Int32.add (Int32.of_int value) (Int32.of_int amount))
 
@@ -451,7 +446,6 @@ let allocateBinding name (symbols : symbols) =
   ( id,
     {
       symbols with
-      bindingNames = BindingIdMap.add id name symbols.bindingNames;
       nextBindingOrdinal = int32Add symbols.nextBindingOrdinal (-1);
     } )
 
@@ -686,13 +680,6 @@ let composeTopLevels (sourceCatalog : symbols) (targetCatalog : symbols)
   let catalog : symbols =
     {
       traits = TraitCatalog.merge sourceCatalog.traits targetCatalog.traits;
-      bindingNames =
-        BindingIdMap.fold
-          (fun key value combined ->
-            match BindingIdMap.find_opt key combined with
-            | Some existing when existing = value -> combined
-            | None | Some _ -> BindingIdMap.add key value combined)
-          sourceCatalog.bindingNames targetCatalog.bindingNames;
       valueIds =
         StringOrder.Map.fold
           (fun key value combined ->
@@ -777,9 +764,6 @@ let composeDeclaredTopLevels (sourceCatalog : symbols) (targetCatalog : symbols)
         | ValueDef definition ->
             {
               symbols with
-              bindingNames =
-                BindingIdMap.add definition.id definition.name
-                  symbols.bindingNames;
               valueIds =
                 StringOrder.Map.add definition.name definition.id
                   symbols.valueIds;
@@ -1182,7 +1166,6 @@ let rec convertExpr recordFieldCounts location environment symbols expr :
       | AST.TypedRecursiveBinding typed ->
           let name = typed.AST.resolved.AST.parsed.AST.sourceName
           and id = typed.AST.resolved.AST.parsed.AST.binding in
-          let withSymbol = registerBinding id name symbols in
           let bodyEnvironment = StringOrder.Map.add name id environment in
           let valueEnvironment =
             match typed.AST.resolved.AST.availability with
@@ -1192,7 +1175,7 @@ let rec convertExpr recordFieldCounts location environment symbols expr :
                 bodyEnvironment
           in
           let* value, afterValue =
-            convertExpr recordFieldCounts location valueEnvironment withSymbol
+            convertExpr recordFieldCounts location valueEnvironment symbols
               value
           in
           let* body, following =
@@ -1407,13 +1390,6 @@ let convertFunctionWithEnvironment recordFieldCounts outerEnvironment symbols
           "function has no typed recursion evidence"
   in
   let functionId, symbols = internFunction definition.AST.name symbols in
-  let symbols =
-    match recursion with
-    | Some typed ->
-        registerBinding typed.resolved.AST.parsed.AST.binding
-          typed.resolved.AST.parsed.AST.sourceName symbols
-    | None -> symbols
-  in
   let parameters, afterParameters =
     mapFold
       (fun symbols (name, typ) ->
