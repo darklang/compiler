@@ -19,3 +19,10 @@ let amountAndSum (a: Int64) (tree: SumTree) : (Int64 * Int64) =
     (a + b, b)
 
 amountAndSum(3s64, Together(Amount(4s64), Amount(5s64))) = (12s64, 9s64) disable_opt_inline=true
+
+// Both inputs can refer to the same copied result.
+let twiceTotal (tree: SumTree) : Int64 =
+    let amount = totalAmount(tree) in
+    amount + amount
+
+twiceTotal(Together(Amount(9223372036854775807s64), Amount(2s64))) = 2s64 disable_opt_inline=true

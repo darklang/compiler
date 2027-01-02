@@ -115,14 +115,74 @@ let translateTerminator (comparisonContext : comparisonContext option)
             ]
           @ if nextLabel = Some zeroLabel then [] else [ X86_64.JMP zeroLabel ])
 
-(*  Translate a LIR basic block to x86-64 instructions *)
-let translateBlock os (ctx : X64CodeGenTypes.funcCtx) (epilogueLabel : string)
-    (nextBlock : LIR.basicBlock option) (block : LIR.basicBlock) =
+(* The parity jump, if present, still handles unordered operands first.
+   Invert only the final machine condition, not the source comparison. *)
+let invertCondition (condition : X86_64.condition) =
+  let open X86_64 in
+  match condition with
+  | EQ -> NE
+  | NE -> EQ
+  | LT -> GE
+  | GE -> LT
+  | GT -> LE
+  | LE -> GT
+  | B -> AE
+  | AE -> B
+  | A -> BE
+  | BE -> A
+  | P -> NP
+  | NP -> P
+
+(* Record only previously emitted, comparison-only headers. A jump to one
+   can repeat the comparison and fall through to its exit. A materialized
+   immediate or spill reload makes the header ineligible. *)
+let rememberHeader headers nextLabel instructions =
+  let open X86_64 in
+  match instructions with
+  | [ Label header; ((CMP_reg _ | CMP_imm _) as cmp); Jcc (cc, exit) ] -> (
+      match nextLabel with
+      | Some body ->
+          StringOrder.Map.add header
+            (exit, [ cmp; Jcc (invertCondition cc, body) ])
+            headers
+      | None -> headers)
+  | [ Label header; (UCOMISD _ as cmp); Jcc (cc, exit); JMP body ] ->
+      StringOrder.Map.add header
+        (exit, [ cmp; Jcc (invertCondition cc, body) ])
+        headers
+  | [
+   Label header;
+   (UCOMISD _ as cmp);
+   (Jcc (P, _) as parity);
+   Jcc (cc, exit);
+   JMP body;
+  ] ->
+      StringOrder.Map.add header
+        (exit, [ cmp; parity; Jcc (invertCondition cc, body) ])
+        headers
+  | _ -> headers
+
+(* A two-address ADD consumes the destination. LEA can take the original
+   source instead, even for a doubled value. Only use it when the arithmetic
+   flags are dead. The encoder reserves RSP and R12 as index registers. *)
+let appendAdd acc instructions =
+  let open X86_64 in
+  let indexable r = r <> RSP && r <> R12 in
+  match (acc, instructions) with
+  | MOV_reg (temp, src) :: rest, [ ADD_reg (dest, other) ]
+    when temp = dest && temp <> RSP && src <> RSP ->
+      let other = if other = temp then src else other in
+      if indexable other then LEA_index (dest, src, other, 1, 0l) :: rest
+      else if indexable src then LEA_index (dest, other, src, 1, 0l) :: rest
+      else List.rev_append instructions acc
+  | _ -> List.rev_append instructions acc
+
+let translateBlock os (ctx : X64CodeGenTypes.funcCtx) epilogueLabel headers
+    nextLabel (block : LIR.basicBlock) =
   let (LIR.Label labelName) = block.LIR.label in
-  let labelInstr = [ X86_64.Label labelName ] in
   let rec translateInstrs comparisonContext acc remaining =
     match remaining with
-    | [] -> Ok (List.rev acc |> List.concat, comparisonContext)
+    | [] -> Ok (acc, comparisonContext)
     | instr :: rest -> (
         match translateInstr os comparisonContext ctx instr with
         | Error e -> Error e
@@ -133,17 +193,43 @@ let translateBlock os (ctx : X64CodeGenTypes.funcCtx) (epilogueLabel : string)
               | LIR.FCmp _ -> Some FloatComparison
               | _ -> comparisonContext
             in
-            translateInstrs nextComparisonContext (instrs :: acc) rest)
+            let acc =
+              match (instr, comparisonContext) with
+              | LIR.Add _, None -> appendAdd acc instrs
+              | _ -> List.rev_append instrs acc
+            in
+            translateInstrs nextComparisonContext acc rest)
   in
   match translateInstrs None [] block.LIR.instrs with
   | Error e -> Error e
-  | Ok (bodyInstrs, comparisonContext) ->
-      let nextLabel =
-        nextBlock
-        |> Option.map (fun next ->
-            let (LIR.Label label) = next.LIR.label in
-            label)
+  | Ok (reversedBody, comparisonContext) ->
+      let terminator =
+        match (block.LIR.terminator, nextLabel) with
+        | LIR.Jump (LIR.Label target), Some next when target <> next -> (
+            match StringOrder.Map.find_opt target headers with
+            | Some (exit, rotated) when exit = next -> Ok rotated
+            | _ -> Ok [ X86_64.JMP target ])
+        | term, _ ->
+            translateTerminator comparisonContext epilogueLabel nextLabel term
       in
-      translateTerminator comparisonContext epilogueLabel nextLabel
-        block.LIR.terminator
-      |> Result.map (fun termInstrs -> labelInstr @ bodyInstrs @ termInstrs)
+      Result.map
+        (fun term ->
+          X86_64.Label labelName :: List.rev_append reversedBody term)
+        terminator
+
+let translateBlocks os ctx epilogueLabel blocks =
+  let rec loop headers acc = function
+    | [] -> Ok (List.rev acc |> List.concat)
+    | block :: rest -> (
+        let nextLabel =
+          match rest with
+          | [] -> None
+          | { LIR.label = LIR.Label name; _ } :: _ -> Some name
+        in
+        match translateBlock os ctx epilogueLabel headers nextLabel block with
+        | Error e -> Error e
+        | Ok instrs ->
+            let headers = rememberHeader headers nextLabel instrs in
+            loop headers (instrs :: acc) rest)
+  in
+  loop StringOrder.Map.empty [] blocks

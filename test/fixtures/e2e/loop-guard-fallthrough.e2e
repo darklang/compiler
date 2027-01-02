@@ -31,3 +31,30 @@ let squareUntil (n: Int64) (limit: Int64) (budget: Int64) : Int64 =
     else squareUntil((n + 1s64), limit, (budget - 1s64))
 
 squareUntil(2s64, 17s64, 3s64) = 5s64 disable_opt_inline=true
+
+// x64 needs an explicit parity branch for ordered less-than and equality.
+// A NaN introduced on the backedge must reach the budget check in either case.
+let descend (x: Float) (limit: Float) (step: Float) (budget: Int64) : Int64 =
+    if x < limit then budget
+    else if budget <= 0s64 then -1s64
+    else descend((x - step), limit, step, (budget - 1s64))
+
+descend(1.0, 0.0, 0.5, 4s64) = 1s64 disable_opt_inline=true
+descend(1.0, 0.0, (0.0 / 0.0), 4s64) = -1s64 disable_opt_inline=true
+
+let seek (x: Float) (limit: Float) (step: Float) (budget: Int64) : Int64 =
+    if x == limit then budget
+    else if budget <= 0s64 then -1s64
+    else seek((x + step), limit, step, (budget - 1s64))
+
+seek(1.0, 2.0, 0.5, 3s64) = 1s64 disable_opt_inline=true
+seek(1.0, 2.0, (0.0 / 0.0), 3s64) = -1s64 disable_opt_inline=true
+
+// For inequality the parity branch must instead take the exit.
+let leaveEqual (x: Float) (limit: Float) (step: Float) (budget: Int64) : Int64 =
+    if x != limit then budget
+    else if budget <= 0s64 then -1s64
+    else leaveEqual((x + step), limit, step, (budget - 1s64))
+
+leaveEqual(1.0, 1.0, (0.0 / 0.0), 3s64) = 2s64 disable_opt_inline=true
+leaveEqual(1.0, 1.0, 0.0, 3s64) = -1s64 disable_opt_inline=true
