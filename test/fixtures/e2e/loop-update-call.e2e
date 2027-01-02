@@ -1,0 +1,30 @@
+// The inner loop must see the current counter before the outer loop advances.
+let addCopies (count: Int64) (total: Int64) : Int64 =
+    if count <= 0s64 then total
+    else addCopies((count - 1s64), (total + 3s64))
+
+let sumStrides (n: Int64) (total: Int64) : Int64 =
+    if n <= 0s64 then total
+    else sumStrides((n - 2s64), (addCopies(n, total)))
+
+sumStrides(0s64, 17s64) = 17s64
+sumStrides(1s64, 17s64) = 20s64
+sumStrides(5s64, 17s64) = 44s64
+sumStrides(6s64, -2s64) = 34s64
+
+let sumAscending (n: Int64) (total: Int64) : Int64 =
+    if n >= 7s64 then total
+    else sumAscending((n + 3s64), (addCopies(n, total)))
+
+sumAscending(1s64, 0s64) = 15s64
+sumAscending(7s64, -3s64) = -3s64
+
+// The helper needs the old counter and a value derived from the new one.
+let useBothCounters (n: Int64) (total: Int64) : Int64 =
+    if n <= 0s64 then total
+    else
+        let next = n - 2s64 in
+        useBothCounters(next, (addCopies(n, (total + next))))
+
+useBothCounters(1s64, 10s64) = 12s64
+useBothCounters(5s64, 10s64) = 40s64

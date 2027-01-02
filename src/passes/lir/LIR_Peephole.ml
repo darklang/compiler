@@ -1459,6 +1459,56 @@ let optimizeBlockWithRegUseCounts fuseFloatMultiplyAdd regUseCounts block =
 
 let optimizeBlock block = optimizeBlockWithRegUseCounts false RegMap.empty block
 
+(* Computing next = i + k before a call that takes i makes the two values
+   interfere. When only the loop phi reads next, keep i across the call
+   instead and let phi coalescing update it in place. Do this before
+   allocation so caller saves follow the rescheduled live ranges. *)
+let sinkLoopUpdatePastCall cfg uses block =
+  match block.terminator with
+  | Jump target when List.exists isCallInstr block.instrs -> (
+      match List.rev block.instrs with
+      | (Mov (_, Reg (Physical X0)) as result)
+        :: (RestoreRegs _ as restore)
+        :: (Call _ as call)
+        :: (ArgMoves _ as args)
+        :: (SaveRegs _ as save)
+        :: before ->
+          let feedsCounter current next =
+            match LabelMap.find_opt target cfg.blocks with
+            | None -> Crash.crash "Missing LIR loop update target"
+            | Some header ->
+                List.exists
+                  (function
+                    | Phi (dest, inputs, _) when sameReg dest current ->
+                        List.mem (Reg next, block.label) inputs
+                    | _ -> false)
+                  header.instrs
+          in
+          let rec scan crossed = function
+            | (( Add ((Virtual _ as next), (Virtual id as current), Imm _)
+               | Sub ((Virtual _ as next), (Virtual id as current), Imm _) ) as
+               update)
+              :: prefix
+              when RegMap.find_opt next uses = Some 1
+                   && regUsedInInstr current call
+                   && feedsCounter current next
+                   && not
+                        (List.exists
+                           (fun instr ->
+                             RegisterFacts.getDefinedVReg instr = Some id)
+                           crossed) ->
+                {
+                  block with
+                  instrs = List.rev_append prefix (crossed @ [ update ]);
+                }
+            | instr :: rest when isPureLoopInstr instr ->
+                scan (instr :: crossed) rest
+            | _ -> block
+          in
+          scan [ save; args; call; restore; result ] before
+      | _ -> block)
+  | _ -> block
+
 (*
    Optimize a CFG in a single pass (returns whether anything changed)
 *)
@@ -1467,6 +1517,7 @@ let optimizeCFGOnce fuseFloatMultiplyAdd (cfg : cfg) =
   let blocks', changed =
     LabelMap.fold
       (fun label block (acc, ch) ->
+        let block = sinkLoopUpdatePastCall cfg regUseCounts block in
         let block', blockChanged =
           optimizeBlockWithRegUseCounts fuseFloatMultiplyAdd regUseCounts block
         in
