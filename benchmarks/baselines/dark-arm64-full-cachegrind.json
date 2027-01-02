@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-02T09:33:28+00:00",
+  "generated_at": "2027-01-02T10:01:07+00:00",
   "compiler": {
-    "commit": "543eed76e2033d9dcf58843b66076ffe34c06f44",
-    "subject": "Fuse character conversions and carry contiguous scanner runs as string ranges"
+    "commit": "cae3c25370d0d511b7fd8a95287bfafd1f025591",
+    "subject": "Keep ledger coverage within the public Dark language"
   },
   "benchmarks": [
     {
@@ -78,7 +78,7 @@
     },
     {
       "name": "nbody",
-      "instructions": 988498
+      "instructions": 985495
     },
     {
       "name": "nqueen",
@@ -182,7 +182,7 @@
     },
     {
       "name": "csv_analytics",
-      "instructions": 4686976
+      "instructions": 4686880
     },
     {
       "name": "css_minify",

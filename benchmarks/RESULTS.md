@@ -89,7 +89,7 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | Applications           | jql             |    457,619 |   992,719 |    696,898 |      0.461× |     0.657× | audited     |
 | Applications           | pulldown_cmark  |  1,085,254 |   423,927 |    586,744 |      2.560× |     1.850× | audited     |
 | Applications           | search_engine   | 16,074,758 | 4,187,121 |  8,451,224 |      3.839× |     1.902× | audited     |
-| Applications           | csv_analytics   |  4,686,976 |   811,128 |  1,514,752 |      5.778× |     3.094× | audited     |
+| Applications           | csv_analytics   |  4,686,880 |   811,128 |  1,514,752 |      5.778× |     3.094× | audited     |
 | Applications           | css_minify      |  2,687,071 |   835,567 |  1,712,478 |      3.216× |     1.569× | audited     |
 | Applications           | source_stats    |  1,212,142 |   469,668 |  1,258,761 |      2.581× |     0.963× | audited     |
 | Applications           | python_lint     |  4,677,078 |   601,230 |  1,203,454 |      7.779× |     3.886× | audited     |
@@ -112,7 +112,7 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | Benchmark games        | mandelbrot      |  1,550,031 | 1,522,254 |  1,726,041 |      1.018× |     0.898× | audited     |
 | Benchmark games        | matmul          |    202,937 |   313,322 |    547,696 |      0.648× |     0.371× | audited     |
 | Benchmark games        | merkletrees     |    485,881 |   547,026 | 10,098,270 |      0.888× |     0.048× | audited     |
-| Benchmark games        | nbody           |    988,498 |   659,962 |  3,211,143 |      1.498× |     0.308× | audited     |
+| Benchmark games        | nbody           |    985,495 |   659,962 |  3,211,143 |      1.493× |     0.307× | audited     |
 | Benchmark games        | nqueen          |  1,470,198 | 1,465,553 | 63,362,290 |      1.003× |     0.023× | audited     |
 | Benchmark games        | nsieve          |    126,961 |   282,921 |    265,644 |      0.449× |     0.478× | audited     |
 | Benchmark games        | primes          |    435,730 |   696,274 |    835,929 |      0.626× |     0.521× | audited     |
