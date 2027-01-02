@@ -146,6 +146,8 @@ type instr =
   | STP_pre of reg * reg * reg * int
   | LDP of reg * reg * reg * int
   | LDP_post of reg * reg * reg * int
+  | STR_pre of reg * reg * int
+  | LDR_post of reg * reg * int
   | STR of reg * reg * int
   | LDR of reg * reg * int
   | LDR_index of reg * reg * reg

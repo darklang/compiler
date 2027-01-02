@@ -247,6 +247,8 @@ let memoryChecks () =
           (HeapAllocation.preparedHeapOverflowTrapBody target)
           ctx.ARM64CodeGenTypes.heapOverflowLabel
       @ HeapAllocation.generateRuntimeErrorHelper target
+      @ ProcessLifecycle.generateTerminalRuntime target
+      @ HeapAllocation.generateBlockRoutines target
     in
     let actual = runImage (image body) [] "" in
     if actual <> expected then
@@ -308,8 +310,9 @@ let memoryChecks () =
              (LIR.Physical LIR.X20))
       @ instructions (ARM64EmitMemory.emitRawFree ctx (LIR.Physical LIR.X19))
       @ instructions
-          (ARM64EmitMemory.emitRawAlloc ctx (LIR.Physical LIR.X21)
-             (LIR.Physical LIR.X20))
+          (ARM64EmitMemory.emitRawAlloc
+             { ctx with ARM64CodeGenTypes.instructionSite = "reuse" }
+             (LIR.Physical LIR.X21) (LIR.Physical LIR.X20))
       @ [ S.CMP_reg (S.X19, S.X21); S.CSET (S.X0, S.EQ) ]
       @ print);
   List.iter
@@ -338,10 +341,9 @@ let memoryChecks () =
       @ instructions
           (ARM64EmitBuffers.emitStringConcat ctx (LIR.Physical LIR.X21)
              (LIR.StringSymbol "a") (LIR.StringSymbol "b") [])
-      @ ARM64Operands.loadImmediate S.X20 0L
       @ instructions
           (ARM64EmitMemory.emitRawSlotInit ctx (LIR.Physical LIR.X19)
-             (LIR.Physical LIR.X20) (LIR.Physical LIR.X21) AST.TString)
+             (LIR.FixedOffset 0) (LIR.Physical LIR.X21) AST.TString)
       @ [ S.LDR (S.X0, S.X21, 0) ]
       @ print);
   check false "2" (fun ctx ->
@@ -354,7 +356,8 @@ let memoryChecks () =
       @ ARM64Operands.loadImmediate S.X20 0L
       @ instructions
           (ARM64EmitMemory.emitRawSlotInit ctx (LIR.Physical LIR.X19)
-             (LIR.Physical LIR.X20) (LIR.Physical LIR.X21)
+             (LIR.IndexedOffset (LIR.Physical LIR.X20))
+             (LIR.Physical LIR.X21)
              (AST.TTuple [ AST.TInt64 ]))
       @ [ S.LDR (S.X0, S.X21, 8) ]
       @ print);
@@ -366,7 +369,8 @@ let memoryChecks () =
       @ ARM64Operands.loadImmediate S.X20 0L
       @ instructions
           (ARM64EmitMemory.emitRawSlotInit ctx (LIR.Physical LIR.X19)
-             (LIR.Physical LIR.X20) (LIR.Physical LIR.X21) AST.TString)
+             (LIR.IndexedOffset (LIR.Physical LIR.X20))
+             (LIR.Physical LIR.X21) AST.TString)
       @ [ S.LDR (S.X0, S.X21, 0) ]
       @ print);
   List.iter
@@ -379,7 +383,8 @@ let memoryChecks () =
           @ ARM64Operands.loadImmediate S.X20 0L
           @ instructions
               (ARM64EmitMemory.emitRawSlotInit ctx (LIR.Physical LIR.X19)
-                 (LIR.Physical LIR.X20) (LIR.Physical LIR.X21) typ)
+                 (LIR.IndexedOffset (LIR.Physical LIR.X20))
+                 (LIR.Physical LIR.X21) typ)
           @ [ S.LDR (S.X0, S.X19, 0) ]
           @ print))
     [ AST.TInt; AST.TUnit ];
@@ -400,9 +405,34 @@ let memoryChecks () =
       @ ARM64Operands.loadImmediate S.X20 0L
       @ instructions
           (ARM64EmitMemory.emitRawSlotInit ctx (LIR.Physical LIR.X19)
-             (LIR.Physical LIR.X20) (LIR.Physical LIR.X21) AST.TString)
+             (LIR.IndexedOffset (LIR.Physical LIR.X20))
+             (LIR.Physical LIR.X21) AST.TString)
       @ [ S.LDR (S.X0, S.X21, 0) ]
       @ print);
+  (* Clobber both register banks between the saves and restores. Include
+     the SP delta in the result to catch an unbalanced writeback. *)
+  List.iter
+    (fun ints ->
+      check false "42" (fun ctx ->
+          let floats = [ LIR.D1 ] in
+          [
+            S.MOV_reg (S.X19, S.SP);
+            S.MOVZ (S.X2, 12, 0);
+            S.MOVZ (S.X3, 30, 0);
+            S.FMOV_from_gp (S.D1, S.X3);
+          ]
+          @ instructions (ARM64EmitCalls.emitSaveRegs ctx ints floats)
+          @ [ S.MOVZ (S.X2, 0, 0); S.FMOV_from_gp (S.D1, S.X2) ]
+          @ instructions (ARM64EmitCalls.emitRestoreRegs ctx ints floats)
+          @ [
+              S.FMOV_to_gp (S.X3, S.D1);
+              S.ADD_reg (S.X0, S.X2, S.X3);
+              S.MOV_reg (S.X4, S.SP);
+              S.SUB_reg (S.X4, S.X4, S.X19);
+              S.ADD_reg (S.X0, S.X0, S.X4);
+            ]
+          @ print))
+    [ [ LIR.X2 ]; [ LIR.X2; LIR.X5 ]; [ LIR.X2; LIR.X5; LIR.X7 ] ];
   !count
 
 (* The reference signed nonterminating printer overwrites its newline byte.
@@ -3632,7 +3662,8 @@ let x64MemoryChecks () =
             (initialize
             @ checked
                 (E.emitRawSlotInit ctx (LIR.Physical LIR.X19)
-                   (LIR.Physical LIR.X1) (LIR.Physical valuePhysical) typ)
+                   (LIR.IndexedOffset (LIR.Physical LIR.X1))
+                   (LIR.Physical valuePhysical) typ)
             @ [ X.MOV_load (X.RAX, X.RBP, Int32.of_int (2000 + size)) ]
             @ compare X.RAX 2L
             @ [ X.MOV_load (X.RAX, X.RBP, 3000l); X.SUB_reg (X.RAX, X.RBP) ]

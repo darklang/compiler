@@ -62,6 +62,15 @@ let emitIndirectTailCall (ctx : codeGenContext) (func : LIR.reg)
   lirRegToARM64Reg func
   |> Result.map (fun funcReg -> tailEpilogue ctx @ [ Symbolic.BR funcReg ])
 
+type callSaveLayout = {
+  push : Symbolic.instr;
+  pop : Symbolic.instr;
+  intBase : int;
+  remainingInts : LIR.physReg list;
+  floats : LIR.physFPReg list;
+  floatBase : int;
+}
+
 (*
    Save only live caller-saved registers. Adjacent stack slots permit STP/LDP
    even when the physical register numbers are not adjacent.
@@ -74,11 +83,25 @@ let callSaveLayout (intRegs : LIR.physReg list) (floatRegs : LIR.physFPReg list)
   let size =
     mul (add (add floatBase (mul (List.length floats) 8)) 15 / 16) 16
   in
-  (ints, floats, floatBase, size)
+  (* The first integer slot can allocate the whole aligned area. Restore it
+     last, after all other loads relative to the adjusted SP. The positive
+     restore displacement is the tighter bound in both addressing modes. *)
+  let layout push pop intBase remainingInts =
+    { push; pop; intBase; remainingInts; floats; floatBase }
+  in
+  let open Symbolic in
+  match ints with
+  | first :: second :: rest when size <= 504 ->
+      let a = lirPhysRegToARM64Reg first and b = lirPhysRegToARM64Reg second in
+      layout (STP_pre (a, b, SP, -size)) (LDP_post (a, b, SP, size)) 16 rest
+  | [ first ] when size <= 255 ->
+      let a = lirPhysRegToARM64Reg first in
+      layout (STR_pre (a, SP, -size)) (LDR_post (a, SP, size)) 8 []
+  | _ ->
+      layout (SUB_imm (SP, SP, size)) (ADD_imm (SP, SP, size)) 0 ints
 
 let emitSaveRegs (__ctx : codeGenContext) (intRegs : LIR.physReg list)
     (floatRegs : LIR.physFPReg list) =
-  let ints, floats, floatBase, size = callSaveLayout intRegs floatRegs in
   let rec saveInts offset regs =
     match regs with
     | [] -> []
@@ -108,16 +131,16 @@ let emitSaveRegs (__ctx : codeGenContext) (intRegs : LIR.physReg list)
             int16 offset )
         :: saveFloats (add offset 16) rest
   in
-  if size = 0 then Ok []
+  if intRegs = [] && floatRegs = [] then Ok []
   else
+    let layout = callSaveLayout intRegs floatRegs in
     Ok
-      ([ Symbolic.SUB_imm (Symbolic.SP, Symbolic.SP, size land 65535) ]
-      @ saveInts 0 ints
-      @ saveFloats floatBase floats)
+      (layout.push
+      :: (saveInts layout.intBase layout.remainingInts
+         @ saveFloats layout.floatBase layout.floats))
 
 let emitRestoreRegs (__ctx : codeGenContext) (intRegs : LIR.physReg list)
     (floatRegs : LIR.physFPReg list) =
-  let ints, floats, floatBase, size = callSaveLayout intRegs floatRegs in
   let rec restoreInts offset regs =
     match regs with
     | [] -> []
@@ -147,12 +170,13 @@ let emitRestoreRegs (__ctx : codeGenContext) (intRegs : LIR.physReg list)
             int16 offset )
         :: restoreFloats (add offset 16) rest
   in
-  if size = 0 then Ok []
+  if intRegs = [] && floatRegs = [] then Ok []
   else
+    let layout = callSaveLayout intRegs floatRegs in
     Ok
-      (restoreInts 0 ints
-      @ restoreFloats floatBase floats
-      @ [ Symbolic.ADD_imm (Symbolic.SP, Symbolic.SP, size land 65535) ])
+      (restoreInts layout.intBase layout.remainingInts
+      @ restoreFloats layout.floatBase layout.floats
+      @ [ layout.pop ])
 
 (*
    Load the address of a function into the destination register using ADR

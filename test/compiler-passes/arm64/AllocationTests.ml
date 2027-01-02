@@ -555,7 +555,7 @@ let testRawSlotInitPureEnumDoesNotEmitGenericRetain () =
       [
         L.RawSlotInit
           ( L.Physical L.X0,
-            L.Physical L.X1,
+            L.IndexedOffset (L.Physical L.X1),
             L.Physical L.X3,
             AST.TSum ("RawSlotInitPureEnum", [ AST.TString ]) );
       ]

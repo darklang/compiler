@@ -874,6 +874,12 @@ let prettyPrintARM64Instr = function
           string_of_int offset;
           ")";
         ]
+  | Symbolic.STR_pre (src, addr, offset) ->
+      Printf.sprintf "STR_pre(%s, %s, %d)" (prettyPrintARM64Reg src)
+        (prettyPrintARM64Reg addr) offset
+  | Symbolic.LDR_post (dest, addr, offset) ->
+      Printf.sprintf "LDR_post(%s, %s, %d)" (prettyPrintARM64Reg dest)
+        (prettyPrintARM64Reg addr) offset
   | Symbolic.STUR (src, addr, offset) ->
       String.concat ""
         [

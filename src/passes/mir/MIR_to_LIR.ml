@@ -1530,22 +1530,30 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
       integerTernary (fun p o v -> L.RawWriteByte (p, o, v)) ptr offset value
   | M.RawSlotInit (ptr, offset, value, typ) -> (
       let* pi, pr, afterPtr = ensure ptr state in
-      let* oi, or_, afterOffset = ensure offset afterPtr in
+      (* Keep the typed retain even when the address needs no index register. *)
+      let* oi, slot, afterOffset =
+        match offset with
+        | M.Int64Const n when arch = Platform.ARM64 && fixedOffset n ->
+            Ok ([], L.FixedOffset (Int64.to_int n), afterPtr)
+        | _ ->
+            let+ instrs, index, next = ensure offset afterPtr in
+            (instrs, L.IndexedOffset index, next)
+      in
       match value with
       | M.StringSymbol _ ->
           let temp, next = freshTempReg afterOffset in
           let mov = L.Mov (temp, convertOperand value) in
-          Ok (pi @ oi @ [ mov; L.RawSlotInit (pr, or_, temp, typ) ], next)
+          Ok (pi @ oi @ [ mov; L.RawSlotInit (pr, slot, temp, typ) ], next)
       | _ ->
           if typ = AST.TFloat64 then
             let+ vi, vr, next = ensureInFRegister value afterOffset in
             let temp = L.Physical L.X9 in
             ( pi @ oi @ vi
-              @ [ L.FpToGp (temp, vr); L.RawSlotInit (pr, or_, temp, typ) ],
+              @ [ L.FpToGp (temp, vr); L.RawSlotInit (pr, slot, temp, typ) ],
               next )
           else
             let+ vi, vr, next = ensure value afterOffset in
-            (pi @ oi @ vi @ [ L.RawSlotInit (pr, or_, vr, typ) ], next))
+            (pi @ oi @ vi @ [ L.RawSlotInit (pr, slot, vr, typ) ], next))
   | M.StringToRawPtr (dest, value)
   | M.RawPtrToString (dest, value)
   | M.BlobToRawPtr (dest, value)

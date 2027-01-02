@@ -136,9 +136,12 @@ let getUsedVRegs instr =
       (regToVReg ptr |> Option.to_list)
       @ (regToVReg byteOffset |> Option.to_list)
       @ (regToVReg value |> Option.to_list)
-  | LIR.RawSlotInit (ptr, byteOffset, value, _) ->
+  | LIR.RawSlotInit (ptr, LIR.IndexedOffset byteOffset, value, _) ->
       (regToVReg ptr |> Option.to_list)
       @ (regToVReg byteOffset |> Option.to_list)
+      @ (regToVReg value |> Option.to_list)
+  | LIR.RawSlotInit (ptr, LIR.FixedOffset _, value, _) ->
+      (regToVReg ptr |> Option.to_list)
       @ (regToVReg value |> Option.to_list)
   | LIR.Int64ToFloat (_, src) -> regToVReg src |> Option.to_list
   | LIR.RefCountIncString str -> operandToVReg str |> Option.to_list

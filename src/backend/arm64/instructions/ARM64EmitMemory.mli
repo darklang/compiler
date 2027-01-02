@@ -74,7 +74,7 @@ val emitRawWriteWord :
 val emitRawSlotInit :
   ARM64CodeGenTypes.codeGenContext ->
   LIR.reg ->
-  LIR.reg ->
+  LIR.slotOffset ->
   LIR.reg ->
   AST.semanticType ->
   (Symbolic.instr list, string) result

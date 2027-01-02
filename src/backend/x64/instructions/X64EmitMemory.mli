@@ -76,7 +76,7 @@ val emitRawWriteWord :
 val emitRawSlotInit :
   X64CodeGenTypes.funcCtx ->
   LIR.reg ->
-  LIR.reg ->
+  LIR.slotOffset ->
   LIR.reg ->
   AST.semanticType ->
   (X86_64.instr list, string) result

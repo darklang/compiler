@@ -816,8 +816,10 @@ let foldRegUses folder state instr =
   | Madd (_, mulLeft, mulRight, sub)
   | RawWriteWord (mulLeft, mulRight, sub)
   | RawWriteByte (mulLeft, mulRight, sub)
-  | RawSlotInit (mulLeft, mulRight, sub, _) ->
+  | RawSlotInit (mulLeft, IndexedOffset mulRight, sub, _) ->
       folder (folder (folder state mulLeft) mulRight) sub
+  | RawSlotInit (ptr, FixedOffset _, value, _) ->
+      folder (folder state ptr) value
   | And_imm (_, src, _)
   | Lsl_imm (_, src, _)
   | Lsr_imm (_, src, _)
