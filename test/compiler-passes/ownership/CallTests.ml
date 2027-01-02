@@ -6,7 +6,6 @@
 open Dark_compiler
 open ANF
 module M = StringOrder.Map
-module T = RcTypeFacts.TempMap
 module TS = RcValueFacts.TempSet
 
 let ( let* ) = Result.bind
@@ -19,17 +18,7 @@ let functionRegistry entries =
   |> FunctionIdMap.ofList
 
 let context funcReg : RcTypeFacts.typeContext =
-  {
-    RcTypeFacts.typeReg = M.empty;
-    variantLookup = M.empty;
-    sumShapeReg = M.empty;
-    funcReg;
-    funcParams = M.empty;
-    tempTypes = T.empty;
-    closureFuncs = T.empty;
-    recordFields = StringOrder.Map.empty;
-    recordParams = StringOrder.Map.empty;
-  }
+  RcTypeFacts.create M.empty M.empty M.empty funcReg M.empty M.empty M.empty
 
 let functionWith name typedParams returnType body : LoweringCode.definition =
   {
@@ -176,7 +165,8 @@ let enumBinding generic =
   let ctx =
     {
       (context FunctionIdMap.empty) with
-      RcTypeFacts.sumShapeReg = M.singleton name shape;
+      RcTypeFacts.shapes =
+        MemoryPlanning.shapePlan M.empty M.empty (M.singleton name shape);
       variantLookup =
         (if generic then
            M.of_list
@@ -308,7 +298,8 @@ let testBareSumTypeRefsAreCanonicalizedForRcSourceTypes () =
             ("Empty", ("Payload", [], 0, []));
             ("SomePayload", ("Payload", [], 1, [ AST.TString ]));
           ];
-      sumShapeReg = M.singleton "Payload" shape;
+      shapes =
+        MemoryPlanning.shapePlan M.empty M.empty (M.singleton "Payload" shape);
     }
   in
   let dict = TempId 0 and result = TempId 1 in

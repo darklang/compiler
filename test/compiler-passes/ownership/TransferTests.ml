@@ -6,7 +6,6 @@
 open Dark_compiler
 open ANF
 module M = StringOrder.Map
-module T = RcTypeFacts.TempMap
 
 let fid = TestIds.functionIdForName
 let ( let* ) = Result.bind
@@ -17,17 +16,7 @@ let functionRegistry entries =
   |> FunctionIdMap.ofList
 
 let context funcReg : RcTypeFacts.typeContext =
-  {
-    RcTypeFacts.typeReg = M.empty;
-    variantLookup = M.empty;
-    sumShapeReg = M.empty;
-    funcReg;
-    funcParams = M.empty;
-    tempTypes = T.empty;
-    closureFuncs = T.empty;
-    recordFields = StringOrder.Map.empty;
-    recordParams = StringOrder.Map.empty;
-  }
+  RcTypeFacts.create M.empty M.empty M.empty funcReg M.empty M.empty M.empty
 
 let functionWith name typedParams returnType body : LoweringCode.definition =
   {

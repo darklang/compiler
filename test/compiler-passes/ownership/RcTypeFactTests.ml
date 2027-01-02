@@ -8,17 +8,8 @@ module F = RcTypeFacts
 let fid = TestIds.functionIdForName
 
 let context funcs : F.typeContext =
-  {
-    F.typeReg = StringOrder.Map.empty;
-    variantLookup = StringOrder.Map.empty;
-    sumShapeReg = StringOrder.Map.empty;
-    funcReg = funcs;
-    funcParams = StringOrder.Map.empty;
-    tempTypes = F.TempMap.empty;
-    closureFuncs = F.TempMap.empty;
-    recordFields = StringOrder.Map.empty;
-    recordParams = StringOrder.Map.empty;
-  }
+  let empty = StringOrder.Map.empty in
+  F.create empty empty empty funcs empty empty empty
 
 let testInferCallReturnsFunctionReturnType () =
   let ctx =

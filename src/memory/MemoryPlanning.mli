@@ -35,6 +35,21 @@ val overlayReleaseTypes : releaseTypes -> releaseTypes -> releaseTypes
 val releaseShape : releaseTypes -> AST.semanticType -> MemoryModel.rcShape
 val releasePlan : releaseTypes -> AST.semanticType -> MemoryModel.rcReleasePlan
 
+type shapePlan
+
+val shapePlan :
+  recordRegistry ->
+  string list StringOrder.Map.t ->
+  MemoryModel.rcSumShapeRegistry ->
+  shapePlan
+
+val sumShapes : shapePlan -> MemoryModel.rcSumShapeRegistry
+val addShapeRoot : SemanticTypeSet.t -> AST.semanticType -> SemanticTypeSet.t
+val planRecursion : shapePlan -> SemanticTypeSet.t -> shapePlan
+
+val plannedShape :
+  shallow:bool -> shapePlan -> AST.semanticType -> MemoryModel.rcShape
+
 val rcShapeOfTypeWithSums :
   recordRegistry ->
   string list StringOrder.Map.t ->

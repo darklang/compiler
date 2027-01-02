@@ -30,7 +30,7 @@ let createReturnDec ctx id typ shape kind =
     shape,
     kind,
     metadata,
-    P.isNullablePointerSumType ctx.F.sumShapeReg typ )
+    P.isNullablePointerSumType (MemoryPlanning.sumShapes ctx.F.shapes) typ )
 
 (*
    The Int buffer operation shares String's header but skips zero.
@@ -38,8 +38,8 @@ let createReturnDec ctx id typ shape kind =
 let retainExprForShape ctx id typ shape =
   match P.rcShapeRetainOperation shape with
   | Some MemoryModel.DynamicStringBuffer ->
-      if P.isNullablePointerSumType ctx.F.sumShapeReg typ then
-        A.RefCountIncInt (A.Var id)
+      if P.isNullablePointerSumType (MemoryPlanning.sumShapes ctx.F.shapes) typ
+      then A.RefCountIncInt (A.Var id)
       else A.RefCountIncString (A.Var id)
   | Some MemoryModel.DynamicIntBuffer -> A.RefCountIncInt (A.Var id)
   | Some MemoryModel.DynamicBlobBuffer -> A.RefCountIncBlob (A.Var id)

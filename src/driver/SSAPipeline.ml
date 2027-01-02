@@ -382,6 +382,25 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   if verbosity >= 1 then
     Output.println "  [ssa.reference-counts] Reference Count Insertion...";
   let rcStart = elapsed () in
+  (* Specialization has fixed the concrete type arguments. Prepare the shared
+     field decisions before planning ownership transfers and inserting RC. *)
+  let roots =
+    let add = MemoryPlanning.addShapeRoot in
+    List.fold_left
+      (fun roots (ssa : SSAANF.functionDef) ->
+        let roots =
+          List.fold_left
+            (fun roots (param : ANF.typedParam) -> add roots param.ANF.typ)
+            (add roots ssa.SSAANF.returnType)
+            ssa.SSAANF.typedParams
+        in
+        RcTypeFacts.TempMap.fold
+          (fun _ typ roots -> add roots typ)
+          ssa.SSAANF.freshValueTypes roots)
+      MemoryPlanning.SemanticTypeSet.empty ssaAfterEscape
+  in
+  let shapes = MemoryPlanning.planRecursion ctx.RcTypeFacts.shapes roots in
+  let ctx = { ctx with RcTypeFacts.shapes } in
   let loopStates =
     List.map
       (fun ssa ->
