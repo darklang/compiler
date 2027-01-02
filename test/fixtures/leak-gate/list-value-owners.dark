@@ -1,0 +1,15 @@
+// A tuple with no managed fields can still have multiple owners. Share it
+// across a vector and a skew tree, then read the surviving alias.
+let total (xs: List<(Int64 * Int64)>) : Int64 =
+  Stdlib.List.fold(xs, 0s64, (fun acc pair ->
+    acc + Stdlib.Tuple2.first(pair) + Stdlib.Tuple2.second(pair)))
+
+let check (n: Int64) : Bool =
+  let shared = (n, 1s64) in
+  let rows = Stdlib.List.map((Stdlib.List.range(1s64, n)), (fun i ->
+    if i == n then (n, 2s64) else shared)) in
+  let tree = Stdlib.List.fold(rows, [], (fun acc pair -> Stdlib.List.prepend(acc, pair))) in
+  let expected = n * (n + 1s64) + 1s64 in
+  total(tree) == expected && total(rows) == expected && Stdlib.Tuple2.first(shared) == n
+
+Stdlib.printLine(Stdlib.display(check(1s64) && check(32s64) && check(33s64) && check(1057s64)))
