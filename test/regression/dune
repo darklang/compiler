@@ -58,3 +58,7 @@
  (alias runtest)
  (deps ../../differential-test ../../scripts/test_differential_testing_workflow.py)
  (action (run python3 %{dep:../../scripts/test_differential_testing_workflow.py})))
+(rule
+ (alias runtest)
+ (deps ../../scripts/optloop.py ../../scripts/optloop_review.py ../../scripts/optloop_integrate.py ../../scripts/test_optloop.py)
+ (action (run python3 %{dep:../../scripts/test_optloop.py})))

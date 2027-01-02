@@ -73,6 +73,33 @@ the report from the PR's Benchmarks section. Bring the branch up to date with
 `main` and rerun checks if the base has advanced. Add review fixes as commits
 on the existing branch.
 
+### Coordinating merges with optloop
+
+Say **enqueue** to the Codex session that owns a published PR. This approves
+the current revision for inclusion in an [integration PR](optimization-loop.md#ordinary-prs).
+Only act on an explicit instruction from the user.
+
+1. In the PR's existing worktree, run `optloop enqueue`. The command looks
+   up the branch on GitHub and checks that the worktree is clean and its
+   HEAD matches the open PR against main. If these checks fail, explain
+   the mismatch and stop. Never switch to a different PR or push new work
+   to complete this handoff.
+2. Reply with the PR link, approved SHA and any outstanding checks. Leave
+   the branch alone. The operator can also name a PR explicitly, for example
+   `optloop enqueue 42` approves the current GitHub head of #42.
+3. The controller waits for source CI, merges that exact commit into the next
+   available batch, and verifies the combined tree. A new source commit
+   requires another explicit **enqueue**. Use `optloop dequeue 42` to withdraw
+   before publication. The controller automatically merges the integration
+   PR through GitHub with **Create a merge commit** once the batch passes
+   its checks. No second command is needed.
+
+For optloop discovery PRs, review the frozen proposal without rebasing it.
+Their verified compiler and test changes reach main through the integration
+PR. The automatic merge preserves every optimization and its measured
+results. Keep normal CircleCI checks on ordinary PRs, integration PRs
+and main. The controller never merges a source PR directly.
+
 ## Record reproducible issues
 
 A compiler issue needs a minimal source reproduction, expected and actual
