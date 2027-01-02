@@ -332,10 +332,38 @@ let lirInstructionProfileDetail = function
   | _ -> ""
 [@@warning "-4"]
 
+(* At Ret the only live integer result is X0. These instructions read all
+   inputs before writing a single destination, even when X0 is a source.
+   Keep both expansions intact for other producers (e.g. a writeback load
+   or a sequence with internal branches). *)
+let returnInstruction result instruction =
+  let open Symbolic in
+  match instruction with
+  | LDRB (d, base, index) when d = result -> Some (LDRB (X0, base, index))
+  | LDRB_imm (d, base, offset) when d = result ->
+      Some (LDRB_imm (X0, base, offset))
+  | LDR (d, base, offset) when d = result -> Some (LDR (X0, base, offset))
+  | LDR_index (d, base, index) when d = result ->
+      Some (LDR_index (X0, base, index))
+  | LDUR (d, base, offset) when d = result -> Some (LDUR (X0, base, offset))
+  | ADD_imm (d, x, n) when d = result -> Some (ADD_imm (X0, x, n))
+  | SUB_imm (d, x, n) when d = result -> Some (SUB_imm (X0, x, n))
+  | ADD_reg (d, x, y) when d = result -> Some (ADD_reg (X0, x, y))
+  | SUB_reg (d, x, y) when d = result -> Some (SUB_reg (X0, x, y))
+  | MUL (d, x, y) when d = result -> Some (MUL (X0, x, y))
+  | AND_imm (d, x, n) when d = result -> Some (AND_imm (X0, x, n))
+  | AND_reg (d, x, y) when d = result -> Some (AND_reg (X0, x, y))
+  | ORR_reg (d, x, y) when d = result -> Some (ORR_reg (X0, x, y))
+  | EOR_reg (d, x, y) when d = result -> Some (EOR_reg (X0, x, y))
+  | CSET (d, cond) when d = result -> Some (CSET (X0, cond))
+  | CSEL (d, x, y, cond) when d = result -> Some (CSEL (X0, x, y, cond))
+  | _ -> None
+[@@warning "-4"]
+
 (* Pair only complete single-instruction expansions. A longer expansion
    can contain branches with fixed offsets. The first load must leave the
    base intact for the second, and LDP requires distinct destinations. *)
-let collectBlockInstructions results =
+let collectBlockInstructions terminator results =
   let rec collect acc = function
     | [] -> Ok (List.rev acc)
     | Error error :: _ -> Error error
@@ -347,6 +375,13 @@ let collectBlockInstructions results =
            && offset mod 8 = 0
            && nextOffset = offset + 8 ->
         collect (Symbolic.LDP (first, second, base, offset) :: acc) rest
+    | [
+        Ok [ producer ]; Ok [ (Symbolic.MOV_reg (Symbolic.X0, result) as move) ];
+      ]
+      when terminator = LIR.Ret -> (
+        match returnInstruction result producer with
+        | Some instruction -> collect (instruction :: acc) []
+        | None -> collect (move :: producer :: acc) [])
     | Ok instructions :: rest -> collect (List.rev_append instructions acc) rest
   in
   collect [] results
@@ -377,7 +412,7 @@ let convertBlock (ctx : codeGenContext) epilogueLabel nextBlock
                 instructions))
       block.LIR.instrs
   in
-  match collectBlockInstructions results with
+  match collectBlockInstructions block.LIR.terminator results with
   | Error error -> Error error
   | Ok instructions ->
       let nextLabel =

@@ -1,0 +1,17 @@
+// scalar-return.e2e - Check scalar results across calls with inlining disabled.
+let byteAt (data: Bytes) (offset: Int64) : Int64 =
+  Stdlib.__Bytes.__getByte(data, offset)
+
+let difference (left: Int64) (right: Int64) : Int64 =
+  left - right
+
+// Reuse the same buffer after the first call. The last byte must zero-extend.
+let data = Stdlib.Bytes.fromList([0u8, 128u8, 255u8]) in difference(byteAt(data, 0s64), byteAt(data, 2s64)) = stdout="-255\n" stderr="" disable_opt_inline=true
+difference(-9223372036854775808s64, 1s64) = stdout="9223372036854775807\n" stderr="" disable_opt_inline=true
+
+// A value used after a branch must survive calls on either path.
+let adjust (data: Bytes) (offset: Int64) (up: Bool) : Int64 =
+  let value = byteAt(data, offset) in
+  if up then difference(value, -1s64) else difference(value, 1s64)
+
+let data = Stdlib.Bytes.fromList([128u8]) in adjust(data, 0s64, true) + adjust(data, 0s64, false) = stdout="256\n" stderr="" disable_opt_inline=true
