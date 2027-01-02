@@ -56,11 +56,9 @@ let generateListRefCountIncHelper () : Symbolic.instr list =
    Specialized fixed-block helpers can encounter primitive leaves from nested lists.
    Only aligned managed-heap payload pointers have trailing refcounts to decrement.
    Field release may use X8 for nested payloads; reload the leaf payload before freeing it.
-   Primitive elements have no payload-release code and cannot clobber the
-   current node. Only helpers with actual payload work need X19-X21 or a
-   callee-save frame; the separate DFS work stack is unchanged.
-   Preserve callee-saved registers used to keep the current node stable
-   across payload-release helpers. Pending DFS entries are pushed above.
+   Payload code preserves the traversal registers. Nested destructor calls
+   save them at the call site. Strings and blobs use only X12-X14, plus
+   X16-X17 for leak accounting, so their traversal needs no stack frame.
    X0 = current tagged list pointer to process, X1 = number of pending stack entries.
    Resolve payload size from skew-list node tag.
    Refcount reached zero: collect child pointers for further decref work.
@@ -119,7 +117,6 @@ let generateListRefCountDecHelperWith (helperLabel : string)
   let vnodeLoop = label "vnode_loop" in
   let vnodeDone = label "vnode_done" in
   let collectLeaf = label "collect_leaf" in
-  let vleafNext = label "vleaf_next" in
   let vleafElement = label "vleaf_element" in
   let vleafAfter = label "vleaf_after" in
   let vleafDone = label "vleaf_done" in
@@ -156,7 +153,8 @@ let generateListRefCountDecHelperWith (helperLabel : string)
       else []
     in
     [
-      Symbolic.LDR (Symbolic.X12, Symbolic.X3, 0);
+      Symbolic.LDR
+        (Symbolic.X12, ARM64EmitReferenceCounts.(scratchTraversal.node), 0);
       Symbolic.CBZ (Symbolic.X12, leafPayloadDone);
     ]
     @ taggedGuard
@@ -167,9 +165,9 @@ let generateListRefCountDecHelperWith (helperLabel : string)
         Symbolic.B_cond_label (Symbolic.GT, leafPayloadDone);
         Symbolic.LDR (Symbolic.X14, Symbolic.X12, 0);
       ]
-    @ ARM64Operands.loadImmediate Symbolic.X15 Int64.max_int
+    @ ARM64Operands.loadImmediate Symbolic.X13 Int64.max_int
     @ [
-        Symbolic.CMP_reg (Symbolic.X14, Symbolic.X15);
+        Symbolic.CMP_reg (Symbolic.X14, Symbolic.X13);
         Symbolic.B_cond_label (Symbolic.EQ, leafPayloadDone);
       ]
     @ refcountUpdate
@@ -587,11 +585,12 @@ let generateListRefCountDecHelperWith (helperLabel : string)
         ]
         @ releaseValue
   in
-  let preserveForPayloadRelease instructions =
-    if isEmpty releaseLeafPayload then [] else instructions
-  in
-  let { ARM64EmitReferenceCounts.node; size; save; restore; _ } =
-    ARM64EmitReferenceCounts.collectionTraversal releaseLeafPayload
+  let ( { ARM64EmitReferenceCounts.node; size; save; restore },
+        vectorRoot,
+        remaining ) =
+    if isEmpty releaseLeafPayload || releaseLeafDynamicBufferPayload then
+      (ARM64EmitReferenceCounts.scratchTraversal, Symbolic.X11, Symbolic.X8)
+    else (ARM64EmitReferenceCounts.savedTraversal, Symbolic.X5, Symbolic.X6)
   in
   (* The trailing count offset also selects the free list. When there is
      no payload traversal, load structural edges before recycling the node
@@ -617,11 +616,6 @@ let generateListRefCountDecHelperWith (helperLabel : string)
   in
   [ Symbolic.Label helperLabel ]
   @ save
-  @ preserveForPayloadRelease
-      [
-        Symbolic.STP_pre (Symbolic.X19, Symbolic.X20, Symbolic.SP, -32);
-        Symbolic.STR (Symbolic.X21, Symbolic.SP, 16);
-      ]
   @ [
       Symbolic.MOVZ (Symbolic.X1, 0, 0);
       Symbolic.CBZ (Symbolic.X0, popOrRet);
@@ -661,59 +655,57 @@ let generateListRefCountDecHelperWith (helperLabel : string)
       Symbolic.Label vnodeDone;
       Symbolic.B_label freeNode;
     ]
-  (* Only managed payloads need a traversal of leaf values. The dead
-     vector leaf count word holds the next index across payload calls. *)
+  (* Only managed payloads need a traversal of leaf values. Keep the
+     vector base and remaining length across releases instead of using
+     the dead count word as a loop index. Only inline nested lists can
+     leave a child in X0. *)
   @ (if isEmpty releaseLeafPayload then []
      else
        [
          Symbolic.Label collectLeaf;
          Symbolic.MOVZ (Symbolic.X0, 0, 0);
-         Symbolic.MOV_reg (Symbolic.X20, node);
-         Symbolic.Label vleafNext;
-         Symbolic.LDR (Symbolic.X9, Symbolic.X20, 264);
-         Symbolic.LDR (Symbolic.X10, Symbolic.X20, 0);
-         Symbolic.CMP_reg (Symbolic.X9, Symbolic.X10);
-         Symbolic.B_cond_label (Symbolic.GE, vleafDone);
-         Symbolic.CBZ (Symbolic.X0, vleafElement);
+         Symbolic.MOV_reg (vectorRoot, node);
+         Symbolic.LDR (remaining, node, 0);
+         Symbolic.CBZ (remaining, vleafDone);
+         Symbolic.Label vleafElement;
+         Symbolic.ADD_imm (node, node, 8);
+         Symbolic.B_label releasePayloadAt;
+         Symbolic.Label vleafAfter;
+         Symbolic.SUB_imm (remaining, remaining, 1);
+         Symbolic.CBZ (remaining, vleafDone);
        ]
-       @ ARM64EmitReferenceCounts.pushChild Symbolic.X0
+       @ (if releaseLeafListPayload then
+            [ Symbolic.CBZ (Symbolic.X0, vleafElement) ]
+            @ ARM64EmitReferenceCounts.pushChild Symbolic.X0
+            @ [ Symbolic.MOVZ (Symbolic.X0, 0, 0) ]
+          else [])
        @ [
-           Symbolic.MOVZ (Symbolic.X0, 0, 0);
-           Symbolic.Label vleafElement;
-           Symbolic.MOVZ (Symbolic.X19, 6, 0);
-           Symbolic.MOVZ (Symbolic.X21, 264, 0);
-           Symbolic.ADD_shifted (node, Symbolic.X20, Symbolic.X9, 3);
-           Symbolic.ADD_imm (node, node, 8);
-           Symbolic.B_label releasePayloadAt;
-           Symbolic.Label vleafAfter;
-           Symbolic.LDR (Symbolic.X9, node, 264);
-           Symbolic.ADD_imm (Symbolic.X9, Symbolic.X9, 1);
-           Symbolic.STR (Symbolic.X9, node, 264);
-           Symbolic.B_label vleafNext;
+           Symbolic.B_label vleafElement;
            Symbolic.Label vleafDone;
-           Symbolic.MOV_reg (node, Symbolic.X20);
-           Symbolic.MOVZ (size, 264, 0);
+           Symbolic.MOV_reg (node, vectorRoot);
            Symbolic.B_label freeNode;
            Symbolic.Label collectTree;
-           Symbolic.AND_imm (Symbolic.X19, Symbolic.X0, 7L);
            Symbolic.MOVZ (Symbolic.X0, 0, 0);
-           Symbolic.MOV_reg (Symbolic.X20, node);
-           Symbolic.MOV_reg (Symbolic.X21, size);
            Symbolic.Label releasePayloadAt;
          ]
        @ releaseLeafPayload
+       (* Only vector leaves (264), branches (24) and leaves (8) release
+          a payload. Their count offsets already distinguish all three. *)
        @ [
-           Symbolic.MOV_reg (node, Symbolic.X20);
-           Symbolic.MOV_reg (size, Symbolic.X21);
-           Symbolic.CMP_imm (Symbolic.X19, 6);
+           Symbolic.CMP_imm (size, 264);
            Symbolic.B_cond_label (Symbolic.EQ, vleafAfter);
-           Symbolic.CMP_imm (Symbolic.X19, 3);
+           Symbolic.CMP_imm (size, 24);
            Symbolic.B_cond_label (Symbolic.NE, freeNode);
-           Symbolic.LDR (Symbolic.X8, node, 8);
          ]
-       @ addChild "node_left"
-       @ [ Symbolic.LDR (Symbolic.X8, node, 16) ]
-       @ addChild "node_right")
+       @
+       if releaseLeafListPayload then
+         [ Symbolic.LDR (Symbolic.X8, node, 8) ]
+         @ addChild "node_left"
+         @ [ Symbolic.LDR (Symbolic.X8, node, 16) ]
+         @ addChild "node_right"
+       else
+         [ Symbolic.LDP (Symbolic.X0, Symbolic.X8, node, 8) ]
+         @ recycle 24 visitPair)
   @ [
       Symbolic.Label freeNode;
       Symbolic.ADD_reg (Symbolic.X12, Symbolic.X27, size);
@@ -732,11 +724,6 @@ let generateListRefCountDecHelperWith (helperLabel : string)
       Symbolic.B_label loopCheck;
       Symbolic.Label helperRet;
     ]
-  @ preserveForPayloadRelease
-      [
-        Symbolic.LDR (Symbolic.X21, Symbolic.SP, 16);
-        Symbolic.LDP_post (Symbolic.X19, Symbolic.X20, Symbolic.SP, 32);
-      ]
   @ restore @ [ Symbolic.RET ]
 
 type listRefCountDecHelperSpec = {

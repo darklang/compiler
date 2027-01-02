@@ -1,0 +1,14 @@
+// Exercise a full vector leaf and a partial one. The inner lists include
+// empty slots, shared roots, and a distinct final child with pending siblings.
+let check (n: Int64) : Bool =
+  let shared = Stdlib.List.range(1s64, 3s64) in
+  let rows = Stdlib.List.map((Stdlib.List.range(1s64, n)), (fun i ->
+    if i == n then [i]
+    else if i % 2s64 == 0s64 then []
+    else shared)) in
+  let tree = Stdlib.List.fold(rows, [], (fun acc row -> Stdlib.List.prepend(acc, row))) in
+  let total = Stdlib.List.fold(tree, 0s64, (fun acc row ->
+    acc + Stdlib.List.fold(row, 0s64, (fun sum x -> sum + x)))) in
+  total == n + (n / 2s64) * 6s64
+
+Stdlib.printLine(Stdlib.display(check(32s64) && check(33s64) && check(1057s64)))

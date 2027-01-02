@@ -82,6 +82,26 @@ open ARM64CodeGenTypes
 open HeapAllocation
 open ARM64ReleaseSelection
 
+(* Dispatch directly on the two tag bits of a validated address. Both bit
+   tests have short reach, so keep their targets here even when a nested
+   release plan generates a large helper. Tag 2 falls through to the leaf. *)
+let dispatchRoot label root ~empty ~internal ~collision =
+  let open Symbolic in
+  let even = label "even" in
+  let branch = label "branch" in
+  let leaf = label "leaf" in
+  [
+    TBZ_label (root, 0, even);
+    TBZ_label (root, 1, branch);
+    B_label collision;
+    Label branch;
+    B_label internal;
+    Label even;
+    TBNZ_label (root, 1, leaf);
+    B_label empty;
+    Label leaf;
+  ]
+
 (*
    X9 = tagged HAMT root. Tags: 1 internal, 2 leaf, 3 collision.
    Clobber only reserved integer and SIMD scratch registers.
@@ -93,7 +113,7 @@ let generateDictRefCountIncHelper () : Symbolic.instr list =
     Printf.sprintf "__dark_dict_rc_inc_%s" name
   in
   let internalTag = label "internal" in
-  let leafTag = label "leaf" in
+  let collisionTag = label "collision" in
   let haveAddress = label "have_address" in
   let helperRet = label "ret" in
   let incrementAt address offset =
@@ -106,30 +126,29 @@ let generateDictRefCountIncHelper () : Symbolic.instr list =
   in
   [
     Symbolic.Label dictRefCountIncHelperLabel;
-    Symbolic.AND_imm (Symbolic.X10, Symbolic.X9, 3L);
-    Symbolic.CBZ (Symbolic.X10, helperRet);
     Symbolic.AND_imm (Symbolic.X11, Symbolic.X9, 0xFFFFFFFFFFFFFFF8L);
     Symbolic.CMP_reg (Symbolic.X11, Symbolic.X27);
     Symbolic.B_cond_label (Symbolic.LT, helperRet);
     Symbolic.CMP_reg (Symbolic.X11, Symbolic.X28);
     Symbolic.B_cond_label (Symbolic.GE, helperRet);
-    Symbolic.CMP_imm (Symbolic.X10, 1);
-    Symbolic.B_cond_label (Symbolic.EQ, internalTag);
-    Symbolic.CMP_imm (Symbolic.X10, 2);
-    Symbolic.B_cond_label (Symbolic.EQ, leafTag);
-    Symbolic.LDR (Symbolic.X12, Symbolic.X11, 0);
-    Symbolic.ADD_shifted (Symbolic.X13, Symbolic.X11, Symbolic.X12, 4);
-    Symbolic.B_label haveAddress;
-    Symbolic.Label internalTag;
-    Symbolic.LDR (Symbolic.X13, Symbolic.X11, 0);
   ]
+  @ dispatchRoot label Symbolic.X9 ~empty:helperRet ~internal:internalTag
+      ~collision:collisionTag
+  @ incrementAt Symbolic.X11 16
+  @ [
+      Symbolic.Label collisionTag;
+      Symbolic.LDR (Symbolic.X12, Symbolic.X11, 0);
+      Symbolic.ADD_shifted (Symbolic.X13, Symbolic.X11, Symbolic.X12, 4);
+      Symbolic.B_label haveAddress;
+      Symbolic.Label internalTag;
+      Symbolic.LDR (Symbolic.X13, Symbolic.X11, 0);
+    ]
   @ ARM64EmitInteger.popCount64 Symbolic.X12 Symbolic.X13
   @ [
       Symbolic.ADD_shifted (Symbolic.X13, Symbolic.X11, Symbolic.X12, 3);
       Symbolic.Label haveAddress;
     ]
-  @ incrementAt Symbolic.X13 8 @ [ Symbolic.Label leafTag ]
-  @ incrementAt Symbolic.X11 16
+  @ incrementAt Symbolic.X13 8
   @ [ Symbolic.Label helperRet; Symbolic.RET ]
 
 (*
@@ -173,92 +192,17 @@ let generateDictRefCountDecHelper (helperLabel : string)
   let helperRet = label "ret" in
   let internalTag = label "internal" in
   let collisionTag = label "collision" in
-  let releasePayload = label "release_payload" in
   let collectLoop = label "collect_loop" in
   let pushChild = label "push_child" in
   let nextChild = label "next_child" in
   let freeNode = label "free_node" in
   let skipFreeList = label "skip_freelist" in
-  let skipLeafListValueRelease = label "skip_leaf_list_value_release" in
-  let skipLeafDictValueRelease = label "skip_leaf_dict_value_release" in
-  let skipLeafClosureValueRelease = label "skip_leaf_closure_value_release" in
-  let skipLeafStreamValueRelease = label "skip_leaf_stream_value_release" in
-  let _skipLeafDynamicKeyRelease = label "skip_leaf_dynamic_key_release" in
-  let skipLeafDynamicValueRelease = label "skip_leaf_dynamic_value_release" in
-  let skipCollisionPayloadRelease = label "skip_collision_payload_release" in
-  let collisionPayloadLoop = label "collision_payload_loop" in
-  let collisionPayloadDone = label "collision_payload_done" in
-  let _skipCollisionDynamicKeyRelease =
-    label "skip_collision_dynamic_key_release"
-  in
-  let skipCollisionDynamicValueRelease =
-    label "skip_collision_dynamic_value_release"
-  in
-  let skipCollisionRootPayloadRelease =
-    label "skip_collision_root_payload_release"
-  in
-  let collisionRootPayloadLoop = label "collision_root_payload_loop" in
-  let collisionRootPayloadDone = label "collision_root_payload_done" in
-  let skipCollisionListValueRelease =
-    label "skip_collision_list_value_release"
-  in
-  let skipCollisionDictValueRelease =
-    label "skip_collision_dict_value_release"
-  in
-  let skipCollisionClosureValueRelease =
-    label "skip_collision_closure_value_release"
-  in
-  let skipCollisionStreamValueRelease =
-    label "skip_collision_stream_value_release"
-  in
-  let skipLeafFixedBlockValueRelease =
-    label "skip_leaf_fixed_block_value_release"
-  in
-  let skipCollisionGenericPayloadRelease =
-    label "skip_collision_generic_payload_release"
-  in
-  let collisionGenericPayloadLoop = label "collision_generic_payload_loop" in
-  let collisionGenericPayloadDone = label "collision_generic_payload_done" in
-  let skipLeafKeyRelease = label "skip_leaf_key_release" in
-  let skipCollisionKeyRelease = label "skip_collision_key_release" in
-  let collisionKeyLoop = label "collision_key_loop" in
-  let collisionKeyDone = label "collision_key_done" in
-  let skipLeafTupleStringListValueRelease =
-    label "skip_leaf_tuple_string_list_value_release"
-  in
   let tupleStringListValueDone = label "tuple_string_list_value_done" in
   let tupleStringBufferDone = label "tuple_string_buffer_done" in
-  let skipLeafSumStringValueRelease =
-    label "skip_leaf_sum_string_value_release"
-  in
   let sumStringValueDone = label "sum_string_value_done" in
   let sumStringBufferDone = label "sum_string_buffer_done" in
-  let releaseLeafManagedRootValueInstrs (targetHelperLabel : string)
-      (skipLabel : string) =
-    [
-      Symbolic.CMP_imm (Symbolic.X2, 2);
-      Symbolic.B_cond_label (Symbolic.NE, skipLabel);
-      Symbolic.STP_pre (Symbolic.X0, Symbolic.X1, Symbolic.SP, -112);
-      Symbolic.STP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
-      Symbolic.STP (Symbolic.X4, Symbolic.X5, Symbolic.SP, 32);
-      Symbolic.STP (Symbolic.X6, Symbolic.X7, Symbolic.SP, 48);
-      Symbolic.STP (Symbolic.X8, Symbolic.X9, Symbolic.SP, 64);
-      Symbolic.STP (Symbolic.X10, Symbolic.X11, Symbolic.SP, 80);
-      Symbolic.STR (Symbolic.X30, Symbolic.SP, 96);
-      Symbolic.LDR (Symbolic.X0, Symbolic.X3, 8);
-      Symbolic.BL targetHelperLabel;
-      Symbolic.LDR (Symbolic.X30, Symbolic.SP, 96);
-      Symbolic.LDP (Symbolic.X10, Symbolic.X11, Symbolic.SP, 80);
-      Symbolic.LDP (Symbolic.X8, Symbolic.X9, Symbolic.SP, 64);
-      Symbolic.LDP (Symbolic.X6, Symbolic.X7, Symbolic.SP, 48);
-      Symbolic.LDP (Symbolic.X4, Symbolic.X5, Symbolic.SP, 32);
-      Symbolic.LDP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
-      Symbolic.LDP_post (Symbolic.X0, Symbolic.X1, Symbolic.SP, 112);
-      Symbolic.Label skipLabel;
-    ]
-  in
   let releaseManagedRootValueAtBaseInstrs (baseReg : Symbolic.reg)
-      (fieldOffset : int) (targetHelperLabel : string) (skipLabel : string) =
+      (fieldOffset : int) (targetHelperLabel : string) =
     [
       Symbolic.STP_pre (Symbolic.X0, Symbolic.X1, Symbolic.SP, -112);
       Symbolic.STP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
@@ -276,30 +220,7 @@ let generateDictRefCountDecHelper (helperLabel : string)
       Symbolic.LDP (Symbolic.X4, Symbolic.X5, Symbolic.SP, 32);
       Symbolic.LDP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
       Symbolic.LDP_post (Symbolic.X0, Symbolic.X1, Symbolic.SP, 112);
-      Symbolic.Label skipLabel;
     ]
-  in
-  let releaseLeafDynamicBufferFieldInstrs (fieldOffset : int)
-      (skipLabel : string) : Symbolic.instr list =
-    let refcountUpdate = releaseBufferCount Symbolic.X12 Symbolic.X15 leakDec in
-    [
-      Symbolic.CMP_imm (Symbolic.X2, 2);
-      Symbolic.B_cond_label (Symbolic.NE, skipLabel);
-      Symbolic.LDR (Symbolic.X12, Symbolic.X3, fieldOffset);
-      Symbolic.CBZ (Symbolic.X12, skipLabel);
-      Symbolic.CMP_reg (Symbolic.X12, Symbolic.X27);
-      Symbolic.B_cond_label (Symbolic.LT, skipLabel);
-      Symbolic.CMP_reg (Symbolic.X12, Symbolic.X28);
-      Symbolic.B_cond_label (Symbolic.GT, skipLabel);
-      Symbolic.LDR (Symbolic.X15, Symbolic.X12, 0);
-    ]
-    @ ARM64Operands.loadImmediate Symbolic.X13 Int64.max_int
-    @ [
-        Symbolic.CMP_reg (Symbolic.X15, Symbolic.X13);
-        Symbolic.B_cond_label (Symbolic.EQ, skipLabel);
-      ]
-    @ refcountUpdate
-    @ [ Symbolic.Label skipLabel ]
   in
   let releaseDynamicBufferFieldAtBaseInstrs (baseReg : Symbolic.reg)
       (fieldOffset : int) (operation : MemoryModel.rcOperation)
@@ -345,20 +266,15 @@ let generateDictRefCountDecHelper (helperLabel : string)
     | MemoryModel.RootRelease (_, MemoryModel.TaggedList, _) ->
         releaseManagedRootValueAtBaseInstrs baseReg (int16 fieldOffset)
           (listDecHelperForReleasePlan fieldReleasePlan)
-          (label (Printf.sprintf "generic_list_%s_%d_done" path fieldOffset))
     | MemoryModel.RootRelease (_, MemoryModel.DictHeap, _) ->
         releaseManagedRootValueAtBaseInstrs baseReg (int16 fieldOffset)
           (dictDecHelperForReleasePlan fieldReleasePlan)
-          (label (Printf.sprintf "generic_dict_%s_%d_done" path fieldOffset))
     | MemoryModel.RootRelease (_, MemoryModel.ClosureHeap, _) ->
         releaseManagedRootValueAtBaseInstrs baseReg (int16 fieldOffset)
           closureRefCountDecHelperLabel
-          (label (Printf.sprintf "generic_closure_%s_%d_done" path fieldOffset))
     | MemoryModel.RecursiveRelease sourceType ->
         releaseManagedRootValueAtBaseInstrs baseReg (int16 fieldOffset)
           (recursiveNominalRefCountDecHelperLabel sourceType)
-          (label
-             (Printf.sprintf "generic_recursive_%s_%d_done" path fieldOffset))
     | MemoryModel.RootRelease
         ( payloadSize,
           MemoryModel.GenericHeap,
@@ -468,115 +384,6 @@ let generateDictRefCountDecHelper (helperLabel : string)
         Symbolic.LDP_post (Symbolic.X0, Symbolic.X1, Symbolic.SP, 112);
       ]
   in
-  let releaseLeafKeyInstrs =
-    match keyReleasePlan with
-    | MemoryModel.NoReleasePlan -> []
-    | _ ->
-        [
-          Symbolic.CMP_imm (Symbolic.X2, 2);
-          Symbolic.B_cond_label (Symbolic.NE, skipLeafKeyRelease);
-        ]
-        @ releasePlanFieldFrom Symbolic.X3 0 "leaf_key" keyReleasePlan
-        @ [ Symbolic.Label skipLeafKeyRelease ]
-  in
-  let releaseCollisionKeyInstrs =
-    match keyReleasePlan with
-    | MemoryModel.NoReleasePlan -> []
-    | _ ->
-        [
-          Symbolic.CMP_imm (Symbolic.X2, 3);
-          Symbolic.B_cond_label (Symbolic.NE, skipCollisionKeyRelease);
-          Symbolic.LDR (Symbolic.X5, Symbolic.X3, 0);
-          Symbolic.MOVZ (Symbolic.X6, 0, 0);
-          Symbolic.Label collisionKeyLoop;
-          Symbolic.CMP_reg (Symbolic.X6, Symbolic.X5);
-          Symbolic.B_cond_label (Symbolic.GE, collisionKeyDone);
-          Symbolic.LSL_imm (Symbolic.X11, Symbolic.X6, 4);
-          Symbolic.ADD_imm (Symbolic.X11, Symbolic.X11, 8);
-          Symbolic.ADD_reg (Symbolic.X11, Symbolic.X3, Symbolic.X11);
-        ]
-        @ releasePlanFieldFrom Symbolic.X11 0 "collision_key" keyReleasePlan
-        @ [
-            Symbolic.ADD_imm (Symbolic.X6, Symbolic.X6, 1);
-            Symbolic.B_label collisionKeyLoop;
-            Symbolic.Label collisionKeyDone;
-            Symbolic.Label skipCollisionKeyRelease;
-          ]
-  in
-  let releaseLeafDynamicValueInstrs =
-    if releaseLeafDynamicValue then
-      releaseLeafDynamicBufferFieldInstrs 8 skipLeafDynamicValueRelease
-    else []
-  in
-  let releaseCollisionDynamicPayloadInstrs =
-    if releaseLeafDynamicValue then
-      [
-        Symbolic.CMP_imm (Symbolic.X2, 3);
-        Symbolic.B_cond_label (Symbolic.NE, skipCollisionPayloadRelease);
-        Symbolic.LDR (Symbolic.X5, Symbolic.X3, 0);
-        Symbolic.MOVZ (Symbolic.X6, 0, 0);
-        Symbolic.Label collisionPayloadLoop;
-        Symbolic.CMP_reg (Symbolic.X6, Symbolic.X5);
-        Symbolic.B_cond_label (Symbolic.GE, collisionPayloadDone);
-        Symbolic.LSL_imm (Symbolic.X11, Symbolic.X6, 4);
-        Symbolic.ADD_imm (Symbolic.X11, Symbolic.X11, 8);
-        Symbolic.ADD_reg (Symbolic.X11, Symbolic.X3, Symbolic.X11);
-      ]
-      @ (if releaseLeafDynamicValue then
-           releaseDynamicBufferFieldAtBaseInstrs Symbolic.X11 8
-             MemoryModel.DynamicStringBuffer skipCollisionDynamicValueRelease
-         else [])
-      @ [
-          Symbolic.ADD_imm (Symbolic.X6, Symbolic.X6, 1);
-          Symbolic.B_label collisionPayloadLoop;
-          Symbolic.Label collisionPayloadDone;
-          Symbolic.Label skipCollisionPayloadRelease;
-        ]
-    else []
-  in
-  let releaseCollisionManagedRootValueInstrs =
-    let releases =
-      (if releaseLeafListValue then
-         releaseManagedRootValueAtBaseInstrs Symbolic.X11 8
-           listRefCountDecHelperLabel skipCollisionListValueRelease
-       else [])
-      @ (match releaseLeafDictValueHelper with
-        | Some targetHelperLabel ->
-            releaseManagedRootValueAtBaseInstrs Symbolic.X11 8 targetHelperLabel
-              skipCollisionDictValueRelease
-        | None -> [])
-      @ (if releaseLeafClosureValue then
-           releaseManagedRootValueAtBaseInstrs Symbolic.X11 8
-             closureRefCountDecHelperLabel skipCollisionClosureValueRelease
-         else [])
-      @
-      if releaseLeafStreamValue then
-        releaseManagedRootValueAtBaseInstrs Symbolic.X11 8
-          streamRefCountDecHelperLabel skipCollisionStreamValueRelease
-      else []
-    in
-    if isEmpty releases then []
-    else
-      [
-        Symbolic.CMP_imm (Symbolic.X2, 3);
-        Symbolic.B_cond_label (Symbolic.NE, skipCollisionRootPayloadRelease);
-        Symbolic.LDR (Symbolic.X5, Symbolic.X3, 0);
-        Symbolic.MOVZ (Symbolic.X6, 0, 0);
-        Symbolic.Label collisionRootPayloadLoop;
-        Symbolic.CMP_reg (Symbolic.X6, Symbolic.X5);
-        Symbolic.B_cond_label (Symbolic.GE, collisionRootPayloadDone);
-        Symbolic.LSL_imm (Symbolic.X11, Symbolic.X6, 4);
-        Symbolic.ADD_imm (Symbolic.X11, Symbolic.X11, 8);
-        Symbolic.ADD_reg (Symbolic.X11, Symbolic.X3, Symbolic.X11);
-      ]
-      @ releases
-      @ [
-          Symbolic.ADD_imm (Symbolic.X6, Symbolic.X6, 1);
-          Symbolic.B_label collisionRootPayloadLoop;
-          Symbolic.Label collisionRootPayloadDone;
-          Symbolic.Label skipCollisionRootPayloadRelease;
-        ]
-  in
   let releaseCollectionValue baseReg offset payloadSize plan path =
     match collectionGenericDecHelper payloadSize plan with
     | None ->
@@ -590,98 +397,49 @@ let generateDictRefCountDecHelper (helperLabel : string)
         @ ARM64EmitReferenceCounts.decrementCollectionPayload ~doneLabel
             ~helperLabel ~addr:Symbolic.X12 ~count:Symbolic.X15 payloadSize
   in
-  let releaseLeafGenericValueInstrs =
+  (* Tag dispatch has already distinguished a single key/value pair from a
+     collision array. Both layouts use the same offsets within a pair. *)
+  let releaseDynamicValue base path =
+    if releaseLeafDynamicValue then
+      releaseDynamicBufferFieldAtBaseInstrs base 8
+        MemoryModel.DynamicStringBuffer
+        (label (path ^ "_dynamic_done"))
+    else []
+  in
+  let releaseManagedValue base path =
+    let call = releaseManagedRootValueAtBaseInstrs base 8 in
+    (if releaseLeafListValue then call listRefCountDecHelperLabel else [])
+    @ Option.fold ~none:[] ~some:call releaseLeafDictValueHelper
+    @ (if releaseLeafClosureValue then call closureRefCountDecHelperLabel
+       else [])
+    @ (if releaseLeafStreamValue then call streamRefCountDecHelperLabel else [])
+    @
     match leafFixedBlockValueRelease with
     | Some (_, MemoryModel.RecursiveRelease sourceType) ->
-        [
-          Symbolic.CMP_imm (Symbolic.X2, 2);
-          Symbolic.B_cond_label (Symbolic.NE, skipLeafFixedBlockValueRelease);
-        ]
-        @ releaseManagedRootValueAtBaseInstrs Symbolic.X3 8
-            (recursiveNominalRefCountDecHelperLabel sourceType)
-            (label "leaf_recursive_value_done")
-        @ [ Symbolic.Label skipLeafFixedBlockValueRelease ]
-    | Some (payloadSize, releasePlan) ->
-        [
-          Symbolic.CMP_imm (Symbolic.X2, 2);
-          Symbolic.B_cond_label (Symbolic.NE, skipLeafFixedBlockValueRelease);
-        ]
-        @ releaseCollectionValue Symbolic.X3 8 payloadSize releasePlan
-            "leaf_value"
-        @ [ Symbolic.Label skipLeafFixedBlockValueRelease ]
+        call (recursiveNominalRefCountDecHelperLabel sourceType)
+    | Some (payloadSize, plan) ->
+        releaseCollectionValue base 8 payloadSize plan path
     | None -> []
   in
-  let releaseCollisionGenericValueInstrs =
-    match leafFixedBlockValueRelease with
-    | Some (_, MemoryModel.RecursiveRelease sourceType) ->
-        [
-          Symbolic.CMP_imm (Symbolic.X2, 3);
-          Symbolic.B_cond_label (Symbolic.NE, skipCollisionGenericPayloadRelease);
-          Symbolic.LDR (Symbolic.X5, Symbolic.X3, 0);
-          Symbolic.MOVZ (Symbolic.X6, 0, 0);
-          Symbolic.Label collisionGenericPayloadLoop;
-          Symbolic.CMP_reg (Symbolic.X6, Symbolic.X5);
-          Symbolic.B_cond_label (Symbolic.GE, collisionGenericPayloadDone);
-          Symbolic.LSL_imm (Symbolic.X11, Symbolic.X6, 4);
-          Symbolic.ADD_imm (Symbolic.X11, Symbolic.X11, 8);
-          Symbolic.ADD_reg (Symbolic.X11, Symbolic.X3, Symbolic.X11);
-        ]
-        @ releaseManagedRootValueAtBaseInstrs Symbolic.X11 8
-            (recursiveNominalRefCountDecHelperLabel sourceType)
-            (label "collision_recursive_value_done")
-        @ [
-            Symbolic.ADD_imm (Symbolic.X6, Symbolic.X6, 1);
-            Symbolic.B_label collisionGenericPayloadLoop;
-            Symbolic.Label collisionGenericPayloadDone;
-            Symbolic.Label skipCollisionGenericPayloadRelease;
-          ]
-    | Some (payloadSize, releasePlan) ->
-        [
-          Symbolic.CMP_imm (Symbolic.X2, 3);
-          Symbolic.B_cond_label (Symbolic.NE, skipCollisionGenericPayloadRelease);
-          Symbolic.LDR (Symbolic.X5, Symbolic.X3, 0);
-          Symbolic.MOVZ (Symbolic.X6, 0, 0);
-          Symbolic.Label collisionGenericPayloadLoop;
-          Symbolic.CMP_reg (Symbolic.X6, Symbolic.X5);
-          Symbolic.B_cond_label (Symbolic.GE, collisionGenericPayloadDone);
-          Symbolic.LSL_imm (Symbolic.X11, Symbolic.X6, 4);
-          Symbolic.ADD_imm (Symbolic.X11, Symbolic.X11, 8);
-          Symbolic.ADD_reg (Symbolic.X11, Symbolic.X3, Symbolic.X11);
-        ]
-        @ releaseCollectionValue Symbolic.X11 8 payloadSize releasePlan
-            "collision_value"
-        @ [
-            Symbolic.ADD_imm (Symbolic.X6, Symbolic.X6, 1);
-            Symbolic.B_label collisionGenericPayloadLoop;
-            Symbolic.Label collisionGenericPayloadDone;
-            Symbolic.Label skipCollisionGenericPayloadRelease;
-          ]
-    | None -> []
-  in
-  let releaseLeafListValueInstrs =
-    if releaseLeafListValue then
-      releaseLeafManagedRootValueInstrs listRefCountDecHelperLabel
-        skipLeafListValueRelease
-    else []
-  in
-  let releaseLeafDictValueInstrs =
-    match releaseLeafDictValueHelper with
-    | Some targetHelperLabel ->
-        releaseLeafManagedRootValueInstrs targetHelperLabel
-          skipLeafDictValueRelease
-    | None -> []
-  in
-  let releaseLeafClosureValueInstrs =
-    if releaseLeafClosureValue then
-      releaseLeafManagedRootValueInstrs closureRefCountDecHelperLabel
-        skipLeafClosureValueRelease
-    else []
-  in
-  let releaseLeafStreamValueInstrs =
-    if releaseLeafStreamValue then
-      releaseLeafManagedRootValueInstrs streamRefCountDecHelperLabel
-        skipLeafStreamValueRelease
-    else []
+  (* X5 and X6 survive nested releases. Recompute the entry address in X11
+     for each iteration since the field destructor can use it as scratch. *)
+  let collisionLoop path release =
+    if isEmpty release then []
+    else
+      let next = label (path ^ "_loop") in
+      let doneLabel = label (path ^ "_done") in
+      let open Symbolic in
+      [
+        LDR (X5, X3, 0);
+        MOVZ (X6, 0, 0);
+        Label next;
+        CMP_reg (X6, X5);
+        B_cond_label (GE, doneLabel);
+        ADD_shifted (X11, X3, X6, 4);
+        ADD_imm (X11, X11, 8);
+      ]
+      @ release
+      @ [ ADD_imm (X6, X6, 1); B_label next; Label doneLabel ]
   in
   let releaseLeafTupleStringListValueInstrs =
     if releaseLeafTupleStringListValue || releaseLeafTupleStringListDictValue
@@ -698,8 +456,6 @@ let generateDictRefCountDecHelper (helperLabel : string)
       in
       let tupleLeakDec = leakDec in
       [
-        Symbolic.CMP_imm (Symbolic.X2, 2);
-        Symbolic.B_cond_label (Symbolic.NE, skipLeafTupleStringListValueRelease);
         Symbolic.STP_pre (Symbolic.X0, Symbolic.X1, Symbolic.SP, -112);
         Symbolic.STP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
         Symbolic.STP (Symbolic.X4, Symbolic.X5, Symbolic.SP, 32);
@@ -754,7 +510,6 @@ let generateDictRefCountDecHelper (helperLabel : string)
           Symbolic.LDP (Symbolic.X4, Symbolic.X5, Symbolic.SP, 32);
           Symbolic.LDP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
           Symbolic.LDP_post (Symbolic.X0, Symbolic.X1, Symbolic.SP, 112);
-          Symbolic.Label skipLeafTupleStringListValueRelease;
         ]
     else []
   in
@@ -765,8 +520,6 @@ let generateDictRefCountDecHelper (helperLabel : string)
         releaseBufferCount Symbolic.X12 Symbolic.X15 bufferLeakDec
       in
       [
-        Symbolic.CMP_imm (Symbolic.X2, 2);
-        Symbolic.B_cond_label (Symbolic.NE, skipLeafSumStringValueRelease);
         Symbolic.STP_pre (Symbolic.X0, Symbolic.X1, Symbolic.SP, -112);
         Symbolic.STP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
         Symbolic.STP (Symbolic.X4, Symbolic.X5, Symbolic.SP, 32);
@@ -807,25 +560,34 @@ let generateDictRefCountDecHelper (helperLabel : string)
           Symbolic.LDP (Symbolic.X4, Symbolic.X5, Symbolic.SP, 32);
           Symbolic.LDP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
           Symbolic.LDP_post (Symbolic.X0, Symbolic.X1, Symbolic.SP, 112);
-          Symbolic.Label skipLeafSumStringValueRelease;
         ]
     else []
   in
-  let payload =
-    releaseLeafKeyInstrs @ releaseLeafDynamicValueInstrs
-    @ releaseCollisionDynamicPayloadInstrs @ releaseCollisionKeyInstrs
-    @ releaseCollisionManagedRootValueInstrs
-    @ releaseCollisionGenericValueInstrs @ releaseLeafListValueInstrs
-    @ releaseLeafDictValueInstrs @ releaseLeafClosureValueInstrs
-    @ releaseLeafStreamValueInstrs @ releaseLeafGenericValueInstrs
+  let leafPayload =
+    releasePlanFieldFrom Symbolic.X3 0 "leaf_key" keyReleasePlan
+    @ releaseDynamicValue Symbolic.X3 "leaf"
+    @ releaseManagedValue Symbolic.X3 "leaf_value"
     @ releaseLeafTupleStringListValueInstrs @ releaseLeafSumStringValueInstrs
+  in
+  let collisionPayload =
+    collisionLoop "collision_payload"
+      (releaseDynamicValue Symbolic.X11 "collision")
+    @ collisionLoop "collision_key"
+        (releasePlanFieldFrom Symbolic.X11 0 "collision_key" keyReleasePlan)
+    @ collisionLoop
+        (match leafFixedBlockValueRelease with
+        | Some _ -> "collision_generic_payload"
+        | None -> "collision_root_payload")
+        (releaseManagedValue Symbolic.X11 "collision_value")
   in
   let decrement addr offset =
     ARM64EmitReferenceCounts.decrementCount ~doneLabel:popOrRet ~addr
       ~count:Symbolic.X14 offset
   in
-  let { ARM64EmitReferenceCounts.tag; node; size; save; restore } =
-    ARM64EmitReferenceCounts.collectionTraversal payload
+  let { ARM64EmitReferenceCounts.node; size; save; restore } =
+    if isEmpty leafPayload && isEmpty collisionPayload then
+      ARM64EmitReferenceCounts.scratchTraversal
+    else ARM64EmitReferenceCounts.savedTraversal
   in
   [ Symbolic.Label helperLabel ]
   @ save
@@ -833,35 +595,28 @@ let generateDictRefCountDecHelper (helperLabel : string)
       Symbolic.MOVZ (Symbolic.X1, 0, 0);
       Symbolic.CBZ (Symbolic.X0, popOrRet);
       Symbolic.Label loopCheck;
-      Symbolic.AND_imm (tag, Symbolic.X0, 3L);
-      Symbolic.CBZ (tag, popOrRet);
       Symbolic.AND_imm (node, Symbolic.X0, 0xFFFFFFFFFFFFFFF8L);
       Symbolic.CMP_reg (node, Symbolic.X27);
       Symbolic.B_cond_label (Symbolic.LT, popOrRet);
       Symbolic.CMP_reg (node, Symbolic.X28);
       Symbolic.B_cond_label (Symbolic.GE, popOrRet);
-      Symbolic.CMP_imm (tag, 1);
-      Symbolic.B_cond_label (Symbolic.EQ, internalTag);
-      (* A leaf has a fixed count word. Neither its size nor its payload
-       is needed while another dictionary still references it. *)
-      Symbolic.CMP_imm (tag, 2);
-      Symbolic.B_cond_label (Symbolic.NE, collisionTag);
     ]
+  @ dispatchRoot label Symbolic.X0 ~empty:popOrRet ~internal:internalTag
+      ~collision:collisionTag
+  (* Only the last owner needs the size and payload for recycling. *)
   @ decrement node 16
+  @ [ Symbolic.MOVZ (size, 16, 0) ]
+  @ leafPayload
   @ [
-      Symbolic.MOVZ (size, 16, 0);
-      Symbolic.B_label releasePayload;
+      Symbolic.MOVZ (Symbolic.X0, 0, 0);
+      Symbolic.B_label freeNode;
       Symbolic.Label collisionTag;
       Symbolic.LDR (size, node, 0);
       Symbolic.ADD_shifted (Symbolic.X13, node, size, 4);
     ]
   @ decrement Symbolic.X13 8
-  @ [
-      Symbolic.LSL_imm (size, size, 4);
-      Symbolic.ADD_imm (size, size, 8);
-      Symbolic.Label releasePayload;
-    ]
-  @ payload
+  @ [ Symbolic.LSL_imm (size, size, 4); Symbolic.ADD_imm (size, size, 8) ]
+  @ collisionPayload
   @ [
       Symbolic.MOVZ (Symbolic.X0, 0, 0);
       Symbolic.B_label freeNode;
