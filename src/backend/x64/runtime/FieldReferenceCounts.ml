@@ -271,12 +271,28 @@ and genRefCountDecGenericWithPlanUsing ~outlineTop freeHelper
     recursiveHelperLabel preserveRegisters ctx addrReg payloadSize releasePlan =
   let skipLabel = freshLabel "rc_dec_skip" in
   let noFreeLabel = freshLabel "rc_dec_nofree" in
+  let withRoot body =
+    if preserveRegisters then
+      pushes savedRegs @ [ X.MOV_reg (X.RDX, addrReg) ] @ body @ pops savedRegs
+    else body
+  in
   let free =
     match freeHelper payloadSize releasePlan with
-    | Some helperLabel when outlineTop -> [ X.CALL helperLabel ]
+    | Some helperLabel when outlineTop -> withRoot [ X.CALL helperLabel ]
     | _ ->
-        genFreeBlock freeHelper recursiveHelperLabel preserveRegisters ctx
-          payloadSize releasePlan
+        let fields =
+          genFixedBlockFieldReleases freeHelper recursiveHelperLabel
+            preserveRegisters ctx releasePlan
+        in
+        if preserveRegisters && fields = [] then
+          (* No field destructor can observe or clobber the traversal.
+             Keep the caller's pointer in place and save only the link
+             temporary, including when the pointer itself is in RCX. *)
+          let temp = if addrReg = X.RCX then X.RDX else X.RCX in
+          [ X.PUSH temp ]
+          @ recycleFixedBlock ctx addrReg temp payloadSize
+          @ [ X.POP temp ]
+        else withRoot (fields @ recycleFixedBlock ctx X.RDX X.RCX payloadSize)
   in
   let size = Int32.of_int payloadSize in
   if preserveRegisters then
@@ -288,9 +304,7 @@ and genRefCountDecGenericWithPlanUsing ~outlineTop freeHelper
       X.SUB_mem_imm (addrReg, size, 1l);
       X.Jcc (X.NE, skipLabel);
     ]
-    @ pushes savedRegs
-    @ [ X.MOV_reg (X.RDX, addrReg) ]
-    @ free @ pops savedRegs @ [ X.Label skipLabel ]
+    @ free @ [ X.Label skipLabel ]
   else
     [
       X.TEST_reg (addrReg, addrReg);
@@ -304,13 +318,6 @@ and genRefCountDecGenericWithPlanUsing ~outlineTop freeHelper
     ]
     @ free
     @ [ X.Label noFreeLabel; X.Label skipLabel ]
-
-(* Release the fields of the block in RDX, then return it to the free list. *)
-and genFreeBlock freeHelper recursiveHelperLabel preserveRegisters ctx
-    payloadSize releasePlan =
-  genFixedBlockFieldReleases freeHelper recursiveHelperLabel preserveRegisters
-    ctx releasePlan
-  @ recycleFixedBlock ctx X.RDX X.RCX payloadSize
 
 let emitRefCountDecField ctx base offset plan =
   resolveReg base
@@ -355,8 +362,9 @@ let generateFreeHelper enableLeakCheck recordRegistry sumShapeRegistry
     }
   in
   [ X.Label helperLabel ]
-  @ genFreeBlock freeHelperLabel recursiveNominalRefCountDecHelperLabel true ctx
-      payloadSize (Some releasePlan)
+  @ genFixedBlockFieldReleases freeHelperLabel
+      recursiveNominalRefCountDecHelperLabel true ctx (Some releasePlan)
+  @ recycleFixedBlock ctx X.RDX X.RCX payloadSize
   @ [ X.RET ]
 
 (* The free helpers that the fields of a block with this plan call. *)
