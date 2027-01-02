@@ -11,6 +11,11 @@ let ( let* ) = Option.bind
 let word n = A.IntLiteral (A.Int64 n)
 let var id = A.Var id
 
+let hasOperation predicate (func : S.functionDef) =
+  S.LabelMap.exists
+    (fun _ block -> List.exists (fun (_, op) -> predicate op) block.S.operations)
+    func.S.blocks
+
 let definitions (func : S.functionDef) =
   S.LabelMap.fold
     (fun _ block defs ->
@@ -670,7 +675,7 @@ let skewCursor ids cursors (walk : S.functionDef) =
   let* cursor = match cursors with [ cursor ] -> Some cursor | _ -> None in
   (* An any/all worker with multiple exits can stop at the first element.
      Keep its existing path so a short-circuit probe avoids cursor setup. *)
-  let returns =
+  let returns () =
     S.LabelMap.fold
       (fun _ block returns ->
         match (block.S.terminator, List.rev block.S.operations) with
@@ -681,7 +686,7 @@ let skewCursor ids cursors (walk : S.functionDef) =
       walk.S.blocks 0
   in
   let* () =
-    if walk.S.returnType = AST.TBool && returns <> 1 then None else Some ()
+    if walk.S.returnType = AST.TBool && returns () <> 1 then None else Some ()
   in
   let readsCursor = function
     | A.Call (target, [ source; index ])
@@ -690,12 +695,7 @@ let skewCursor ids cursors (walk : S.functionDef) =
         && index = var cursor.index
     | _ -> false
   in
-  let* () =
-    if S.LabelMap.exists
-         (fun _ block -> List.exists (fun (_, op) -> readsCursor op) block.S.operations)
-         walk.S.blocks
-    then Some () else None
-  in
+  let* () = if hasOperation readsCursor walk then Some () else None in
   let* element =
     match M.find_opt cursor.source walk.S.freshValueTypes with
     | Some (AST.TList element) -> Some element
@@ -711,7 +711,8 @@ let skewCursor ids cursors (walk : S.functionDef) =
       let id, state = fresh typ state in
       ({ A.id; typ }, state)
     in
-    let digit, state = extra AST.TInt64 (builder walk) in
+    let initial = builder walk in
+    let digit, state = extra AST.TInt64 initial in
     let node, state = extra AST.TInternalRawPtr state in
     let phase, state = extra AST.TInt64 state in
     let pending, state = extra AST.TInternalRawPtr state in
@@ -880,7 +881,7 @@ let skewCursor ids cursors (walk : S.functionDef) =
     let args = List.map parameter walk.S.typedParams in
     let fallback = S.Label 2 in
     let entry, blocks, state =
-      enter args (var cursor.source) fallback (builder walk) 0
+      enter args (var cursor.source) fallback initial 0
     in
     let ((result, _) as call), state =
       bind (A.Call (walk.S.id, args)) walk.S.returnType state
@@ -924,7 +925,7 @@ let cursorEntry ids cursors backwards id name fast slow otherWorkers func =
       vectorDispatch;
     }
 
-let plan ~includeUserFunctions ids names (func : S.functionDef) =
+let plan ~includeUserFunctions ~hasReverse ids names (func : S.functionDef) =
   (* The entry keeps its original signature even for separately compiled
      library functions. Limit worker duplication there to string scans,
      where each materialized tail can own managed payloads. *)
@@ -944,21 +945,24 @@ let plan ~includeUserFunctions ids names (func : S.functionDef) =
             func.S.typedParams)
   then None
   else
-    let defs = definitions func in
     let recursive =
-      M.fold
-        (fun _ op args ->
-          match op with
-          | A.Call (target, call) when target = func.S.id -> call :: args
-          | _ -> args)
-        defs []
+      S.LabelMap.fold
+        (fun _ block args ->
+          List.fold_left
+            (fun args -> function
+              | _, A.Call (target, call) when target = func.S.id -> call :: args
+              | _ -> args)
+            args block.S.operations)
+        func.S.blocks []
     in
+    let* () = if recursive = [] then None else Some () in
+    let defs = definitions func in
     let candidates, state =
       List.fold_left
         (fun (cursors, state) (argument, (p : A.typedParam)) ->
           match p.A.typ with
           | AST.TList element
-            when eligible element && recursive <> []
+            when eligible element
                  && List.for_all
                       (fun args ->
                         Option.bind
@@ -1045,6 +1049,7 @@ let plan ~includeUserFunctions ids names (func : S.functionDef) =
               M.find_opt c.source func.S.freshValueTypes
               = Some (AST.TList AST.TInt64))
             cursors
+          && Lazy.force hasReverse
         then
           let* backward =
             rewriteWorker names defs cursors state true None backwardId
@@ -1663,7 +1668,8 @@ let fuseStringWalks ids names functions =
   with
   | Some clusterEnd, Some byteSlice ->
       let functionsById =
-        F.ofList (List.map (fun (f : S.functionDef) -> (f.S.id, f)) functions)
+        lazy
+          (F.ofList (List.map (fun (f : S.functionDef) -> (f.S.id, f)) functions))
       in
       let producers =
         List.filter_map (resolve ids)
@@ -1673,15 +1679,14 @@ let fuseStringWalks ids names functions =
             "Darklang.Stdlib.String.__toList";
           ]
       in
+      let producer = function
+        | A.Call (target, [ text ]) | A.BorrowedCall (target, [ text ])
+          when List.mem target producers ->
+            Some text
+        | _ -> None
+      in
       let rewrite workers (func : S.functionDef) =
         let uses = lazy (SSAOptimization.useCounts func) in
-        let producer op =
-          match op with
-          | (A.Call (target, [ text ]) | A.BorrowedCall (target, [ text ]))
-            when List.mem target producers ->
-              Some text
-          | _ -> None
-        in
         let blocks, (workers, state) =
           S.LabelMap.fold
             (fun label block (blocks, (workers, state)) ->
@@ -1703,6 +1708,7 @@ let fuseStringWalks ids names functions =
                             Some (target, args)
                         | _ -> None
                       in
+                      let functionsById = Lazy.force functionsById in
                       let* target = F.tryFind target functionsById in
                       let* position, param, list, text =
                         List.find_map Fun.id
@@ -1798,7 +1804,12 @@ let fuseStringWalks ids names functions =
         in
         (workers, { func with S.blocks; freshValueTypes = state.types })
       in
-      let workers, functions = List.fold_left_map rewrite [] functions in
+      let rewriteIfNeeded workers func =
+        if hasOperation (fun op -> Option.is_some (producer op)) func then
+          rewrite workers func
+        else (workers, func)
+      in
+      let workers, functions = List.fold_left_map rewriteIfNeeded [] functions in
       ( functions,
         List.concat_map (fun (_, plan) -> plan.walk :: plan.companions) workers
         |> List.sort_uniq (fun a b -> AST.compareFunctionId a.S.id b.S.id) )
@@ -1809,10 +1820,20 @@ let lower ~includeUserFunctions ids names functions =
     if includeUserFunctions then fuseStringWalks ids names functions
     else (functions, [])
   in
+  (* Only a unary reverse call can seed fuseReversals. Delay this scan
+     until a forward plan actually has a reversible element type. *)
+  let hasReverse =
+    lazy
+      (List.exists
+         (hasOperation (function
+           | A.Call (target, [ _ ]) -> isReverse names target
+           | _ -> false))
+         functions)
+  in
   let plans =
     List.fold_left
       (fun plans (func : S.functionDef) ->
-        match plan ~includeUserFunctions ids names func with
+        match plan ~includeUserFunctions ~hasReverse ids names func with
         | Some p -> F.add func.S.id p plans
         | None -> plans)
       F.empty functions
@@ -1820,15 +1841,20 @@ let lower ~includeUserFunctions ids names functions =
   let module Exclusions = SpecializationIdentity.FunctionSet in
   if F.isEmpty plans then (functions, stringWorkers, Exclusions.empty)
   else
+    let reversePlans = F.exists (fun _ p -> Option.is_some p.reverse) plans in
     let functions =
       List.map
         (fun (func : S.functionDef) ->
           match F.tryFind func.S.id plans with
           | Some plan -> plan.forward.entry
-          | None -> fuseReversals names plans func)
+          | None when reversePlans -> fuseReversals names plans func
+          | None -> func)
         functions
     in
-    let referenced = SSACallGraph.referencesFromFunctions functions in
+    let referenced =
+      if reversePlans then SSACallGraph.referencesFromFunctions functions
+      else Exclusions.empty
+    in
     let workers, exclusions =
       let add entry (workers, exclusions) =
         (* The dispatch runs only after the length test fails. Keep its

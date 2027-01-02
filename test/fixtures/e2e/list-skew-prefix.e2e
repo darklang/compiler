@@ -16,3 +16,10 @@ let xs = prefixValues(15s64, []) in (scanDigits(xs, 6s64, 0s64), scanDigits(xs, 
 // A singleton before a deep digit changes the logical offset of the indexed continuation.
 scanDigits(prefixValues(8s64, []), 0s64, 0s64) = 12345678s64
 let xs = prefixValues(7s64, Stdlib.List.range(8s64, 40s64)) in scanDigits(xs, 10s64, 0s64) = 123456789s64
+
+// A caller can use both directions of the same scan and retain the original list.
+let scanBoth (xs: List<Int64>) : (Int64 * Int64 * Int64) =
+  let back = scanDigits(Stdlib.List.reverse(xs), 3s64, 0s64) in
+  (back, scanDigits(xs, 5s64, 0s64), Stdlib.List.length(xs))
+
+scanBoth(prefixValues(7s64, [])) = (7654s64, 1234s64, 7s64)
