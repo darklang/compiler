@@ -841,8 +841,8 @@ let prepareDiagnosticRenderers libraryShapes env definitions isCompiled registry
   materialize registry K.empty program
 
 let buildRegistriesForProgram recorder baseSymbols symbols
-    baseProvidesModuleFunctionParams moduleRegistry baseRegistries typeDefs
-    functions =
+    (baseRegistries : AST_to_SSA.registries) typeDefs functions =
+  let moduleRegistry = baseRegistries.AST_to_SSA.moduleRegistry in
   let measure name operation =
     match recorder with
     | None -> operation ()
@@ -864,35 +864,42 @@ let buildRegistriesForProgram recorder baseSymbols symbols
            })
       recorder
   in
-  let localRegistries =
-    measure "AST -> SSA Registry: Local Construction" (fun () ->
-        if baseProvidesModuleFunctionParams then
-          AST_to_SSA.buildOverlayRegistriesWithTrace ~base:baseRegistries
-            phaseRecorder symbols moduleRegistry typeDefs aliasReg
-            resolvedFunctions
-        else
-          AST_to_SSA.buildRegistriesWithTrace phaseRecorder symbols
-            moduleRegistry typeDefs aliasReg resolvedFunctions)
-  in
-  let merged =
-    measure "AST -> SSA Registry: Base Overlay Merge" (fun () ->
-        AST_to_SSA.mergeRegistriesWithTrace phaseRecorder baseRegistries
-          localRegistries)
-  in
-  let merged =
-    List.fold_left
-      (fun (registries : AST_to_SSA.registries) (id, name) ->
-        {
-          registries with
-          AST_to_SSA.functionIds =
-            M.add name id registries.AST_to_SSA.functionIds;
-          functionNames =
-            FunctionIdMap.addName id name registries.AST_to_SSA.functionNames;
-        })
-      merged
-      (C.functionsAddedSince baseSymbols symbols)
-  in
-  (merged, localRegistries, resolvedFunctions)
+  let construct = measure "AST -> SSA Registry: Local Construction" in
+  match baseSymbols with
+  | None ->
+      (* Standalone construction already includes all checked names and
+         proves the scope contracts for the complete program. *)
+      let registries =
+        construct (fun () ->
+            AST_to_SSA.buildRegistriesWithTrace phaseRecorder symbols
+              moduleRegistry typeDefs aliasReg resolvedFunctions)
+      in
+      (registries, registries, resolvedFunctions)
+  | Some baseSymbols ->
+      let local =
+        construct (fun () ->
+            AST_to_SSA.buildOverlayRegistriesWithTrace ~base:baseRegistries
+              phaseRecorder symbols moduleRegistry typeDefs aliasReg
+              resolvedFunctions)
+      in
+      let merged =
+        measure "AST -> SSA Registry: Base Overlay Merge" (fun () ->
+            AST_to_SSA.mergeRegistriesWithTrace phaseRecorder baseRegistries local)
+      in
+      let merged =
+        List.fold_left
+          (fun (registries : AST_to_SSA.registries) (id, name) ->
+            {
+              registries with
+              AST_to_SSA.functionIds =
+                M.add name id registries.AST_to_SSA.functionIds;
+              functionNames =
+                FunctionIdMap.addName id name registries.AST_to_SSA.functionNames;
+            })
+          merged
+          (C.functionsAddedSince baseSymbols symbols)
+      in
+      (merged, local, resolvedFunctions)
 
 type declarationConversion = {
   libraryShapes : ValueRendering.shapes;
@@ -1018,8 +1025,7 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
   let registries, localRegistries, resolvedFunctions =
     buildRegistriesForProgram recorder baseSymbols
       (C.programSymbols liftedProgram)
-      (Option.is_some baseContext)
-      moduleRegistry baseRegistries typeDefs functions
+      baseRegistries typeDefs functions
   in
   let ownershipTiming name elapsed =
     PipelineDiagnostics.recordPassTiming recorder name elapsed
@@ -1368,7 +1374,6 @@ let lowerUserProgram ?work recorder plan =
           buildRegistriesForProgram recorder
             (Some baseContext.X.symbols)
             (C.programSymbols liftedProgram)
-            true baseContext.X.registries.AST_to_SSA.moduleRegistry
             baseContext.X.registries typeDefs functions
         in
         Ok

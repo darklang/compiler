@@ -788,8 +788,7 @@ let compileFile { stdlib; preambles } passTimingRecorder =
                      base. Carry those identities into the checked preamble
                      while keeping its own declarations and trait lookup. *)
                   let symbols =
-                    CheckedAST.functionsAddedSince
-                      (Some stdlib.CC.context.CC.symbols)
+                    CheckedAST.functionsAddedSince stdlib.CC.context.CC.symbols
                       specialized.CC.context.CC.symbols
                     |> List.fold_left
                          (fun symbols (id, name) ->

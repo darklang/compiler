@@ -404,9 +404,8 @@ let specialize ~sourceFile (stdlib : X.stdlibResult) scope specs
       in
       let symbols = CheckedAST.programSymbols prepared in
       let registries, local, functions =
-        P.buildRegistriesForProgram recorder (Some base.X.symbols) symbols true
-          base.X.registries.AST_to_SSA.moduleRegistry base.X.registries typeDefs
-          functions
+        P.buildRegistriesForProgram recorder (Some base.X.symbols) symbols
+          base.X.registries typeDefs functions
       in
       let registries =
         {

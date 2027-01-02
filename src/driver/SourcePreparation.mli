@@ -49,8 +49,6 @@ val buildRegistriesForProgram :
   CompilerOptions.passTimingRecorder option ->
   CheckedAST.symbols option ->
   CheckedAST.symbols ->
-  bool ->
-  AST.moduleRegistry ->
   AST_to_SSA.registries ->
   AST.typeDef list ->
   CheckedAST.functionDef list ->
