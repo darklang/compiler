@@ -48,7 +48,21 @@ header = "let index (rows:"
 last = {i % 31: i for i in range(1, 2049)}
 size = 24
 
+# Tick i scores the reading generated at i + 1. The first reading is offline.
+ticks = 4096
+readings = [3 if i == ticks or (i + 1) % 7 == 0 else 3 * (i + 1) for i in range(1, ticks + 1)]
+reading_arms = "| Sample(x) -> x | Offline(s) -> Stdlib.String.length(s)"
+next_reading = 'if tick % 7s64 == 0s64 then Offline("off") else Sample(tick * 3s64)'
+
 GROUPS = {
+    "sum-join": Group((str(ticks),), sum(x * (2 - i % 2) for i, x in enumerate(readings, 1)), {
+        "reversed-arms": [(reading_arms, "| Offline(s) -> Stdlib.String.length(s) | Sample(x) -> x")],
+        "alias": [("let value = match state", "let current = state in\n        let value = match current")],
+        "helper": [
+            (next_reading, "readAt(tick)"),
+            ("let score (", f"let readAt (tick: Int64) : Reading = {next_reading}\n\nlet score ("),
+        ],
+    }),
     "bitmap": Group(("2049",), 1024, {
         "named-buffer": [(allocation, "let flags = Stdlib.List.repeat(n + 1s64, true) in\n    occupy(0s64, n, flags)")],
         "named-size": [(allocation, "let size = n + 1s64 in\n    occupy(0s64, n, Stdlib.List.repeat(size, true))")],

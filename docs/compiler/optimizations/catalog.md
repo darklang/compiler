@@ -271,7 +271,8 @@ a later `{ chosen with count = chosen.count + 1s64 }` can overwrite the
 selected box. Each incoming edge must either transfer its unique
 block to the same parameter or preserve the same original owner through
 the join. A second transfer or a surviving copy of a transferred value
-prevents reuse. Boxed sums must agree on the payload layout to release.
+prevents reuse. For boxed sums of the same instantiated type and width,
+the join keeps the union of possible tags and their payload layouts.
 An unresolved backedge cannot establish ownership on its own.
 
 Borrowed fields follow their block arguments. A borrow from any incoming
@@ -311,16 +312,29 @@ its nominal sum type even when the compiler uses a tuple of concrete fields
 to release it. For example, an update from `Label(s)` to `Amount(n)` must
 release the old string before storing the integer. The caller can supply
 either variant, so the helper follows tests of that box's tag and narrows
-the possible old layouts on each branch. A write needs one known layout.
-Variants with identical fields can share a proof. A tag read from a nested
+the possible old layouts on each branch. A tag read from a nested
 value gives no evidence about the enclosing box.
+
+For example, a match can compute an integer from either `Label(s)` or
+`Amount(n)` and then build one `Amount` after the arms rejoin. The old
+box can supply storage even when only the integer crosses the join. The
+compiler checks the old tag before the write so only the `Label` path
+releases a string. The same selection works when a helper replaces a box
+without matching it first. A common payload layout needs no tag test.
+For different layouts, the compiler lets the layout shared by the most
+tags fall through and emits at most three tag tests to bound code growth.
+For example, a sum with four integer variants and one string variant needs
+only a test for the string. The compiler can reuse a tag read that dominates
+all incoming paths. Each path uses the usual typed releases and ownership
+checks. The copy and reuse arms supply an owned result at their join, so
+an inlined update can feed the next loop iteration.
 
 A shared input takes the copy path. A replacement that keeps a child,
 such as `Waiting(s)` becoming `Sent(s)`, acquires its reference before
 the old payload is released. Enums, transparent wrappers, nullable roots
 and spare-value representations supply no box to overwrite. The `sum-call`
-fixtures cover these ownership rules and a loop with space for fewer boxes
-than iterations.
+and `sum-join` fixtures cover these ownership rules and loops with space
+for fewer boxes than iterations.
 
 The analysis first propagates demand for collection updates. For example,
 when updating `s.distance` with `Dict.set`, releasing the last reference to

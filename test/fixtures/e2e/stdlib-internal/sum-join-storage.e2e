@@ -1,0 +1,56 @@
+// Leave 1 MiB free with recycling off. Each loop iteration replaces a box
+// after a match. Only the text arm owns a child that needs releasing.
+type Counter = Count of Int64 | Text of String
+
+(let advance (state: Counter) : Counter =
+   let n = match state with
+           | Count(i) -> i
+           | Text(s) -> Stdlib.String.length(s)
+   in
+   let step = if n % 2s64 == 0s64 then 1s64 else 2s64 in
+   let bonus = if n % 3s64 == 0s64 then 2s64 else 1s64 in
+   Count(n + step + bonus)
+ let loop (n: Int64) (state: Counter) : Int64 =
+   if n <= 0s64 then
+     match state with | Count(i) -> i | Text(_) -> 0s64
+   else loop(n - 1s64, advance(state))
+ let size = 4293918720s64 in
+ let padding = __raw_alloc(size) in
+ let total = loop(100000s64, Text(Stdlib.display(123s64))) in
+ let _ = __raw_free_sized(padding, size) in
+ total) = stdout="300003\n" stderr="" isolated=true disable_opt_freelist=true
+
+// The old tag is unknown even without a match. Overwrite alternating
+// integer and string payloads. Four of the five tags need no cleanup.
+type Status = Waiting | Paused | Stopped | Number of Int64 | Name of String
+
+(let resetText (state: Status) (s: String) : Status = Name(s)
+ let resetCount (state: Status) (n: Int64) : Status = Number(n)
+ let loop (n: Int64) (state: Status) : Int64 =
+   if n <= 0s64 then
+     match state with | Number(i) -> i | _ -> 0s64
+   else if n % 2s64 == 0s64 then loop(n - 1s64, resetText(state, "hello"))
+   else loop(n - 1s64, resetCount(state, n))
+ let size = 4293918720s64 in
+ let padding = __raw_alloc(size) in
+ let total = loop(100000s64, Number(999s64)) in
+ let _ = __raw_free_sized(padding, size) in
+ total) = stdout="1\n" stderr="" isolated=true disable_opt_inline=true disable_opt_freelist=true
+
+// Both branches supply a fresh box. There is room for 36,000 allocations
+// but not a second box per iteration after the arms rejoin.
+(let select (n: Int64) : Counter =
+   let chosen = if n % 2s64 == 0s64 then Text("abc") else Count(n) in
+   let i = match chosen with | Count(value) -> value | Text(s) -> Stdlib.String.length(s) in
+   let step = if n % 3s64 == 0s64 then 1s64 else 2s64 in
+   Count(i + step)
+ let check (n: Int64) (acc: Int64) : Int64 =
+   if n <= 0s64 then acc
+   else
+     let delta = match select(n) with | Count(i) -> i | Text(_) -> 0s64 in
+     check(n - 1s64, acc + delta)
+ let size = 4293918720s64 in
+ let padding = __raw_alloc(size) in
+ let total = check(36000s64, 0s64) in
+ let _ = __raw_free_sized(padding, size) in
+ total) = stdout="324114000\n" stderr="" isolated=true disable_opt_inline=true disable_opt_freelist=true

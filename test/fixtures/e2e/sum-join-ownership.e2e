@@ -1,0 +1,68 @@
+// The shared box and an independently saved payload must survive a
+// replacement after the match, including when the new child is the old one.
+type Entry = Label of String | Amount of Int64 | Names of List<String> | Missing
+
+let relabel (entry: Entry) : Entry =
+  let name =
+    match entry with
+    | Label(s) -> s
+    | Amount(i) -> Stdlib.display(i)
+    | Names(first :: _) -> first
+    | Names([]) -> "empty"
+    | Missing -> "unknown"
+  in
+  let nonempty = if name == "" then "empty" else name in
+  let value = if nonempty == "?" then "unknown" else nonempty in
+  Label(value)
+
+let labelAgain (n: Int64) (entry: Entry) : Entry =
+  if n <= 0s64 then entry
+  else labelAgain(n - 1s64, relabel(entry))
+
+let savedName (n: Int64) : (Entry * Entry * String) =
+  let name = Stdlib.display(n) in
+  let original = Names([name, "last"]) in
+  let history = [original] in
+  let result = labelAgain(n, original) in
+  match history with
+  | saved :: _ -> (saved, result, name)
+  | [] -> (Missing, Missing, "")
+
+savedName(123s64) = (Names(["123", "last"]), Label("123"), "123") disable_opt_inline=true
+labelAgain(2s64, Amount(42s64)) = Label("42") disable_opt_inline=true
+labelAgain(2s64, Names([])) = Label("empty") disable_opt_inline=true
+labelAgain(2s64, Missing) = Label("unknown") disable_opt_inline=true
+labelAgain(2s64, Label("?")) = Label("unknown") disable_opt_inline=true
+labelAgain(2s64, Label("")) = Label("empty") disable_opt_inline=true
+
+// A surviving borrow from just one arm still needs the old payload.
+let saveFirst (n: Int64) : (String * Entry) =
+  let chosen = if n > 0s64 then Label(Stdlib.display(n)) else Amount(n) in
+  let saved = match chosen with | Label(s) -> s | _ -> "other" in
+  let step = if n > 10s64 then 2s64 else 1s64 in
+  let replacement = Amount(n + step) in
+  (saved, replacement)
+
+saveFirst(12s64) = ("12", Amount(14s64)) disable_opt_inline=true
+saveFirst(0s64) = ("other", Amount(1s64)) disable_opt_inline=true
+
+// No match precedes the write. Release a string, a list of strings or
+// nothing, depending on which box the caller transfers.
+let replaceEntry (entry: Entry) (value: String) : Entry = Label(value)
+
+let overwrite (n: Int64) (entry: Entry) : Entry =
+  if n <= 0s64 then entry
+  else overwrite(n - 1s64, replaceEntry(entry, Stdlib.display(n)))
+
+let overwriteSaved (n: Int64) : (Entry * Entry) =
+  let old = Names([Stdlib.display(n)]) in
+  let history = if n > 1s64 then [old] else [] in
+  let latest = overwrite(n, old) in
+  match history with
+  | item :: _ -> (item, latest)
+  | [] -> (Missing, latest)
+
+overwriteSaved(3s64) = (Names(["3"]), Label("1")) disable_opt_inline=true
+overwriteSaved(1s64) = (Missing, Label("1")) disable_opt_inline=true
+overwrite(2s64, Amount(42s64)) = Label("1") disable_opt_inline=true
+overwrite(2s64, Missing) = Label("1") disable_opt_inline=true

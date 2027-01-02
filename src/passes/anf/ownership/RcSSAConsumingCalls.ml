@@ -300,6 +300,11 @@ let transferable ctx (func : S.functionDef) =
               | A.TupleAlloc _ | A.ClosureAlloc _ | A.RecordAlloc _
               | A.RecordClone _ ->
                   excluded
+              | A.RecordReuse (_, { A.valueType = AST.TSum _; _ }, _, _) ->
+                  (* The old owner cannot move again. A boxed sum result
+                     can join the copy arm and feed the next iteration.
+                     Records keep their existing loop ownership policy. *)
+                  ANFEffects.addCExprUses op excluded
               | A.Prim _ when scalarListTest func op -> Set.add id excluded
               | A.BorrowedCall _ when scalarHead op -> Set.add id excluded
               | (A.Atom (A.Var source) | A.TypedAtom (A.Var source, _))
