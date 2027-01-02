@@ -1,0 +1,38 @@
+// With 1 MiB free and recycling off, rebuilding the idle state on every
+// iteration would exhaust the heap before the final state transition.
+type Machine = Idle | Stopped | Failed of Int64
+
+(let runMachine (state: Machine) (ticks: Int64) : Int64 =
+   match state with
+   | Idle ->
+       if ticks == 0s64 then runMachine(Stopped, ticks)
+       else runMachine(Idle, ticks - 1s64)
+   | Stopped -> ticks
+   | Failed(code) -> code
+ let bytes = 4293918720s64 in
+ let padding = __raw_alloc(bytes) in
+ let result = runMachine(Idle, 60000s64) in
+ let _ = __raw_free_sized(padding, bytes) in
+ result) = stdout="0\n" stderr="" isolated=true disable_opt_inline=true disable_opt_freelist=true
+
+let describeMachine (state: Machine) : Int64 = match state with | Idle -> 1s64 | Stopped -> 2s64 | Failed(code) -> code
+let transitionMachine (state: Machine) (stop: Bool) : Int64 = match state with | Idle when stop -> describeMachine(Stopped) | Idle -> describeMachine(Idle) | Stopped -> describeMachine(Idle) | Failed(code) -> describeMachine(Failed(code + 1s64))
+
+transitionMachine(Idle, false) = 1s64
+transitionMachine(Idle, true) = 2s64
+transitionMachine(Stopped, false) = 1s64
+transitionMachine(Failed(8s64), false) = 9s64
+
+match Idle with | Idle | Failed(code) -> describeMachine(Idle) | Stopped -> 0s64 = compileerror="Every branch of an or-pattern must bind the same names"
+
+// Both alternatives reach the call, but only one proves the argument.
+let resetMachine (state: Machine) : Int64 = match state with | Idle | Stopped -> describeMachine(Idle) | Failed(code) -> code
+resetMachine(Stopped) = 1s64
+
+// A matching case name in another type has a different tag.
+module Network =
+  type Link = Active of Int64 | Idle | Disconnected
+  let describe (link: Link) : Int64 = match link with | Active(n) -> n | Idle -> 3s64 | Disconnected -> 4s64
+
+let linkStatus (state: Machine) : Int64 = match state with | Idle -> Network.describe(Network.Link.Idle) | _ -> 0s64
+linkStatus(Machine.Idle) = 3s64
