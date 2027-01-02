@@ -191,15 +191,6 @@ type topLevel =
 
 type semanticMetadata = { typeNames : string TypeIdMap.t }
 
-(*
-   Stable IDs inherited by the next checked unit; only names touched by that
-   unit are copied into its own Symbols table during conversion.
-*)
-type typeCatalog = {
-  names : string TypeIdMap.t;
-  ids : AST.typeId StringOrder.Map.t;
-}
-
 type functionCatalog = {
   names : string FunctionIdMap.t;
   ids : AST.functionId StringOrder.Map.t;
@@ -220,7 +211,6 @@ type globalCatalog = {
   functions : functionCatalog;
   typeNames : string TypeIdMap.t;
   typeIds : AST.typeId StringOrder.Map.t;
-  baseTypes : typeCatalog;
   constructorTags : int ConstructorIdMap.t;
   constructorLookups :
     (string * string list * int * AST.semanticType list) StringOrder.Map.t list;
@@ -378,9 +368,6 @@ let functionParameterTypes (definition : functionDef) =
 let functionReturnType (definition : functionDef) =
   semanticType definition.returnType
 
-let emptyTypeCatalog : typeCatalog =
-  { names = TypeIdMap.empty; ids = StringOrder.Map.empty }
-
 let addFunction name id (catalog : functionCatalog) =
   match StringOrder.Map.find_opt name catalog.ids with
   | Some existing when existing = id -> catalog
@@ -406,37 +393,24 @@ let emptyFunctionCatalog =
   |> addFunction "_start" (AST.functionId 0L)
   |> addFunction "__dark_compiler_program_entry" (AST.functionId 1L)
 
-let includeFunctionNames names catalog =
-  let names = StringOrder.Set.of_seq names |> StringOrder.Set.elements in
-  List.fold_left
-    (fun (catalog : functionCatalog) name ->
-      if StringOrder.Map.mem name catalog.ids then catalog
-      else addFunction name (AST.namedFunctionId name) catalog)
-    catalog names
-
 let viewProgram (CheckedProgram (symbols, topLevels)) = (symbols, topLevels)
 
 let programFromCheckedParts (symbols, topLevels) =
   CheckedProgram (symbols, topLevels)
 
-let emptySymbolsWithCatalogs (baseTypes : typeCatalog)
-    (baseFunctions : functionCatalog) : symbols =
+let emptySymbols () : symbols =
   {
     traits = TraitCatalog.empty;
     valueIds = StringOrder.Map.empty;
     nextBindingOrdinal = -1;
-    functions = baseFunctions;
+    functions = emptyFunctionCatalog;
     typeNames = TypeIdMap.empty;
     typeIds = StringOrder.Map.empty;
-    baseTypes;
     constructorTags = ConstructorIdMap.empty;
     constructorLookups = [];
     fieldNames = FieldIdMap.empty;
     fieldIds = NamePairMap.empty;
   }
-
-let emptySymbols () =
-  emptySymbolsWithCatalogs emptyTypeCatalog emptyFunctionCatalog
 
 let int32Add value amount =
   Int32.to_int (Int32.add (Int32.of_int value) (Int32.of_int amount))
@@ -567,31 +541,15 @@ let functionName id (symbols : symbols) =
 
 let functionNames (symbols : symbols) = symbols.functions.names
 let functionIds (symbols : symbols) = symbols.functions.ids
-let functionCatalog (symbols : symbols) = symbols.functions
 
 let tryFindFunctionId name (symbols : symbols) =
   StringOrder.Map.find_opt name symbols.functions.ids
 
-let typeName id (symbols : symbols) =
-  match TypeIdMap.find_opt id symbols.typeNames with
-  | Some name -> Some name
-  | None -> TypeIdMap.find_opt id symbols.baseTypes.names
-
+let typeName id (symbols : symbols) = TypeIdMap.find_opt id symbols.typeNames
 let typeNames (symbols : symbols) = symbols.typeNames
 
 let tryFindTypeId name (symbols : symbols) =
-  match StringOrder.Map.find_opt name symbols.typeIds with
-  | Some id -> Some id
-  | None -> StringOrder.Map.find_opt name symbols.baseTypes.ids
-
-let typeCatalog (symbols : symbols) : typeCatalog =
-  {
-    names =
-      TypeIdMap.fold TypeIdMap.add symbols.typeNames symbols.baseTypes.names;
-    ids =
-      StringOrder.Map.fold StringOrder.Map.add symbols.typeIds
-        symbols.baseTypes.ids;
-  }
+  StringOrder.Map.find_opt name symbols.typeIds
 
 (* Tags are local to the declaring enum. The constructor ID carries its owner. *)
 let constructorTag id (symbols : symbols) =
@@ -696,7 +654,6 @@ let composeTopLevels (sourceCatalog : symbols) (targetCatalog : symbols)
       typeIds =
         StringOrder.Map.fold mergeTypeId sourceCatalog.typeIds
           targetCatalog.typeIds;
-      baseTypes = targetCatalog.baseTypes;
       (* Checked cases imported from another unit use the target layout
          whenever the target has already declared the same case. *)
       constructorTags =
@@ -1429,111 +1386,3 @@ let ofTypedFunction variantLookup recordFieldCounts (symbols : symbols)
   convertFunctionWithEnvironment recordFieldCounts StringOrder.Map.empty
     { symbols with constructorLookups = [ variantLookup ] }
     definition
-
-let ofTypedProgram variantLookup externalValueNames baseTypes baseFunctions
-    recordFieldCounts (AST.Program topLevels) =
-  let valueNames =
-    List.filter_map
-      (function
-        | AST.ValueDef (AST.CheckedValueDef (name, _, _)) -> Some name
-        | AST.FunctionDef _ | AST.TypeDef _
-        | AST.ValueDef (AST.UncheckedValueDef _)
-        | AST.Expression _ ->
-            None)
-      topLevels
-    |> StringOrder.Set.of_list
-    |> StringOrder.Set.union externalValueNames
-    |> StringOrder.Set.elements
-  in
-  let valueEnvironment, initialSymbols =
-    List.fold_left
-      (fun (environment, symbols) name ->
-        let id, symbols = internValue name symbols in
-        (StringOrder.Map.add name id environment, symbols))
-      (StringOrder.Map.empty, emptySymbolsWithCatalogs baseTypes baseFunctions)
-      valueNames
-  in
-  let initialSymbols =
-    List.fold_left
-      (fun symbols -> function
-        | AST.FunctionDef definition ->
-            snd (internFunction definition.AST.name symbols)
-        | AST.TypeDef definition ->
-            let name =
-              match definition with
-              | AST.RecordDef (name, _, _)
-              | AST.SumTypeDef (name, _, _)
-              | AST.TypeAlias (name, _, _) ->
-                  name
-            in
-            snd (internType name symbols)
-        | AST.ValueDef _ | AST.Expression _ -> symbols)
-      initialSymbols topLevels
-  in
-  let initialSymbols =
-    { initialSymbols with constructorLookups = [ variantLookup ] }
-  in
-  let initialSymbols =
-    List.fold_left
-      (fun symbols -> function
-        | AST.TypeDef (AST.RecordDef (name, _, fields)) ->
-            List.fold_left
-              (fun symbols (index, (fieldName, _)) ->
-                snd (internField name fieldName index symbols))
-              symbols
-              (List.mapi (fun index field -> (index, field)) fields)
-        | AST.FunctionDef _
-        | AST.TypeDef (AST.SumTypeDef _ | AST.TypeAlias _)
-        | AST.ValueDef _ | AST.Expression _ ->
-            symbols)
-      initialSymbols topLevels
-  in
-  let convertTopLevel symbols = function
-    | AST.FunctionDef definition ->
-        Result.map
-          (fun (definition, symbols) -> (FunctionDef definition, symbols))
-          (convertFunctionWithEnvironment recordFieldCounts valueEnvironment
-             symbols definition)
-    | AST.TypeDef definition ->
-        let name =
-          match definition with
-          | AST.RecordDef (name, _, _)
-          | AST.SumTypeDef (name, _, _)
-          | AST.TypeAlias (name, _, _) ->
-              name
-        in
-        let id, symbols = internType name symbols in
-        Ok (TypeDef (id, checkedTypeDef definition), symbols)
-    | AST.ValueDef (AST.CheckedValueDef (name, typ, body)) ->
-        let* checkedBody, state =
-          convertExpr recordFieldCounts
-            ("value '" ^ name ^ "'")
-            valueEnvironment symbols body
-        in
-        let id =
-          match StringOrder.Map.find_opt name valueEnvironment with
-          | Some id -> id
-          | None -> Crash.crash "Checked value identity allocation was lost"
-        in
-        Ok
-          ( ValueDef { id; name; typ = checkedType typ; body = checkedBody },
-            state )
-    | AST.ValueDef (AST.UncheckedValueDef (name, _)) ->
-        conversionError
-          ("value '" ^ name ^ "'")
-          "value definition was not checked"
-    | AST.Expression (_, expr) ->
-        Result.map
-          (fun (expr, state) -> (Expression expr, state))
-          (convertExpr recordFieldCounts "entry expression" valueEnvironment
-             symbols expr)
-  in
-  List.fold_left
-    (fun result topLevel ->
-      let* converted, symbols = result in
-      let* item, next = convertTopLevel symbols topLevel in
-      Ok (item :: converted, next))
-    (Ok ([], initialSymbols))
-    topLevels
-  |> Result.map (fun (converted, symbols) ->
-      CheckedProgram (symbols, List.rev converted))

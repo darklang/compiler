@@ -187,9 +187,7 @@ let[@warning "-4"] typeCheckEnvironment program =
     |> N.addCandidates sourceCandidates
   in
   {
-    Types.typeCatalog = C.typeCatalog symbols;
-    functionCatalog = C.functionCatalog symbols;
-    typeReg = recordTypes;
+    Types.typeReg = recordTypes;
     indexedTypeReg = indexedRecords;
     recordTypeNames = S.of_list (List.map fst (M.bindings recordTypes));
     variantLookup;

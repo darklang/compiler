@@ -167,15 +167,9 @@ let compileUserWithPlan ~share ?writtenSources (plan : P.userCompilePlan) =
             let base = plan.P.baseContext.X.typeCheckEnv in
             let env =
               match CheckedAST.programTopLevels program with
-              | [ CheckedAST.Expression _ ] ->
-                  let symbols = CheckedAST.programSymbols program in
-                  (* Lowering needs this entry's symbols. All declaration
-                     lookups are already present in the base environment. *)
-                  {
-                    base with
-                    Types.typeCatalog = CheckedAST.typeCatalog symbols;
-                    functionCatalog = CheckedAST.functionCatalog symbols;
-                  }
+              (* The checked program carries its own symbols. An expression
+                 adds no declarations to the lowering environment. *)
+              | [ CheckedAST.Expression _ ] -> base
               | _ ->
                   Types.mergeTypeCheckEnv base
                     (WrittenChecking.typeCheckEnvironment program)
