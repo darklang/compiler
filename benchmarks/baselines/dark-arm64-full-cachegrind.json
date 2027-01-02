@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-02T00:26:47+00:00",
+  "generated_at": "2027-01-02T03:24:19+00:00",
   "compiler": {
-    "commit": "e9ddf044fe30bdc4000b3a06a5380ff6d979ddd3",
-    "subject": "Reuse fixed-layout records across consuming calls and recursive loops"
+    "commit": "179122f303cb6369b174776bef475adf47d71b22",
+    "subject": "Share identical moves at adjacent ARM64 branch joins"
   },
   "benchmarks": [
     {
@@ -110,7 +110,7 @@
     },
     {
       "name": "spectral_norm",
-      "instructions": 973245
+      "instructions": 961725
     },
     {
       "name": "string_equality",
@@ -154,11 +154,11 @@
     },
     {
       "name": "dissimilar",
-      "instructions": 1545106
+      "instructions": 1545028
     },
     {
       "name": "jql",
-      "instructions": 464385
+      "instructions": 464369
     },
     {
       "name": "json_decode",
