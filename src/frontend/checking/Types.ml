@@ -83,8 +83,6 @@ type substitution = AST.semanticType StringOrder.Map.t
    Collected type checking environment - can be passed to compile user code with stdlib
 *)
 type typeCheckEnv = {
-  typeCatalog : CheckedAST.typeCatalog;
-  functionCatalog : CheckedAST.functionCatalog;
   typeReg : typeRegistry;
   indexedTypeReg : indexedTypeRegistry;
   recordTypeNames : StringOrder.Set.t;
@@ -127,8 +125,6 @@ let unqualifiedVariantOwnerCount name lookup =
 let mergeTypeCheckEnv base overlay =
   let merge left right = M.fold M.add right left in
   {
-    typeCatalog = overlay.typeCatalog;
-    functionCatalog = overlay.functionCatalog;
     typeReg = merge base.typeReg overlay.typeReg;
     indexedTypeReg = merge base.indexedTypeReg overlay.indexedTypeReg;
     recordTypeNames = S.union base.recordTypeNames overlay.recordTypeNames;

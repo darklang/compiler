@@ -143,8 +143,6 @@ type topLevel =
   | Expression of expr
 
 type semanticMetadata = { typeNames : string TypeIdMap.t }
-type typeCatalog
-type functionCatalog
 type globalCatalog
 type symbols = globalCatalog
 type program
@@ -188,9 +186,6 @@ val functionParameterTypes :
   functionDef -> (AST.bindingId * AST.semanticType) NonEmptyList.t
 
 val functionReturnType : functionDef -> AST.semanticType
-val emptyTypeCatalog : typeCatalog
-val emptyFunctionCatalog : functionCatalog
-val includeFunctionNames : string Seq.t -> functionCatalog -> functionCatalog
 val viewProgram : program -> symbols * topLevel list
 val programFromCheckedParts : symbols * topLevel list -> program
 val emptySymbols : unit -> symbols
@@ -215,12 +210,10 @@ val internField : string -> string -> int -> symbols -> AST.fieldId * symbols
 val functionName : AST.functionId -> symbols -> string option
 val functionNames : symbols -> string FunctionIdMap.t
 val functionIds : symbols -> AST.functionId StringOrder.Map.t
-val functionCatalog : symbols -> functionCatalog
 val tryFindFunctionId : string -> symbols -> AST.functionId option
 val typeName : AST.typeId -> symbols -> string option
 val typeNames : symbols -> string TypeIdMap.t
 val tryFindTypeId : string -> symbols -> AST.typeId option
-val typeCatalog : symbols -> typeCatalog
 val constructorTag : AST.constructorId -> symbols -> int option
 val declaredConstructorTag : string -> string -> symbols -> int
 
@@ -273,15 +266,6 @@ val ofTypedFunction :
   symbols ->
   AST.functionDef ->
   (functionDef * symbols, string) result
-
-val ofTypedProgram :
-  (string * string list * int * AST.semanticType list) StringOrder.Map.t ->
-  StringOrder.Set.t ->
-  typeCatalog ->
-  functionCatalog ->
-  (string -> int option) ->
-  AST.program ->
-  (program, string) result
 
 val map2 :
   ('a -> 'b -> 'c) ->

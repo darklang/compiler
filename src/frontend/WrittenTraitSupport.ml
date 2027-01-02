@@ -820,7 +820,12 @@ let prepareBounds (globals : globals) items =
                         })))
       | _ -> Ok globals)
     globals items
-  |> Result.map (canonicalizeTraits localNames)
+  (* resolveBounds already uses the identity of each inherited trait.
+     Only a new trait declaration can introduce a new equivalent spelling
+     whose bounds still need to be rewritten. *)
+  |> Result.map (fun globals ->
+      if S.is_empty localNames then globals
+      else canonicalizeTraits localNames globals)
 
 let catalog (globals : globals) symbols =
   let dispatches =
