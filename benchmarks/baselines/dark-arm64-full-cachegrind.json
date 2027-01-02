@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-02T14:48:29+00:00",
+  "generated_at": "2027-01-02T15:37:24+00:00",
   "compiler": {
-    "commit": "703f85d869f4e8281da72d2449e6e27c67076c03",
-    "subject": "Integrate ackermann from https://github.com/darklang/compiler/pull/400"
+    "commit": "6ae6c4f994ff19fcd588a07392cf035d17d21096",
+    "subject": "Check tuple release across equivalent interval sums and list layouts"
   },
   "benchmarks": [
     {
@@ -30,7 +30,7 @@
     },
     {
       "name": "edigits",
-      "instructions": 1775873
+      "instructions": 1775673
     },
     {
       "name": "factorial",
@@ -42,11 +42,11 @@
     },
     {
       "name": "fasta",
-      "instructions": 976845
+      "instructions": 976275
     },
     {
       "name": "fft",
-      "instructions": 621416
+      "instructions": 595858
     },
     {
       "name": "fib",
@@ -54,7 +54,7 @@
     },
     {
       "name": "huffman",
-      "instructions": 5064786
+      "instructions": 5060572
     },
     {
       "name": "leibniz",
@@ -66,7 +66,7 @@
     },
     {
       "name": "matmul",
-      "instructions": 202026
+      "instructions": 202005
     },
     {
       "name": "merkletrees",
@@ -98,15 +98,15 @@
     },
     {
       "name": "quicksort",
-      "instructions": 1980650
+      "instructions": 1980199
     },
     {
       "name": "raytracer",
-      "instructions": 1466069
+      "instructions": 1466041
     },
     {
       "name": "regex_lite",
-      "instructions": 312790
+      "instructions": 312470
     },
     {
       "name": "spectral_norm",
@@ -126,7 +126,7 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 1447495
+      "instructions": 1445573
     },
     {
       "name": "warden",
@@ -134,7 +134,7 @@
     },
     {
       "name": "astar",
-      "instructions": 1066838
+      "instructions": 1046822
     },
     {
       "name": "base64_decode",
@@ -154,15 +154,15 @@
     },
     {
       "name": "dissimilar",
-      "instructions": 1527689
+      "instructions": 1526333
     },
     {
       "name": "jql",
-      "instructions": 442898
+      "instructions": 439306
     },
     {
       "name": "json_decode",
-      "instructions": 144314
+      "instructions": 144116
     },
     {
       "name": "lru",
@@ -170,39 +170,39 @@
     },
     {
       "name": "pulldown_cmark",
-      "instructions": 1060298
+      "instructions": 1048602
     },
     {
       "name": "words_trie",
-      "instructions": 2375465
+      "instructions": 2325317
     },
     {
       "name": "search_engine",
-      "instructions": 11769000
+      "instructions": 11616328
     },
     {
       "name": "csv_analytics",
-      "instructions": 3566895
+      "instructions": 3530479
     },
     {
       "name": "css_minify",
-      "instructions": 2625719
+      "instructions": 2588615
     },
     {
       "name": "source_stats",
-      "instructions": 1185713
+      "instructions": 1181597
     },
     {
       "name": "python_lint",
-      "instructions": 4523711
+      "instructions": 4458388
     },
     {
       "name": "js_minify",
-      "instructions": 2007607
+      "instructions": 1993449
     },
     {
       "name": "svg_render",
-      "instructions": 4954092
+      "instructions": 4931970
     }
   ]
 }
