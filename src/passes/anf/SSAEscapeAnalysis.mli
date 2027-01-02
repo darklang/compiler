@@ -9,7 +9,7 @@ val splitAggregateLoops :
   SSAANF.functionDef list ->
   SSAANF.functionDef list
 
-val reuseRecordParameter :
+val reuseParameter :
   TypeRegistries.typeRegistry ->
   MemoryModel.rcSumShapeRegistry ->
   SSAANF.functionDef ->

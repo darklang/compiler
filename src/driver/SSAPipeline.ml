@@ -446,9 +446,9 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   in
   let transfers =
     (* Without tail-call lowering, recursive frames retain their own
-       arguments through return, including the first record in the chain. *)
+       arguments through return, including the first block in the chain. *)
     RcSSAConsumingCalls.plan
-      ~reuseRecords:(not (options.disableSSAOpt || options.disableTCO))
+      ~reuseBlocks:(not (options.disableSSAOpt || options.disableTCO))
       ~isListUpdate:RcSSARefCountInsertion.isListUpdate
       { ctx with RcTypeFacts.funcReg } ssaAfterEscape
   in
@@ -509,25 +509,25 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
       RcSSAExclusiveLists.specialize ~audit:options.enableLeakCheck
         ~publish:(not specializeInternalSignatures) funcReg contracts ssaAfterRC
   in
-  (* A private record entry is local to this unit. Its stronger input
+  (* A private constructor entry is local to this unit. Its stronger input
      contract is only available to callers proved here, after RC insertion. *)
-  let ssaAfterRC, records, contracts =
+  let ssaAfterRC, blocks, contracts =
     if
       options.disableSSAOpt || options.disableTCO
       || not specializeInternalSignatures
     then (ssaAfterRC, [], contracts)
     else
-      RcSSAExclusiveRecords.specialize ~audit:options.enableLeakCheck contracts
+      RcSSAExclusiveBlocks.specialize ~audit:options.enableLeakCheck contracts
         ssaAfterRC
   in
   let ctx =
     {
       ctx with
       RcTypeFacts.funcReg =
-        SSAANF.extendRegistry (exclusive @ records) funcReg;
+        SSAANF.extendRegistry (exclusive @ blocks) funcReg;
     }
   in
-  let ssaAfterRC = ssaAfterRC @ exclusive @ records in
+  let ssaAfterRC = ssaAfterRC @ exclusive @ blocks in
   let* () = RcSSAContractVerification.verify ctx contracts ssaAfterRC in
   let* () =
     RcSSAContractVerification.verifyAllTransfers

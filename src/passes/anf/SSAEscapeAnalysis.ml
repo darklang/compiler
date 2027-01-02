@@ -842,12 +842,80 @@ let mayBorrow = function
       true
   | operation -> RcValueFacts.isBorrowingExpr operation
 
+(* At a call boundary the old variant is unknown. A match can prove it on
+   either edge. A common layout needs no test, even when the tags differ. *)
+type sourceLayout =
+  | Known of A.recordDescriptor
+  | Variants of AST.semanticType * (int * A.recordDescriptor) list
+
+let layoutType = function
+  | Known desc -> desc.A.valueType
+  | Variants (typ, _) -> typ
+
+let variants typ = function
+  | [] -> None
+  | (_, desc) :: rest as choices ->
+      if List.for_all (fun (_, other) -> other = desc) rest then
+        Some (Known desc)
+      else Some (Variants (typ, choices))
+
+let parameterLayout typeReg sumReg typ =
+  match typ with
+  | AST.TSum (name, args) -> (
+      match StringOrder.Map.find_opt name sumReg with
+      | Some info
+        when List.length info.MemoryModel.typeParams = List.length args ->
+          let descriptor (tag, payload) =
+            match
+              TypeSubstitution.boxedSumDescriptor name
+                info.MemoryModel.typeParams args (Option.to_list payload)
+            with
+            | Ok desc -> (tag, desc)
+            | Error msg -> Crash.crash msg
+          in
+          variants typ (List.map descriptor info.MemoryModel.payloads)
+      | _ -> None)
+  | _ -> (
+      match loopLayout typeReg typ with
+      | Some (Record desc) -> Some (Known desc)
+      | _ -> None)
+
 type reuseProof = {
   owner : A.tempId;
-  descriptor : A.recordDescriptor;
+  layout : sourceLayout;
   aliases : Set.t;
   projections : Set.t;
 }
+
+(* The tag has to come from this same owner. A nested payload's tag or
+   an arbitrary integer comparison says nothing about the old box. *)
+let branchLayouts (proof : reuseProof) definitions condition =
+  let unchanged = (Some proof, Some proof) in
+  match (proof.layout, condition) with
+  | Variants (typ, choices), A.Var test -> (
+      let def id = M.find_opt id (Lazy.force definitions) in
+      match def test with
+      | Some
+          (A.Prim
+             ( ((A.Eq | A.Neq) as comparison),
+               A.Var tag,
+               A.IntLiteral (A.Int64 n) )) -> (
+          match def tag with
+          | Some (A.TupleGet (A.Var source, 0))
+            when Set.mem source proof.aliases ->
+              let yes, no =
+                List.partition (fun (t, _) -> Int64.of_int t = n) choices
+              in
+              let refine choices =
+                Option.map
+                  (fun layout -> { proof with layout })
+                  (variants typ choices)
+              in
+              if comparison = A.Eq then (refine yes, refine no)
+              else (refine no, refine yes)
+          | _ -> unchanged)
+      | _ -> unchanged)
+  | _ -> unchanged
 
 (* A jump either moves the unique block into one parameter or leaves it
    available under its dominating name. Passing a second copy, or keeping
@@ -874,7 +942,7 @@ let jumpProof (proof : reuseProof) live parameters args =
               if
                 Option.is_some moved
                 || (not (Set.is_empty aliases))
-                || p.A.typ <> proof.descriptor.A.valueType
+                || p.A.typ <> layoutType proof.layout
               then None
               else transfer (Some p.A.id) projections ps rest
           | A.Var id when Set.mem id proof.projections ->
@@ -902,13 +970,16 @@ let joinProof pending predecessor label count proof =
   | Some prior
     when prior.remaining > 0
          && (not (B.mem predecessor prior.seen))
-         && prior.proof.descriptor = proof.descriptor
+         && prior.proof.layout = proof.layout
          && Set.equal prior.proof.aliases proof.aliases ->
       let projections = Set.union prior.proof.projections proof.projections in
       record { proof with projections } prior.seen (prior.remaining - 1)
   | Some _ -> (pending, None)
 
 let reusePlans typeReg sumReg (func : S.functionDef) sites =
+  (* Common subexpression elimination can leave a single tag load in a
+     dominating block for a whole chain of match arms. *)
+  let definitions = lazy (M.of_seq (List.to_seq (allOperations func))) in
   let predecessors = lazy (SSAOptimization.predecessorCounts func) in
   let liveness = lazy (reuseLiveness func) in
   let blockLive facts label =
@@ -916,7 +987,7 @@ let reusePlans typeReg sumReg (func : S.functionDef) sites =
     | Some ids -> ids
     | None -> Crash.crash "Missing liveness at a constructor edge"
   in
-  let plan (initial, owner, descriptor, tail) state =
+  let plan (initial, owner, layout, tail) state =
     let rec scan ((plans, pending) as state) (proof : reuseProof) block =
       function
       | [] -> (
@@ -933,7 +1004,15 @@ let reusePlans typeReg sumReg (func : S.functionDef) sites =
                 && Set.disjoint live proof.projections
               then state
               else
-                state |> follow proof block yes [] |> follow proof block no []
+                let yesProof, noProof =
+                  branchLayouts proof definitions condition
+                in
+                let edge next label state =
+                  match next with
+                  | Some next -> follow next block label [] state
+                  | None -> state
+                in
+                state |> edge yesProof yes |> edge noProof no
           | S.Jump (label, args) -> follow proof block label args state
           | _ -> state)
       | (id, operation) :: rest -> (
@@ -944,10 +1023,14 @@ let reusePlans typeReg sumReg (func : S.functionDef) sites =
                 && Set.disjoint proof.projections live
             | None -> Crash.crash "Missing liveness after a constructor"
           in
-          match
-            reuseTarget typeReg sumReg proof.owner proof.descriptor
-              proof.aliases operation
-          with
+          let replacement =
+            match proof.layout with
+            | Known source ->
+                reuseTarget typeReg sumReg proof.owner source proof.aliases
+                  operation
+            | Variants _ -> None
+          in
+          match replacement with
           (* A matching layout alone does not consume a live source. Keep
              looking past unrelated constructors until its last use. *)
           | Some replacement when (not (M.mem id plans)) && lastUse () ->
@@ -1000,20 +1083,22 @@ let reusePlans typeReg sumReg (func : S.functionDef) sites =
         | _ -> Crash.crash "Missing successor of a constructor edge"
     in
     let proof =
-      {
-        owner;
-        descriptor;
-        aliases = Set.singleton owner;
-        projections = Set.empty;
-      }
+      { owner; layout; aliases = Set.singleton owner; projections = Set.empty }
     in
     scan state proof initial tail
   in
   fst
     (List.fold_left
        (fun state ((_, _, source, _) as site) ->
-         if E.descriptorHasNonObservableDestruction typeReg sumReg source then
-           plan site state
+         let safe desc =
+           E.descriptorHasNonObservableDestruction typeReg sumReg desc
+         in
+         if
+           match source with
+           | Known desc -> safe desc
+           | Variants (_, choices) ->
+               List.for_all (fun (_, desc) -> safe desc) choices
+         then plan site state
          else state)
        (M.empty, B.empty) sites)
 
@@ -1029,7 +1114,7 @@ let reuseConstructors typeReg sumReg (func : S.functionDef) =
             | A.RecordAlloc (source, _)
             | A.RecordClone (source, _, _)
             | A.RecordReuse (_, source, _, _) ->
-                (block, id, source, tail) :: sites
+                (block, id, Known source, tail) :: sites
             | _ -> sites
           in
           visit sites tail
@@ -1057,7 +1142,7 @@ let reuseConstructors typeReg sumReg (func : S.functionDef) =
     { func with S.blocks = B.map rewrite func.S.blocks }
 
 (* A consuming call supplies a reference, but another caller may still
-   own the same record. Check the trailing count just before overwriting.
+   own the same block. Check the trailing count just before overwriting.
    Rejoin on the original definition so RC insertion can discharge the
    shared reference and account for the two results independently. *)
 let guardReuses plans (func : S.functionDef) =
@@ -1121,7 +1206,7 @@ let guardReuses plans (func : S.functionDef) =
               }
             in
             split continuation [] rest (blocks, types, vars, label + 3)
-        | Some _ -> Crash.crash "Expected a record reuse plan")
+        | Some _ -> Crash.crash "Expected a constructor reuse plan")
   in
   let blocks, freshValueTypes, _, _ =
     B.fold
@@ -1131,31 +1216,31 @@ let guardReuses plans (func : S.functionDef) =
   in
   { func with S.blocks; freshValueTypes }
 
-let reuseRecordParameter typeReg sumReg (func : S.functionDef)
-    (p : A.typedParam) =
-  match loopLayout typeReg p.A.typ with
-  | Some (Record descriptor)
-    when B.exists
-           (fun _ block ->
-             List.exists
-               (function
-                 | _, (A.RecordClone (target, _, _) | A.RecordAlloc (target, _))
-                   ->
-                     descriptor = target
-                 | _ -> false)
-               block.S.operations)
-           func.S.blocks ->
-      let entry =
-        match B.find_opt func.S.entry func.S.blocks with
-        | Some block -> block
-        | None -> Crash.crash "Missing entry for record parameter"
-      in
-      let plans =
-        reusePlans typeReg sumReg func
-          [ (entry, p.A.id, descriptor, entry.S.operations) ]
-      in
-      if M.is_empty plans then None else Some (guardReuses plans func)
-  | _ -> None
+let reuseParameter typeReg sumReg (func : S.functionDef) (p : A.typedParam) =
+  let constructs =
+    B.exists
+      (fun _ block ->
+        List.exists
+          (function
+            | _, (A.RecordClone (target, _, _) | A.RecordAlloc (target, _)) ->
+                target.A.valueType = p.A.typ
+            | _ -> false)
+          block.S.operations)
+      func.S.blocks
+  in
+  if not constructs then None
+  else
+    Option.bind (parameterLayout typeReg sumReg p.A.typ) (fun layout ->
+        let entry =
+          match B.find_opt func.S.entry func.S.blocks with
+          | Some block -> block
+          | None -> Crash.crash "Missing entry for constructor parameter"
+        in
+        let plans =
+          reusePlans typeReg sumReg func
+            [ (entry, p.A.id, layout, entry.S.operations) ]
+        in
+        if M.is_empty plans then None else Some (guardReuses plans func))
 
 let optimizeFunction typeReg sumReg func =
   let replaced =

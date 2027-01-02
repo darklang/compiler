@@ -1018,9 +1018,9 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
       (F.withTempTypes ctx func.S.freshValueTypes)
       frontier func
   in
-  (* A split loop can move a record result to a private entry without a
+  (* A split loop can move a constructor result to a private entry without a
      consuming-call contract. Keep that state on the existing path, but
-     allow helpers to consume unrelated records inside the loop. *)
+     allow helpers to consume unrelated blocks inside the loop. *)
   let transferable =
     let values = Calls.transferable ctx func in
     let excludeState owned =
@@ -1028,7 +1028,9 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
         List.filter_map
           (fun (param : A.typedParam) ->
             match param.A.typ with
-            | AST.TRecord _ as typ when Set.mem param.A.id owned -> Some typ
+            | (AST.TRecord _ | AST.TSum _) as typ when Set.mem param.A.id owned
+              ->
+                Some typ
             | _ -> None)
           func.S.typedParams
       in

@@ -306,6 +306,22 @@ Leak-check builds keep the test and fail if a private write would have
 taken the copy arm. The `record-exclusive` fixture exercises mixed joins
 and a shared result from a zero-iteration loop.
 
+The same call and loop rules apply to boxed sums. A constructor carries
+its nominal sum type even when the compiler uses a tuple of concrete fields
+to release it. For example, an update from `Label(s)` to `Amount(n)` must
+release the old string before storing the integer. The caller can supply
+either variant, so the helper follows tests of that box's tag and narrows
+the possible old layouts on each branch. A write needs one known layout.
+Variants with identical fields can share a proof. A tag read from a nested
+value gives no evidence about the enclosing box.
+
+A shared input takes the copy path. A replacement that keeps a child,
+such as `Waiting(s)` becoming `Sent(s)`, acquires its reference before
+the old payload is released. Enums, transparent wrappers, nullable roots
+and spare-value representations supply no box to overwrite. The `sum-call`
+fixtures cover these ownership rules and a loop with space for fewer boxes
+than iterations.
+
 The analysis first propagates demand for collection updates. For example,
 when updating `s.distance` with `Dict.set`, releasing the last reference to
 `s` may let the dictionary update in place. Keeping `s` for record reuse

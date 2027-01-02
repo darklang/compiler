@@ -1,4 +1,4 @@
-(* RcSSAExclusiveRecords.ml - Specialize consuming calls for private outer records. *)
+(* RcSSAExclusiveBlocks.ml - Specialize consuming calls for private records and boxed sums. *)
 [@@@warning "-4"]
 
 module A = ANF
@@ -11,7 +11,7 @@ module V = ANFEffects.TempSet
 module M = RcTypeFacts.TempMap
 module B = S.LabelMap
 
-let record = function AST.TRecord _ -> true | _ -> false
+let blockType = function AST.TRecord _ | AST.TSum _ -> true | _ -> false
 
 type entry = {
   source : A.tempId;
@@ -28,7 +28,7 @@ let entry (func : S.functionDef) (contract : O.callSignature) =
     match (params, modes) with
     | [], [] -> found
     | (p : A.typedParam) :: ps, O.ConsumedCallParameter :: ms ->
-        if Option.is_some found || not (record p.A.typ) then None
+        if Option.is_some found || not (blockType p.A.typ) then None
         else input (index + 1) (Some (index, p.A.id)) ps ms
     | _ :: ps, (O.UnmanagedCallParameter | O.BorrowedCallParameter) :: ms ->
         input (index + 1) found ps ms
@@ -36,7 +36,7 @@ let entry (func : S.functionDef) (contract : O.callSignature) =
   in
   match input 0 None func.S.typedParams contract.O.parameters with
   | Some (index, source) ->
-      let name = func.S.name ^ "$exclusiveRecord" in
+      let name = func.S.name ^ "$exclusiveBlock" in
       let parameters =
         List.mapi
           (fun i mode -> if i = index then O.UniqueCallParameter else mode)
@@ -68,7 +68,7 @@ let analyze entries producers initial (func : S.functionDef) =
              List.fold_left (fun m (id, op) -> M.add id op m) acc b.S.operations)
            func.S.blocks M.empty
        in
-       RcSSAContractVerification.recordGuards func defs)
+       RcSSAContractVerification.reuseGuards func defs)
   in
   let uses = lazy (SSAOptimization.useCounts func) in
   let once id = M.find_opt id (Lazy.force uses) = Some 1 in
@@ -78,18 +78,18 @@ let analyze entries producers initial (func : S.functionDef) =
       let remaining = V.diff owners used in
       let fresh () = V.add id remaining in
       match op with
-      | A.RecordGet _ -> (owners, facts)
+      | A.RecordGet _ | A.TupleGet _ -> (owners, facts)
       | (A.RecordAlloc (desc, _) | A.RecordClone (desc, _, _))
-        when record desc.A.valueType ->
+        when blockType desc.A.valueType ->
           (fresh (), facts)
       | A.RecordReuse (_, desc, A.Var source, _)
-        when record desc.A.valueType && lastUse id (V.singleton source) ->
+        when blockType desc.A.valueType && lastUse id (V.singleton source) ->
           (* Reuse already requires a private block at the write, including
              on the checked arm of a worker with an unknown input. *)
           (fresh (), facts)
       | (A.Atom (A.Var source) | A.TypedAtom (A.Var source, _))
         when V.mem source owners && lastUse id used
-             && Option.fold ~none:false ~some:record
+             && Option.fold ~none:false ~some:blockType
                   (M.find_opt id func.S.freshValueTypes) ->
           (fresh (), facts)
       | A.RawGet (A.Var source, _, _) when V.mem source owners -> (
@@ -133,7 +133,7 @@ let analyze entries producers initial (func : S.functionDef) =
         tests = M.union union all.tests facts.tests;
         fresh = all.fresh && facts.fresh;
       })
-    (RcSSAExclusiveFlow.analyze ~eligible:record ~initial func block)
+    (RcSSAExclusiveFlow.analyze ~eligible:blockType ~initial func block)
     empty
 
 let targets facts =
@@ -192,7 +192,7 @@ let rewrite ~audit entries facts (func : S.functionDef) =
               if audit then
                 let id, gen = A.freshVar gen in
                 let check =
-                  (id, A.RuntimeError "Expected a unique record at reuse")
+                  (id, A.RuntimeError "Expected a unique block at reuse")
                 in
                 let copy =
                   { copy with S.operations = check :: copy.S.operations }
@@ -239,13 +239,13 @@ let specialize ~audit contracts functions =
   if F.isEmpty entries then unchanged
   else
     (* Only promise a private result for a function returning a new or
-       recycled block on every path, even when its incoming record was shared.
+       recycled block on every path, even when its incoming block was shared.
        An identity return or a field read defeats that guarantee. *)
     let producers =
       List.fold_left
         (fun set (func : S.functionDef) ->
           if
-            record func.S.returnType
+            blockType func.S.returnType
             && func.S.returnOwnership = A.OwnedReturn
             && (analyze F.empty Set.empty V.empty func).fresh
           then Set.add func.S.id set
@@ -307,7 +307,7 @@ let specialize ~audit contracts functions =
       let candidate id =
         match F.tryFind id candidates with
         | Some c -> c
-        | None -> Crash.crash "Missing exclusive record worker"
+        | None -> Crash.crash "Missing exclusive block worker"
       in
       let needed =
         reachable
