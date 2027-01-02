@@ -1,0 +1,11 @@
+// Recursive calls must preserve live integer and floating-point values.
+let accumulateSteps (n: Int64) (weight: Float) : Float =
+  if n <= 0s64 then weight
+  else
+    let increment = if n % 2s64 == 0s64 then 1.0 else 0.5 in
+    let tail = accumulateSteps(n - 1s64, weight + 1.0) in
+    if n > 1s64 then tail + weight + increment else tail - increment
+
+accumulateSteps(0s64, 2.0) = 2.0 disable_opt_inline=true
+accumulateSteps(1s64, 2.0) = 2.5 disable_opt_inline=true
+accumulateSteps(4s64, 2.0) = 17.0 disable_opt_inline=true

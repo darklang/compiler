@@ -73,6 +73,8 @@ let registerLifetimeStep (target : Symbolic.reg) (instr : Symbolic.instr) =
       classify [ src1; src2; src3 ] [ dest ]
   | Symbolic.CMP_imm (src, _) -> classify [ src ] []
   | Symbolic.CMP_reg (src1, src2) -> classify [ src1; src2 ] []
+  | Symbolic.STR_pre (src, addr, _) -> classify [ src; addr ] [ addr ]
+  | Symbolic.LDR_post (dest, addr, _) -> classify [ addr ] [ dest; addr ]
   | Symbolic.STRB (src, addr, _)
   | Symbolic.STR (src, addr, _)
   | Symbolic.STUR (src, addr, _) ->

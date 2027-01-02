@@ -1052,6 +1052,14 @@ let encodeSymbolicWord instr =
       let rn = encodeReg addr lsl 5 in
       let rt = encodeReg dest in
       size lor fixedBits lor imm12 lor rn lor rt
+  | (Symbolic.STR_pre (rt, rn, offset) | Symbolic.LDR_post (rt, rn, offset)) ->
+      if offset < -256 || offset > 255 then
+        Crash.crash "ARM64 writeback offset does not fit signed imm9";
+      let opcode =
+        match instr with Symbolic.STR_pre _ -> 0xf8000c00l | _ -> 0xf8400400l
+      in
+      opcode lor ((uint32 offset land 0x1ffl) lsl 12)
+      lor (encodeReg rn lsl 5) lor encodeReg rt
   | Symbolic.STUR (src, addr, offset) ->
       let size = 3l lsl 30 in
       let fixedBits = 0b111000000l lsl 21 in

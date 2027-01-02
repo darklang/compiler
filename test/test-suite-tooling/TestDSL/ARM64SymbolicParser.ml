@@ -292,6 +292,8 @@ let parseInstruction lineNum line =
         pair "STP_pre" (fun a b r o -> STP_pre (a, b, r, o));
         pair "LDP" (fun a b r o -> LDP (a, b, r, o));
         pair "LDP_post" (fun a b r o -> LDP_post (a, b, r, o));
+        memory "STR_pre" (fun a r o -> STR_pre (a, r, o));
+        memory "LDR_post" (fun a r o -> LDR_post (a, r, o));
         memory "STR" (fun a r o -> STR (a, r, o));
         memory "LDR" (fun a r o -> LDR (a, r, o));
         memory "STUR" (fun a r o -> STUR (a, r, o));
