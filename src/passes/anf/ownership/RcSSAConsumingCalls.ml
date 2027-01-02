@@ -19,7 +19,8 @@ type plan = {
 let nonObservable ctx typ =
   EscapeAnalysisFacts.isScalarType typ
   || EscapeAnalysisFacts.hasNonObservableDestruction ctx.RcTypeFacts.typeReg
-       ctx.RcTypeFacts.sumShapeReg true typ
+       (MemoryPlanning.sumShapes ctx.RcTypeFacts.shapes)
+       true typ
 
 (* Moving an owner can advance destruction. Only collections whose children
    cannot run user-visible finalizers may transfer along these paths. *)
@@ -66,7 +67,8 @@ let projectionOwnerType ctx = function
 let recordType ctx = function
   | AST.TRecord _ as typ ->
       EscapeAnalysisFacts.hasNonObservableDestruction ctx.RcTypeFacts.typeReg
-        ctx.RcTypeFacts.sumShapeReg false typ
+        (MemoryPlanning.sumShapes ctx.RcTypeFacts.shapes)
+        false typ
   | _ -> false
 
 let collectionTransfer ctx typ =
@@ -494,8 +496,9 @@ let plan ~reuseRecords ~isListUpdate ctx functions =
                 Option.map
                   (fun worker -> (F.add id worker guarded, key :: seeds))
                   (SSAEscapeAnalysis.reuseRecordParameter
-                     ctx.RcTypeFacts.typeReg ctx.RcTypeFacts.sumShapeReg func
-                     param)
+                     ctx.RcTypeFacts.typeReg
+                     (MemoryPlanning.sumShapes ctx.RcTypeFacts.shapes)
+                     func param)
             | _ -> None
           in
           (* At most one guard candidate per worker. *)

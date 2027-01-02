@@ -11,22 +11,18 @@ type comparisonPlan =
 val internalTypeAppMarkerName : internalTypeAppMarker -> string
 val makeInternalTypeApp : internalTypeApp -> AST.expr
 val tryDecodeInternalTypeApp : AST.expr -> internalTypeApp option
-val sumTypeHasPayload : Types.variantLookup -> string -> bool
 
 val canonicalEqualityType :
-  Types.variantLookup -> AST.semanticType -> AST.semanticType
+  Types.indexedSumTypeRegistry -> AST.semanticType -> AST.semanticType
 
 val validateJsonTargetType :
   Types.aliasRegistry ->
   Types.indexedTypeRegistry ->
-  Types.variantLookup ->
   Types.indexedSumTypeRegistry ->
   AST.semanticType ->
   (unit, CheckingDiagnostics.typeError) result
 
-val needsEqHelperForResolvedType :
-  Types.variantLookup -> AST.semanticType -> bool
-
+val needsEqHelperForResolvedType : AST.semanticType -> bool
 val eqHelperName : AST.semanticType -> string
 val keyEqHelperName : AST.semanticType -> string
 val compareHelperName : AST.semanticType -> string
@@ -35,7 +31,7 @@ val chainAndExpr : AST.expr list -> AST.expr
 
 val buildEqExprForType :
   Types.aliasRegistry ->
-  Types.variantLookup ->
+  Types.indexedSumTypeRegistry ->
   AST.semanticType ->
   AST.expr ->
   AST.expr ->

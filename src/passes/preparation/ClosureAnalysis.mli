@@ -54,6 +54,7 @@ val simpleInferType :
   (string list * AST.semanticType) FunctionIdMap.t ->
   TypeRegistries.typeRegistry ->
   LoweringPrimitives.variantLookup ->
+  StringOrder.Set.t ->
   TypeRegistries.typeNameRegistry ->
   CheckedAST.symbols ->
   AST.semanticType option

@@ -16,13 +16,11 @@ module TempMap = InliningCommon.TempMap
 type typeContext = {
   typeReg : R.typeRegistry;
   variantLookup : LoweringPrimitives.variantLookup;
-  sumShapeReg : MemoryModel.rcSumShapeRegistry;
+  shapes : MemoryPlanning.shapePlan;
   funcReg : R.functionRegistry;
   funcParams : (string * AST.semanticType) list M.t;
   tempTypes : AST.semanticType TempMap.t;
   closureFuncs : AST.functionId TempMap.t;
-  recordFields : (string * AST.semanticType) list StringOrder.Map.t;
-  recordParams : string list StringOrder.Map.t;
 }
 
 let create typeReg variantLookup sumShapeReg funcReg funcParams recordFields
@@ -30,13 +28,11 @@ let create typeReg variantLookup sumShapeReg funcReg funcParams recordFields
   {
     typeReg;
     variantLookup;
-    sumShapeReg;
+    shapes = MemoryPlanning.shapePlan recordFields recordParams sumShapeReg;
     funcReg;
     funcParams;
     tempTypes = TempMap.empty;
     closureFuncs = TempMap.empty;
-    recordFields;
-    recordParams;
   }
 
 let withTempTypes ctx types = { ctx with tempTypes = types }

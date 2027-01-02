@@ -8,11 +8,14 @@ open! MemoryModel
 module M = StringOrder.Map
 module S = StringOrder.Set
 
-module SemanticTypeSet = Set.Make (struct
+module SemanticType = struct
   type t = AST.semanticType
 
   let compare = AST.compareSemanticType
-end)
+end
+
+module SemanticTypeSet = Set.Make (SemanticType)
+module TypeMap = Map.Make (SemanticType)
 
 type recordRegistry = (string * AST.semanticType) list M.t
 
@@ -233,16 +236,25 @@ let rec applyRcShapeTypeSubstitution subst typ =
           applyRcShapeTypeSubstitution subst result )
   | _ -> typ
 
-(*
-   Classify a source type using record metadata and optional named-sum metadata.
-   Bare nominal references are parsed before constructor
-   metadata is available. Classify the equivalent internal sum
-   spelling here so recursive JSON trees retain correctly.
-   These canonical buffers share a header; the
-   dynamic-int operation also skips the zero word.
-*)
-let shapeOfTypeWithSums ~shallow registry recordParams
-    (sumReg : rcSumShapeRegistry) typ =
+type nestedShape = Inline | UseHelper
+
+(* A plan belongs to one concrete set of declarations. Keeping the inputs
+   with the decisions prevents a local redefinition or a change in record
+   parameter order from reusing a decision from another registry. *)
+type shapePlan = {
+  records : recordRegistry;
+  parameters : string list M.t;
+  sums : rcSumShapeRegistry;
+  nested : nestedShape TypeMap.t;
+}
+
+let shapePlan records parameters sums =
+  { records; parameters; sums; nested = TypeMap.empty }
+
+let sumShapes plan = plan.sums
+
+let fieldTypes
+    { records = registry; parameters = recordParams; sums = sumReg; _ } =
   (* The types a value's fields hold, as written in the type graph. *)
   let rec fieldTypes = function
     | TRecord (name, args) -> (
@@ -269,57 +281,117 @@ let shapeOfTypeWithSums ~shallow registry recordParams
     | TDict (key, value) -> [ key; value ]
     | _ -> []
   in
-  (* Whether a nominal type can reach itself through its fields, in a type
-     graph big enough that spelling it out at each occurrence costs more than
-     a helper call: small graphs stay inline, as before. *)
-  let cyclic target =
-    (* Types whose arguments grow as they recurse never repeat, so the
-           search stops at a fixed depth. *)
-    let seen = Hashtbl.create 64 in
-    let found = ref false in
-    let rec visit depth typ =
-      if typ = target then found := true
-      else if depth < 64 && not (Hashtbl.mem seen typ) then (
-        Hashtbl.replace seen typ ();
-        List.iter (visit (depth + 1)) (fieldTypes typ))
-    in
-    List.iter (visit 0) (fieldTypes target);
-    !found && Hashtbl.length seen > 16
+  fieldTypes
+
+(* Bound both walks for types whose arguments grow on each recursive edge. *)
+let searchDepth = 64
+
+(* Whether a nominal type can reach itself through its fields, in a type
+   graph big enough that spelling it out at each occurrence costs more than
+   a helper call: small graphs stay inline, as before. *)
+let cyclic fieldTypes target =
+  let seen = Hashtbl.create 64 in
+  let found = ref false in
+  let rec visit depth typ =
+    if typ = target then found := true
+    else if depth < searchDepth && not (Hashtbl.mem seen typ) then (
+      Hashtbl.replace seen typ ();
+      List.iter (visit (depth + 1)) (fieldTypes typ))
   in
-  (* Whether a nominal type's own shape is a heap block (a record, or a sum
-     with payloads that is none of the special representations below). *)
-  let rec heapBlock = function
-    | TRecord (name, args) ->
-        M.mem name registry
-        || (M.mem name sumReg && heapBlock (TSum (name, args)))
-    | TSum (name, args) as source -> (
-        match M.find_opt name sumReg with
-        | None -> M.mem name registry
-        | Some info ->
-            let subst = rcShapeTypeSubstitution info.typeParams args in
-            let concrete value = applyRcShapeTypeSubstitution subst value in
-            let transparent =
-              match info.payloads with
-              | [ (tag, Some value) ] when IntSet.mem tag info.unaryPayloadTags
-                ->
-                  canUseTransparentSumPayload (concrete value)
-              | _ -> false
-            in
-            let spareList =
-              match sortedPayloads info with
-              | [ (_, None); (tag, Some value) ]
-                when IntSet.mem tag info.unaryPayloadTags -> (
-                  match concrete value with TList _ -> true | _ -> false)
-              | _ -> false
-            in
-            (not transparent)
-            && Option.is_none (nullablePointerSumPayloadType sumReg source)
-            && (not spareList)
-            && (not (isSpareImmediateSumType sumReg source))
-            && List.exists
-                 (fun (_, value) -> Option.is_some value)
-                 info.payloads)
-    | _ -> false
+  List.iter (visit 0) (fieldTypes target);
+  !found && Hashtbl.length seen > 16
+
+(* Whether a nominal type's own shape is a heap block (a record, or a sum
+   with payloads that is none of the special representations below). *)
+let rec heapBlock registry (sumReg : rcSumShapeRegistry) = function
+  | TRecord (name, args) ->
+      M.mem name registry
+      || (M.mem name sumReg && heapBlock registry sumReg (TSum (name, args)))
+  | TSum (name, args) as source -> (
+      match M.find_opt name sumReg with
+      | None -> M.mem name registry
+      | Some info ->
+          let subst = rcShapeTypeSubstitution info.typeParams args in
+          let concrete value = applyRcShapeTypeSubstitution subst value in
+          let transparent =
+            match info.payloads with
+            | [ (tag, Some value) ] when IntSet.mem tag info.unaryPayloadTags ->
+                canUseTransparentSumPayload (concrete value)
+            | _ -> false
+          in
+          let spareList =
+            match sortedPayloads info with
+            | [ (_, None); (tag, Some value) ]
+              when IntSet.mem tag info.unaryPayloadTags -> (
+                match concrete value with TList _ -> true | _ -> false)
+            | _ -> false
+          in
+          (not transparent)
+          && Option.is_none (nullablePointerSumPayloadType sumReg source)
+          && (not spareList)
+          && (not (isSpareImmediateSumType sumReg source))
+          && List.exists (fun (_, value) -> Option.is_some value) info.payloads)
+  | _ -> false
+
+let nestedShape plan fields source =
+  if cyclic fields source && heapBlock plan.records plan.sums source then
+    UseHelper
+  else Inline
+
+(* Collect only the nominal roots of value shapes. A function's arguments
+   and a stream's elements are not fields of their runtime representation. *)
+let rec addShapeRoot roots = function
+  | (TRecord _ | TSum _) as typ -> SemanticTypeSet.add typ roots
+  | TList typ -> addShapeRoot roots typ
+  | TDict (key, value) -> addShapeRoot (addShapeRoot roots key) value
+  | TTuple types -> List.fold_left addShapeRoot roots types
+  | _ -> roots
+
+(* Only nested nominal types need a decision. A top-level value always
+   expands its own shape, even if a field of that type uses a helper. *)
+let planRecursion plan roots =
+  let fields = fieldTypes plan in
+  let rec visit depth nested typ =
+    match typ with
+    | TRecord _ | TSum _ ->
+        if depth >= searchDepth || TypeMap.mem typ nested then nested
+        else
+          let decision = nestedShape plan fields typ in
+          List.fold_left
+            (visit (depth + 1))
+            (TypeMap.add typ decision nested)
+            (fields typ)
+    | TTuple _ | TList _ | TDict _ ->
+        List.fold_left (visit depth) nested (fields typ)
+    | _ -> nested
+  in
+  let nested =
+    SemanticTypeSet.fold
+      (fun root nested ->
+        if TypeMap.mem root nested then nested
+        else List.fold_left (visit 0) nested (fields root))
+      roots plan.nested
+  in
+  { plan with nested }
+
+(*
+   Classify a source type using record metadata and optional named-sum metadata.
+   Bare nominal references are parsed before constructor
+   metadata is available. Classify the equivalent internal sum
+   spelling here so recursive JSON trees retain correctly.
+   These canonical buffers share a header; the
+   dynamic-int operation also skips the zero word.
+*)
+let plannedShape ~shallow plan typ =
+  let { records = registry; parameters = recordParams; sums = sumReg; nested } =
+    plan
+  in
+  let useHelper source =
+    match TypeMap.find_opt source nested with
+    | Some UseHelper -> true
+    | Some Inline -> false
+    (* One-off queries and types introduced during lowering have no SSA plan. *)
+    | None -> nestedShape plan (fieldTypes plan) source = UseHelper
   in
   let rec classify expanding = function
     (* Inside another type, a type that can contain itself is released by its
@@ -328,7 +400,7 @@ let shapeOfTypeWithSums ~shallow registry recordParams
     | (TRecord _ | TSum _) as source
       when (not (SemanticTypeSet.is_empty expanding))
            && (not (SemanticTypeSet.mem source expanding))
-           && cyclic source && heapBlock source ->
+           && useHelper source ->
         RecursiveNominalRef source
     | typ -> classifyNode expanding typ
   and classifyNode expanding = function
@@ -458,13 +530,15 @@ let shapeOfTypeWithSums ~shallow registry recordParams
   in
   classify SemanticTypeSet.empty typ
 
-let rcShapeOfTypeWithSums = shapeOfTypeWithSums ~shallow:false
+let rcShapeOfTypeWithSums records params sums =
+  plannedShape ~shallow:false (shapePlan records params sums)
 
 (*
    Only the outermost shape, with Immediate for everything inside it: enough
    to ask how a value of the type is stored, without expanding the whole type.
 *)
-let rcOuterShapeOfTypeWithSums = shapeOfTypeWithSums ~shallow:true
+let rcOuterShapeOfTypeWithSums records params sums =
+  plannedShape ~shallow:true (shapePlan records params sums)
 
 (*
    True when a runtime shape can own managed memory that must be released when

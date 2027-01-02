@@ -325,19 +325,12 @@ let testPreRcSsaTypesBranchLocalDefinitions () =
     }
   in
   let ctx : RcTypeFacts.typeContext =
-    {
-      RcTypeFacts.typeReg = StringOrder.Map.empty;
-      variantLookup = StringOrder.Map.empty;
-      sumShapeReg = StringOrder.Map.empty;
-      funcReg =
-        FunctionIdMap.ofList
-          [ (identity, (name, AST.TFunction ([ AST.TBool ], AST.TInt64))) ];
-      funcParams = StringOrder.Map.empty;
-      tempTypes = RcTypeFacts.TempMap.empty;
-      closureFuncs = RcTypeFacts.TempMap.empty;
-      recordFields = StringOrder.Map.empty;
-      recordParams = StringOrder.Map.empty;
-    }
+    let empty = StringOrder.Map.empty in
+    let funcs =
+      FunctionIdMap.ofList
+        [ (identity, (name, AST.TFunction ([ AST.TBool ], AST.TInt64))) ]
+    in
+    RcTypeFacts.create empty empty empty funcs empty empty empty
   in
   let* ssa = SSAOwnershipTestHelpers.construct ctx func in
   let* mir =

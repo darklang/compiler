@@ -7,7 +7,6 @@ open Dark_compiler
 open ANF
 open MemoryModel
 module M = StringOrder.Map
-module T = RcTypeFacts.TempMap
 module TS = RcValueFacts.TempSet
 
 let ( let* ) = Result.bind
@@ -20,17 +19,7 @@ let functionRegistry entries =
   |> FunctionIdMap.ofList
 
 let context funcReg : RcTypeFacts.typeContext =
-  {
-    RcTypeFacts.typeReg = M.empty;
-    variantLookup = M.empty;
-    sumShapeReg = M.empty;
-    funcReg;
-    funcParams = M.empty;
-    tempTypes = T.empty;
-    closureFuncs = T.empty;
-    recordFields = StringOrder.Map.empty;
-    recordParams = StringOrder.Map.empty;
-  }
+  RcTypeFacts.create M.empty M.empty M.empty funcReg M.empty M.empty M.empty
 
 let functionWith name typedParams returnType body : LoweringCode.definition =
   {
@@ -645,6 +634,7 @@ let elaborateSingleFieldRecordReuseWithTypes additionalTypes typeName fieldName
   let info : TypeRegistries.recordTypeInfo =
     { TypeRegistries.typeParams = []; fields = descriptor.ANF.fields }
   in
+  let types = M.of_list ((typeName, info) :: additionalTypes) in
   let ctx =
     {
       (context
@@ -654,13 +644,12 @@ let elaborateSingleFieldRecordReuseWithTypes additionalTypes typeName fieldName
               (fixtureName, AST.TFunction ([ fieldType ], recordType));
             ]))
       with
-      RcTypeFacts.typeReg = M.of_list ((typeName, info) :: additionalTypes);
-      recordFields =
-        TypeRegistries.recordFieldsRegistry
-          (M.of_list ((typeName, info) :: additionalTypes));
-      recordParams =
-        TypeRegistries.recordTypeParamsRegistry
-          (M.of_list ((typeName, info) :: additionalTypes));
+      RcTypeFacts.typeReg = types;
+      shapes =
+        MemoryPlanning.shapePlan
+          (TypeRegistries.recordFieldsRegistry types)
+          (TypeRegistries.recordTypeParamsRegistry types)
+          M.empty;
     }
   in
   let body =
@@ -869,7 +858,8 @@ let sumReuse recursive =
               (fixtureName, AST.TFunction ([ newPayloadType ], sumType));
             ]))
       with
-      RcTypeFacts.sumShapeReg = M.singleton name shape;
+      RcTypeFacts.shapes =
+        MemoryPlanning.shapePlan M.empty M.empty (M.singleton name shape);
     }
   in
   let body =

@@ -457,7 +457,7 @@ let lowerMatch (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
         in
         Ok
           (if canonical then
-             List.map (R.canonicalizeBareSumTypeRefs variants) fields
+             List.map (R.canonicalizeBareSumTypeRefs sums.P.names) fields
            else fields)
   in
   let payload pats fields =
@@ -693,7 +693,7 @@ let lowerMatch (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
             List.exists2
               (fun pat typ ->
                 patternStaticallyCannotMatchType pat
-                  (R.canonicalizeBareSumTypeRefs variants
+                  (R.canonicalizeBareSumTypeRefs sums.P.names
                      (TypeSubstitution.applySubstToType subst typ)))
               pats fields)
     | C.PList pats, AST.TList elem ->

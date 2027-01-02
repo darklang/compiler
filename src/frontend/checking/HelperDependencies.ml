@@ -69,14 +69,14 @@ let sumFields sums name args =
           List.map (Types.applySubst subst) variant.Types.fields)
         info.Types.variants
 
-let collectDirectEqHelperDeps ~key aliases registry lookup sums typ =
+let collectDirectEqHelperDeps ~key aliases registry sums typ =
   let canonical typ =
-    ComparisonPlanning.canonicalEqualityType lookup
+    ComparisonPlanning.canonicalEqualityType sums
       (Types.resolveType aliases typ)
   in
   let add typ =
     let resolved = canonical typ in
-    if ComparisonPlanning.needsEqHelperForResolvedType lookup resolved then
+    if ComparisonPlanning.needsEqHelperForResolvedType resolved then
       Some resolved
     else None
   in
@@ -99,10 +99,10 @@ let collectDirectEqHelperDeps ~key aliases registry lookup sums typ =
   in
   distinctBy ComparisonPlanning.eqHelperName deps
 
-let rec ensureEqHelperForType ?(key = false) aliases registry lookup sums typ
+let rec ensureEqHelperForType ?(key = false) aliases registry sums typ
     (state : eqHelperGenerationState) : eqHelperGenerationState =
   let canonical typ =
-    ComparisonPlanning.canonicalEqualityType lookup
+    ComparisonPlanning.canonicalEqualityType sums
       (Types.resolveType aliases typ)
   in
   let resolved = canonical typ in
@@ -121,8 +121,7 @@ let rec ensureEqHelperForType ?(key = false) aliases registry lookup sums typ
         true
   in
   if
-    (not key)
-    && not (ComparisonPlanning.needsEqHelperForResolvedType lookup resolved)
+    ((not key) && not (ComparisonPlanning.needsEqHelperForResolvedType resolved))
     || not (known resolved)
   then state
   else
@@ -139,13 +138,13 @@ let rec ensureEqHelperForType ?(key = false) aliases registry lookup sums typ
       let state =
         List.fold_left
           (fun state typ ->
-            ensureEqHelperForType ~key aliases registry lookup sums typ state)
+            ensureEqHelperForType ~key aliases registry sums typ state)
           state
-          (collectDirectEqHelperDeps ~key aliases registry lookup sums resolved)
+          (collectDirectEqHelperDeps ~key aliases registry sums resolved)
       in
       let left = "__dark_eq_left" and right = "__dark_eq_right" in
       let body =
-        EqualityHelpers.buildEqHelperExpr ~key aliases registry lookup sums
+        EqualityHelpers.buildEqHelperExpr ~key aliases registry sums
           EqualityHelpers.ExpandCurrent resolved (Var left) (Var right)
       in
       let definition : AST.functionDef =

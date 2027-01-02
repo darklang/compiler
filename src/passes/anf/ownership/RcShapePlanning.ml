@@ -5,9 +5,11 @@ module F = RcTypeFacts
 
 let canonicalRcType ctx typ =
   let rec canonicalize = function
-    | AST.TRecord (name, []) when StringOrder.Map.mem name ctx.F.sumShapeReg ->
+    | AST.TRecord (name, [])
+      when StringOrder.Map.mem name (MemoryPlanning.sumShapes ctx.F.shapes) ->
         AST.TSum (name, [])
-    | AST.TSum (name, []) when StringOrder.Map.mem name ctx.F.sumShapeReg ->
+    | AST.TSum (name, [])
+      when StringOrder.Map.mem name (MemoryPlanning.sumShapes ctx.F.shapes) ->
         AST.TSum (name, [])
     | AST.TRecord (name, args) -> AST.TRecord (name, List.map canonicalize args)
     | AST.TSum (name, args) -> AST.TSum (name, List.map canonicalize args)
@@ -31,13 +33,11 @@ let canonicalRcSourceType = canonicalRcType
 
 (* Root predicates never inspect child release plans. *)
 let outerShapeForType ctx typ =
-  MemoryPlanning.rcOuterShapeOfTypeWithSums ctx.F.recordFields
-    ctx.F.recordParams ctx.F.sumShapeReg
+  MemoryPlanning.plannedShape ~shallow:true ctx.F.shapes
     (canonicalRcTypeForShape ctx typ)
 
 let rcShapeForType ctx typ =
-  MemoryPlanning.rcShapeOfTypeWithSums ctx.F.recordFields ctx.F.recordParams
-    ctx.F.sumShapeReg
+  MemoryPlanning.plannedShape ~shallow:false ctx.F.shapes
     (canonicalRcTypeForShape ctx typ)
 
 let rcMetadataForTypeAndShape ctx typ shape =

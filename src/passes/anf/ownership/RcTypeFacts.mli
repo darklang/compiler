@@ -4,13 +4,11 @@ module TempMap = InliningCommon.TempMap
 type typeContext = {
   typeReg : TypeRegistries.typeRegistry;
   variantLookup : LoweringPrimitives.variantLookup;
-  sumShapeReg : MemoryModel.rcSumShapeRegistry;
+  shapes : MemoryPlanning.shapePlan;
   funcReg : TypeRegistries.functionRegistry;
   funcParams : (string * AST.semanticType) list StringOrder.Map.t;
   tempTypes : AST.semanticType TempMap.t;
   closureFuncs : AST.functionId TempMap.t;
-  recordFields : (string * AST.semanticType) list StringOrder.Map.t;
-  recordParams : string list StringOrder.Map.t;
 }
 
 val create :

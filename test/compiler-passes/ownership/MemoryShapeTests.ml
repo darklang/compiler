@@ -799,6 +799,45 @@ let testReleasePlanForShadowedGenericRecord () =
   in
   Result.bind (check local 24 8) (fun () -> check base 16 0)
 
+(* Box<Node> can reach itself through Node, but Box<String> in the same
+   owner cannot. Only a nested occurrence can become a helper reference. *)
+let testConcreteRecursiveFields () =
+  let module M = StringOrder.Map in
+  let box t = AST.TRecord ("Box", [ t ]) in
+  let node = AST.TRecord ("Node", []) and owner = AST.TRecord ("Owner", []) in
+  let rec lists n t = if n = 0 then t else lists (n - 1) (AST.TList t) in
+  let check depth ~usesHelper =
+    let records =
+      M.of_list
+        [
+          ("Owner", [ ("node", box node); ("text", box AST.TString) ]);
+          ("Box", [ ("value", AST.TVar "a") ]);
+          ("Node", [ ("next", lists depth (box node)) ]);
+        ]
+    in
+    let params = inferredRecordTypeParamsRegistry records in
+    let shapes =
+      planRecursion
+        (shapePlan records params M.empty)
+        (SemanticTypeSet.singleton owner)
+    in
+    let actual = plannedShape ~shallow:false shapes owner in
+    let root = plannedShape ~shallow:false shapes (box node) in
+    match (actual, root) with
+    | ( FixedBlock (16, [ first; FixedBlock (8, [ DynamicString ]) ]),
+        FixedBlock (8, _) ) ->
+        (* The reachable nodes excluding Box<Node> are Node and its lists. *)
+        let recursive = first = RecursiveNominalRef (box node) in
+        if
+          recursive = usesHelper
+          && actual = rcShapeOfTypeWithSums records params M.empty owner
+        then Ok ()
+        else Error ("Unexpected nested release shape " ^ shape actual)
+    | _ ->
+        Error ("Unexpected release shapes " ^ shape actual ^ " / " ^ shape root)
+  in
+  Result.bind (check 15 ~usesHelper:false) (fun () -> check 16 ~usesHelper:true)
+
 let testRecursiveSumReleasePlanUsesTypedBackEdge () =
   let treeType = AST.TSum ("Tree", [ AST.TInt64 ]) in
   let sums : rcSumShapeRegistry =
@@ -969,6 +1008,8 @@ let tests =
       testRcReleasePlanOfTypeWithSumsUsesVariantMetadata );
     ( "release plan follows the shadowing record's field order",
       testReleasePlanForShadowedGenericRecord );
+    ( "recursive field releases distinguish concrete generic arguments",
+      testConcreteRecursiveFields );
     ( "recursive sum release plan uses typed back-edge",
       testRecursiveSumReleasePlanUsesTypedBackEdge );
     ( "recursive record release plan uses typed back-edge",

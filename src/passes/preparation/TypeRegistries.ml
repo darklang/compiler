@@ -156,9 +156,9 @@ let listHeadUnsafeExpr ids typ atom =
 *)
 type aliasRegistry = (string list * AST.semanticType) M.t
 
-let canonicalizeBareSumTypeRefsWithPredicate isSum typ =
+let canonicalizeBareSumTypeRefs names typ =
   let rec visit = function
-    | AST.TRecord (name, []) when isSum name -> AST.TSum (name, [])
+    | AST.TRecord (name, []) when S.mem name names -> AST.TSum (name, [])
     | AST.TRecord (name, args) -> AST.TRecord (name, List.map visit args)
     | AST.TSum (name, args) -> AST.TSum (name, List.map visit args)
     | AST.TFunction (args, ret) -> AST.TFunction (List.map visit args, visit ret)
@@ -169,13 +169,6 @@ let canonicalizeBareSumTypeRefsWithPredicate isSum typ =
     | typ -> typ
   in
   visit typ
-
-let canonicalizeBareSumTypeRefsWithNames names =
-  canonicalizeBareSumTypeRefsWithPredicate (fun name -> S.mem name names)
-
-let canonicalizeBareSumTypeRefs lookup =
-  canonicalizeBareSumTypeRefsWithPredicate (fun name ->
-      M.exists (fun _ (owner, _, _, _) -> name = owner) lookup)
 
 let canonicalizeNamedTypeRefs records sums typ =
   let rec visit = function
