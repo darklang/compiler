@@ -179,28 +179,30 @@ let encodeMoveWideShift instructionName = function
         (Printf.sprintf "%s: shift must be one of 0, 16, 32, or 48, got %d"
            instructionName shift)
 
-(*
-   Encode a 64-bit AArch64 logical immediate whose bits form one circular run
-   of ones. N=1 selects a 64-bit element; immr rotates the low run into place.
-*)
-let tryEncode64BitLogicalImmediate imm =
-  let onesCount = Int64.popcount imm in
-  if onesCount = 0 || onesCount = 64 then None
-  else
-    let lowOnes = Int64.pred (Int64.shift_left 1L onesCount) in
-    let rotateRight value amount =
-      if amount = 0 then value
-      else
-        Int64.logor
-          (Int64.shift_right_logical value amount)
-          (Int64.shift_left value (64 - amount))
-    in
-    List.find_map
-      (fun rotation ->
-        if rotateRight lowOnes rotation = imm then
-          Some (uint32 rotation, uint32 (onesCount - 1))
-        else None)
-      (List.init 64 Fun.id)
+(* With N=1 the mask must contain one circular run of ones. Mark each
+   one preceded by a zero, including the transition across the word boundary.
+   The sole start bit gives the left rotation of a low run of the same size. *)
+let logicalRunStarts imm =
+  let previous =
+    Int64.logor (Int64.shift_left imm 1) (Int64.shift_right_logical imm 63)
+  in
+  Int64.logand imm (Int64.lognot previous)
+
+let isSingleRunMask imm = Int64.popcount (logicalRunStarts imm) = 1
+
+let encodeLogicalImmediate opc dest src imm =
+  if not (isSingleRunMask imm) then
+    Crash.crash
+      (Printf.sprintf "Invalid ARM64 single-run logical immediate: 0x%016LX" imm);
+  let start = Int64.trailing_zeros (logicalRunStarts imm) in
+  let immr = uint32 (-start) land 63l in
+  let imms = uint32 (Int64.popcount imm - 1) in
+  let sf = 1l lsl 31 in
+  let op = 0b100100l lsl 23 in
+  let n = 1l lsl 22 in
+  sf lor (opc lsl 29) lor op lor n lor (immr lsl 16) lor (imms lsl 10)
+  lor (encodeReg src lsl 5)
+  lor encodeReg dest
 
 (*
    Encode one symbolic ARM64 instruction to one 32-bit machine-code word.
@@ -894,26 +896,9 @@ let encodeSymbolicWord instr =
       let rn = encodeReg src1 lsl 5 in
       let rd = encodeReg dest in
       sf lor opc lor op lor shift lor invertRm lor rm lor rn lor rd
-  | Symbolic.AND_imm (dest, src, imm) ->
-      let immrValue, immsValue =
-        match tryEncode64BitLogicalImmediate imm with
-        | Some fields -> fields
-        | None ->
-            Crash.crash
-              (Printf.sprintf
-                 "AND immediate is not an encodable 64-bit single-run mask: \
-                  0x%016LX"
-                 imm)
-      in
-      let sf = 1l lsl 31 in
-      let opc = 0l lsl 29 in
-      let op = 0b100100l lsl 23 in
-      let n = 1l lsl 22 in
-      let immr = immrValue lsl 16 in
-      let imms = immsValue lsl 10 in
-      let rn = encodeReg src lsl 5 in
-      let rd = encodeReg dest in
-      sf lor opc lor op lor n lor immr lor imms lor rn lor rd
+  | Symbolic.AND_imm (dest, src, imm) -> encodeLogicalImmediate 0l dest src imm
+  | Symbolic.ORR_imm (dest, src, imm) -> encodeLogicalImmediate 1l dest src imm
+  | Symbolic.EOR_imm (dest, src, imm) -> encodeLogicalImmediate 2l dest src imm
   | Symbolic.ORR_reg (dest, src1, src2) ->
       let sf = 1l lsl 31 in
       let opc = 1l lsl 29 in

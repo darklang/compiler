@@ -284,6 +284,42 @@ let testRotatedLogicalImmediateEncoding () =
         (Printf.sprintf "AND_imm #~7: expected 1 word, got %d"
            (List.length words))
 
+(* Generate the architectural N=1 encodings in field order. In particular
+   the run may cross bit 63, and imms=63 is reserved. *)
+let testLogicalImmediateFields () =
+  let rec check width rotation =
+    if width = 64 then Ok ()
+    else if rotation = 64 then check (width + 1) 0
+    else
+      let low = Int64.pred (Int64.shift_left 1L width) in
+      let mask =
+        if rotation = 0 then low
+        else
+          Int64.logor
+            (Int64.shift_right_logical low rotation)
+            (Int64.shift_left low (64 - rotation))
+      in
+      let fields = Int32.of_int ((rotation lsl 16) lor ((width - 1) lsl 10)) in
+      let expected base = Int32.logor base fields in
+      let chunk =
+        prepareSymbolicChunk
+          [
+            Symbolic.AND_imm (X2, X1, mask);
+            Symbolic.ORR_imm (X2, X1, mask);
+            Symbolic.EOR_imm (X2, X1, mask);
+          ]
+      in
+      if
+        chunk.machineCodeTemplate
+        = [| expected 0x92400022l; expected 0xb2400022l; expected 0xd2400022l |]
+      then check width (rotation + 1)
+      else
+        Error (Printf.sprintf "Incorrect logical immediate for 0x%016LX" mask)
+  in
+  if List.exists isSingleRunMask [ 0L; -1L; 0x55L; 0x8000000000000002L ] then
+    Error "Accepted a mask without exactly one circular run"
+  else check 1 0
+
 let testBytePopcountSequenceEncoding () =
   let instrs =
     [
@@ -333,6 +369,7 @@ let tests =
     ( "prepared chunks preserve whole-program encoding",
       testPreparedChunksPreserveWholeProgramEncoding );
     ("rotated logical immediate encoding", testRotatedLogicalImmediateEncoding);
+    ("logical immediate fields", testLogicalImmediateFields);
     ("byte popcount sequence encoding", testBytePopcountSequenceEncoding);
     ( "invalid ASSERT-DIFFERENT value is rejected",
       testInvalidAssertDifferentValueIsRejected );

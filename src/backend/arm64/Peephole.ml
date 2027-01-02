@@ -35,6 +35,8 @@ let registerLifetimeStep (target : Symbolic.reg) (instr : Symbolic.instr) =
   | Symbolic.SUB_imm12 (dest, src, _)
   | Symbolic.SUBS_imm (dest, src, _)
   | Symbolic.AND_imm (dest, src, _)
+  | Symbolic.ORR_imm (dest, src, _)
+  | Symbolic.EOR_imm (dest, src, _)
   | Symbolic.LSL_imm (dest, src, _)
   | Symbolic.LSR_imm (dest, src, _)
   | Symbolic.ASR_imm (dest, src, _)
@@ -214,6 +216,35 @@ let peepholeOptimize (instrs : Symbolic.instr list) =
            && inverted <> left
            && overwrittenBeforeReadOrEnd allOnes rest ->
         optimize (Symbolic.BIC_reg (dest, left, value) :: acc) rest
+    (* A move-wide instruction supplies either input. Preserve the move
+       if the other input also needs its result, or the mask is live beyond
+       this use. Register 31 as a destination changes meaning from ZR to SP
+       in the immediate form. *)
+    | ((Symbolic.MOVZ (tmp, bits, shift) | Symbolic.MOVN (tmp, bits, shift)) as
+       move)
+      :: ((( Symbolic.AND_reg (dest, left, right)
+           | Symbolic.ORR_reg (dest, left, right)
+           | Symbolic.EOR_reg (dest, left, right) ) as op)
+          :: rest as tail)
+      when tmp <> Symbolic.SP && dest <> Symbolic.SP && left <> right
+           && (tmp = left || tmp = right)
+           && (dest = tmp || overwrittenBeforeReadOrEnd tmp rest) ->
+        let value = Int64.shift_left (Int64.of_int bits) shift in
+        let mask =
+          match move with Symbolic.MOVN _ -> Int64.lognot value | _ -> value
+        in
+        if not (ARM64_Encoding.isSingleRunMask mask) then
+          optimize (move :: acc) tail
+        else
+          let src = if tmp = left then right else left in
+          let combined =
+            match op with
+            | Symbolic.AND_reg _ -> Symbolic.AND_imm (dest, src, mask)
+            | Symbolic.ORR_reg _ -> Symbolic.ORR_imm (dest, src, mask)
+            | Symbolic.EOR_reg _ -> Symbolic.EOR_imm (dest, src, mask)
+            | _ -> Crash.crash "Expected an ARM64 logical operation"
+          in
+          optimize (combined :: acc) rest
     | Symbolic.MOV_reg (dest, src) :: rest when dest = src -> optimize acc rest
     | Symbolic.FMOV_reg (dest, src) :: rest when dest = src -> optimize acc rest
     | Symbolic.ADD_imm (dest, src, 0) :: rest when dest = src ->

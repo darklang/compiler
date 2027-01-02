@@ -1,3 +1,4 @@
+val isSingleRunMask : int64 -> bool
 val encodeReg : ARM64.reg -> int32
 val encodeFReg : ARM64.fReg -> int32
 val encodeWord : ARM64.instr -> ARM64.machineCode

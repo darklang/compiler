@@ -21,3 +21,33 @@ Stdlib.BitwiseNot.bitwiseNot(0u32) = 4294967295u32
 
 let x = 12s64 in Stdlib.BitwiseAnd.bitwiseAnd(x, (0s64 - x)) = 4s64
 let x = 12s64 in Stdlib.BitwiseAnd.bitwiseAnd(x, (x - 1s64)) = 8s64
+
+// Keep masks in a function with a runtime operand. Exercise both argument
+// orders, a shifted run of ones, its complement, and a disjoint mask.
+let set_flags (word: Int64) : Int64 = Stdlib.BitwiseOr.bitwiseOr(word, 240s64)
+set_flags(5s64) = 245s64 disable_opt_inline=true
+set_flags((-9223372036854775808s64)) = -9223372036854775568s64 disable_opt_inline=true
+
+let toggle_high_bit (word: Int64) : Int64 = Stdlib.BitwiseXor.bitwiseXor((-9223372036854775808s64), word)
+toggle_high_bit((-1s64)) = 9223372036854775807s64 disable_opt_inline=true
+
+let fill_around_gap (word: Int64) : Int64 = Stdlib.BitwiseOr.bitwiseOr((-241s64), word)
+fill_around_gap(32s64) = -209s64 disable_opt_inline=true
+
+let toggle_separate_bits (word: Int64) : Int64 = Stdlib.BitwiseXor.bitwiseXor(word, 85s64)
+toggle_separate_bits(15s64) = 90s64 disable_opt_inline=true
+
+// A mask shared by two operations must survive the first use.
+let shared_mask (x: Int64) (y: Int64) : Int64 =
+    let mask = 983040s64 in
+    Stdlib.BitwiseOr.bitwiseOr(x, mask) + Stdlib.BitwiseXor.bitwiseXor(y, mask)
+shared_mask(1s64, 65536s64) = 1900545s64 disable_opt_inline=true
+
+// Set flags before prepending each word. Exercise both leaf and branch tags.
+let collect_flags (n: Int64) (xs: List<Int64>) : List<Int64> =
+    if n <= 0s64 then xs
+    else
+        let bits = Stdlib.BitwiseOr.bitwiseOr(n, 240s64) in
+        let packed = Stdlib.BitwiseXor.bitwiseXor(bits, 65536s64) in
+        collect_flags((n - 1s64), (Stdlib.List.prepend(xs, packed)))
+Stdlib.List.fold((collect_flags(256s64, [])), 0s64, (fun total word -> total + word)) = 16840832s64
