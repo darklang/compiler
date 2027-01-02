@@ -58,6 +58,13 @@ If the execution environment is unclear, ask before changing the repository.
   call is present or absent. Use E2E tests for correctness and benchmarks for
   performance; add lower-level tests only when they validate independently
   meaningful backend behavior.
+- Before implementing a new optimization, add a [robustness group](benchmarks/targeted/README.md#optimization-robustness)
+  or demonstrate coverage by an existing group. Include an independent
+  example, at least two equivalent source variations and an E2E control for
+  the boundary of the proof. Report parent and candidate instructions by
+  variant. For an existing group use a `Robustness: <group>` commit trailer.
+  Explain exceptions such as compile-time-only work with a
+  `Robustness-Exempt: <reason>` trailer for review.
 - When adding or changing an optimization, [time the pass](docs/contributing/compile-time-optimization.md)
   on representative inputs and use the measurements to find the most efficient
   practical implementation. Preserve the cases the optimization handles and

@@ -1,0 +1,13 @@
+// Encode three stable buckets in order, including repeated pivot values.
+let digest (xs: List<Int64>) : Int64 =
+    Stdlib.List.fold(xs, 0s64, fun acc x -> (acc * 31s64 + x) % 1000000007s64)
+
+let buckets (xs: List<Int64>) (pivot: Int64) : Int64 =
+    let low = Stdlib.List.filter(xs, fun x -> x < pivot) in
+    let equal = Stdlib.List.filter(xs, fun x -> x == pivot) in
+    let high = Stdlib.List.filter(xs, fun x -> x > pivot) in
+    digest(low) + 3s64 * digest(equal) + 7s64 * digest(high)
+
+let n = Builtin.unwrap(Stdlib.Cli.__Args.int64(0s64)) in
+let values = Stdlib.List.map(Stdlib.List.range(1s64, n), fun i -> (i * 13s64) % 37s64) in
+Builtin.printLine(Stdlib.display(buckets(values, 18s64)))

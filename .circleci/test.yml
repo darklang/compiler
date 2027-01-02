@@ -39,11 +39,13 @@ jobs:
               git fetch --no-tags -q origin main
               git merge-base HEAD FETCH_HEAD > /tmp/main-sha
               python3 benchmarks/check_sources_unchanged.py --base "$(cat /tmp/main-sha)"
+              python3 benchmarks/robustness.py --check-coverage "$(cat /tmp/main-sha)"
             fi
             python3 scripts/check_e2e_temp_paths.py
             ./benchmarks/bench report --check
             python3 benchmarks/test_compare_with_parent.py
             python3 benchmarks/test_verify_pr_benchmarks.py
+            python3 benchmarks/test_robustness.py
       # The image is cached under a hash of its build context. The month in the
       # key picks up new base images behind the floating tags.
       - run:
@@ -270,6 +272,12 @@ jobs:
       - store_artifacts:
           path: TestResults/ci/pr-benchmarks/decision.json
           destination: pr-benchmarks.json
+      - store_artifacts:
+          path: TestResults/ci/pr-benchmarks/robustness.md
+          destination: optimization-robustness.md
+      - store_artifacts:
+          path: TestResults/ci/pr-benchmarks/robustness.json
+          destination: optimization-robustness.json
       - store_artifacts:
           path: TestResults/porting/declarations.tsv
           destination: declarations.tsv

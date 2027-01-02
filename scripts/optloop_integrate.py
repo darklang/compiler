@@ -340,6 +340,7 @@ def record_step(db, batch, row, logs, progress, final, base):
     loop.git("update-ref", f"refs/optloop/measured/{source}", source)
     if changes:
         loop.git("add", "--", *sorted(changes))
+    coverage = ""
     if ordinary(row):
         title = f"Merge {name} · {row['title']}"
         delta = "Unchanged instructions" if before == measured else "Improved instructions"
@@ -348,9 +349,14 @@ def record_step(db, batch, row, logs, progress, final, base):
         title = loop.result(db, row["id"])["title"].removeprefix("[skip ci] ").strip()
         delta = f"{before[name]:,} → {measured[name]:,} ({measured[name]/before[name]-1:+.2%})"
         origin = "Discovery"
+        # Discovery commits are replaced during integration. Keep their coverage declarations.
+        trailers = loop.git("log", "--format=%(trailers:key=Robustness,key=Robustness-Exempt,unfold)",
+                            f"{row['base']}..{row['head']}")
+        coverage = "".join(f"{line}\n" for line in trailers.splitlines() if line.strip()
+                           and "[skip ci]" not in line.lower() and "[ci skip]" not in line.lower())
     if "[skip ci]" in title.lower() or "[ci skip]" in title.lower():
         title = f"Integrate {name}"
-    commit(f"{title}\n\n{name}: {delta}\n{origin}: {row['pr']} at {row['head']}\nMeasured-Revision: {source}",
+    commit(f"{title}\n\n{name}: {delta}\n{origin}: {row['pr']} at {row['head']}\n\n{coverage}Measured-Revision: {source}",
            amend=True)
     head = loop.git("rev-parse", "HEAD")
     means = combined_summary(parent, baseline, head, [row])
