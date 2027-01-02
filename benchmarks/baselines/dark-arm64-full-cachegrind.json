@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-02T00:26:47+00:00",
+  "generated_at": "2027-01-02T02:23:28+00:00",
   "compiler": {
-    "commit": "e9ddf044fe30bdc4000b3a06a5380ff6d979ddd3",
-    "subject": "Reuse fixed-layout records across consuming calls and recursive loops"
+    "commit": "94ef5b8895d27bfa30ab0a65cdfb31d5d66033c2",
+    "subject": "Fold ARM64 call-site stack adjustments into register saves and restores"
   },
   "benchmarks": [
     {
@@ -30,7 +30,7 @@
     },
     {
       "name": "edigits",
-      "instructions": 1781965
+      "instructions": 1738839
     },
     {
       "name": "factorial",
@@ -38,15 +38,15 @@
     },
     {
       "name": "fannkuch",
-      "instructions": 6509287
+      "instructions": 6356740
     },
     {
       "name": "fasta",
-      "instructions": 977404
+      "instructions": 977226
     },
     {
       "name": "fft",
-      "instructions": 643012
+      "instructions": 627586
     },
     {
       "name": "fib",
@@ -54,7 +54,7 @@
     },
     {
       "name": "huffman",
-      "instructions": 5104283
+      "instructions": 4999812
     },
     {
       "name": "leibniz",
@@ -62,11 +62,11 @@
     },
     {
       "name": "mandelbrot",
-      "instructions": 1550031
+      "instructions": 1549903
     },
     {
       "name": "matmul",
-      "instructions": 202937
+      "instructions": 200357
     },
     {
       "name": "merkletrees",
@@ -74,7 +74,7 @@
     },
     {
       "name": "myers_diff",
-      "instructions": 929672
+      "instructions": 916918
     },
     {
       "name": "nbody",
@@ -90,7 +90,7 @@
     },
     {
       "name": "pisum",
-      "instructions": 82929
+      "instructions": 82927
     },
     {
       "name": "primes",
@@ -98,23 +98,23 @@
     },
     {
       "name": "quicksort",
-      "instructions": 1998896
+      "instructions": 1954184
     },
     {
       "name": "raytracer",
-      "instructions": 1466191
+      "instructions": 1454945
     },
     {
       "name": "regex_lite",
-      "instructions": 313472
+      "instructions": 310488
     },
     {
       "name": "spectral_norm",
-      "instructions": 973245
+      "instructions": 966877
     },
     {
       "name": "string_equality",
-      "instructions": 8112
+      "instructions": 8050
     },
     {
       "name": "sum_to_n",
@@ -126,23 +126,23 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 1497823
+      "instructions": 1492856
     },
     {
       "name": "warden",
-      "instructions": 185422
+      "instructions": 184822
     },
     {
       "name": "astar",
-      "instructions": 1087952
+      "instructions": 1077418
     },
     {
       "name": "base64_decode",
-      "instructions": 154947
+      "instructions": 153919
     },
     {
       "name": "base64_encode",
-      "instructions": 112741
+      "instructions": 108641
     },
     {
       "name": "constant_fold",
@@ -154,55 +154,55 @@
     },
     {
       "name": "dissimilar",
-      "instructions": 1545106
+      "instructions": 1525823
     },
     {
       "name": "jql",
-      "instructions": 464385
+      "instructions": 459807
     },
     {
       "name": "json_decode",
-      "instructions": 147606
+      "instructions": 146855
     },
     {
       "name": "lru",
-      "instructions": 1360997
+      "instructions": 1351019
     },
     {
       "name": "pulldown_cmark",
-      "instructions": 1243655
+      "instructions": 1230233
     },
     {
       "name": "words_trie",
-      "instructions": 2493116
+      "instructions": 2448495
     },
     {
       "name": "search_engine",
-      "instructions": 16696230
+      "instructions": 16567960
     },
     {
       "name": "csv_analytics",
-      "instructions": 5416124
+      "instructions": 5314532
     },
     {
       "name": "css_minify",
-      "instructions": 2952835
+      "instructions": 2920072
     },
     {
       "name": "source_stats",
-      "instructions": 1225377
+      "instructions": 1202162
     },
     {
       "name": "python_lint",
-      "instructions": 6630652
+      "instructions": 6537936
     },
     {
       "name": "js_minify",
-      "instructions": 6239126
+      "instructions": 6162675
     },
     {
       "name": "svg_render",
-      "instructions": 5688461
+      "instructions": 5671814
     }
   ]
 }
