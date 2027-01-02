@@ -24,6 +24,52 @@ let totalScalar types = function
       scalarAtom types condition && scalarAtom types yes && scalarAtom types no
   | _ -> false
 
+(* Inline one level of straight-line scalar code into the callback proof.
+   Calls have atom arguments, so substitution cannot duplicate evaluation.
+   Apply the size limit to the expanded body, including every helper. *)
+let expandHelper definitions types state target args =
+  let* (helper : S.functionDef) = FunctionIdMap.tryFind target definitions in
+  let* block = S.LabelMap.find_opt helper.S.entry helper.S.blocks in
+  let params = helper.S.typedParams in
+  match block.S.terminator with
+  | S.Return returned
+    when block.S.parameters = []
+         && S.LabelMap.cardinal helper.S.blocks = 1
+         && List.length params = List.length args
+         && List.for_all (fun p -> scalarType p.A.typ) params
+         && List.for_all (scalarAtom types) args
+         && List.length block.S.operations <= 16 ->
+      let subst =
+        List.fold_left2 (fun m p x -> M.add p.A.id x m) M.empty params args
+      in
+      let rec copy subst state acc = function
+        | [] ->
+            Some (List.rev acc, ANFSubstitution.substAtom subst returned, state)
+        | (id, op) :: rest ->
+            let* typ = M.find_opt id helper.S.freshValueTypes in
+            if scalarType typ && totalScalar helper.S.freshValueTypes op then
+              let op = ANFSubstitution.substCExpr subst op in
+              let ((fresh, _) as binding), state =
+                SSAListBounds.bind op typ state
+              in
+              copy (M.add id (A.Var fresh) subst) state (binding :: acc) rest
+            else None
+      in
+      copy subst state [] block.S.operations
+  | _ -> None
+
+(* Int64 add and multiply wrap. Keep literals on the right and cancel
+   inverse operations even when the repeated operand is a captured value. *)
+let normalize definitions = function
+  | A.Prim (((A.Add | A.Mul) as op), (A.IntLiteral _ as k), (A.Var _ as x)) ->
+      A.Prim (op, x, k)
+  | A.Prim (A.Sub, A.Var sum, y) as op -> (
+      match M.find_opt sum definitions with
+      | Some (A.Prim (A.Add, a, b)) when b = y -> A.Atom a
+      | Some (A.Prim (A.Add, a, b)) when a = y -> A.Atom b
+      | _ -> op)
+  | op -> op
+
 type callback = {
   closure : A.tempId;
   env : A.typedParam;
@@ -34,6 +80,25 @@ type callback = {
   operations : (A.typedParam * A.cExpr) list;
   returned : A.atom;
 }
+
+(* Once totality is proved, dead arithmetic and projections can be dropped.
+   If no projection survives, omit the entire capture payload at the call site.
+   Otherwise preserve the original offsets, even for partially used tuples. *)
+let trimEnvironment env captures captureTypes operations returned =
+  if captures = [] then (operations, captures, captureTypes)
+  else
+    let module T = ANFEffects.TempSet in
+    let live, operations =
+      List.fold_right
+        (fun ((param, op) as binding) ((live, kept) as state) ->
+          if T.mem param.A.id live then
+            (ANFEffects.addCExprUses op live, binding :: kept)
+          else state)
+        operations
+        (ANFEffects.addAtomUse returned T.empty, [])
+    in
+    if T.mem env.A.id live then (operations, captures, captureTypes)
+    else (operations, [], [])
 
 let callback definitions closures closure resultType =
   let* target, captures = M.find_opt closure closures in
@@ -54,13 +119,23 @@ let callback definitions closures closure resultType =
       | S.Return returned
         when scalarAtom types returned && block.S.parameters = []
              && List.length block.S.operations <= 16 ->
-          let rec check reversed = function
-            | [] -> Some (List.rev reversed)
+          let rec check ((_, types) as state) known remaining reversed =
+            function
+            | [] -> Some (List.rev reversed, types)
+            | _ when remaining = 0 -> None
+            | ( id,
+                ( A.Call (target, args)
+                | A.BorrowedCall (target, args)
+                | A.TailCall (target, args) ) )
+              :: rest ->
+                let* ops, result, state =
+                  expandHelper definitions types state target args
+                in
+                check state known remaining reversed
+                  (ops @ ((id, A.Atom result) :: rest))
             | (id, operation) :: rest ->
                 let* typ = M.find_opt id types in
-                let operation =
-                  SSATraversal.expandPrimitive definitions operation
-                in
+                let operation = normalize known operation in
                 let safe =
                   match operation with
                   | A.TupleGet (A.Var id, index) when id = env.A.id ->
@@ -68,10 +143,24 @@ let callback definitions closures closure resultType =
                   | _ -> totalScalar types operation
                 in
                 if scalarType typ && safe then
-                  check (({ A.id; typ }, operation) :: reversed) rest
+                  check state (M.add id operation known) (remaining - 1)
+                    (({ A.id; typ }, operation) :: reversed)
+                    rest
                 else None
           in
-          let* operations = check [] block.S.operations in
+          let* operations, freshValueTypes =
+            check
+              (S.freshValueGenerator definition, types)
+              M.empty 16 []
+              (List.map
+                 (fun (id, op) ->
+                   (id, SSATraversal.expandPrimitive definitions op))
+                 block.S.operations)
+          in
+          let operations, captures, captureTypes =
+            trimEnvironment env captures captureTypes operations returned
+          in
+          let definition = { definition with S.freshValueTypes } in
           Some
             {
               closure;

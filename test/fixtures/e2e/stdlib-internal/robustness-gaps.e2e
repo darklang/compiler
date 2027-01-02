@@ -1,0 +1,82 @@
+// Named intermediates and helper functions must preserve evaluation and ownership.
+// Only packed storage fits in the remaining MiB. Keep setup outside the loop.
+(let finished (i: Int64) (n: Int64) : Bool = i >= n
+ let clear (i: Int64) (n: Int64) (bits: List<Bool>) : Bool =
+   if finished(i, n) then
+     match Stdlib.List.getAt(bits, n) with
+     | Some(b) -> b
+     | None -> false
+   else
+     match Stdlib.List.setAt(bits, i, false) with
+     | Ok(next) -> clear(i + 1s64, n, next)
+     | Error(_) -> false
+ let run (n: Int64) : Bool =
+   let size = n + 1s64 in
+   clear(0s64, n, Stdlib.List.repeat(size, true))
+ let bytes = 4293918720s64 in
+ let padding = __raw_alloc(bytes) in
+ let result = run(100000s64) in
+ let _ = __raw_free_sized(padding, bytes) in
+ result) = stdout="true\n" stderr="" isolated=true disable_opt_freelist=true
+
+let byteAt (s: String) (i: Int64) : Int64 =
+  match Stdlib.String.getByteAt(s, i) with
+  | Some(b) -> Stdlib.Int64.fromUInt8(b)
+  | None -> Builtin.crash("outside range")
+
+let copyRange (s: String) (i: Int64) (limit: Int64) (acc: List<Char>) : String =
+  if limit <= i then let chars = Stdlib.List.reverse(acc) in Stdlib.String.fromList(chars)
+  else
+    let byte = byteAt(s, i) in
+    match Stdlib.Char.fromCodepoint(Builtin.unwrap(Stdlib.UInt32.fromInt64(byte))) with
+    | Some(c) -> copyRange(s, 1s64 + i, limit, Stdlib.List.prepend(acc, c))
+    | None -> Builtin.crash("invalid byte")
+
+copyRange("abcdef", 1s64, 5s64, []) = "bcde" // leak_check
+copyRange("é", 0s64, 2s64, []) = "Ã©"
+copyRange("a", 0s64, 1s64, ['b']) = "ba"
+copyRange("ab", 0s64, 3s64, []) = error="outside range"
+
+let countChars (cs: List<Char>) (n: Int64) : Int64 =
+  match cs with
+  | [] -> n
+  | _ :: rest -> countChars(rest, n + 1s64)
+
+let scanNamed (s: String) : Int64 =
+  let input = Stdlib.String.toList(s) in
+  countChars(input, 0s64)
+
+scanNamed("a👩‍💻é") = 3s64 // leak_check
+let cs = Stdlib.String.toList("xy") in countChars(cs, Stdlib.List.length(cs)) = 4s64 // leak_check
+
+let foldNamed (s: String) : Int64 =
+  let parts = Stdlib.String.split(s, ",") in
+  let fields = parts in
+  let seed = 1s64 in
+  Stdlib.List.fold(fields, seed, fun n part -> n * 10s64 + Stdlib.String.length(part))
+
+foldNamed("aa,,b,") = 12010s64 // leak_check
+
+let buckets (xs: List<Int64>) (p: Int64) : (List<Int64> * List<Int64> * List<Int64>) =
+  let lo = Stdlib.List.filter(xs, fun x -> x < p) in
+  let eq = Stdlib.List.filter(xs, fun x -> 0s64 == p - x) in
+  let hi = Stdlib.List.filter(xs, fun x -> x > p) in
+  (lo, eq, hi)
+
+buckets([0s64, 9223372036854775807s64, -2s64, -2s64], -2s64) = ([], [-2s64, -2s64], [0s64, 9223372036854775807s64]) // leak_check
+
+let adjust (a: Int64) (b: Int64) : Int64 = 2s64 + b * a
+let mappedTotal (xs: List<Int64>) (seed: Int64) : Int64 =
+  let mapped = Stdlib.List.map(xs, fun x -> adjust(x, 4s64) + seed - seed) in
+  Stdlib.List.fold(mapped, seed, fun n x -> n - x)
+
+mappedTotal([3s64, -2s64], 5s64) = -3s64 // leak_check
+mappedTotal([], 17s64) = 17s64
+
+// A partial helper must not run when its element is rejected.
+let quotient (x: Int64) : Int64 = 20s64 / x + 1s64
+let sumNonzero (xs: List<Int64>) : Int64 =
+  let nonzero = Stdlib.List.filter(xs, fun x -> x != 0s64) in
+  Stdlib.List.fold(nonzero, 0s64, fun n x -> n + quotient(x))
+
+sumNonzero([0s64, 2s64, 5s64]) = 16s64

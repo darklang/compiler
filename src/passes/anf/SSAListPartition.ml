@@ -50,16 +50,35 @@ let comparison functions (func : S.functionDef) =
             | _ -> None)
         | _ -> None
       in
+      (* Int64 subtraction wraps, so a zero difference proves equality
+         even across overflow. Its sign cannot prove ordering. *)
+      let difference =
+        match M.find_opt result definitions with
+        | Some (A.Prim (A.Eq, left, right)) -> (
+            match (resolve definitions left, resolve definitions right) with
+            | A.Var id, A.IntLiteral (A.Int64 0L)
+            | A.IntLiteral (A.Int64 0L), A.Var id -> (
+                match M.find_opt id definitions with
+                | Some (A.Prim (A.Sub, a, b))
+                  when (resolve definitions a = var value.A.id && isPivot b)
+                       || (resolve definitions b = var value.A.id && isPivot a)
+                  ->
+                    Some id
+                | _ -> None)
+            | _ -> None)
+        | _ -> None
+      in
       let pure =
         List.for_all
           (function
             | _, (A.Atom _ | A.TypedAtom _) -> true
             | _, A.TupleGet (source, 1) -> source = var env.A.id
-            | id, A.Prim _ -> id = result
+            | id, A.Prim _ -> id = result || Some id = difference
             | _ -> false)
           operations
       in
       if not pure then None
+      else if Option.is_some difference then Some 1
       else
         match M.find_opt result definitions with
         | Some (A.Prim (op, left, right))
