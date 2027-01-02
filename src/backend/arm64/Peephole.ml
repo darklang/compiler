@@ -33,6 +33,7 @@ let registerLifetimeStep (target : Symbolic.reg) (instr : Symbolic.instr) =
   | Symbolic.ADD_imm (dest, src, _)
   | Symbolic.SUB_imm (dest, src, _)
   | Symbolic.SUB_imm12 (dest, src, _)
+  | Symbolic.ADDS_imm (dest, src, _)
   | Symbolic.SUBS_imm (dest, src, _)
   | Symbolic.AND_imm (dest, src, _)
   | Symbolic.LSL_imm (dest, src, _)
@@ -141,6 +142,8 @@ let invertCondition (condition : ARM64.condition) =
   | ARM64.HI -> ARM64.LS
   | ARM64.LS -> ARM64.HI
   | ARM64.HS -> ARM64.LO
+  | ARM64.VS -> ARM64.VC
+  | ARM64.VC -> ARM64.VS
 
 (*
    Peephole optimization pass

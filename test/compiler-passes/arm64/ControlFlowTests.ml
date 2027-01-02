@@ -178,21 +178,15 @@ let testSharedReturnTransferCost () =
 
 let testDynamicBufferRcInstructionCost () =
   let ctx = context "buffer_rc_cost" 0 [] in
-  let operations =
-    [
-      ((fun operand -> L.RefCountIncString operand), 6);
-      (* Decrement branches over the recycling call if the count stays nonzero. *)
-      ((fun operand -> L.RefCountDecString operand), 11);
-    ]
-  in
-  let operands = [ (L.X0, 0); (L.X13, 1); (L.X14, 0); (L.X15, 1) ] in
-  List.concat_map
-    (fun (operation, cost) ->
-      List.map
-        (fun (reg, preservationCost) ->
-          (operation (L.Reg (L.Physical reg)), cost + preservationCost))
-        operands)
-    operations
+  (* The overflow check needs no separate sentinel register. X14 already
+     holds the argument for the recycler, saving one move on release. *)
+  [ L.X0; L.X13; L.X14; L.X15 ]
+  |> List.concat_map (fun reg ->
+      let operand = L.Reg (L.Physical reg) in
+      [
+        (L.RefCountIncString operand, 4);
+        (L.RefCountDecString operand, if reg = L.X14 then 9 else 10);
+      ])
   |> List.fold_left
        (fun result (operation, cost) ->
          let* () = result in

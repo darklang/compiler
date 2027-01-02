@@ -23,9 +23,17 @@ val checkedBumpAllocReg :
 val blockAllocLabel : string
 val blockFreeLabel : string
 val bufferRecycleLabel : string
-val recycleBufferCall : Symbolic.reg -> Symbolic.instr list
+type bufferGuard = NonNullBuffer | NullableBuffer | HeapBuffer
 
-val releaseBufferCount :
-  Symbolic.reg -> Symbolic.reg -> Symbolic.instr list -> Symbolic.instr list
+val retainBuffer :
+  bufferGuard -> tagged:bool -> Symbolic.reg -> Symbolic.instr list
+
+val releaseBuffer :
+  bufferGuard ->
+  tagged:bool ->
+  Symbolic.reg ->
+  count:Symbolic.reg ->
+  Symbolic.instr list ->
+  Symbolic.instr list
 
 val generateBlockRoutines : ARM64.targetConfig -> Symbolic.instr list

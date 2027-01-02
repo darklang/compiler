@@ -111,23 +111,66 @@ let save regs =
 
 (* X14 = a buffer whose count just reached zero; the call keeps every register *)
 let recycleBufferCall buffer =
-  [
-    Symbolic.STP_pre (Symbolic.X14, Symbolic.X30, Symbolic.SP, -16);
-    Symbolic.MOV_reg (Symbolic.X14, buffer);
-    Symbolic.BL bufferRecycleLabel;
-    Symbolic.LDP_post (Symbolic.X14, Symbolic.X30, Symbolic.SP, 16);
-  ]
+  let open Symbolic in
+  [ STP_pre (X14, X30, SP, -16) ]
+  @ (if buffer = X14 then [] else [ MOV_reg (X14, buffer) ])
+  @ [ BL bufferRecycleLabel; LDP_post (X14, X30, SP, 16) ]
 
-(* count = the buffer's loaded refcount; drop one and recycle the buffer at
-   zero. Branches are relative, so it fits label-free call sites. *)
-let releaseBufferCount buffer count leakDec =
-  let recycle = recycleBufferCall buffer in
-  [
-    Symbolic.SUB_imm (count, count, 1);
-    Symbolic.STR (count, buffer, 0);
-    Symbolic.CBNZ_offset (count, List.length recycle + List.length leakDec + 1);
-  ]
-  @ recycle @ leakDec
+type bufferGuard = NonNullBuffer | NullableBuffer | HeapBuffer
+
+(* Keep the pointer checks local to this update. Collection fields also
+   exclude pointers outside the arena, while direct operands may refer
+   to read-only literals. The tagged representation uses bit zero. *)
+let guardBuffer guard ~tagged buffer body =
+  let open Symbolic in
+  let body =
+    match guard with
+    | NonNullBuffer | NullableBuffer -> body
+    | HeapBuffer ->
+        let skip = List.length body in
+        [
+          CMP_reg (buffer, X27);
+          B_cond (LT, skip + 3);
+          CMP_reg (buffer, X28);
+          B_cond (GT, skip + 1);
+        ]
+        @ body
+  in
+  let body =
+    if tagged then TBNZ (buffer, 0, List.length body + 1) :: body else body
+  in
+  match guard with
+  | NonNullBuffer -> body
+  | NullableBuffer | HeapBuffer ->
+      CBZ_offset (buffer, List.length body + 1) :: body
+
+(* Adding one overflows exactly for the immortal INT64_MAX sentinel.
+   Retain can store that sum directly. Release subtracts two from the
+   sum to drop one owner, with no second scratch register for the test. *)
+let retainBuffer guard ~tagged buffer =
+  let open Symbolic in
+  let count = if buffer = X15 then X13 else X15 in
+  guardBuffer guard ~tagged buffer
+    [
+      LDR (count, buffer, 0);
+      ADDS_imm (count, count, 1);
+      B_cond (VS, 2);
+      STR (count, buffer, 0);
+    ]
+
+let releaseBuffer guard ~tagged buffer ~count leakDec =
+  let open Symbolic in
+  let recycle = recycleBufferCall buffer @ leakDec in
+  guardBuffer guard ~tagged buffer
+    ([
+       LDR (count, buffer, 0);
+       ADDS_imm (count, count, 1);
+       B_cond (VS, List.length recycle + 4);
+       SUB_imm (count, count, 2);
+       STR (count, buffer, 0);
+       CBNZ_offset (count, List.length recycle + 1);
+     ]
+    @ recycle)
 
 let generateBlockRoutines target =
   let module S = Symbolic in
@@ -268,11 +311,11 @@ let generateBlockRoutines target =
           S.Label known;
         ]
   in
+  let pushSmallBlock slot head =
+    [ S.LDR (head, slot, 0); S.STR (head, S.X14, 0); S.STR (S.X14, slot, 0) ]
+  in
   let freeRoutine =
-    enter free freeLarge @ classSlot S.X9 S.X15
-    @ [
-        S.LDR (S.X10, S.X9, 0); S.STR (S.X10, S.X14, 0); S.STR (S.X14, S.X9, 0);
-      ]
+    enter free freeLarge @ classSlot S.X9 S.X15 @ pushSmallBlock S.X9 S.X10
     @ return @ [ S.Label freeLarge ] @ freeSave
     @ [
         S.MOVZ (S.X9, 1, 16);
@@ -352,26 +395,45 @@ let generateBlockRoutines target =
      retagging may expose buffers outside the arena; those stay put. *)
   let recycle = bufferRecycleLabel in
   let recycleDone = recycle ^ "_done" in
-  let recycleSave, recycleRestore = save [ S.X15; S.X30; S.X13 ] in
+  let recycleLarge = recycle ^ "_large" in
+  let recycleReturn = recycle ^ "_return" in
   let maxLength = Int64.sub maxBufferBytes 16L in
   let recycleRoutine =
-    [ S.Label recycle ] @ recycleSave
+    [
+      S.Label recycle;
+      S.CMP_reg (S.X14, S.X27);
+      S.B_cond_label (S.LO, recycleReturn);
+      S.CMP_reg (S.X14, S.X28);
+      S.B_cond_label (S.HS, recycleReturn);
+      S.STP_pre (S.X13, S.X15, S.SP, -16);
+      S.LDR (S.X15, S.X14, 8);
+      (* Check the unsigned length before rounding. For small buffers
+         the class offset is align8(length + 16) - 8. *)
+      S.MOVZ (S.X13, freeListSize - 16, 0);
+      S.CMP_reg (S.X15, S.X13);
+      S.B_cond_label (S.HI, recycleLarge);
+      S.ADD_imm (S.X15, S.X15, 15);
+      S.AND_imm (S.X15, S.X15, -8L);
+      S.ADD_reg (S.X15, S.X27, S.X15);
+    ]
+    @ pushSmallBlock S.X15 S.X13
     @ [
-        S.CMP_reg (S.X14, S.X27);
-        S.B_cond_label (S.LO, recycleDone);
-        S.CMP_reg (S.X14, S.X28);
-        S.B_cond_label (S.HS, recycleDone);
-        S.LDR (S.X15, S.X14, 8);
+        S.Label recycleDone;
+        S.LDP_post (S.X13, S.X15, S.SP, 16);
+        S.Label recycleReturn;
+        S.RET;
+        S.Label recycleLarge;
         S.MOVZ (S.X13, Int64.to_int (Int64.logand maxLength 0xFFFFL), 0);
         S.MOVK (S.X13, Int64.to_int (Int64.shift_right maxLength 16), 16);
         S.CMP_reg (S.X15, S.X13);
         S.B_cond_label (S.HI, recycleDone);
         S.ADD_imm (S.X15, S.X15, 23);
         S.AND_imm (S.X15, S.X15, -8L);
+        S.STP_pre (S.X14, S.X30, S.SP, -16);
         S.BL blockFreeLabel;
-        S.Label recycleDone;
+        S.LDP_post (S.X14, S.X30, S.SP, 16);
+        S.B_label recycleDone;
       ]
-    @ recycleRestore () @ [ S.RET ]
   in
   allocRoutine @ freeRoutine @ recycleRoutine
   @ generateHeapOverflowTrapBlock (preparedHeapOverflowTrapBody target) blockOomLabel

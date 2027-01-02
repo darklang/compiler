@@ -84,6 +84,8 @@ type condition = ARM64.condition =
   | HI
   | LS
   | HS
+  | VS
+  | VC
 
 (*
    Data references for late pool resolution
@@ -115,6 +117,7 @@ type instr =
   | SUB_reg of reg * reg * reg
   | SUB_shifted of reg * reg * reg * int
   | SUB_extended of reg * reg * reg * ARM64.extend
+  | ADDS_imm of reg * reg * int
   | SUBS_imm of reg * reg * int
   | MUL of reg * reg * reg
   | SDIV of reg * reg * reg

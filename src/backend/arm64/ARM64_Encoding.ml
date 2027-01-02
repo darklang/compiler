@@ -116,6 +116,22 @@ let conditionName = function
   | ARM64.HI -> "HI"
   | ARM64.LS -> "LS"
   | ARM64.HS -> "HS"
+  | ARM64.VS -> "VS"
+  | ARM64.VC -> "VC"
+
+let encodeCondition = function
+  | ARM64.EQ -> 0b0000l
+  | ARM64.NE -> 0b0001l
+  | ARM64.HS -> 0b0010l
+  | ARM64.LO -> 0b0011l
+  | ARM64.VS -> 0b0110l
+  | ARM64.VC -> 0b0111l
+  | ARM64.HI -> 0b1000l
+  | ARM64.LS -> 0b1001l
+  | ARM64.GE -> 0b1010l
+  | ARM64.LT -> 0b1011l
+  | ARM64.GT -> 0b1100l
+  | ARM64.LE -> 0b1101l
 
 let dataRefValue = function
   | Symbolic.StringLiteral value ->
@@ -618,6 +634,11 @@ let encodeSymbolicWord instr =
       lor (option lsl 13)
       lor (encodeReg src1 lsl 5)
       lor encodeReg dest
+  | Symbolic.ADDS_imm (dest, src, imm) ->
+      0xB1000000l
+      lor encodeUnsigned12Immediate "ADDS_imm" imm
+      lor (encodeReg src lsl 5)
+      lor encodeReg dest
   | Symbolic.SUBS_imm (dest, src, imm) ->
       let sf = 1l lsl 31 in
       let op = 1l lsl 30 in
@@ -798,19 +819,7 @@ let encodeSymbolicWord instr =
   | Symbolic.B_cond (cond, offset) ->
       let op = 0b01010100l lsl 24 in
       let imm19 = (uint32 offset land 0x7FFFFl) lsl 5 in
-      let condBits =
-        match cond with
-        | ARM64.EQ -> 0b0000l
-        | ARM64.NE -> 0b0001l
-        | ARM64.LT -> 0b1011l
-        | ARM64.GT -> 0b1100l
-        | ARM64.LE -> 0b1101l
-        | ARM64.GE -> 0b1010l
-        | ARM64.LO -> 0b0011l
-        | ARM64.HI -> 0b1000l
-        | ARM64.LS -> 0b1001l
-        | ARM64.HS -> 0b0010l
-      in
+      let condBits = encodeCondition cond in
       op lor imm19 lor condBits
   | Symbolic.CMP_imm (src, imm) ->
       let sf = 1l lsl 31 in
@@ -838,38 +847,14 @@ let encodeSymbolicWord instr =
       let s = 0l lsl 29 in
       let opcode = 0b11010100l lsl 21 in
       let rm = 31l lsl 16 in
-      let condCode =
-        match cond with
-        | ARM64.EQ -> 0b0001l
-        | ARM64.NE -> 0b0000l
-        | ARM64.LT -> 0b1010l
-        | ARM64.GT -> 0b1101l
-        | ARM64.LE -> 0b1100l
-        | ARM64.GE -> 0b1011l
-        | ARM64.LO -> 0b0010l
-        | ARM64.HI -> 0b1001l
-        | ARM64.LS -> 0b1000l
-        | ARM64.HS -> 0b0011l
-      in
+      let condCode = Int32.logxor (encodeCondition cond) 1l in
       let condBits = condCode lsl 12 in
       let fixedBits = 0b01l lsl 10 in
       let rn = 31l lsl 5 in
       let rd = encodeReg dest in
       sf lor op lor s lor opcode lor rm lor condBits lor fixedBits lor rn lor rd
   | Symbolic.CSEL (dest, whenTrue, whenFalse, cond) ->
-      let condition =
-        match cond with
-        | ARM64.EQ -> 0b0000l
-        | ARM64.NE -> 0b0001l
-        | ARM64.HS -> 0b0010l
-        | ARM64.LO -> 0b0011l
-        | ARM64.HI -> 0b1000l
-        | ARM64.LS -> 0b1001l
-        | ARM64.GE -> 0b1010l
-        | ARM64.LT -> 0b1011l
-        | ARM64.GT -> 0b1100l
-        | ARM64.LE -> 0b1101l
-      in
+      let condition = encodeCondition cond in
       0x9A800000l
       lor (encodeReg whenFalse lsl 16)
       lor (condition lsl 12)
@@ -1510,19 +1495,7 @@ let encodeSymbolicWithLabels instr currentOffset tryFindCodeLabel dataOffsets
           let instrOffset = byteOffset / 4 in
           let op = 0b01010100l lsl 24 in
           let imm19 = (uint32 instrOffset land 0x7FFFFl) lsl 5 in
-          let condBits =
-            match cond with
-            | ARM64.EQ -> 0b0000l
-            | ARM64.NE -> 0b0001l
-            | ARM64.LT -> 0b1011l
-            | ARM64.GT -> 0b1100l
-            | ARM64.LE -> 0b1101l
-            | ARM64.GE -> 0b1010l
-            | ARM64.LO -> 0b0011l
-            | ARM64.HI -> 0b1000l
-            | ARM64.LS -> 0b1001l
-            | ARM64.HS -> 0b0010l
-          in
+          let condBits = encodeCondition cond in
           op lor imm19 lor condBits
       | None ->
           Crash.crash
