@@ -23,6 +23,10 @@ If the current worktree is on `main` or belongs to another task, create a
 dedicated task branch from the fetched `origin/main` in a separate worktree
 beside the checkout.
 
+For an explicit **enqueue** request, follow the
+[PR handoff](docs/contributing/workflow.md#coordinating-merges-with-optloop)
+from the owning worktree. Preserve the approved head and skip branch updates.
+
 Whenever syncing a task branch, including during review, skip the update
 if it already contains `origin/main`. Fast-forward with
 `git merge --ff-only origin/main` when possible. If the histories diverge,

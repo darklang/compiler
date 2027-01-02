@@ -128,6 +128,13 @@ If the execution environment is unclear, ask before changing the repository.
   `origin/main`, publish the task branch when authorized, and use the
   [GitHub review workflow](docs/contributing/workflow.md#submit-a-pull-request)
   for integration.
+- When the user says **enqueue** for an ordinary PR, they approve its exact
+  published revision for the [next integration batch](docs/contributing/workflow.md#coordinating-merges-with-optloop).
+  Run `optloop enqueue` from that task's clean, matching worktree. Report the
+  PR link, pinned SHA and any pending checks. Stop at handoff. Do not rebase,
+  push, post a GitHub approval or merge as part of this command. Never infer
+  approval from PR creation, a passing test or a previous revision. A new
+  head requires a fresh explicit enqueue. Keep **merge** a separate command.
 - Resolve merge and rebase conflicts without waiting for confirmation. Compare
   both changes with their common ancestor and preserve the intent of each.
   For example, if one branch renames a function and the other fixes a bug in

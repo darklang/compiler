@@ -75,13 +75,23 @@ on the existing branch.
 
 ### Coordinating merges with optloop
 
-Ordinary PRs keep their own branch, checks and review. Only enqueue one on
-an explicit request from the maintainer. From the controller repository use
-`optloop enqueue 42` for PR #42. The [optimization loop](optimization-loop.md)
-reserves the next merge slot when a human maintainer approves the queued
-revision on GitHub and the PR is clean with passing checks. A maintainer
-merges the original PR through GitHub. A new head requires fresh approval
-and explicit re-enrollment. Use `optloop dequeue 42` to leave the queue.
+Say **enqueue** to the Codex session that owns a published PR. This approves
+the current revision for inclusion in an [integration PR](optimization-loop.md#ordinary-prs).
+Only act on an explicit instruction from the user.
+
+1. In the PR's existing worktree, run `optloop enqueue`. The command looks
+   up the branch on GitHub and checks that the worktree is clean and its
+   HEAD matches the open PR against main. If these checks fail, explain
+   the mismatch and stop. Never switch to a different PR or push new work
+   to complete this handoff.
+2. Reply with the PR link, approved SHA and any outstanding checks. Leave
+   the branch alone. The operator can also name a PR explicitly, for example
+   `optloop enqueue 42` approves the current GitHub head of #42.
+3. The controller waits for source CI, merges that exact commit into the next
+   available batch, and verifies the combined tree. A new source commit
+   requires another explicit **enqueue**. Use `optloop dequeue 42` to withdraw
+   before publication. Review and merge the integration PR on GitHub with
+   **Create a merge commit**. An enqueue never authorizes that final merge.
 
 For optloop discovery PRs, review the frozen proposal without rebasing it.
 Their verified compiler and test changes reach main through the integration

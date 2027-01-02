@@ -511,43 +511,137 @@ class QueueTest(unittest.TestCase):
                 self.assertEqual(git("rev-parse", "refs/optloop/measured/" + source), source)
             self.assertIn("(-10.00%)", report)
 
-    def test_ordinary_pr_needs_explicit_queue_and_current_human_approval(self):
-        info = dict(state="OPEN", author=dict(login="writer"), baseRefName="main",
+    def ordinary_info(self, **changes):
+        return dict(number=42, state="OPEN", baseRefName="main",
                     headRefName="maintenance", headRefOid="one", title="Fix parsing",
                     url="https://github.com/darklang/compiler/pull/42", isDraft=False,
-                    reviewDecision="APPROVED", mergeStateStatus="CLEAN",
-                    statusCheckRollup=[dict(context="ci/circleci: test", state="SUCCESS")])
-        approval = dict(user=dict(login="reviewer", type="User"), author_association="MEMBER",
-                        state="APPROVED", commit_id="one")
-        with patch.object(pipeline, "ordinary_info", return_value=info) as lookup, \
-                patch.object(loop, "herdr"), patch.object(loop, "output") as output:
+                    reviewDecision="", statusCheckRollup=[dict(context="ci/circleci: test", state="SUCCESS")]) | changes
+
+    def test_enqueue_current_branch_requires_clean_published_head(self):
+        info = self.ordinary_info()
+        with patch.object(pipeline, "ordinary_info", return_value=info) as lookup, patch.object(loop, "git") as git:
+            for answers in [("main",), ("",), ("maintenance", "dirty"), ("maintenance", "", "older")]:
+                git.side_effect = answers
+                with self.assertRaises(ValueError):
+                    pipeline.enqueue(self.db)
+                self.assertEqual(self.db.execute("SELECT COUNT(*) FROM train").fetchone()[0], 0)
+            git.side_effect = ["maintenance", "", "one"]
+            self.assertIn("#42 at one", pipeline.enqueue(self.db))
+            lookup.assert_called_with("maintenance")
+            self.assertEqual(loop.backlog(self.db), 0)
+
+    def test_explicit_enqueue_is_approval_only_for_that_revision(self):
+        info = self.ordinary_info()
+        with patch.object(pipeline, "ordinary_info", return_value=info) as lookup, patch.object(loop, "herdr"):
             pipeline.refresh_train(self.db)
             lookup.assert_not_called()
             pipeline.enqueue(self.db, 42)
-            self.assertIsNone(pipeline.ordinary_slot(self.db))
-            for invalid in [dict(user=dict(login="bot", type="Bot")), dict(commit_id="old"),
-                            dict(user=info["author"] | {"type": "User"}), dict(state="DISMISSED"),
-                            dict(author_association="CONTRIBUTOR")]:
-                output.return_value = json.dumps([[approval | invalid]])
+            for change in (dict(isDraft=True), dict(reviewDecision="CHANGES_REQUESTED"),
+                           dict(statusCheckRollup=[]), dict(statusCheckRollup=[dict(state="FAILURE")])):
+                lookup.return_value = info | change
                 pipeline.refresh_train(self.db)
-                self.assertIsNone(pipeline.ordinary_slot(self.db))
-            output.return_value = json.dumps([[approval]])
-            info["mergeStateStatus"] = "DIRTY"
+                self.assertFalse(pipeline.ordinary_candidates(self.db))
+            lookup.return_value = info
             pipeline.refresh_train(self.db)
-            self.assertIsNone(pipeline.ordinary_slot(self.db))
-            info["mergeStateStatus"] = "CLEAN"
-            pipeline.refresh_train(self.db)
-            self.assertEqual(pipeline.ordinary_slot(self.db)["number"], 42)
-            self.assertIn("Merge slot", loop.render_dashboard(self.db, 145))
-            with tempfile.TemporaryDirectory() as tmp, patch.object(pipeline, "integrate") as integrate:
-                pipeline.create_batch(self.db, [], "base")
-                pipeline.process(self.db, Path(tmp))
-                integrate.assert_not_called()
+            row, = pipeline.ordinary_candidates(self.db)
+            self.assertTrue(pipeline.ready(self.db, row))
+            self.assertIn("#42   Queued", loop.render_dashboard(self.db, 145))
+            batch = pipeline.create_batch(self.db, [row], "base")
             info["headRefOid"] = "two"
+            self.assertFalse(pipeline.ready(self.db, row))
             pipeline.refresh_train(self.db)
-            self.assertIsNone(pipeline.ordinary_slot(self.db))
+            self.assertFalse(pipeline.batch_rows(self.db, batch))
             self.assertIn("enqueue again", loop.render_dashboard(self.db, 145))
-            self.assertTrue(all(call.args[:2] == ("gh", "api") for call in output.call_args_list))
+            pipeline.enqueue(self.db, 42)
+            pipeline.refresh_train(self.db)
+            self.assertFalse(pipeline.batch_rows(self.db, batch))
+            new, = pipeline.ordinary_candidates(self.db)
+            self.assertEqual(new["head"], "two")
+            self.db.execute("DELETE FROM train WHERE number=42")
+            self.assertFalse(pipeline.ready(self.db, new))
+
+    def test_ordinary_pr_joins_approved_optimizations_and_retires_on_merge(self):
+        row = loop.reserve(self.db)
+        self.db.execute("UPDATE jobs SET state='review',pr='url',checks='verified' WHERE id=?", (row["id"],))
+        self.db.execute("INSERT INTO results VALUES(1,'candidate','base','title','',100,25,200,400)")
+        with patch.object(loop, "herdr"), patch.object(pipeline, "ordinary_info", return_value=self.ordinary_info()):
+            pipeline.decide(self.db, row["id"], "candidate", "approved", "reviewed", "evidence")
+            pipeline.enqueue(self.db, 42)
+            pipeline.refresh_train(self.db)
+            with tempfile.TemporaryDirectory() as tmp, patch.object(pipeline, "integrate") as integrate:
+                pipeline.process(self.db, Path(tmp))
+                integrate.assert_called_once()
+                batch = integrate.call_args.args[-1]
+            self.assertEqual([r["head"] for r in pipeline.batch_rows(self.db, batch)], ["one", "candidate"])
+            self.assertIn("#42, OPT 1", loop.render_dashboard(self.db, 145))
+            with patch.object(pipeline, "pr_info", return_value=dict(headRefOid="combined", state="MERGED")):
+                pipeline.refresh_batch(self.db, dict(batch, head="combined", pr="integration", summary="measured"))
+            self.assertFalse(pipeline.ordinary_candidates(self.db))
+            self.assertEqual(loop.job(self.db, row["id"])["state"], "integrated")
+            self.assertEqual(self.db.execute("SELECT state FROM train").fetchone()[0], "integrated")
+
+    def test_ordinary_merge_preserves_authorship_and_accepts_equal_counts(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp):
+            git = loop.git
+            git("init", "-q", "-b", "main")
+            path = Path(loop.DARK)
+            path.parent.mkdir(parents=True)
+            data = dict(track={}, contract_sha256="hash", compiler=dict(commit="old"),
+                        benchmarks=[dict(name="example", instructions=100)])
+            path.write_text(json.dumps(data))
+            git("add", ".")
+            pipeline.commit("base")
+            git("checkout", "-b", "maintenance")
+            Path("README.md").write_text("Approved documentation")
+            git("add", ".")
+            git("-c", "user.name=Writer", "-c", "user.email=writer@example.org", "commit", "-m", "docs")
+            approved = git("rev-parse", "HEAD")
+            git("remote", "add", "origin", ".")
+            git("update-ref", "refs/pull/42/head", approved)
+            git("checkout", "main")
+            Path("unrelated").write_text("Keep me")
+            git("add", ".")
+            pipeline.commit("main advanced")
+            base = git("rev-parse", "HEAD")
+            git("checkout", "--detach", base)
+            with patch.object(pipeline, "ordinary_info", return_value=self.ordinary_info(headRefOid=approved)):
+                pipeline.enqueue(self.db, 42)
+                pipeline.refresh_train(self.db)
+                row, = pipeline.ordinary_candidates(self.db)
+                with self.assertRaisesRegex(ValueError, "changed"):
+                    pipeline.apply_candidate(dict(row, head="wrong"))
+                self.assertEqual(git("rev-parse", "HEAD"), base)
+                pipeline.apply_candidate(row)
+                with patch.object(loop, "run_gates"), patch.object(loop, "measurements", return_value=data), \
+                        patch.object(loop, "comparisons", return_value=[("example", 100, 50, 100)]), \
+                        patch.object(loop, "RUST", loop.DARK):
+                    report = pipeline.record_step(self.db, dict(id=1), row, Path("."), None, True, base)
+                self.assertIn("Unchanged instructions", report)
+                self.assertEqual(git("rev-parse", "HEAD^1"), base)
+                self.assertEqual(git("rev-parse", "HEAD^2"), approved)
+                self.assertEqual(git("log", "-1", "--format=%an", "HEAD^2"), "Writer")
+                self.assertEqual(git("rev-parse", "maintenance"), approved)
+                self.assertEqual(git("diff", "--name-only", base, "HEAD"), "README.md")
+                self.assertEqual(Path("unrelated").read_text(), "Keep me")
+
+    def test_withdrawal_prevents_publication_and_holds_a_published_batch(self):
+        with patch.object(pipeline, "ordinary_info", return_value=self.ordinary_info()), \
+                patch.object(loop, "herdr"), tempfile.TemporaryDirectory() as tmp:
+            pipeline.enqueue(self.db, 42)
+            pipeline.refresh_train(self.db)
+            rows = pipeline.ordinary_candidates(self.db)
+            batch = pipeline.create_batch(self.db, rows, "base")
+            self.db.execute("DELETE FROM train WHERE number=42")
+            with patch.object(loop, "git", return_value="") as git, patch.object(loop, "output") as output:
+                pipeline.publish_batch(self.db, batch, "base", rows, Path(tmp), "equal", "example")
+                output.assert_not_called()
+                self.assertNotIn("push", [call.args[0] for call in git.call_args_list])
+            self.assertEqual(self.db.execute("SELECT state FROM batches").fetchone()[0], "cancelled")
+            self.db.execute("UPDATE batches SET state='published',head='combined',pr='integration'")
+            published = self.db.execute("SELECT * FROM batches").fetchone()
+            with patch.object(pipeline, "pr_info", return_value=dict(headRefOid="combined", state="OPEN")):
+                pipeline.refresh_batch(self.db, published)
+            self.assertEqual(self.db.execute("SELECT state FROM batches").fetchone()[0], "held")
 
     def test_discovery_cannot_enter_ordinary_merge_queue(self):
         info = dict(state="OPEN", baseRefName="main", headRefName="opt/4-foo")

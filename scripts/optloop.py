@@ -145,6 +145,8 @@ def database(path):
         CREATE TABLE IF NOT EXISTS train (
           number INTEGER PRIMARY KEY, head TEXT NOT NULL, title TEXT NOT NULL,
           state TEXT NOT NULL, detail TEXT NOT NULL, queued INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS batch_prs (
+          batch INTEGER, number INTEGER, head TEXT, PRIMARY KEY(batch,number));
         CREATE TABLE IF NOT EXISTS batches (
           id INTEGER PRIMARY KEY, state TEXT NOT NULL, base TEXT, head TEXT, pr TEXT,
           detail TEXT NOT NULL, summary TEXT, size INTEGER NOT NULL);
@@ -514,6 +516,14 @@ src/ and test/ may change. Check open PRs for overlap.
 Profile the actual overhead vs Rust. Identify a general compiler optimization, never
 special-case names, constants or inputs. Demonstrate applicability on an independent
 small program, include semantic boundary tests and time the compiler pass per docs.
+Before publishing, alternate fresh parent and candidate compilations on the
+target and an independent representative input. Record the pass cost and median
+end-to-end times per input. If any median compilation time increases by more
+than 5%, investigate contention and profile the extra work. Go back to optimizing
+the pass in this same worktree, preserving coverage and runtime gains. Remeasure
+all inputs and reverify the final revision. Never publish over-budget work or
+skip a slow input. If you cannot meet the budget, report the measurements and
+park the unpublished attempt. For an existing PR, report blocked instead.
 Apply ARM64 optimizations on x64 too. Prefer a shared pass. For an ARM64
 backend change implement the analogous x64 optimization, run appropriate
 checks on both architectures and document evidence in the PR. If x64
@@ -926,22 +936,23 @@ def render_dashboard(db, width, color=False, history=10, operations=False):
                      + (paint(f"   ·   {len(scores)} workloads", MUTED) if width >= 68 else ""))
     batches = db.execute("""SELECT * FROM batches WHERE state IN ('queued','building','published','held')
                             ORDER BY state='queued',id""").fetchall()
-    ordinary = db.execute("""SELECT * FROM train WHERE state IN ('waiting','ready','changed')
-                            ORDER BY state!='ready',queued,number""").fetchall()
+    ordinary = db.execute("""SELECT * FROM train t WHERE state IN ('checking','eligible','changed','blocked')
+        AND (t.state!='eligible' OR NOT EXISTS (SELECT 1 FROM batch_prs p JOIN batches b ON b.id=p.batch
+            WHERE p.number=t.number AND p.head=t.head AND b.state IN ('queued','building','published','held')))
+        ORDER BY state!='eligible',queued,number""").fetchall()
     if batches or ordinary:
         lines.extend(["", section("🚂 INTEGRATION")])
-    occupied = any(b["pr"] for b in batches)
     for row in ordinary:
-        ready = row["state"] == "ready"
-        label = "Next" if ready and occupied else "Merge slot" if ready else row["detail"]
-        lines.append(paint(f"  #{row['number']}   {label}   ", MINT if ready else GOLD)
+        label = "Queued" if row["state"] == "eligible" else row["detail"]
+        lines.append(paint(f"  #{row['number']}   {label}   ", MINT if row["state"] == "eligible" else GOLD)
                      + row["title"])
-        occupied = occupied or ready
     for batch in batches:
         members = db.execute("SELECT job FROM members WHERE batch=? ORDER BY job", (batch["id"],))
-        names = ", ".join(str(m[0]) for m in members)
+        names = [f"#{r[0]}" for r in db.execute("SELECT number FROM batch_prs WHERE batch=? ORDER BY rowid",
+                                               (batch["id"],))]
+        names.extend(f"OPT {m[0]}" for m in members)
         pr = " #" + batch["pr"].split("/")[-1] if batch["pr"] else ""
-        line = f"  Batch {batch['id']}{pr} · OPT {names} · {batch['state']}"
+        line = f"  Batch {batch['id']}{pr} · {', '.join(names)} · {batch['state']}"
         if operations or batch["state"] in ("held", "published"):
             line += "   " + dashboard_note(batch["detail"])
         lines.append(paint(line, GOLD if batch["state"] == "held" else SKY, True))
@@ -1161,8 +1172,9 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     start = sub.add_parser("start", help="Run the controller and dashboard in this pane")
     start.add_argument("--workers", type=int, choices=range(1, LIMIT + 1), default=2)
-    for name in ("enqueue", "dequeue"):
-        sub.add_parser(name, help="Manage an ordinary PR in the merge queue").add_argument("number", type=int)
+    enqueue = sub.add_parser("enqueue", help="Approve the current PR or a numbered PR for batch integration")
+    enqueue.add_argument("number", nargs="?", type=int, help="defaults to this branch's published PR")
+    sub.add_parser("dequeue", help="Withdraw an ordinary PR from integration").add_argument("number", type=int)
     for name in ("approve", "reject"):
         decision = sub.add_parser(name, help="Decide admission for a specific discovery revision")
         decision.add_argument("id", type=int)
@@ -1193,6 +1205,8 @@ def main():
     publish_parser.add_argument("--lease")
     args = parser.parse_args()
     directory = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")) / "optloop"
+    if args.command == "enqueue" and not (directory / "queue.sqlite").is_file():
+        raise ValueError("Use a worktree of the repository running optloop")
     directory.mkdir(exist_ok=True)
     os.chdir(git("rev-parse", "--show-toplevel"))
     db = database(directory / "queue.sqlite")
@@ -1201,7 +1215,12 @@ def main():
         serve(db, directory, args.workers)
     elif args.command == "enqueue":
         import optloop_integrate as integration
-        integration.enqueue(db, args.number)
+        if not control(db)["heartbeat"]:
+            raise ValueError("No controller has started in this repository")
+        print(integration.enqueue(db, args.number))
+        if time.time() - control(db)["heartbeat"] > 150 or control(db)["mode"] != "running":
+            print("Controller paused or offline · approval saved")
+        return
     elif args.command == "dequeue":
         if not db.execute("DELETE FROM train WHERE number=?", (args.number,)).rowcount:
             raise ValueError("No such queued PR")

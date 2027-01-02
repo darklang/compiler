@@ -30,8 +30,9 @@ repository, run any of the following commands with the same script.
 | `prioritize fft` | Move an unassigned loss to the front |
 | `skip fft` | Exclude it from future assignments |
 | `show 1` | Read OPT 1's explanation, PR link, exact counts and both multiplier changes |
-| `enqueue 42` | Explicitly queue the current revision of ordinary PR #42 for a separate merge slot |
-| `dequeue 42` | Remove the reservation without changing the PR |
+| `enqueue` | Approve the current branch's published PR for the next available integration batch |
+| `enqueue 42` | Approve the current GitHub head of ordinary PR #42 by number |
+| `dequeue 42` | Withdraw approval before publication without changing the source PR |
 | `approve ID HEAD "reason"` | Admit an exception for the exact revision printed by `show ID` after maintainer review |
 | `reject ID HEAD "reason"` | Remove that revision from consideration without closing its PR |
 | `retry-batch ID` | Retry a held integration after resolving the blocker |
@@ -101,6 +102,22 @@ wheel, ↑/↓ or `j`/`k`. Page Up and Page Down move a screen at a time. Press
 your scroll position. `optloop status` prints all benchmarks at once.
 Redirected output omits terminal control sequences, and `NO_COLOR` disables color.
 
+## Compile-time checks before publication
+
+The worker [profiles the pass](compile-time-optimization.md) and alternates
+fresh parent and candidate compilations on both the target and an independent
+representative input. Record the medians, sample ranges and workload for each.
+If any end-to-end median grows by more than 5%, check for host contention,
+find the extra work and optimize the implementation in the same session.
+Preserve the cases covered and generated code quality. Repeat the comparisons
+on all inputs and verify the final revision. For example, 1,000 ms to 1,060 ms
+requires another pass even if the resulting program runs faster.
+
+If the worker cannot meet the budget, park an unpublished attempt with the
+timings and findings. For an existing PR, report the blocker to the maintainer
+and leave the published revision unchanged. Existing backlog follow-ups are
+assigned manually to their original sessions.
+
 ## Frozen discovery and admission
 
 Use `run COMMAND ARGS...` for expensive targeted commands. Two slots are
@@ -118,7 +135,7 @@ revision. Discovery PRs remain visible on GitHub and stay at their measured
 base when main advances. Only the discovery push carries the CircleCI skip
 marker. The integration branch and main run their normal pipelines.
 Old PRs with recorded snapshots remain eligible. Only compiler and test
-changes enter a batch. Keep raw experiments out of Git.
+changes from discoveries enter a batch. Keep raw experiments out of Git.
 
 A fresh read-only Codex review receives the source/test diff and PR evidence.
 The controller checks the PR head, verified tree, workload contract, CI and
@@ -146,24 +163,32 @@ workers share a local trust boundary and normal shell access.
 
 ## Ordinary PRs
 
-Only an explicit `enqueue` adds an ordinary PR. Wait for a GitHub approval on
-the pinned head from another human owner, member or collaborator. Drafts,
-conflicts, pending or failed checks, and unresolved change requests prevent
-a reservation. An updated head requires explicit enrollment again. Ready
-ordinary PRs get the next available slot in queue order before another
-optimization batch. An already published batch keeps its slot.
+Use the [one-word Codex handoff](workflow.md#coordinating-merges-with-optloop)
+from any linked worktree of the controller repository. A separate clone does
+not share the queue. An explicit **enqueue** is the user's local approval of
+the exact PR head. It neither posts a GitHub review nor overrides repository
+protections. No ordinary PR is selected automatically.
 
-This queue coordinates local publication. It cannot lock the GitHub merge
-button. The controller reads the original PR and review records. It never
-copies, commits, pushes, approves or merges ordinary changes. A maintainer
-merges the original PR through GitHub. Ordinary PRs retain their CI and do
-not count toward the discovery threshold.
+Drafts, outstanding change requests and missing or failed CircleCI checks
+keep a PR waiting. Eligible ordinary PRs go first in the next available batch,
+which may also include approved optimizations. A published batch keeps its
+place. The controller fetches the PR ref, checks its SHA and creates a merge
+commit preserving the original author and commits. It never pushes to the
+source branch. An ordinary change can have identical benchmark results.
+A conflicting source patch or a failed isolated check goes back to the owner.
+
+Before publication the controller rechecks the approved revision. If the
+head changes, ask the owner to resolve any issues and explicitly enqueue
+the new head. If an approval changes after publication, inspect the existing
+integration PR before merging. Withdrawing local approval cannot undo a
+published commit. Ordinary PRs do not count toward the discovery threshold.
 
 ## Integration
 
-One worker takes up to five admitted proposals, including a smaller final
-group. It applies the compiler and test delta of each as a separate commit in
-a disposable worktree on current main. Source conflicts go to the review inbox.
+One worker takes up to five approved changes, including a smaller final
+group. In a disposable worktree on current main, it merges each ordinary PR
+and applies each discovery's compiler and test delta as a separate commit.
+Source conflicts go to the review inbox.
 First, build and measure main itself and refresh the dashboard for that
 revision. A merged compiler change may have left the committed snapshot
 out of date. Use the fresh measurements for the first step and for the
@@ -174,8 +199,8 @@ Before applying the next change it builds the current compiler, measures the
 full suite against the preceding step and records the complete matching
 snapshot and generated reports. On the final step it runs all host gates
 against main and also checks the incremental change. Verification and
-recording must agree. Each target must improve in its own step and remain
-better than main. No workload may regress.
+recording must agree. Each optimization target must improve in its own
+step and remain better than main. No workload may regress.
 
 The worker amends each temporary source commit to include that step's
 measurements. This gives one published commit per optimization. The recorder

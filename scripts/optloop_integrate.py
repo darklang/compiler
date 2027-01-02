@@ -12,37 +12,41 @@ import optloop as loop
 import optloop_review as review
 
 
-def ordinary_info(number):
-    fields = ("state,baseRefName,headRefName,headRefOid,title,url,isDraft,reviewDecision,"
-              "mergeStateStatus,statusCheckRollup,author")
-    return json.loads(loop.output("gh", "pr", "view", str(number), "--repo", loop.REPO, "--json", fields))
+def ordinary_info(selector):
+    fields = ("number,state,baseRefName,headRefName,headRefOid,title,url,isDraft,reviewDecision,"
+              "statusCheckRollup")
+    return json.loads(loop.output("gh", "pr", "view", str(selector), "--repo", loop.REPO, "--json", fields))
 
 
-def enqueue(db, number):
-    info = ordinary_info(number)
+def enqueue(db, number=None):
+    """The operator's explicit instruction approves this exact published revision."""
+    if number is None:
+        branch = loop.git("branch", "--show-current")
+        if not branch or branch == "main" or loop.git("status", "--porcelain"):
+            raise ValueError("Enqueue from a clean task branch with an open PR")
+        info = ordinary_info(branch)
+        if info["headRefName"] != branch or info["headRefOid"] != loop.git("rev-parse", "HEAD"):
+            raise ValueError("Local branch and published PR must match before approval")
+        number = info["number"]
+    else:
+        info = ordinary_info(number)
     if (info["state"] != "OPEN" or info["baseRefName"] != "main"
             or info["headRefName"].startswith("opt/")
             or db.execute("SELECT 1 FROM jobs WHERE pr=?", (info["url"],)).fetchone()):
         raise ValueError("Expected an open ordinary PR against main")
+    head = info["headRefOid"]
+    # A reservation from the previous workflow never constitutes approval.
     db.execute("""INSERT INTO train(number,head,title,state,detail,queued)
-        VALUES(?,?,?,'waiting','Checking approval',unixepoch())
+        VALUES(?,?,?,'checking','Checking CI',unixepoch())
         ON CONFLICT(number) DO UPDATE SET head=excluded.head,title=excluded.title,
-        state=excluded.state,detail=excluded.detail,queued=excluded.queued""",
-        (number, info["headRefOid"], loop.readable(info["title"])))
-    loop.event(db, None, f"Queued #{number} at {info['headRefOid'][:9]} for maintainer review")
-
-
-def approved_revision(reviews, head, author):
-    # A dismissal or a subsequent request for changes cancels that reviewer's approval.
-    latest = {}
-    for entry in reviews:
-        user = entry.get("user") or {}
-        if (user.get("type") == "User" and user.get("login") and user["login"] != author
-                and entry["author_association"] in ("MEMBER", "OWNER", "COLLABORATOR")
-                and entry["state"] in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED")):
-            latest[user["login"]] = entry
-    return (any(r["state"] == "APPROVED" and r["commit_id"] == head for r in latest.values())
-            and not any(r["state"] == "CHANGES_REQUESTED" for r in latest.values()))
+        state=excluded.state,detail=excluded.detail,queued=excluded.queued
+        WHERE train.head!=excluded.head OR train.state NOT IN ('checking','eligible')""",
+        (number, head, loop.readable(info["title"])))
+    message = f"Approved and queued #{number} at {head} for batch integration"
+    if not review.ci_ready(info):
+        message += " · waiting for CI or review checks"
+    loop.event(db, None, message)
+    return message
 
 
 def ordinary_state(number, head):
@@ -51,35 +55,34 @@ def ordinary_state(number, head):
         return info["state"].lower(), "Removed from queue"
     if info["headRefOid"] != head or info["baseRefName"] != "main":
         return "changed", "Revision changed · enqueue again"
-    if info["isDraft"] or info["reviewDecision"] in ("CHANGES_REQUESTED", "REVIEW_REQUIRED"):
-        return "waiting", "Needs review"
-    pages = json.loads(loop.output("gh", "api", f"repos/{loop.REPO}/pulls/{number}/reviews",
-                                  "--paginate", "--slurp"))
-    reviews = [entry for page in pages for entry in page]
-    if not approved_revision(reviews, head, info["author"]["login"]):
-        return "waiting", "Needs approval on this revision"
-    if not review.ci_ready(info) or info["mergeStateStatus"] != "CLEAN":
-        return "waiting", "Check CI or merge conflicts"
-    return "ready", "Awaiting maintainer merge"
+    if info["isDraft"] or info["reviewDecision"] == "CHANGES_REQUESTED":
+        return "checking", "Draft or changes requested"
+    if not review.ci_ready(info):
+        return "checking", "Waiting for CI"
+    return "eligible", "Approved"
 
 
 def refresh_train(db):
-    """Read-only GitHub access. An ordinary PR is never copied into a compiler batch."""
-    rows = db.execute("SELECT * FROM train WHERE state IN ('waiting','ready') ORDER BY queued,number")
+    rows = db.execute("SELECT * FROM train WHERE state IN ('checking','eligible')")
     for row in rows.fetchall():
         number = row["number"]
         try:
             state, detail = ordinary_state(number, row["head"])
         except (KeyError, ValueError, RuntimeError, OSError, subprocess.SubprocessError) as exc:
-            state, detail = "waiting", f"Could not verify approval: {exc}"
-        updated = db.execute("UPDATE train SET state=?,detail=? WHERE number=? AND head=?",
-                             (state, detail, number, row["head"]))
+            state, detail = "checking", f"Could not verify revision: {exc}"
+        updated = db.execute("""UPDATE train SET state=?,detail=?
+            WHERE number=? AND head=? AND state=?""", (state, detail, number, row["head"], row["state"]))
         if updated.rowcount and state != row["state"]:
-            loop.event(db, None, f"PR #{number} · {state} · {detail}", state == "ready")
+            loop.event(db, None, f"PR #{number} · {state} · {detail}", state == "changed")
 
 
-def ordinary_slot(db):
-    return db.execute("SELECT * FROM train WHERE state='ready' ORDER BY queued,number LIMIT 1").fetchone()
+def ordinary_candidates(db):
+    return db.execute("""SELECT *, 'PR #' || number AS name, ? || number AS pr
+        FROM train WHERE state='eligible' ORDER BY queued,number""", (f"https://github.com/{loop.REPO}/pull/",)).fetchall()
+
+
+def ordinary(row):
+    return "number" in row.keys()
 
 
 def pr_info(url):
@@ -168,6 +171,10 @@ def candidates(db):
 
 
 def ready(db, row):
+    if ordinary(row):
+        return (db.execute("SELECT 1 FROM train WHERE number=? AND head=? AND state='eligible'",
+                           (row["number"], row["head"])).fetchone() is not None
+                and ordinary_state(row["number"], row["head"])[0] == "eligible")
     info = pr_info(row["pr"])
     if (not review.ci_ready(info, local_discovery=loop.local_discovery(db, row, row["head"]))
             or evidence_id(info) != row["evidence"]
@@ -180,18 +187,34 @@ def ready(db, row):
             and (not outcome or (outcome[0] == "human" and decision["reason"].startswith("Maintainer: "))))
 
 
-def create_batch(db, rows, base, state="queued"):
-    with loop.transaction(db):
-        key = db.execute("INSERT INTO batches(state,base,detail,size) VALUES(?,?,?,?)",
-                         (state, base, "Waiting for integration", len(rows))).lastrowid
-        db.executemany("INSERT INTO members VALUES(?,?,?)",
-                       [(key, r["id"], r["head"]) for r in rows])
+def insert_batch(db, rows, base, state, detail):
+    key = db.execute("INSERT INTO batches(state,base,detail,size) VALUES(?,?,?,?)",
+                     (state, base, detail, len(rows))).lastrowid
+    db.executemany("INSERT INTO batch_prs VALUES(?,?,?)",
+                   [(key, r["number"], r["head"]) for r in rows if ordinary(r)])
+    db.executemany("INSERT INTO members VALUES(?,?,?)",
+                   [(key, r["id"], r["head"]) for r in rows if not ordinary(r)])
     return db.execute("SELECT * FROM batches WHERE id=?", (key,)).fetchone()
 
 
+def create_batch(db, rows, base, state="queued"):
+    with loop.transaction(db):
+        return insert_batch(db, rows, base, state, "Waiting for integration")
+
+
 def batch_rows(db, batch):
+    prs = {(r["number"], r["head"]) for r in db.execute("SELECT * FROM batch_prs WHERE batch=?", (batch["id"],))}
     members = {(r["job"], r["head"]) for r in db.execute("SELECT * FROM members WHERE batch=?", (batch["id"],))}
-    return [r for r in candidates(db) if (r["id"], r["head"]) in members and r["decision"] == "approved"]
+    return ([r for r in ordinary_candidates(db) if (r["number"], r["head"]) in prs]
+            + [r for r in candidates(db) if (r["id"], r["head"]) in members and r["decision"] == "approved"])
+
+
+def block(db, row, reason):
+    if ordinary(row):
+        db.execute("UPDATE train SET state='blocked',detail=? WHERE number=? AND head=?",
+                   (reason, row["number"], row["head"]))
+    else:
+        decide(db, row["id"], row["head"], "human", reason, row["evidence"])
 
 
 def stage(db, batch, state, detail):
@@ -205,16 +228,14 @@ def split(db, batch, rows, reason):
         return
     if len(rows) == 1:
         row = rows[0]
-        decide(db, row["id"], row["head"], "human", "Integration failed: " + reason, row["evidence"])
+        block(db, row, "Integration failed: " + reason)
         stage(db, batch, "failed", reason)
         return
     mid = len(rows) // 2
     with loop.transaction(db):
         db.execute("UPDATE batches SET state='split',detail=? WHERE id=?", (reason, batch["id"]))
         for group in (rows[:mid], rows[mid:]):
-            key = db.execute("INSERT INTO batches(state,base,detail,size) VALUES('queued',?,?,?)",
-                             (batch["base"], f"Isolating batch {batch['id']}", len(group))).lastrowid
-            db.executemany("INSERT INTO members VALUES(?,?,?)", [(key, r["id"], r["head"]) for r in group])
+            insert_batch(db, group, batch["base"], "queued", f"Isolating batch {batch['id']}")
     loop.event(db, None, f"Batch {batch['id']} split for isolation: {reason}", True)
 
 
@@ -223,7 +244,32 @@ def commit(message, *, amend=False):
              "commit", *(["--amend"] if amend else []), "-m", message)
 
 
+def merge_ordinary(row):
+    """Keep the original PR commits reachable through the exact approved second parent."""
+    head = row["head"]
+    loop.git("fetch", "--no-tags", "origin", f"refs/pull/{row['number']}/head")
+    if loop.git("rev-parse", "FETCH_HEAD") != head:
+        raise ValueError(f"{row['name']} changed · enqueue again")
+    try:
+        loop.git("-c", "user.name=Codex", "-c", "user.email=codex@users.noreply.github.com",
+                 "merge", "--no-ff", "--no-commit", head)
+    except RuntimeError as exc:
+        conflicts = set(loop.git("diff", "--diff-filter=U", "--name-only", "-z").strip("\0").split("\0"))
+        if not conflicts <= loop.REPORTS | {loop.DARK}:
+            raise ValueError(f"{row['name']} needs conflict resolution on the original PR") from exc
+        # The previous complete snapshot is the baseline for a new full recording.
+        if loop.DARK in conflicts:
+            loop.git("restore", "--source=HEAD", "--staged", "--worktree", "--", loop.DARK)
+        subprocess.run(["./benchmarks/bench", "report"], check=True, capture_output=True)
+        loop.git("add", "--", *sorted(conflicts))
+    if loop.git("rev-parse", "MERGE_HEAD") != head:
+        raise ValueError("Unexpected merge parent")
+    commit(f"Merge {row['name']} for integration\n\nApproved revision {head}")
+
+
 def apply_candidate(row):
+    if ordinary(row):
+        return merge_ordinary(row)
     # Apply only the reviewed compiler and test delta. Never merge measurement files.
     patch = subprocess.check_output(["git", "diff", "--binary", "--no-ext-diff", "--no-renames",
                                      row["base"], row["head"], "--", "src", "test"])
@@ -249,6 +295,8 @@ def combined_summary(base, before, head, rows):
     if before["track"] != after["track"] or before["contract_sha256"] != after["contract_sha256"]:
         raise ValueError("Workload contract changed")
     for row in rows:
+        if ordinary(row):
+            continue
         outcome = review.performance(original, measured, row["name"])
         if outcome and outcome[0] == "rejected":
             raise ValueError(f"{row['name']}: {outcome[1]}")
@@ -268,48 +316,67 @@ def record_step(db, batch, row, logs, progress, final, base):
     if source != loop.git("rev-parse", "HEAD"):
         raise ValueError("Source revision changed")
     changes = set(loop.git("diff", "--name-only", "HEAD").splitlines())
-    if loop.DARK not in changes or not changes <= loop.REPORTS | {loop.DARK}:
+    if not changes <= loop.REPORTS | {loop.DARK}:
         raise ValueError("Unexpected recording changes")
     measured = loop.counts(loop.measurements(parent, source, logs / "4.log"))
     baseline = loop.main_snapshot(db, parent)
     before = loop.counts(baseline)
     name = row["name"]
-    outcome = review.performance(before, measured, name)
-    if outcome and outcome[0] == "rejected":
-        raise ValueError(f"{name}: {outcome[1]}")
+    if ordinary(row):
+        if before.keys() != measured.keys() or any(measured[k] > n for k, n in before.items()):
+            raise ValueError(f"{name} changed the workload set or regressed a benchmark")
+    else:
+        outcome = review.performance(before, measured, name)
+        if outcome and outcome[0] == "rejected":
+            raise ValueError(f"{name}: {outcome[1]}")
     snapshot = json.loads(Path(loop.DARK).read_text())
-    if measured != loop.counts(snapshot) or snapshot["compiler"]["commit"] != source:
+    if (measured != loop.counts(snapshot)
+            or (loop.DARK in changes and snapshot["compiler"]["commit"] != source)
+            or (not ordinary(row) and loop.DARK not in changes)):
         raise ValueError("Verification and recording disagree")
     # Keep the original measured source object locally. The recorder embeds its SHA,
     # so the final commit containing those files necessarily has a different SHA.
     loop.git("update-ref", f"refs/optloop/measured/{source}", source)
-    loop.git("add", "--", *sorted(changes))
-    title = loop.result(db, row["id"])["title"].removeprefix("[skip ci] ").strip()
+    if changes:
+        loop.git("add", "--", *sorted(changes))
+    if ordinary(row):
+        title = f"Merge {name} · {row['title']}"
+        delta = "Unchanged instructions" if before == measured else "Improved instructions"
+        origin = "Approved PR"
+    else:
+        title = loop.result(db, row["id"])["title"].removeprefix("[skip ci] ").strip()
+        delta = f"{before[name]:,} → {measured[name]:,} ({measured[name]/before[name]-1:+.2%})"
+        origin = "Discovery"
     if "[skip ci]" in title.lower() or "[ci skip]" in title.lower():
-        title = f"Optimize {name}"
-    delta = f"{before[name]:,} → {measured[name]:,} ({measured[name]/before[name]-1:+.2%})"
-    commit(f"{title}\n\n{name}: {delta}\nDiscovery: {row['pr']} at {row['head']}\nMeasured-Revision: {source}",
+        title = f"Integrate {name}"
+    commit(f"{title}\n\n{name}: {delta}\n{origin}: {row['pr']} at {row['head']}\nMeasured-Revision: {source}",
            amend=True)
     head = loop.git("rev-parse", "HEAD")
     means = combined_summary(parent, baseline, head, [row])
-    db.execute("INSERT OR REPLACE INTO batch_steps VALUES(?,?,?,?)",
-               (batch["id"], row["id"], head, f"{delta}   {means}"))
+    if ordinary(row):
+        if loop.git("rev-parse", "HEAD^2") != row["head"]:
+            raise ValueError("Integration lost its approved merge parent")
+    else:
+        db.execute("INSERT OR REPLACE INTO batch_steps VALUES(?,?,?,?)",
+                   (batch["id"], row["id"], head, f"{delta}   {means}"))
+    heading = f"### {name} · `{head[:9]}`\n\n{row['pr']} · {delta}\n\n{means}"
+    if before == measured:
+        return heading
     table = ["| Workload | Before | After | Change |", "|---|---:|---:|---:|"]
     for workload, old in sorted(before.items()):
         new = measured[workload]
         if new != old:
             table.append(f"| {workload} | {old:,} | {new:,} | {new/old-1:+.2%} |")
-    return (f"### {name} · `{head[:9]}`\n\n{row['pr']} · {delta}\n\n{means}\n\n"
-            "<details><summary>All improvements from this step</summary>\n\n"
+    return (heading + "\n\n<details><summary>All improvements from this step</summary>\n\n"
             + "\n".join(table) + "\n\n</details>")
 
 
 def batch_description(base, head, rows, summary, results):
-    commits = loop.git("log", "--reverse", "--format=- %h %s", base + ".." + head)
+    commits = loop.git("log", "--reverse", "--first-parent", "--format=- %h %s", base + ".." + head)
     checks = "\n".join(f"- ✅ `{shlex.join(cmd)}`" for cmd in loop.gates(base, True))
     return f"""## Problem
 
-The discovery measurements do not account for interactions between compiler changes.
+Individual PR checks do not cover interactions between the queued changes.
 
 ## Solution
 
@@ -321,8 +388,9 @@ of main before any patches, so earlier unrecorded changes on main are excluded.
 
 ## Implementation details
 
-Each commit links the discovery revision and records the exact pre-amend compiler SHA.
-The snapshot names that measured revision. The published commit adds its generated files.
+Ordinary PRs retain their approved commits through a merge commit. Each optimization
+has its own commit. Measured-Revision identifies the source before attaching reports.
+Equal measurements retain the existing snapshot.
 The original discovery PRs are superseded on merge.
 
 ## Committed
@@ -355,13 +423,12 @@ def publish_batch(db, batch, base, rows, logs, summary, results):
     head = loop.git("rev-parse", "HEAD")
     if loop.git("status", "--porcelain"):
         raise ValueError("Unexpected files after verification")
-    loop.check_diff(base, head)
+    if not any(ordinary(r) for r in rows):
+        loop.check_diff(base, head)
     body = logs / "pr.md"
     body.write_text(batch_description(base, head, rows, summary, results))
     if not all(ready(db, r) for r in rows):
-        raise ValueError("One of the pinned PRs is no longer eligible")
-    if not batch["pr"] and ordinary_slot(db):
-        stage(db, batch, "queued", "Waiting for ordinary PR")
+        stage(db, batch, "held" if batch["pr"] else "cancelled", "PR or approval changed before publication")
         return
     if not active(db) or loop.fetch() != base:
         stage(db, batch, "queued", "Paused or main advanced during verification")
@@ -374,7 +441,7 @@ def publish_batch(db, batch, base, rows, logs, summary, results):
         if info["headRefOid"] != expected or info["state"] != "OPEN" or info["headRefName"] != branch:
             raise ValueError("Integration PR changed during verification")
     loop.git("push", f"--force-with-lease={ref}:{expected}", "origin", f"{head}:{ref}")
-    title = f"Integrate optimization batch {key} ({', '.join(r['name'] for r in rows)})"
+    title = f"Integrate batch {key} ({', '.join(r['name'] for r in rows)})"
     if batch["pr"]:
         url = batch["pr"]
         loop.output("gh", "pr", "edit", url, "--body-file", body)
@@ -392,7 +459,7 @@ def integrate(db, directory, batch):
         stage(db, batch, "held" if batch["pr"] else "cancelled", "Candidate or CI changed")
         return
     with loop.slot(directory, full=True):
-        if not active(db) or (not batch["pr"] and ordinary_slot(db)):
+        if not active(db):
             return
         base = loop.fetch()
         key = batch["id"]
@@ -430,10 +497,15 @@ def integrate(db, directory, batch):
                             db.execute("UPDATE batches SET detail=? WHERE id=?", (detail, key))
 
                         progress("Applying patch")
+                        if ordinary(row) and not ready(db, row):
+                            stage(db, batch, "held" if batch["pr"] else "cancelled", "PR or approval changed")
+                            return
                         try:
                             apply_candidate(row)
+                            if not ordinary(row):
+                                loop.check_diff("HEAD^")
                         except ValueError as exc:
-                            decide(db, row["id"], row["head"], "human", "Patch conflict: " + str(exc), row["evidence"])
+                            block(db, row, "Patch conflict: " + str(exc))
                             stage(db, batch, "held" if batch["pr"] else "cancelled", str(exc))
                             return
                         steps.append(record_step(db, batch, row, logs / str(index), progress,
@@ -470,14 +542,25 @@ def refresh_batch(db, batch):
             for row in landed.fetchall():
                 db.execute("UPDATE jobs SET state='integrated',phase='landed' WHERE id=?", (row["id"],))
                 db.execute("UPDATE publications SET closed=unixepoch(),outcome='merged' WHERE job=?", (row["id"],))
+            db.execute("""UPDATE train SET state='integrated',detail='Landed' WHERE (number,head) IN
+                (SELECT number,head FROM batch_prs WHERE batch=?)""", (batch["id"],))
             db.execute("UPDATE batches SET state='merged',detail='Landed' WHERE id=?", (batch["id"],))
         loop.event(db, None, f"Batch {batch['id']} landed · {batch['summary']}", True)
     elif info["state"] != "OPEN":
         for row in batch_rows(db, batch):
-            decide(db, row["id"], row["head"], "human", "Integration PR closed without merging", row["evidence"])
+            block(db, row, "Integration PR closed without merging")
         stage(db, batch, "closed", "Closed without merging")
+    elif batch["state"] == "held":
+        return  # Keep the hold until an explicit retry or the PR closes.
+    elif db.execute("""SELECT 1 FROM batch_prs p LEFT JOIN train t
+            ON p.number=t.number AND p.head=t.head WHERE p.batch=?
+            AND (t.number IS NULL OR t.state NOT IN ('checking','eligible'))""", (batch["id"],)).fetchone():
+        stage(db, batch, "held", "Ordinary PR changed or withdrawn · do not merge")
     elif info["reviewDecision"] == "CHANGES_REQUESTED" or info["isDraft"]:
         stage(db, batch, "held", "Maintainer action required")
+    elif db.execute("""SELECT 1 FROM batch_prs p JOIN train t ON p.number=t.number AND p.head=t.head
+            WHERE p.batch=? AND t.state='checking'""", (batch["id"],)).fetchone():
+        db.execute("UPDATE batches SET detail='Source checks pending · do not merge' WHERE id=?", (batch["id"],))
     elif batch["base"] != loop.control(db)["base"]:
         stage(db, batch, "queued", "Refresh integration branch only")
     else:
@@ -491,7 +574,7 @@ def process(db, directory):
         if not active(db):
             return
         current = db.execute("SELECT * FROM batches WHERE state IN ('published','building','held')").fetchone()
-        if current and current["state"] == "published":
+        if current and current["pr"] and current["state"] in ("published", "held"):
             try:
                 refresh_batch(db, current)
             except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError) as exc:
@@ -517,10 +600,9 @@ def process(db, directory):
         if current or not active(db):
             return
         batch = db.execute("SELECT * FROM batches WHERE state='queued' ORDER BY id LIMIT 1").fetchone()
-        if ordinary_slot(db) and not (batch and batch["pr"]):
-            return
         if not batch:
-            eligible = [r for r in candidates(db) if r["decision"] == "approved" and r["checks"] == "verified"]
+            eligible = ordinary_candidates(db) + [
+                r for r in candidates(db) if r["decision"] == "approved" and r["checks"] == "verified"]
             if not eligible:
                 return
             batch = create_batch(db, eligible[:5], loop.control(db)["base"])
