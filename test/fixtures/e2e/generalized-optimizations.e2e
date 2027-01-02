@@ -1,0 +1,77 @@
+// Reversed comparisons, affine shifts and an odd final trip.
+let shifted (i: Int64) (n: Int64) (sum: Int64) : Int64 =
+  if n > i then shifted(i + 1s64, n, sum + (4s64 * i + 1s64)) else sum
+
+shifted(-1s64, 4s64, 0s64) = 25s64
+shifted(2s64, 2s64, 7s64) = 7s64
+shifted(2s64, 4s64, 1s64) = 23s64
+
+let mapped (xs: List<Int64>) (k: Int64) : Int64 =
+  let ys = Stdlib.List.map(xs, fun x -> x + k) in
+  Stdlib.List.fold(ys, 1s64, fun acc y -> acc * k - y)
+
+mapped([1s64, 2s64, 3s64], 2s64) = -17s64 // leak_check
+mapped([], 5s64) = 1s64 // leak_check
+
+let parts (s: String) (sep: String) : String =
+  let fields = Stdlib.String.split(s, sep) in
+  Stdlib.List.fold(fields, "", fun acc part -> acc + "[" + part + "]")
+
+parts("::a::::b::", "::") = "[][a][][b][]" // leak_check
+parts("ab", "") = "[a][b]" // leak_check
+parts("", ",") = "[]" // leak_check
+
+let reversed (xs: List<Int64>) : Int64 =
+  Stdlib.List.fold(Stdlib.List.reverse(xs), 0s64, fun acc x -> acc * 10s64 + x)
+
+reversed([1s64, 2s64, 3s64]) = 321s64 // leak_check
+reversed([]) = 0s64 // leak_check
+
+let filtered (xs: List<Int64>) (p: Int64) : Int64 =
+  Stdlib.List.fold(Stdlib.List.filter(xs, fun x -> x > p), 0s64, fun acc x -> acc * 10s64 + x)
+
+filtered([1s64, 3s64, 2s64, 4s64], 2s64) = 34s64 // leak_check
+
+let increment (d: Dict<String, Int64>) (key: String) (delta: Int64) : Dict<String, Int64> =
+  let before = Stdlib.Option.withDefault(Stdlib.Dict.get(d, key), 0s64) in
+  Stdlib.Dict.set(d, key, before + delta)
+
+let d = Dict { "a": 2s64, "b": 3s64 } in let next = increment(d, "a", 9s64) in (Stdlib.Dict.get(d, "a"), Stdlib.Dict.get(next, "a"), Stdlib.Dict.get(next, "b")) = (Some(2s64), Some(11s64), Some(3s64)) // leak_check
+Stdlib.Dict.get(increment((Dict { }), "new", 4s64), "new") = Some(4s64) // leak_check
+let d = Stdlib.List.fold(["a", "b", "a"], (Dict { }), fun acc key -> increment(acc, key, 1s64)) in Stdlib.Dict.get(d, "a") = Some(2s64) // leak_check
+
+let less (a: Int64) (b: Int64) : Bool = a < b
+
+let partition (xs: List<Int64>) (p: Int64) : (List<Int64> * List<Int64> * List<Int64>) =
+  let lo = Stdlib.List.filter(xs, fun x -> less(x, p)) in
+  let eq = Stdlib.List.filter(xs, fun x -> x == p) in
+  let hi = Stdlib.List.filter(xs, fun x -> x > p) in
+  (lo, eq, hi)
+
+partition([2s64, 1s64, 3s64, 0s64], 2s64) = ([1s64, 0s64], [2s64], [3s64]) // leak_check
+
+// A rejected element must not execute a possibly trapping fold body.
+let divided (xs: List<Int64>) : Int64 =
+  Stdlib.List.fold(Stdlib.List.filter(xs, fun x -> x != 0s64), 100s64, fun acc x -> acc / x)
+
+divided([2s64, 0s64, 5s64]) = 10s64 // leak_check
+
+let masked (n: Int64) : Int64 =
+  if 0s64 == Stdlib.BitwiseAnd.bitwiseAnd(3s64, n) then n / 4s64 else n / 2s64
+
+masked(-12s64) = -3s64
+masked(-7s64) = -3s64
+masked(-6s64) = -3s64
+
+let shared (s: String) : List<String> =
+  let pieces = Stdlib.String.split(s, ",") in
+  Stdlib.List.fold(pieces, pieces, fun acc piece -> Stdlib.List.prepend(acc, piece))
+
+shared("a,b") = ["b", "a", "a", "b"] // leak_check
+parts("a\r\nb", "\n") = "[a\r\nb]" // leak_check
+parts("", "") = "" // leak_check
+
+let lastFirst (xs: List<Int64>) : Int64 =
+  Stdlib.List.fold(Stdlib.List.reverse(xs), 0s64, fun acc x -> if acc == 0s64 then x else acc)
+
+lastFirst(Stdlib.List.drop(Stdlib.List.range(1s64, 99s64), 31s64)) = 99s64 // leak_check

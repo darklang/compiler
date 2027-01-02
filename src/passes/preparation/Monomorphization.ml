@@ -168,7 +168,7 @@ let collectTypeApps symbols expr =
   in
   let rec visit specs expr =
     let many specs values = List.fold_left visit specs values in
-    match expr with
+    match TraversalFusion.rewrite symbols expr with
     | C.GenericFuncRef (id, types, _) -> (
         let name = resolve id in
         let types = C.semanticTypeArgs types in
@@ -597,7 +597,7 @@ let replaceTypeAppsCore symbols registry expr =
           | Some _ ->
               Error ("Invalid generic key intrinsic application: " ^ name))
     in
-    match expr with
+    match TraversalFusion.rewrite symbols expr with
     | C.GenericFuncRef (id, args, typ) -> (
         let name =
           match C.functionName id symbols with

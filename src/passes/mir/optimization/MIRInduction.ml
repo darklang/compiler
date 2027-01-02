@@ -60,17 +60,17 @@ let resolveLatchCopy instrs register =
   in
   resolve VRegSet.empty register
 
-let isNativeWrappingIntegerType = function
-  | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64 | AST.TUInt8 | AST.TUInt16
-  | AST.TUInt32 | AST.TUInt64 ->
-      true
-  | _ -> false
+let wrappingWidth = function
+  | AST.TInt8 | AST.TUInt8 -> Some 8L
+  | AST.TInt16 | AST.TUInt16 -> Some 16L
+  | AST.TInt32 | AST.TUInt32 -> Some 32L
+  | AST.TInt64 | AST.TUInt64 -> Some 64L
+  | _ -> None
 
 let isIncrementByOne typ inductionPhi nextValue = function
-  | BinOp (dest, Add, Register source, Int64Const 1L, instructionType)
-  | BinOp (dest, Add, Int64Const 1L, Register source, instructionType)
-    when instructionType = typ ->
-      dest = nextValue && source = inductionPhi
+  | BinOp (dest, op, left, right, instructionType)
+    when instructionType = typ && dest = nextValue ->
+      MIRIntegerFacts.constantStep op left right = Some (inductionPhi, 1L)
   | _ -> false
 
 let registerInstrUsers (cfg : cfg) value =
@@ -174,9 +174,16 @@ let tryAffineExpression cfg latchLabel latch inductionPhi typ isLoopInvariant =
         in
         match scaleInstr with
         | BinOp
-            (scaledValue, Shl, Register source, Int64Const 1L, instructionType)
-          when source = inductionPhi && instructionType = typ ->
-            affine scaledValue (Int64Const 2L)
+            ( scaledValue,
+              Shl,
+              Register source,
+              Int64Const shift,
+              instructionType )
+          when source = inductionPhi && instructionType = typ && shift > 0L
+               && Option.exists (fun width -> shift < width) (wrappingWidth typ)
+          ->
+            affine scaledValue
+              (Int64Const (Int64.shift_left 1L (Int64.to_int shift)))
         | BinOp (scaledValue, Mul, Register source, coefficient, instructionType)
           when source = inductionPhi && instructionType = typ
                && isLoopInvariant coefficient ->
@@ -242,7 +249,7 @@ let tryAffineInductionCandidate (cfg : cfg) predecessors header loopBlocks =
             List.filter_map
               (function
                 | Phi (inductionPhi, sources, Some typ)
-                  when isNativeWrappingIntegerType typ -> (
+                  when Option.is_some (wrappingWidth typ) -> (
                     let initial =
                       List.filter
                         (fun (_, source) -> source = preheader)
@@ -349,8 +356,8 @@ let applyAffineInductionStrengthReductionWithTopology
       let fresh = nextRegisterId cfg in
       let initialScaleOperator, initialScaleOperand =
         match candidate.scaleInstr with
-        | BinOp (_, Shl, _, _, typ) when typ = candidate.valueType ->
-            (Shl, Int64Const 1L)
+        | BinOp (_, Shl, _, shift, typ) when typ = candidate.valueType ->
+            (Shl, shift)
         | _ -> (Mul, candidate.preheaderCoefficient)
       in
       let initialScaled = VReg fresh

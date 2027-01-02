@@ -8,15 +8,7 @@ module C = MIRCopyPropagation
 
 type bound = { index : vReg; limit : operand; body : label; nonnegative : bool }
 
-(* Express a successful guard as a strict signed upper bound. *)
-let strictUpperBound truth op left right =
-  match (truth, op, left, right) with
-  | true, Lt, Register index, limit
-  | false, Gte, Register index, limit
-  | true, Gt, limit, Register index
-  | false, Lte, limit, Register index ->
-      Some (index, limit)
-  | _ -> None
+let strictUpperBound = MIRIntegerFacts.strictUpperBound
 
 let apply (topology : T.loopTopology) dominators (cfg : cfg) =
   let copies = lazy (C.buildCopyMap cfg |> C.resolveCopyMap) in
@@ -60,10 +52,10 @@ let apply (topology : T.loopTopology) dominators (cfg : cfg) =
            | true, Register reg
              when T.dominates cfg.entry (Lazy.force dominators) body pred -> (
                match VRegMap.find_opt reg (Lazy.force definitions) with
-               | Some (BinOp (_, Add, left, right, AST.TInt64)) ->
-                   let left = resolve left and right = resolve right in
-                   (left = Register index && right = Int64Const 1L)
-                   || (right = Register index && left = Int64Const 1L)
+               | Some (BinOp (_, op, left, right, AST.TInt64)) ->
+                   MIRIntegerFacts.constantStep op (resolve left)
+                     (resolve right)
+                   = Some (index, 1L)
                | _ -> false)
            | _ -> false)
          sources

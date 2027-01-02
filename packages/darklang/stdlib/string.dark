@@ -974,3 +974,22 @@ let lastIndexOf(value: String, search: String): Stdlib.Option.Option<Int64> =
             else
                 Stdlib.String.__lastGraphemeIndex(
                     Stdlib.String.__toGraphemes(value), Stdlib.String.__toGraphemes(search), 0, None)
+
+// A split consumed by a fold needs only the current field. The empty
+// separator visits graphemes, with no synthetic leading or trailing field.
+let __foldClusters<'a>(value: String, length: Int64, start: Int64, acc: a, fn: a -> String -> a): a =
+    if start >= length then acc
+    else
+        let stop = Stdlib.String.__clusterEnd(value, start, length) in
+        Stdlib.String.__foldClusters(value, length, stop, fn(acc, Stdlib.String.__byteSlice(value, start, stop)), fn)
+
+let __foldSplitFrom<'a>(value: String, separator: String, start: Int64, acc: a, fn: a -> String -> a): a =
+    let length = Stdlib.String.__byteLength(value) in
+    let width = Stdlib.String.__byteLength(separator) in
+    let index = Stdlib.String.__clusterMatchFrom(value, separator, width, length, start, start) in
+    if index < 0 then fn(acc, Stdlib.String.__byteSlice(value, start, length))
+    else Stdlib.String.__foldSplitFrom(value, separator, index + width, fn(acc, Stdlib.String.__byteSlice(value, start, index)), fn)
+
+let __foldSplit<'a>(value: String, separator: String, init: a, fn: a -> String -> a): a =
+    if Stdlib.String.isEmpty(separator) then Stdlib.String.__foldClusters(value, Stdlib.String.__byteLength(value), 0, init, fn)
+    else Stdlib.String.__foldSplitFrom(value, separator, 0, init, fn)

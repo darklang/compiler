@@ -799,3 +799,35 @@ let __indexedMapIntHelper<'a, 'b>(list: List<a>, fn: BigInt -> a -> b, index: Bi
     | None -> Builtin.listReverse(acc)
     | Some(h) ->
         Stdlib.List.__indexedMapIntHelper<a, b>(Stdlib.List.__tail<a>(list), fn, index + 1z, Stdlib.List.__push<b>(acc, fn(index, h)))
+
+// Fold a reversed list without constructing it. Skew digits and their trees
+// have logarithmic depth. A vector visits each leaf backwards in a tail loop.
+let __foldReverseVector<'a, 'b>(tree: RawPtr, shift: Int64, leaf: RawPtr, slot: Int64, start: Int64, acc: b, fn: b -> a -> b): b =
+    if slot < start then acc
+    else
+        let lane = Stdlib.Int64.__bitwiseAnd(slot, 31) in
+        let current = if lane == 31 then Stdlib.List.__vectorLeafAt(tree, shift, slot) else leaf in
+        Stdlib.List.__foldReverseVector(tree, shift, current, slot - 1, start, fn(acc, __raw_get<a>(current, 8 + lane * 8)), fn)
+
+let __foldReverseTree<'a, 'b>(tree: List<a>, weight: Int64, acc: b, fn: b -> a -> b): b =
+    let node = __list_to_rawptr<a>(tree) in
+    if weight == 1 then fn(acc, __raw_get<a>(node, 0))
+    else
+        let childWeight = (weight - 1) / 2 in
+        let right = Stdlib.List.__foldReverseTree(__raw_get<List<a>>(node, 16), childWeight, acc, fn) in
+        let left = Stdlib.List.__foldReverseTree(__raw_get<List<a>>(node, 8), childWeight, right, fn) in
+        fn(left, __raw_get<a>(node, 0))
+
+let __foldReverse<'a, 'b>(list: List<a>, init: b, fn: b -> a -> b): b =
+    if __list_is_null<a>(list) then init
+    else if __list_get_tag<a>(list) == 4 then
+        let root = __list_to_rawptr<a>(list) in
+        let start = __raw_get<Int64>(root, 0) in
+        let tree = __list_to_rawptr<a>(__raw_get<List<a>>(root, 16)) in
+        let shift = __raw_get<Int64>(root, 24) in
+        let last = start + __raw_get<Int64>(root, 8) - 1 in
+        Stdlib.List.__foldReverseVector(tree, shift, Stdlib.List.__vectorLeafAt(tree, shift, last), last, start, init, fn)
+    else
+        let digit = __list_to_rawptr<a>(list) in
+        let rest = Stdlib.List.__foldReverse(__raw_get<List<a>>(digit, 24), init, fn) in
+        Stdlib.List.__foldReverseTree(__raw_get<List<a>>(digit, 16), __raw_get<Int64>(digit, 0), rest, fn)

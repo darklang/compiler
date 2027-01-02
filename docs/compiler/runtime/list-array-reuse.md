@@ -29,13 +29,14 @@ choice, not a conversion shim. There are no array/skew conversions.
 ### Indexed Boolean lists
 
 After monomorphization, `SpecializeBitmapWorkers` also recognizes a function
-whose body passes a fresh `List.repeat` as the last argument to a scalar-returning
-worker. For example, `nsieve(5000)` passes 5,001 true flags to a recursive
+that passes a fresh Boolean `List.repeat` to a scalar-returning worker.
+The producer can appear inline or in a binding followed by local aliases. For example, `nsieve(5000)` passes 5,001 true flags to a recursive
 sieve. The specialized workers share 79 payload words. The caller releases
 the buffer once the count is available.
 
-The pass clones only workers with a single trailing Boolean list parameter
-and scalar arguments. Each path can read the current version with a matched
+Each cloned worker has one Boolean list parameter and otherwise takes
+only scalars. The list can occupy a different position in each worker.
+A local alias takes over the current version. Each path can read the current version with a matched
 `getAt`, transfer it to another eligible worker, or match `setAt`. Success
 transfers ownership to the updated binding. Failure keeps the original.
 A list-returning worker returns the same buffer, and the caller cannot use

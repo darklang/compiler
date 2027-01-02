@@ -302,11 +302,17 @@ let tryExtract evidence inertScopes functionNames parameterTypes infer
     | Some "Darklang.Stdlib.List.reverse_i64" -> Some (`Reverse AST.TInt64)
     | Some "Darklang.Stdlib.List.reverse_bool" -> Some (`Reverse AST.TBool)
     | Some "Darklang.Stdlib.List.fold_i64_i64" ->
-        Some (`Fold (AST.TInt64, AST.TInt64))
+        Some (`Fold (AST.TInt64, AST.TInt64, `Forward))
     | Some "Darklang.Stdlib.List.fold_bool_i64" ->
-        Some (`Fold (AST.TBool, AST.TInt64))
+        Some (`Fold (AST.TBool, AST.TInt64, `Forward))
     | Some "Darklang.Stdlib.List.fold_bool_bool" ->
-        Some (`Fold (AST.TBool, AST.TBool))
+        Some (`Fold (AST.TBool, AST.TBool, `Forward))
+    | Some "Darklang.Stdlib.List.__foldReverse_i64_i64" ->
+        Some (`Fold (AST.TInt64, AST.TInt64, `Backward))
+    | Some "Darklang.Stdlib.List.__foldReverse_bool_i64" ->
+        Some (`Fold (AST.TBool, AST.TInt64, `Backward))
+    | Some "Darklang.Stdlib.List.__foldReverse_bool_bool" ->
+        Some (`Fold (AST.TBool, AST.TBool, `Backward))
     | _ -> None
   in
   let listOperation expr =
@@ -411,8 +417,14 @@ let tryExtract evidence inertScopes functionNames parameterTypes infer
     | _ -> bindSimpleScalar state name expr
   and bindSimpleScalar state name expr =
     match listOperation expr with
-    | Some (`Fold (element, acc), [ input; initial; fn ]) ->
-        let* source, next = list ~expected:element state input in
+    | Some (`Fold (element, acc, direction), [ input; initial; fn ]) ->
+        (* A closed region can reuse its private buffer. Recover the reverse
+           transform here so fusion does not force the persistent-list path. *)
+        let* source, next =
+          match direction with
+          | `Forward -> list ~expected:element state input
+          | `Backward -> transform state input element L.Reverse
+        in
         let* initial = operand state (( = ) acc) initial in
         let* fn = callback state (AST.TFunction ([ acc; element ], acc)) fn in
         if source.H.typ <> AST.TList element then None

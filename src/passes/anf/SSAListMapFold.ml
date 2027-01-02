@@ -26,22 +26,27 @@ let totalScalar types = function
 
 type callback = {
   closure : A.tempId;
+  env : A.typedParam;
+  captures : A.atom list;
+  captureTypes : AST.semanticType list;
   definition : S.functionDef;
   parameters : A.typedParam list;
   operations : (A.typedParam * A.cExpr) list;
   returned : A.atom;
 }
 
-let callback definitions closures closure =
-  let* target = M.find_opt closure closures in
+let callback definitions closures closure resultType =
+  let* target, captures = M.find_opt closure closures in
   let* (definition : S.functionDef) =
     FunctionIdMap.tryFind target definitions
   in
   match definition.S.typedParams with
-  | env :: parameters
-    when env.A.typ = AST.TTuple [ AST.TInt64 ]
+  | ({ A.typ = AST.TTuple (AST.TInt64 :: captureTypes); _ } as env)
+    :: parameters
+    when List.length captureTypes = List.length captures
+         && List.for_all scalarType captureTypes
          && List.for_all (fun param -> param.A.typ = AST.TInt64) parameters
-         && definition.S.returnType = AST.TInt64
+         && definition.S.returnType = resultType
          && S.LabelMap.cardinal definition.S.blocks = 1 -> (
       let* block = S.LabelMap.find_opt definition.S.entry definition.S.blocks in
       let types = definition.S.freshValueTypes in
@@ -53,58 +58,113 @@ let callback definitions closures closure =
             | [] -> Some (List.rev reversed)
             | (id, operation) :: rest ->
                 let* typ = M.find_opt id types in
-                if scalarType typ && totalScalar types operation then
+                let operation =
+                  SSATraversal.expandPrimitive definitions operation
+                in
+                let safe =
+                  match operation with
+                  | A.TupleGet (A.Var id, index) when id = env.A.id ->
+                      index >= 1 && index <= List.length captures
+                  | _ -> totalScalar types operation
+                in
+                if scalarType typ && safe then
                   check (({ A.id; typ }, operation) :: reversed) rest
                 else None
           in
           let* operations = check [] block.S.operations in
-          Some { closure; definition; parameters; operations; returned }
+          Some
+            {
+              closure;
+              env;
+              captures;
+              captureTypes;
+              definition;
+              parameters;
+              operations;
+              returned;
+            }
       | _ -> None)
   | _ -> None
 
 let compose id name map (mapInput : A.typedParam) fold (element : A.typedParam)
     =
   let definition = fold.definition in
-  let (types, _, substitutions), mappedOperations =
+  (* Fold projections retain their offsets. Mapper captures follow them in
+     the combined environment and remain ordinary arguments at every site. *)
+  let env =
+    {
+      fold.env with
+      A.typ = AST.TTuple (AST.TInt64 :: (fold.captureTypes @ map.captureTypes));
+    }
+  in
+  let (types, gen, substitutions), mappedOperations =
     List.fold_left_map
       (fun (types, gen, substitutions) ((param : A.typedParam), operation) ->
         let id, gen = A.freshVar gen in
-        let mapped = ANFSubstitution.substCExpr substitutions operation in
+        let mapped =
+          match operation with
+          | A.TupleGet (A.Var source, index) when source = map.env.A.id ->
+              A.TupleGet (A.Var env.A.id, index + List.length fold.captures)
+          | _ -> ANFSubstitution.substCExpr substitutions operation
+        in
         ( ( M.add id param.A.typ types,
             gen,
             M.add param.A.id (A.Var id) substitutions ),
           (id, mapped) ))
-      ( definition.S.freshValueTypes,
+      ( M.add env.A.id env.A.typ definition.S.freshValueTypes,
         S.freshValueGenerator definition,
         M.singleton mapInput.A.id (A.Var element.A.id) )
       map.operations
   in
   let mapped = ANFSubstitution.substAtom substitutions map.returned in
-  let substitute = M.singleton element.A.id mapped in
+  let filtering = map.definition.S.returnType = AST.TBool in
+  let substitute =
+    if filtering then M.empty else M.singleton element.A.id mapped
+  in
   let foldedOperations =
     List.map
       (fun ((param : A.typedParam), operation) ->
         (param.A.id, ANFSubstitution.substCExpr substitute operation))
       fold.operations
   in
+  let returned = ANFSubstitution.substAtom substitute fold.returned in
+  let types, final, returned =
+    match (filtering, fold.parameters) with
+    | true, acc :: _ ->
+        (* Both callbacks are total, so evaluating the rejected item's scalar
+           result and selecting the old accumulator is unobservable. *)
+        let id, _ = A.freshVar gen in
+        ( M.add id acc.A.typ types,
+          [ (id, A.IfValue (mapped, returned, A.Var acc.A.id)) ],
+          A.Var id )
+    | _ -> (types, [], returned)
+  in
   let entry = definition.S.entry in
   let block : S.block =
     {
       S.label = entry;
       parameters = [];
-      operations = mappedOperations @ foldedOperations;
-      terminator = S.Return (ANFSubstitution.substAtom substitute fold.returned);
+      operations = mappedOperations @ foldedOperations @ final;
+      terminator = S.Return returned;
     }
   in
   {
     definition with
     S.id;
     name;
+    typedParams = env :: fold.parameters;
     blocks = S.LabelMap.singleton entry block;
     freshValueTypes = types;
   }
 
-type mapSite = { result : A.tempId; input : A.atom; callback : callback }
+type mapSite = {
+  earlierClosures : (AST.functionId * A.atom list) M.t;
+  removed : A.tempId list;
+  result : A.tempId;
+  input : A.atom;
+  callback : callback;
+}
+
 type workers = { budget : int; definitions : S.functionDef FunctionIdMap.t }
 
 let workerFor functionIds workers map mapInput fold element =
@@ -126,20 +186,31 @@ let workerFor functionIds workers map mapInput fold element =
             definitions = FunctionIdMap.add id worker workers.definitions;
           } )
 
-let rewriteBlock functionIds mapId foldId definitions counts types workers
+let rewriteBlock functionIds producers foldId definitions counts types workers
     (block : S.block) =
   let singleUse id = M.find_opt id (Lazy.force counts) = Some 1 in
   let rec scan closures pending edits workers = function
     | [] -> (edits, workers)
     | (id, operation) :: rest -> (
         match operation with
-        | A.ClosureAlloc (target, []) ->
-            scan (M.add id target closures) pending edits workers rest
-        | A.Call (target, [ input; A.Var closure ]) when target = mapId ->
+        | A.ClosureAlloc (target, captures) ->
+            scan
+              (M.add id (target, captures) closures)
+              pending edits workers rest
+        | A.Call (target, [ input; A.Var closure ])
+          when List.mem_assoc target producers ->
             let pending =
               if singleUse id && singleUse closure then
-                let* found = callback definitions closures closure in
-                Some { result = id; input; callback = found }
+                let* resultType = List.assoc_opt target producers in
+                let* found = callback definitions closures closure resultType in
+                Some
+                  {
+                    earlierClosures = closures;
+                    removed = [ id ];
+                    result = id;
+                    input;
+                    callback = found;
+                  }
               else None
             in
             scan closures pending edits workers rest
@@ -147,30 +218,55 @@ let rewriteBlock functionIds mapId foldId definitions counts types workers
           when target = foldId -> (
             let fusion =
               let* map = pending in
-              if map.result <> mapped || not (singleUse closure) then None
+              if
+                map.result <> mapped
+                || (not (singleUse closure))
+                || map.callback.captures <> []
+                   && M.mem closure map.earlierClosures
+              then None
               else
-                let* fold = callback definitions closures closure in
+                let* fold = callback definitions closures closure AST.TInt64 in
                 match (map.callback.parameters, fold.parameters) with
                 | [ mapInput ], [ _; element ] ->
                     let* worker, workers =
                       workerFor functionIds workers map.callback mapInput fold
                         element
                     in
-                    Some (map, worker, workers)
+                    Some
+                      ( map,
+                        worker,
+                        fold.captures @ map.callback.captures,
+                        workers )
                 | _ -> None
             in
             match fusion with
-            | Some (map, worker, workers) ->
+            | Some (map, worker, captures, workers) ->
+                (* Rebuild at the fold closure site. Mapper captures are
+                   available here only if this closure follows the producer. *)
                 let edits =
-                  edits |> M.add map.result None
-                  |> M.add map.callback.closure None
-                  |> M.add closure (Some (A.ClosureAlloc (worker.S.id, [])))
+                  List.fold_left
+                    (fun edits id -> M.add id [] edits)
+                    edits
+                    (map.callback.closure :: map.removed)
+                  |> M.add closure
+                       [ (closure, A.ClosureAlloc (worker.S.id, captures)) ]
                   |> M.add id
-                       (Some
-                          (A.Call (target, [ map.input; initial; A.Var closure ])))
+                       [
+                         ( id,
+                           A.Call (target, [ map.input; initial; A.Var closure ])
+                         );
+                       ]
                 in
                 scan closures None edits workers rest
             | None -> scan closures None edits workers rest)
+        | A.Atom (A.Var alias) | A.TypedAtom (A.Var alias, _) ->
+            let pending =
+              match pending with
+              | Some map when map.result = alias && singleUse id ->
+                  Some { map with result = id; removed = id :: map.removed }
+              | _ -> pending
+            in
+            scan closures pending edits workers rest
         | _ ->
             let pending =
               if totalScalar types operation then pending else None
@@ -178,37 +274,33 @@ let rewriteBlock functionIds mapId foldId definitions counts types workers
             scan closures pending edits workers rest)
   in
   let edits, workers = scan M.empty None M.empty workers block.S.operations in
-  if M.is_empty edits then (block, types, workers)
-  else
-    let operations =
-      List.filter_map
-        (fun (id, operation) ->
-          match M.find_opt id edits with
-          | Some replacement ->
-              Option.map (fun replacement -> (id, replacement)) replacement
-          | None -> Some (id, operation))
-        block.S.operations
-    in
-    let types =
-      M.fold
-        (fun id replacement types ->
-          match replacement with None -> M.remove id types | Some _ -> types)
-        edits types
-    in
-    ({ block with S.operations }, types, workers)
+  ( SSATraversal.rewriteBlock edits block,
+    SSATraversal.rewriteTypes edits types,
+    workers )
 
 let fuse functionIds functions =
   let resolve name = StringOrder.Map.find_opt name functionIds in
-  match
-    ( resolve "Darklang.Stdlib.List.map_i64_i64",
-      resolve "Darklang.Stdlib.List.fold_i64_i64" )
-  with
-  | Some mapId, Some foldId ->
+  let producers =
+    List.filter_map
+      (fun (name, typ) ->
+        Option.map
+          (fun id -> (id, typ))
+          (resolve ("Darklang.Stdlib.List." ^ name)))
+      [
+        ("map_i64_i64", AST.TInt64);
+        ("filter_i64", AST.TBool);
+        ("__filter_i64", AST.TBool);
+      ]
+  in
+  match resolve "Darklang.Stdlib.List.fold_i64_i64" with
+  | Some foldId when producers <> [] ->
       let hasMap (func : S.functionDef) =
         S.LabelMap.exists
           (fun _ block ->
             List.exists
-              (function _, A.Call (target, _) -> target = mapId | _ -> false)
+              (function
+                | _, A.Call (target, _) -> List.mem_assoc target producers
+                | _ -> false)
               block.S.operations)
           func.S.blocks
       in
@@ -229,7 +321,7 @@ let fuse functionIds functions =
                 S.LabelMap.fold
                   (fun label block (blocks, types, workers) ->
                     let block, types, workers =
-                      rewriteBlock functionIds mapId foldId
+                      rewriteBlock functionIds producers foldId
                         (Lazy.force definitions) counts types workers block
                     in
                     (S.LabelMap.add label block blocks, types, workers))

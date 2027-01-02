@@ -81,6 +81,13 @@ use a checked defaulted lookup for keys that need no structural validation
 or diagnostic renderer. The helper shares its bitmap membership and packed
 index calculation and carries the remaining hash through each edge.
 
+A defaulted lookup immediately feeding `Dict.set` on the same local
+dictionary and key can share the hash and descent. For example, an Int64
+counter update computes `old + delta` at the insertion point and copies the
+path on return. A collision bucket still uses its ordinary lookup and
+replacement routines. Managed payloads keep the separate operations so
+consuming updates remain available.
+
 Consuming SSA workers also carry dictionaries whose keys and values have
 unobservable destruction. This includes accumulators passed through a known
 fold callback and dictionaries projected from a record or tuple. When a
@@ -196,8 +203,11 @@ closure. The original helper remains available for dynamic call sites.
 A known callback can also pass through a chain of direct helpers, including
 recursive cycles and arguments forwarded into several positions. Specialization
 checks the entire forwarding graph for invocation-only uses and charges the
-shared pair budget for all clones needed by an entry. The existing helper and
-target size limits apply to every eligible body.
+shared pair budget for all clones needed by an entry. The target size
+estimate credits an accumulator shared by the helper and callback, with
+additional credit for recursive forwarding. When several candidates compete
+for the same budget, avoiding a dictionary path copy and transferring list
+state in a single helper take priority.
 
 ## Escape analysis and scalar replacement
 
@@ -321,6 +331,8 @@ digits and mixed vector suffixes resume ordinary indexing at the logical
 position.
 
 Pure complementary Int64 filters over one list can share a stable partition.
+A comparison can appear directly or in a helper whose sole operation is the
+comparison. `SSATraversal` also supplies this proof to map and filter fusion.
 The large-list worker streams one input buffer into three output buffers.
 A sole fold of `Bytes.toList(bytes)` can read the original byte payload in
 order and invoke the same callback on each byte.
@@ -391,6 +403,11 @@ memory dependency because the same offset can hold a reference count.
   loop guard can also prove repeated strict upper-bound checks, and a
   guarded increment-by-one recurrence can prove nonnegativity. Threading a
   known-bit backedge combines consecutive wrapping counter increments.
+  `MIRIntegerFacts` normalizes operand order and branch polarity, so
+  `i < n` on the body edge and `n <= i` on the exit edge agree. An affine
+  shift such as `(i << 2) + 1` advances by four. A zero mask edge can
+  justify an exact signed power-of-two division in either loop threading
+  or instruction selection.
 - threading incoming edges through a Boolean phi branch when that edge
   determines the result. Dead branch elimination also bypasses empty
   regions with a common destination and merges equivalent scalar returns.

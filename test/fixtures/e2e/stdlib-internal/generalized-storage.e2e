@@ -1,0 +1,32 @@
+// A private bitmap may cross bindings and change position between workers.
+// A persistent list of this size cannot fit in the remaining 1 MiB.
+(let clear (flags: List<Bool>) (i: Int64) : List<Bool> =
+   match Stdlib.List.setAt(flags, i, false) with
+   | Error(_) -> flags
+   | Ok(next) -> next
+ let check (i: Int64) (flags: List<Bool>) (n: Int64) : Int64 =
+   match Stdlib.List.getAt(clear(flags, i), i) with
+   | Some(false) -> n
+   | _ -> 0s64
+ let run (n: Int64) : Int64 =
+   let flags = Stdlib.List.repeat(n, true) in
+   let current = flags in
+   check(64s64, current, n)
+ let bytes = 4293918720s64 in
+ let padding = __raw_alloc(bytes) in
+ let result = run(100000s64) in
+ let _ = __raw_free_sized(padding, bytes) in
+ result) = stdout="100000\n" stderr="" isolated=true disable_opt_freelist=true
+
+// A read from a superseded binding requires the persistent representation.
+let oldValue (n: Int64) : Bool =
+  let flags = Stdlib.List.repeat(n, true) in
+  let alias = flags in
+  match Stdlib.List.setAt(alias, 0s64, false) with
+  | Error(_) -> false
+  | Ok(next) ->
+    match Stdlib.List.getAt(flags, 0s64) with
+    | Some(value) -> value
+    | None -> false
+
+oldValue(2s64) = true // leak_check

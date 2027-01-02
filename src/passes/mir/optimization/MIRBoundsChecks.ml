@@ -6,13 +6,8 @@ open MIR
 module F = MIROptimizationFacts
 
 let ordered truth = function
-  | BinOp (_, op, left, right, AST.TInt64) -> (
-      match (op, truth) with
-      | Lt, true | Gte, false -> Some (left, right, true)
-      | Lte, true | Gt, false -> Some (left, right, false)
-      | Gt, true | Lte, false -> Some (right, left, true)
-      | Gte, true | Lt, false -> Some (right, left, false)
-      | _ -> None)
+  | BinOp (_, op, left, right, AST.TInt64) ->
+      MIRIntegerFacts.ordered truth op left right
   | _ -> None
 
 let apply (cfg : cfg) =
