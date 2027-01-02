@@ -240,14 +240,14 @@ let cloneableParameterIndices (func : S.functionDef) =
          else None)
        (List.mapi (fun index param -> (index, param)) func.S.typedParams))
 
-let trigFma = AST.namedFunctionId "Darklang.Stdlib.Math.__trigFma"
-
 let cloneGroups analysis calls functions =
   List.filter_map
     (fun (func : S.functionDef) ->
       match FunctionIdMap.tryFind func.S.id calls with
       | None -> None
-      | Some _ when func.S.id = trigFma || F.FunctionSet.mem func.S.id analysis.F.indirectTargets ->
+      | Some _
+        when NativeIntrinsics.hasNativeBody func.S.id
+             || F.FunctionSet.mem func.S.id analysis.F.indirectTargets ->
           None
       | Some calls ->
           let eligible = cloneableParameterIndices func in
@@ -477,7 +477,7 @@ let specializeProgramWithFunctionNames ?(compiledApart = fun _ -> false) names
   in
   let exposed = List.map exposeKnownIndirectTargets functions in
   let analysis = analyzeProgram exposed in
-  let compiledApart id = id = trigFma || compiledApart id in
+  let compiledApart id = NativeIntrinsics.hasNativeBody id || compiledApart id in
   let rewrites = buildRewriteMap compiledApart analysis exposed in
   let rewritten = List.map (rewriteFunction rewrites) exposed in
   let analysis = analyzeProgram rewritten in

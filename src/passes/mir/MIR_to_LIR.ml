@@ -764,7 +764,6 @@ let directReturnMoves dest typ =
       | L.Physical L.X0 -> []
       | _ -> [ L.Mov (reg, L.Reg (L.Physical L.X0)) ] )
 
-let popCountId = AST.namedFunctionId "Darklang.Stdlib.Int64.__popcount"
 let dictChildIndexId = AST.namedFunctionId "Darklang.Stdlib.Dict.__childIndex"
 
 type arm64BitCount =
@@ -773,7 +772,8 @@ type arm64BitCount =
 
 let arm64BitCount arch name args argTypes returnType =
   match (arch, args, argTypes, returnType) with
-  | Platform.ARM64, [ value ], [ AST.TInt64 ], AST.TInt64 when name = popCountId ->
+  | Platform.ARM64, [ value ], [ AST.TInt64 ], AST.TInt64
+    when name = NativeIntrinsics.popCount64 ->
       Some (CountBits value)
   | Platform.ARM64, [ bitmap; bit ], [ AST.TInt64; AST.TInt64 ], AST.TInt64
     when name = dictChildIndexId ->
@@ -798,8 +798,6 @@ let selectArm64BitCount dest operation state =
             L.PopCount64 (dest, mask);
           ],
         next )
-
-let trigFmaId = AST.namedFunctionId "Darklang.Stdlib.Math.__trigFma"
 
 let selectTrigFma dest left right addend state =
   let* leftLoads, left, state = ensureInFRegister left state in
@@ -1352,7 +1350,7 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
       selectBinOp arch dest op left right typ state
   | M.UnaryOp (dest, op, src) -> selectUnaryOp dest op src state
   | M.Call (dest, name, [ left; right; addend ], [ AST.TFloat64; AST.TFloat64; AST.TFloat64 ], AST.TFloat64)
-    when arch = Platform.ARM64 && name = trigFmaId ->
+    when arch = Platform.ARM64 && name = NativeIntrinsics.trigFma ->
       selectTrigFma (vregToLIRFReg dest) left right addend state
   | M.Call (dest, name, args, argTypes, ret) -> (
       match arm64BitCount arch name args argTypes ret with
@@ -1996,7 +1994,7 @@ let selectBlocksWithModuloChecks arch (_functionName : string)
       when ptr = base && offset = off ->
         loop rest counter currentLabel currentInstrsRev blocksRev currentState
     | [ M.TailCall (name, [ left; right; addend ], [ AST.TFloat64; AST.TFloat64; AST.TFloat64 ], AST.TFloat64) ]
-      when arch = Platform.ARM64 && name = trigFmaId
+      when arch = Platform.ARM64 && name = NativeIntrinsics.trigFma
            && (match block.M.terminator with M.Ret _ -> true | _ -> false) ->
         let+ instrs, next =
           selectTrigFma (L.FPhysical L.D0) left right addend currentState
@@ -2394,11 +2392,11 @@ let convertFunctionsForWithTrace phaseRecorder arch functions variants records
     in
     let tempState = initTempState func in
     let+ cfg =
-      match (arch, func.M.name, func.M.typedParams, func.M.returnType) with
+      match (arch, func.M.typedParams, func.M.returnType) with
       | ( (Platform.ARM64 | Platform.X86_64),
-          "Darklang.Stdlib.Int64.__popcount",
           [ { M.reg; typ = AST.TInt64 } ],
-          AST.TInt64 ) ->
+          AST.TInt64 )
+        when func.M.id = NativeIntrinsics.popCount64 ->
           (* Both targets count all 64 bits, including the sign. The x64
              emitter keeps a software implementation for CPUs without POPCNT. *)
           let entry = convertLabel func.M.cfg.M.entry in
@@ -2410,9 +2408,10 @@ let convertFunctionsForWithTrace phaseRecorder arch functions variants records
             }
           in
           Ok { L.entry; blocks = L.LabelMap.singleton entry block }
-      | ( Platform.ARM64, "Darklang.Stdlib.Math.__trigFma",
+      | ( Platform.ARM64,
           [ { M.reg = left; typ = AST.TFloat64 }; { M.reg = right; typ = AST.TFloat64 }; { M.reg = addend; typ = AST.TFloat64 } ],
-          AST.TFloat64 ) ->
+          AST.TFloat64 )
+        when func.M.id = NativeIntrinsics.trigFma ->
           let entry = convertLabel func.M.cfg.M.entry in
           let block : L.basicBlock =
             {

@@ -10,3 +10,12 @@ let countRuntimeBitmap (text: String) : Int64 = match Stdlib.Int64.parse(text) w
 // Child indices count the set bits below the selected bitmap position.
 let childIndex (bitmap: Int64) (bit: Int64) : Int64 = Stdlib.Dict.__childIndex(bitmap, bit)
 (childIndex(-1s64, 0s64), childIndex(-1s64, 63s64), childIndex(-9223372036854775807s64, 63s64), childIndex(5s64, 3s64) + 2s64) = (0s64, 63s64, 1s64, 4s64) disable_opt_inline=true
+
+// Keep the original value live across a count and a packed index with inlining enabled.
+let bitmapRanks (mask: Int64) (bit: Int64) : (Int64 * Int64 * Int64) = (bits(mask), childIndex(mask, bit), mask)
+bitmapRanks(-9223372036854775807s64, 63s64) = (2s64, 1s64, -9223372036854775807s64)
+bitmapRanks(-1s64, 0s64) = (64s64, 0s64, -1s64)
+
+// Every bit is set in exactly half of the 12-bit values.
+let totalBits (n: Int64) (acc: Int64) : Int64 = if n < 0s64 then acc else totalBits(n - 1s64, acc + bits(n))
+totalBits(4095s64, 0s64) = 24576s64
