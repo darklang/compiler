@@ -104,7 +104,7 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | Application components | astar           |  1,066,838 |   578,766 |  1,783,193 |      1.843× |     0.598× | audited     |
 | Application components | constant_fold   |    849,807 | 3,644,026 |  1,558,269 |      0.233× |     0.545× | audited     |
 | Application components | lru             |  1,270,742 |   497,164 |  1,550,871 |      2.556× |     0.819× | audited     |
-| Application components | words_trie      |  2,375,480 |   527,405 |  2,011,009 |      4.504× |     1.181× | audited     |
+| Application components | words_trie      |  2,375,465 |   527,405 |  2,011,009 |      4.504× |     1.181× | audited     |
 | Benchmark games        | binary_trees    |    633,113 | 4,182,165 |  4,244,363 |      0.151× |     0.149× | audited     |
 | Benchmark games        | edigits         |  1,775,873 |   340,443 |    785,528 |      5.216× |     2.261× | audited     |
 | Benchmark games        | fannkuch        |  6,509,234 |   448,334 |  2,496,896 |     14.519× |     2.607× | audited     |
@@ -118,7 +118,7 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | Benchmark games        | primes          |    435,677 |   696,274 |    835,929 |      0.626× |     0.521× | audited     |
 | Benchmark games        | quicksort       |  1,980,650 |   834,415 |    644,646 |      2.374× |     3.072× | audited     |
 | Benchmark games        | spectral_norm   |    973,153 |   403,820 |  1,627,437 |      2.410× |     0.598× | audited     |
-| Benchmark games        | deriv           |  2,386,474 | 6,701,394 |  6,970,944 |      0.356× |     0.342× | audited     |
+| Benchmark games        | deriv           |  2,386,178 | 6,701,394 |  6,970,944 |      0.356× |     0.342× | audited     |
 | Microbenchmarks        | ackermann       |  1,893,855 | 1,640,155 |  1,854,463 |      1.155× |     1.021× | audited     |
 | Microbenchmarks        | collatz         |  1,914,652 | 3,031,450 |  3,976,667 |      0.632× |     0.481× | audited     |
 | Microbenchmarks        | factorial       |      2,914 |   264,452 |    219,894 |      0.011× |     0.013× | audited     |
@@ -130,7 +130,7 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | Microbenchmarks        | tak             |  1,228,601 | 1,265,266 |  1,137,797 |      0.971× |     1.080× | audited     |
 | Microbenchmarks        | base64_decode   |    154,582 |   278,197 |    352,273 |      0.556× |     0.439× | audited     |
 | Microbenchmarks        | base64_encode   |    112,381 |   277,367 |    373,118 |      0.405× |     0.301× | audited     |
-| Microbenchmarks        | json_decode     |    144,322 |   283,150 |    309,560 |      0.510× |     0.466× | audited     |
+| Microbenchmarks        | json_decode     |    144,314 |   283,150 |    309,560 |      0.510× |     0.466× | audited     |
 
 ## HTTP throughput relative to Rust
 

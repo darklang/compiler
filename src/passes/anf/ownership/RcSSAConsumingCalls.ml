@@ -64,17 +64,30 @@ let projectionOwnerType ctx = function
       && containsCollection (RcShapePlanning.rcShapeForType ctx typ)
   | _ -> false
 
-let recordType ctx = function
+let blockType ctx = function
   | AST.TRecord _ as typ ->
       EscapeAnalysisFacts.hasNonObservableDestruction ctx.RcTypeFacts.typeReg
         (MemoryPlanning.sumShapes ctx.RcTypeFacts.shapes)
         false typ
+  | AST.TSum (name, _) as typ -> (
+      (* A transparent unary wrapper may have a boxed sum as its payload.
+         Its root belongs to that payload, not to the wrapper. *)
+      let sums = MemoryPlanning.sumShapes ctx.RcTypeFacts.shapes in
+      match StringOrder.Map.find_opt name sums with
+      | Some { MemoryModel.payloads = [ (tag, Some _) ]; unaryPayloadTags; _ }
+        when MemoryModel.IntSet.mem tag unaryPayloadTags ->
+          false
+      | Some _ when nonObservable ctx typ -> (
+          match RcShapePlanning.outerShapeForType ctx typ with
+          | MemoryModel.BoxedSum (16, _, _) -> true
+          | _ -> false)
+      | _ -> false)
   | _ -> false
 
 let collectionTransfer ctx typ =
   eligibleCollection ctx typ || projectionOwnerType ctx typ
 
-let eligibleTransfer ctx typ = recordType ctx typ || collectionTransfer ctx typ
+let eligibleTransfer ctx typ = blockType ctx typ || collectionTransfer ctx typ
 
 let checkedElement ctx = function
   | AST.TSum
@@ -150,19 +163,28 @@ let collectionSignature ctx typ : O.callSignature option =
         modes [] params
   | _ -> None
 
-(* A record update can borrow its other arguments. In particular a String
+(* A constructor update can borrow its other arguments. In particular a String
    argument may be a field of the accumulator. Transfer selection keeps
    such a lender alive and falls back to the ordinary call when necessary. *)
-let recordSignature ctx typ : O.callSignature option =
+let blockSignature ctx typ : O.callSignature option =
   match typ with
   | AST.TFunction (params, result) -> (
       let scalar = EscapeAnalysisFacts.isScalarType result in
-      let record = function AST.TRecord _ -> true | _ -> false in
-      match List.filter record params with
+      (* Preserve the single record accumulator when a scalar-returning
+         loop also borrows a sum. For a constructor result its nominal type
+         identifies the possible accumulator. *)
+      let candidates =
+        if not scalar then List.filter (( = ) result) params
+        else
+          match
+            List.filter (function AST.TRecord _ -> true | _ -> false) params
+          with
+          | [] -> List.filter (blockType ctx) params
+          | records -> records
+      in
+      match candidates with
       | [ state ]
-        when (scalar || result = state)
-             && recordType ctx state
-             && List.for_all (nonObservable ctx) params ->
+        when blockType ctx state && List.for_all (nonObservable ctx) params ->
           let parameters =
             List.map
               (fun typ ->
@@ -237,6 +259,21 @@ let scalarListTest func = function
       scalarList func source
   | _ -> false
 
+(* RC keeps a freshly allocated sum as a tuple of its concrete fields for
+   cheap destruction. Only an actual constructor provides the nominal type
+   for a transfer. Never admit an arbitrary pair based on its layout. *)
+let transferTypes (func : S.functionDef) =
+  S.LabelMap.fold
+    (fun _ block types ->
+      List.fold_left
+        (fun types (id, op) ->
+          match op with
+          | A.RecordAlloc ({ A.valueType = AST.TSum _ as typ; _ }, _) ->
+              M.add id typ types
+          | _ -> types)
+        types block.S.operations)
+    func.S.blocks func.S.freshValueTypes
+
 let transferable ctx (func : S.functionDef) =
   (* A pattern can test for [] and copy a scalar head before the list
      moves. Check the source element type, since the word returned by the
@@ -249,7 +286,7 @@ let transferable ctx (func : S.functionDef) =
     M.fold
       (fun id typ set ->
         if eligibleTransfer ctx typ then Set.add id set else set)
-      func.S.freshValueTypes Set.empty
+      (transferTypes func) Set.empty
   in
   if Set.is_empty values then values
   else
@@ -339,10 +376,10 @@ let workerSize (func : S.functionDef) =
     (fun _ b n -> n + 1 + List.length b.S.operations)
     func.S.blocks 0
 
-let plan ~reuseRecords ~isListUpdate ctx functions =
+let plan ~reuseBlocks ~isListUpdate ctx functions =
   let signature typ =
     match collectionSignature ctx typ with
-    | None when reuseRecords -> recordSignature ctx typ
+    | None when reuseBlocks -> blockSignature ctx typ
     | result -> result
   in
   let registry = ctx.RcTypeFacts.funcReg in
@@ -480,12 +517,12 @@ let plan ~reuseRecords ~isListUpdate ctx functions =
           (graph, seeds))
       (Graph.empty, []) functions
   in
-  (* Keeping an outer record alive for reuse can force a copy of a list or
+  (* Keeping an outer block alive for reuse can force a copy of a list or
      dictionary projected from it. Give the existing collection demand
-     priority, then propagate new record demand through the same graph. *)
+     priority, then propagate new block demand through the same graph. *)
   let collections = demanded graph Seen.empty seeds in
-  let guarded, recordSeeds =
-    if not reuseRecords then (F.empty, [])
+  let guarded, blockSeeds =
+    if not reuseBlocks then (F.empty, [])
     else
       F.fold
         (fun ((guarded, seeds) as state) id
@@ -493,13 +530,12 @@ let plan ~reuseRecords ~isListUpdate ctx functions =
           let tryInput (param : A.typedParam) =
             let key = (id, param.A.id) in
             match param.A.typ with
-            | AST.TRecord _
-              when Set.mem param.A.id inputs && not (Seen.mem key collections)
-              ->
+            | (AST.TRecord _ | AST.TSum _)
+              when Set.mem param.A.id inputs && blockType ctx param.A.typ
+                   && not (Seen.mem key collections) ->
                 Option.map
                   (fun worker -> (F.add id worker guarded, key :: seeds))
-                  (SSAEscapeAnalysis.reuseRecordParameter
-                     ctx.RcTypeFacts.typeReg
+                  (SSAEscapeAnalysis.reuseParameter ctx.RcTypeFacts.typeReg
                      (MemoryPlanning.sumShapes ctx.RcTypeFacts.shapes)
                      func param)
             | _ -> None
@@ -509,7 +545,7 @@ let plan ~reuseRecords ~isListUpdate ctx functions =
             (List.find_map tryInput func.S.typedParams))
         (F.empty, []) candidates
   in
-  let needed = demanded graph collections recordSeeds in
+  let needed = demanded graph collections blockSeeds in
   (* Bound optional code growth across the unit. Omitted entries keep
      their original ABI, including calls from other selected workers. *)
   let plan, _ =

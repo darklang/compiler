@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-02T12:30:57+00:00",
+  "generated_at": "2027-01-02T12:57:23+00:00",
   "compiler": {
-    "commit": "e6e7c700f02ee0149a72676c038d087a09574ac5",
-    "subject": "Merge PR #406 for integration"
+    "commit": "366f4c353390279e071f4d69c0ffc654776066f9",
+    "subject": "Merge PR #403 for integration"
   },
   "benchmarks": [
     {
@@ -150,7 +150,7 @@
     },
     {
       "name": "deriv",
-      "instructions": 2386474
+      "instructions": 2386178
     },
     {
       "name": "dissimilar",
@@ -162,7 +162,7 @@
     },
     {
       "name": "json_decode",
-      "instructions": 144322
+      "instructions": 144314
     },
     {
       "name": "lru",
@@ -174,7 +174,7 @@
     },
     {
       "name": "words_trie",
-      "instructions": 2375480
+      "instructions": 2375465
     },
     {
       "name": "search_engine",

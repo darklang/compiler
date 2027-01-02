@@ -111,13 +111,16 @@ let scalarHeadReads (func : S.functionDef) =
     (fun _ block reads -> scan reads block.S.operations)
     func.S.blocks Set.empty
 
-(* A record owner is not a general raw pointer. Only recognize the trailing
+(* A block owner is not a general raw pointer. Only recognize the trailing
    count load that guards a matching in-place write on the true edge. *)
-let recordGuards (func : S.functionDef) defs =
+let reuseGuards (func : S.functionDef) defs =
   let matches source offset = function
     | ( _,
         A.RecordReuse
-          (({ A.valueType = AST.TRecord _; _ } as desc), _, A.Var owner, _) ) ->
+          ( ({ A.valueType = AST.TRecord _ | AST.TSum _; _ } as desc),
+            _,
+            A.Var owner,
+            _ ) ) ->
         source = owner
         && offset = Int64.of_int (8 * List.length desc.A.fields)
         && M.find_opt source func.S.freshValueTypes = Some desc.A.valueType
@@ -156,6 +159,7 @@ let verifyTransfers ~eligibleTransfer
   let error reason =
     Error ("Ownership transfer in " ^ func.S.name ^ ": " ^ reason)
   in
+  let types = lazy (RcSSAConsumingCalls.transferTypes func) in
   let values target args =
     match FunctionIdMap.tryFind target contracts with
     | None -> Ok ([], Set.empty)
@@ -169,7 +173,7 @@ let verifyTransfers ~eligibleTransfer
             match (mode, arg) with
             | (O.ConsumedCallParameter | O.UniqueCallParameter), A.Var source
               -> (
-                match M.find_opt source func.S.freshValueTypes with
+                match M.find_opt source (Lazy.force types) with
                 | Some typ when eligibleTransfer typ -> Ok (source :: ids, loans)
                 | _ -> error "wrong consumed argument type")
             | O.ConsumedCallParameter, A.IntLiteral (A.Int64 0L) -> Ok inputs
@@ -332,7 +336,7 @@ let verifyTransfers ~eligibleTransfer
       if Set.for_all readable uses then Ok ()
       else error "use without a live owner through a value or alias"
     in
-    let countReads = lazy (recordGuards func defs) in
+    let countReads = lazy (reuseGuards func defs) in
     let headReads = lazy (scalarHeadReads func) in
     let execute state (id, op) =
       let* ((balance, dead) as state) = state in

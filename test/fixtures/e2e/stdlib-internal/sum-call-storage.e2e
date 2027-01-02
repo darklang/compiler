@@ -1,0 +1,37 @@
+// Leave 1 MiB free with recycling off. Allocating a new box on each
+// change of variant would exhaust the heap before the loop finishes.
+type Wheel = Even of Int64 | Odd of Int64
+
+(let stepWheel (state: Wheel) : Wheel =
+   match state with
+   | Even(i) -> Odd(i + 1s64)
+   | Odd(i) -> Even(i + 2s64)
+ let rotate (n: Int64) (state: Wheel) : Int64 =
+   if n <= 0s64 then
+     match state with | Even(i) -> i | Odd(i) -> i
+   else rotate(n - 1s64, stepWheel(state))
+ let size = 4293918720s64 in
+ let padding = __raw_alloc(size) in
+ let total = rotate(100000s64, Even(0s64)) in
+ let _ = __raw_free_sized(padding, size) in
+ total) = stdout="150000\n" stderr="" isolated=true disable_opt_inline=true disable_opt_freelist=true
+
+// Both string arms must reuse storage. The third variant has a different
+// payload, so neither arm can assume the layout without checking the tag.
+type Token = Label of String | Saved of String | Amount of Int64
+
+(let toggle (state: Token) : Token =
+   match state with
+   | Label(s) -> Saved(s)
+   | Saved(s) -> Label(s)
+   | Amount(n) -> Label(Stdlib.display(n))
+ let keep (n: Int64) (state: Token) : Token =
+   if n <= 0s64 then state else keep(n - 1s64, toggle(state))
+ let size = 4293918720s64 in
+ let padding = __raw_alloc(size) in
+ let result = keep(100000s64, Amount(123456s64)) in
+ let _ = __raw_free_sized(padding, size) in
+ match result with
+ | Saved(s) -> if s == "123456" then 1s64 else 0s64
+ | Label(_) -> 0s64
+ | Amount(_) -> 0s64) = stdout="1\n" stderr="" isolated=true disable_opt_inline=true disable_opt_freelist=true

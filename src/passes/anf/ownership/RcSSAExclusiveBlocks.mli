@@ -1,4 +1,4 @@
-(* RcSSAExclusiveRecords.mli - Omit record reuse guards on proven private calls. *)
+(* RcSSAExclusiveBlocks.mli - Omit constructor reuse guards on proven private calls. *)
 val specialize :
   audit:bool ->
   OwnedIR.callSignature FunctionIdMap.t ->
