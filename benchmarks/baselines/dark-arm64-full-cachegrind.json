@@ -10,199 +10,199 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-02T10:14:34+00:00",
+  "generated_at": "2027-01-02T10:49:02+00:00",
   "compiler": {
-    "commit": "012d961c196a87e9207d505a5468b077ecd713bd",
-    "subject": "Record ARM64 results for exclusive record calls"
+    "commit": "eba58ee2fceef877e2b6b2bc52adba1263c15fb0",
+    "subject": "Use signed overflow to protect immortal ARM64 buffers and recycle small ones directly"
   },
   "benchmarks": [
     {
       "name": "ackermann",
-      "instructions": 1893947
+      "instructions": 1893855
     },
     {
       "name": "binary_trees",
-      "instructions": 633205
+      "instructions": 633113
     },
     {
       "name": "collatz",
-      "instructions": 1914705
+      "instructions": 1914652
     },
     {
       "name": "edigits",
-      "instructions": 1775965
+      "instructions": 1775873
     },
     {
       "name": "factorial",
-      "instructions": 3006
+      "instructions": 2914
     },
     {
       "name": "fannkuch",
-      "instructions": 6509287
+      "instructions": 6509234
     },
     {
       "name": "fasta",
-      "instructions": 976898
+      "instructions": 976845
     },
     {
       "name": "fft",
-      "instructions": 621508
+      "instructions": 621416
     },
     {
       "name": "fib",
-      "instructions": 689270
+      "instructions": 689217
     },
     {
       "name": "huffman",
-      "instructions": 5064917
+      "instructions": 5064786
     },
     {
       "name": "leibniz",
-      "instructions": 851840
+      "instructions": 851787
     },
     {
       "name": "mandelbrot",
-      "instructions": 1550031
+      "instructions": 1549939
     },
     {
       "name": "matmul",
-      "instructions": 202079
+      "instructions": 202026
     },
     {
       "name": "merkletrees",
-      "instructions": 485881
+      "instructions": 485789
     },
     {
       "name": "myers_diff",
-      "instructions": 924380
+      "instructions": 917646
     },
     {
       "name": "nbody",
-      "instructions": 985495
+      "instructions": 985442
     },
     {
       "name": "nqueen",
-      "instructions": 1470198
+      "instructions": 1470145
     },
     {
       "name": "nsieve",
-      "instructions": 126931
+      "instructions": 126839
     },
     {
       "name": "pisum",
-      "instructions": 82929
+      "instructions": 82837
     },
     {
       "name": "primes",
-      "instructions": 435730
+      "instructions": 435677
     },
     {
       "name": "quicksort",
-      "instructions": 1980742
+      "instructions": 1980650
     },
     {
       "name": "raytracer",
-      "instructions": 1466161
+      "instructions": 1466069
     },
     {
       "name": "regex_lite",
-      "instructions": 312904
+      "instructions": 312790
     },
     {
       "name": "spectral_norm",
-      "instructions": 973245
+      "instructions": 973153
     },
     {
       "name": "string_equality",
-      "instructions": 8112
+      "instructions": 7836
     },
     {
       "name": "sum_to_n",
-      "instructions": 52725
+      "instructions": 52633
     },
     {
       "name": "tak",
-      "instructions": 1228758
+      "instructions": 1228601
     },
     {
       "name": "tinytemplate",
-      "instructions": 1475166
+      "instructions": 1447495
     },
     {
       "name": "warden",
-      "instructions": 173944
+      "instructions": 173341
     },
     {
       "name": "astar",
-      "instructions": 1066912
+      "instructions": 1066838
     },
     {
       "name": "base64_decode",
-      "instructions": 154947
+      "instructions": 154582
     },
     {
       "name": "base64_encode",
-      "instructions": 112741
+      "instructions": 112381
     },
     {
       "name": "constant_fold",
-      "instructions": 849863
+      "instructions": 849807
     },
     {
       "name": "deriv",
-      "instructions": 2386530
+      "instructions": 2386474
     },
     {
       "name": "dissimilar",
-      "instructions": 1534361
+      "instructions": 1527689
     },
     {
       "name": "jql",
-      "instructions": 457619
+      "instructions": 442898
     },
     {
       "name": "json_decode",
-      "instructions": 146664
+      "instructions": 144322
     },
     {
       "name": "lru",
-      "instructions": 1270868
+      "instructions": 1270742
     },
     {
       "name": "pulldown_cmark",
-      "instructions": 1085254
+      "instructions": 1060298
     },
     {
       "name": "words_trie",
-      "instructions": 2383367
+      "instructions": 2375480
     },
     {
       "name": "search_engine",
-      "instructions": 11861420
+      "instructions": 11769000
     },
     {
       "name": "csv_analytics",
-      "instructions": 4650781
+      "instructions": 4542163
     },
     {
       "name": "css_minify",
-      "instructions": 2686819
+      "instructions": 2625719
     },
     {
       "name": "source_stats",
-      "instructions": 1199388
+      "instructions": 1185713
     },
     {
       "name": "python_lint",
-      "instructions": 4647721
+      "instructions": 4523711
     },
     {
       "name": "js_minify",
-      "instructions": 2045776
+      "instructions": 2007607
     },
     {
       "name": "svg_render",
-      "instructions": 5631431
+      "instructions": 5590635
     }
   ]
 }
