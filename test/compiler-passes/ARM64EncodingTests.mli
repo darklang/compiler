@@ -12,6 +12,7 @@ val testFMOVImmediateEncoding : unit -> testResult
 val testBICRegisterEncoding : unit -> testResult
 val testPreparedChunksPreserveWholeProgramEncoding : unit -> testResult
 val testRotatedLogicalImmediateEncoding : unit -> testResult
+val testLogicalImmediateFields : unit -> testResult
 val testBytePopcountSequenceEncoding : unit -> testResult
 val testInvalidAssertDifferentValueIsRejected : unit -> testResult
 val tests : (string * (unit -> testResult)) list

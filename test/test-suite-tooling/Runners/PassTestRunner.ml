@@ -589,6 +589,12 @@ let prettyPrintARM64Instr = function
           Printf.sprintf "%Lu" imm;
           ")";
         ]
+  | Symbolic.ORR_imm (dest, src, imm) ->
+      Printf.sprintf "ORR_imm(%s, %s, #%Lu)" (prettyPrintARM64Reg dest)
+        (prettyPrintARM64Reg src) imm
+  | Symbolic.EOR_imm (dest, src, imm) ->
+      Printf.sprintf "EOR_imm(%s, %s, #%Lu)" (prettyPrintARM64Reg dest)
+        (prettyPrintARM64Reg src) imm
   | Symbolic.ORR_reg (dest, src1, src2) ->
       String.concat ""
         [

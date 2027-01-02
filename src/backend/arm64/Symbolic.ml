@@ -206,6 +206,8 @@ type instr =
   | UXTB of reg * reg
   | UXTH of reg * reg
   | UXTW of reg * reg
+  | ORR_imm of reg * reg * int64
+  | EOR_imm of reg * reg * int64
 
 let leakCounterLabelName = "_leak_count"
 let isNamedDataLabel name = name = leakCounterLabelName

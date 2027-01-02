@@ -514,6 +514,10 @@ let symInstr (value : Symbolic.instr) =
       union "Instr" "BIC_reg" [ symReg v0; symReg v1; symReg v2 ]
   | Symbolic.AND_imm (v0, v1, v2) ->
       union "Instr" "AND_imm" [ symReg v0; symReg v1; uint64 v2 ]
+  | Symbolic.ORR_imm (v0, v1, v2) ->
+      union "Instr" "ORR_imm" [ symReg v0; symReg v1; uint64 v2 ]
+  | Symbolic.EOR_imm (v0, v1, v2) ->
+      union "Instr" "EOR_imm" [ symReg v0; symReg v1; uint64 v2 ]
   | Symbolic.ORR_reg (v0, v1, v2) ->
       union "Instr" "ORR_reg" [ symReg v0; symReg v1; symReg v2 ]
   | Symbolic.EOR_reg (v0, v1, v2) ->
