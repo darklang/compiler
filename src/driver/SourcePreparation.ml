@@ -73,56 +73,58 @@ type monomorphizationMode =
   | Monomorphize of SpecializationIdentity.genericFuncDefs option
   | ReplaceTypeApps of SpecializationIdentity.specRegistry
 
+(* A specialization can introduce references or definitions, so inspect
+   the program at each boundary with the same lexical binding rules. *)
+let valueReferences topLevels =
+  List.fold_left
+    (fun (defined, used) -> function
+      | C.FunctionDef func ->
+          let parameters =
+            NonEmptyList.toList func.C.params |> List.map fst |> BS.of_list
+          in
+          ( defined,
+            BS.union used (ClosureAnalysis.freeVars func.C.body parameters) )
+      | C.ValueDef value ->
+          ( BS.add value.C.id defined,
+            BS.union used (ClosureAnalysis.freeVars value.C.body BS.empty) )
+      | C.Expression expression ->
+          (defined, BS.union used (ClosureAnalysis.freeVars expression BS.empty))
+      | C.TypeDef _ -> (defined, used))
+    (BS.empty, BS.empty) topLevels
+
+(* A top-level binding carries the canonical key of its checked artifact.
+   Locals with the same display name cannot refer to that artifact. *)
+let inheritedName defined id =
+  if BS.mem id defined then None else AST.topLevelValueName id
+
+let requiredValues seed inheritedValues topLevels =
+  if M.is_empty inheritedValues then []
+  else
+    let defined, direct = valueReferences topLevels in
+    let rec reachable pending needed =
+      match BS.min_elt_opt pending with
+      | None -> M.bindings needed
+      | Some id -> (
+          let pending = BS.remove id pending in
+          match inheritedName defined id with
+          | Some name when not (M.mem name needed) -> (
+              match M.find_opt name inheritedValues with
+              | Some (artifact : X.checkedValueArtifact) ->
+                  reachable
+                    (BS.union pending
+                       (ClosureAnalysis.freeVars artifact.X.body BS.empty))
+                    (M.add name artifact needed)
+              | None -> reachable pending needed)
+          | Some _ | None -> reachable pending needed)
+    in
+    (* Traverse dependencies by ID but emit them in canonical name order. *)
+    reachable (BS.union seed direct) M.empty
+
 (* Import inherited checked values before specialization so their bodies cross
    every preparation boundary together with local declarations. *)
 let importInheritedValuesWith seed recorder inheritedValues program =
   let symbols, topLevels = C.viewProgram program in
-  let currentNames =
-    List.filter_map
-      (function C.ValueDef value -> Some value.C.name | _ -> None)
-      topLevels
-    |> S.of_list
-  in
-  let inheritedById =
-    M.to_seq inheritedValues
-    |> Seq.filter (fun (name, _) -> not (S.mem name currentNames))
-    |> Seq.map (fun (name, artifact) ->
-        (AST.topLevelValueId name, (name, artifact)))
-    |> B.of_seq
-  in
-  let direct =
-    List.fold_left
-      (fun used -> function
-        | C.FunctionDef func ->
-            let parameters =
-              NonEmptyList.toList func.C.params |> List.map fst |> BS.of_list
-            in
-            BS.union used (ClosureAnalysis.freeVars func.C.body parameters)
-        | C.ValueDef value ->
-            BS.union used (ClosureAnalysis.freeVars value.C.body BS.empty)
-        | C.Expression expression ->
-            BS.union used (ClosureAnalysis.freeVars expression BS.empty)
-        | C.TypeDef _ -> used)
-      BS.empty topLevels
-  in
-  let rec reachable pending needed =
-    match BS.min_elt_opt pending with
-    | None -> needed
-    | Some id -> (
-        let pending = BS.remove id pending in
-        match B.find_opt id inheritedById with
-        | Some (name, artifact) when not (S.mem name needed) ->
-            reachable
-              (BS.union pending
-                 (ClosureAnalysis.freeVars artifact.X.body BS.empty))
-              (S.add name needed)
-        | Some _ | None -> reachable pending needed)
-  in
-  let needed = reachable (BS.union seed direct) S.empty in
-  let inheritedEntries =
-    M.bindings inheritedValues
-    |> List.filter (fun (name, _) -> S.mem name needed)
-  in
+  let inheritedEntries = requiredValues seed inheritedValues topLevels in
   let inherited, symbols, compositionTicks, definitionTicks =
     List.fold_left
       (fun (collected, symbols, compositionTicks, definitionTicks)
@@ -131,7 +133,7 @@ let importInheritedValuesWith seed recorder inheritedValues program =
           if Option.is_some recorder then Mtime_clock.elapsed_ns () else 0L
         in
         (* Checked value bodies carry canonical IDs. Their reusable
-     artifacts retain only the cursor needed for later fresh binders. *)
+           artifacts retain only the cursor needed for later fresh binders. *)
         let symbols = C.includeBindingCursor artifact.X.bindingCursor symbols in
         let compositionTicks =
           if Option.is_some recorder then
@@ -168,7 +170,9 @@ let importInheritedValuesWith seed recorder inheritedValues program =
   PipelineDiagnostics.recordPassTiming recorder
     "AST -> SSA Value Import: Definition Construction"
     (milliseconds definitionTicks);
-  C.programFromCheckedParts (symbols, List.rev inherited @ topLevels)
+  match inherited with
+  | [] -> program
+  | _ -> C.programFromCheckedParts (symbols, List.rev_append inherited topLevels)
 
 let importInheritedValues = importInheritedValuesWith BS.empty
 
@@ -663,30 +667,15 @@ let materializeProgramValues program =
 
 (* Inherited values the program names but doesn't define. *)
 let missingInheritedValues inheritedValues program =
-  let _, topLevels = C.viewProgram program in
-  let defined, used =
-    List.fold_left
-      (fun (defined, used) -> function
-        | C.FunctionDef func ->
-            let parameters =
-              NonEmptyList.toList func.C.params |> List.map fst |> BS.of_list
-            in
-            ( defined,
-              BS.union used (ClosureAnalysis.freeVars func.C.body parameters) )
-        | C.ValueDef value ->
-            ( BS.add value.C.id defined,
-              BS.union used (ClosureAnalysis.freeVars value.C.body BS.empty) )
-        | C.Expression expression ->
-            ( defined,
-              BS.union used (ClosureAnalysis.freeVars expression BS.empty) )
-        | C.TypeDef _ -> (defined, used))
-      (BS.empty, BS.empty) topLevels
-  in
-  BS.filter
-    (fun id ->
-      (not (BS.mem id defined))
-      && M.exists (fun name _ -> AST.topLevelValueId name = id) inheritedValues)
-    used
+  if M.is_empty inheritedValues then BS.empty
+  else
+    let defined, used = valueReferences (C.programTopLevels program) in
+    BS.filter
+      (fun id ->
+        match inheritedName defined id with
+        | Some name -> M.mem name inheritedValues
+        | None -> false)
+      used
 
 let rec specializeProgram ?prepare ?(seed = BS.empty) ~available mode
     inheritedValues recorder original =
