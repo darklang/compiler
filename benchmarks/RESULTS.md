@@ -61,9 +61,9 @@ Lower instruction ratios are better.
 | ------------ | ---------------------- | --------: | -----------------: | ----------: |
 | arm64        | Applications           |        11 |                 11 |      3.600x |
 | arm64        | Application components |        10 |                 10 |      1.542x |
-| arm64        | Benchmark games        |        14 |                 14 |      1.214x |
+| arm64        | Benchmark games        |        14 |                 14 |      1.193x |
 | arm64        | Microbenchmarks        |        12 |                 12 |      0.318x |
-| arm64        | All workloads          |        47 |                 47 |      1.170x |
+| arm64        | All workloads          |        47 |                 47 |      1.164x |
 | x86_64       | Applications           |         1 |                  1 |    110.198x |
 | x86_64       | Application components |         6 |                  6 |      4.755x |
 | x86_64       | Benchmark games        |        13 |                 13 |      6.447x |
@@ -112,7 +112,7 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | Benchmark games        | mandelbrot      |  1,550,031 | 1,522,254 |  1,726,041 |      1.018× |     0.898× | audited     |
 | Benchmark games        | matmul          |    202,937 |   313,322 |    547,696 |      0.648× |     0.371× | audited     |
 | Benchmark games        | merkletrees     |    485,881 |   547,026 | 10,098,270 |      0.888× |     0.048× | audited     |
-| Benchmark games        | nbody           |    988,498 |   659,962 |  3,211,143 |      1.498× |     0.308× | audited     |
+| Benchmark games        | nbody           |    772,498 |   659,962 |  3,211,143 |      1.171× |     0.241× | audited     |
 | Benchmark games        | nqueen          |  1,470,198 | 1,465,553 | 63,362,290 |      1.003× |     0.023× | audited     |
 | Benchmark games        | nsieve          |    126,961 |   282,921 |    265,644 |      0.449× |     0.478× | audited     |
 | Benchmark games        | primes          |    435,730 |   696,274 |    835,929 |      0.626× |     0.521× | audited     |
