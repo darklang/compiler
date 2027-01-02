@@ -59,11 +59,11 @@ Lower instruction ratios are better.
 
 | Architecture | Suite                  | Workloads | Audited Rust pairs | Dark / Rust |
 | ------------ | ---------------------- | --------: | -----------------: | ----------: |
-| arm64        | Applications           |        11 |                 11 |      2.930x |
+| arm64        | Applications           |        11 |                 11 |      2.867x |
 | arm64        | Application components |        10 |                 10 |      1.504x |
 | arm64        | Benchmark games        |        14 |                 14 |      1.213x |
 | arm64        | Microbenchmarks        |        12 |                 12 |      0.318x |
-| arm64        | All workloads          |        47 |                 47 |      1.109x |
+| arm64        | All workloads          |        47 |                 47 |      1.103x |
 | x86_64       | Applications           |         1 |                  1 |    110.198x |
 | x86_64       | Application components |         6 |                  6 |      4.755x |
 | x86_64       | Benchmark games        |        13 |                 13 |      6.447x |
@@ -89,7 +89,7 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | Applications           | jql             |    457,619 |   992,719 |    696,898 |      0.461× |     0.657× | audited     |
 | Applications           | pulldown_cmark  |  1,085,254 |   423,927 |    586,744 |      2.560× |     1.850× | audited     |
 | Applications           | search_engine   | 11,861,420 | 4,187,121 |  8,451,224 |      2.833× |     1.404× | audited     |
-| Applications           | csv_analytics   |  4,650,781 |   811,128 |  1,514,752 |      5.734× |     3.070× | audited     |
+| Applications           | csv_analytics   |  3,667,505 |   811,128 |  1,514,752 |      4.521× |     2.421× | audited     |
 | Applications           | css_minify      |  2,686,819 |   835,567 |  1,712,478 |      3.216× |     1.569× | audited     |
 | Applications           | source_stats    |  1,199,388 |   469,668 |  1,258,761 |      2.554× |     0.953× | audited     |
 | Applications           | python_lint     |  4,647,721 |   601,230 |  1,203,454 |      7.730× |     3.862× | audited     |

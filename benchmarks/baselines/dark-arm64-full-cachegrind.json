@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-02T10:14:34+00:00",
+  "generated_at": "2027-01-02T10:46:53+00:00",
   "compiler": {
-    "commit": "012d961c196a87e9207d505a5468b077ecd713bd",
-    "subject": "Record ARM64 results for exclusive record calls"
+    "commit": "cd330059d451f976870587ec4e5466907d9412c0",
+    "subject": "Integrate csv_analytics from https://github.com/darklang/compiler/pull/381"
   },
   "benchmarks": [
     {
@@ -182,7 +182,7 @@
     },
     {
       "name": "csv_analytics",
-      "instructions": 4650781
+      "instructions": 3667505
     },
     {
       "name": "css_minify",
