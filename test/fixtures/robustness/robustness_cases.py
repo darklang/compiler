@@ -71,6 +71,17 @@ GROUPS = {
         "reordered": [(low + "\n" + equal, equal + "\n" + low)],
         "difference": [("x == pivot", "(x - pivot) == 0s64")],
     }),
+    "intervals": Group(("1057",), 1057 * (1057 + 3) // 2, {
+        "named-end": [("fun i -> (i, i * 2s64 + 1s64)", "fun i -> let endAt = i * 2s64 + 1s64 in (i, endAt)")],
+        "helper": [
+            ("let total (", "let interval (i: Int64) : (Int64 * Int64) = (i, i * 2s64 + 1s64)\n\nlet total ("),
+            ("fun i -> (i, i * 2s64 + 1s64)", "fun i -> interval(i)"),
+        ],
+        "prepend": [
+            ("Stdlib.List.map(starts, fun i -> (i, i * 2s64 + 1s64))",
+             "Stdlib.List.fold(starts, [], fun acc i -> Stdlib.List.prepend(acc, (i, i * 2s64 + 1s64)))"),
+        ],
+    }),
     "map-fold": Group(("128",), 128 * sum(3 * i + 1 for i in range(1, 257)), {
         "alias": [("Stdlib.List.fold(ys,", "let values = ys in\n    Stdlib.List.fold(values,")],
         "helper": [
