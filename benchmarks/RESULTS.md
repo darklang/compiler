@@ -61,9 +61,9 @@ Lower instruction ratios are better.
 | ------------ | ---------------------- | --------: | -----------------: | ----------: |
 | arm64        | Applications           |        11 |                 11 |      3.600x |
 | arm64        | Application components |        10 |                 10 |      1.542x |
-| arm64        | Benchmark games        |        14 |                 14 |      1.214x |
+| arm64        | Benchmark games        |        14 |                 14 |      1.206x |
 | arm64        | Microbenchmarks        |        12 |                 12 |      0.318x |
-| arm64        | All workloads          |        47 |                 47 |      1.170x |
+| arm64        | All workloads          |        47 |                 47 |      1.168x |
 | x86_64       | Applications           |         1 |                  1 |    110.198x |
 | x86_64       | Application components |         6 |                  6 |      4.755x |
 | x86_64       | Benchmark games        |        13 |                 13 |      6.447x |
@@ -96,7 +96,7 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | Applications           | js_minify       |  6,239,126 |   749,672 |  1,614,613 |      8.322× |     3.864× | audited     |
 | Applications           | svg_render      |  5,688,461 | 1,323,791 |  2,839,896 |      4.297× |     2.003× | audited     |
 | Application components | fft             |    643,012 |   448,823 |    428,983 |      1.433× |     1.499× | audited     |
-| Application components | huffman         |  5,104,283 |   867,237 | 11,684,368 |      5.886× |     0.437× | audited     |
+| Application components | huffman         |  5,104,175 |   867,237 | 11,684,368 |      5.886× |     0.437× | audited     |
 | Application components | myers_diff      |    929,672 |   681,326 |  5,087,238 |      1.365× |     0.183× | audited     |
 | Application components | raytracer       |  1,466,191 |   648,545 |  1,398,546 |      2.261× |     1.048× | audited     |
 | Application components | regex_lite      |    313,472 |   412,808 |    476,693 |      0.759× |     0.658× | audited     |
@@ -106,17 +106,17 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | Application components | lru             |  1,360,997 |   497,164 |  1,550,871 |      2.738× |     0.878× | audited     |
 | Application components | words_trie      |  2,493,116 |   527,405 |  2,011,009 |      4.727× |     1.240× | audited     |
 | Benchmark games        | binary_trees    |    633,205 | 4,182,165 |  4,244,363 |      0.151× |     0.149× | audited     |
-| Benchmark games        | edigits         |  1,781,965 |   340,443 |    785,528 |      5.234× |     2.268× | audited     |
-| Benchmark games        | fannkuch        |  6,509,287 |   448,334 |  2,496,896 |     14.519× |     2.607× | audited     |
+| Benchmark games        | edigits         |  1,677,573 |   340,443 |    785,528 |      4.928× |     2.136× | audited     |
+| Benchmark games        | fannkuch        |  6,495,691 |   448,334 |  2,496,896 |     14.489× |     2.602× | audited     |
 | Benchmark games        | fasta           |    977,404 |   376,552 |  1,074,892 |      2.596× |     0.909× | audited     |
 | Benchmark games        | mandelbrot      |  1,550,031 | 1,522,254 |  1,726,041 |      1.018× |     0.898× | audited     |
-| Benchmark games        | matmul          |    202,937 |   313,322 |    547,696 |      0.648× |     0.371× | audited     |
+| Benchmark games        | matmul          |    197,752 |   313,322 |    547,696 |      0.631× |     0.361× | audited     |
 | Benchmark games        | merkletrees     |    485,881 |   547,026 | 10,098,270 |      0.888× |     0.048× | audited     |
 | Benchmark games        | nbody           |    988,498 |   659,962 |  3,211,143 |      1.498× |     0.308× | audited     |
 | Benchmark games        | nqueen          |  1,470,198 | 1,465,553 | 63,362,290 |      1.003× |     0.023× | audited     |
 | Benchmark games        | nsieve          |    126,961 |   282,921 |    265,644 |      0.449× |     0.478× | audited     |
 | Benchmark games        | primes          |    435,730 |   696,274 |    835,929 |      0.626× |     0.521× | audited     |
-| Benchmark games        | quicksort       |  1,998,896 |   834,415 |    644,646 |      2.396× |     3.101× | audited     |
+| Benchmark games        | quicksort       |  1,978,858 |   834,415 |    644,646 |      2.372× |     3.070× | audited     |
 | Benchmark games        | spectral_norm   |    973,245 |   403,820 |  1,627,437 |      2.410× |     0.598× | audited     |
 | Benchmark games        | deriv           |  2,386,530 | 6,701,394 |  6,970,944 |      0.356× |     0.342× | audited     |
 | Microbenchmarks        | ackermann       |  1,893,947 | 1,640,155 |  1,854,463 |      1.155× |     1.021× | audited     |

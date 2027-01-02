@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-02T00:26:47+00:00",
+  "generated_at": "2027-01-02T02:10:03+00:00",
   "compiler": {
-    "commit": "e9ddf044fe30bdc4000b3a06a5380ff6d979ddd3",
-    "subject": "Reuse fixed-layout records across consuming calls and recursive loops"
+    "commit": "3e6dee749dbc1a2e409e3c0fa516ed6bf1577d6f",
+    "subject": "Reuse vector leaves in short list scans and preserve slice-relative suffixes"
   },
   "benchmarks": [
     {
@@ -30,7 +30,7 @@
     },
     {
       "name": "edigits",
-      "instructions": 1781965
+      "instructions": 1677573
     },
     {
       "name": "factorial",
@@ -38,7 +38,7 @@
     },
     {
       "name": "fannkuch",
-      "instructions": 6509287
+      "instructions": 6495691
     },
     {
       "name": "fasta",
@@ -54,7 +54,7 @@
     },
     {
       "name": "huffman",
-      "instructions": 5104283
+      "instructions": 5104175
     },
     {
       "name": "leibniz",
@@ -66,7 +66,7 @@
     },
     {
       "name": "matmul",
-      "instructions": 202937
+      "instructions": 197752
     },
     {
       "name": "merkletrees",
@@ -98,7 +98,7 @@
     },
     {
       "name": "quicksort",
-      "instructions": 1998896
+      "instructions": 1978858
     },
     {
       "name": "raytracer",
