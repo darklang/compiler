@@ -332,9 +332,16 @@ let lirInstructionProfileDetail = function
   | _ -> ""
 [@@warning "-4"]
 
+(* Single-word accesses use unsigned offsets. A pair has a signed seven-bit
+   displacement in units of eight bytes, measured from the first word. *)
+let adjacentWords (base : Symbolic.reg) offset nextBase nextOffset =
+  base = nextBase && offset >= 0 && offset <= 504 && offset mod 8 = 0
+  && nextOffset = offset + 8
+
 (* Pair only complete single-instruction expansions. A longer expansion
    can contain branches with fixed offsets. The first load must leave the
-   base intact for the second, and LDP requires distinct destinations. *)
+   base intact for the second, and LDP requires distinct destinations.
+   Non-writeback STP can read the same source twice. *)
 let collectBlockInstructions results =
   let rec collect acc = function
     | [] -> Ok (List.rev acc)
@@ -342,11 +349,19 @@ let collectBlockInstructions results =
     | Ok [ Symbolic.LDR (first, base, offset) ]
       :: Ok [ Symbolic.LDR (second, nextBase, nextOffset) ]
       :: rest
-      when base = nextBase && first <> base && first <> second && offset >= 0
-           && offset <= 504
-           && offset mod 8 = 0
-           && nextOffset = offset + 8 ->
+      when first <> base && first <> second
+           && adjacentWords base offset nextBase nextOffset ->
         collect (Symbolic.LDP (first, second, base, offset) :: acc) rest
+    | Ok [ Symbolic.STR (first, base, offset) ]
+      :: Ok [ Symbolic.STR (second, nextBase, nextOffset) ]
+      :: rest
+      when adjacentWords base offset nextBase nextOffset ->
+        collect (Symbolic.STP (first, second, base, offset) :: acc) rest
+    | Ok [ Symbolic.STR_fp (first, base, offset) ]
+      :: Ok [ Symbolic.STR_fp (second, nextBase, nextOffset) ]
+      :: rest
+      when adjacentWords base offset nextBase nextOffset ->
+        collect (Symbolic.STP_fp (first, second, base, offset) :: acc) rest
     | Ok instructions :: rest -> collect (List.rev_append instructions acc) rest
   in
   collect [] results

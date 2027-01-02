@@ -1,0 +1,44 @@
+// Keep the reads separate from the writes so they observe the stored words.
+let readWords (p: RawPtr) (offset: Int64) : (Int64 * Int64) =
+    (__raw_get<Int64>(p, offset), __raw_get<Int64>(p, offset + 8s64))
+
+// The largest starting offset of an ARM64 word pair is 504 bytes.
+// The next aligned start, 512, requires separate stores.
+let writeWords (a: Int64) (b: Int64) : ((Int64 * Int64) * (Int64 * Int64)) =
+    let p = __raw_alloc(528s64) in
+    let _ = __raw_write_word(p, 504s64, a) in
+    let _ = __raw_write_word(p, 512s64, b) in
+    let before = readWords(p, 504s64) in
+    let _ = __raw_write_word(p, 512s64, a) in
+    let _ = __raw_write_word(p, 520s64, b) in
+    let after = readWords(p, 512s64) in
+    let _ = __raw_free_sized(p, 528s64) in
+    (before, after)
+
+writeWords(-7s64, 42s64) = ((-7s64, 42s64), (-7s64, 42s64)) disable_opt_inline=true
+
+// Consecutive offsets in different allocations must not become one write.
+let separateWords (a: Int64) (b: Int64) : ((Int64 * Int64) * (Int64 * Int64)) =
+    let p = __raw_alloc(16s64) in
+    let q = __raw_alloc(16s64) in
+    let _ = __raw_write_word(p, 8s64, a) in
+    let _ = __raw_write_word(q, 0s64, b) in
+    let _ = __raw_write_word(p, 0s64, a) in
+    let _ = __raw_write_word(q, 8s64, b) in
+    let result = (readWords(p, 0s64), readWords(q, 0s64)) in
+    let _ = __raw_free_sized(q, 16s64) in
+    let _ = __raw_free_sized(p, 16s64) in
+    result
+
+separateWords(11s64, 23s64) = ((11s64, 11s64), (23s64, 23s64)) disable_opt_inline=true
+
+// A record can repeat one source word and mix integer and floating fields.
+type Reading = { stamp: Int64, copy: Int64, low: Float, high: Float }
+
+let reading (stamp: Int64) (lo: Float) (hi: Float) : Reading =
+    Reading { stamp = stamp, copy = stamp, low = lo, high = hi }
+
+let inspectReading (r: Reading) : (Int64 * Int64 * Float * Float) =
+    (r.stamp, r.copy, r.low, r.high)
+
+inspectReading(reading(19s64, 1.25, 4.5)) = (19s64, 19s64, 1.25, 4.5) disable_opt_inline=true
