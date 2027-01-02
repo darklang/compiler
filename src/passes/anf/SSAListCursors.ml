@@ -661,9 +661,11 @@ let makeEntry ids cursors backwards ~reverseOrdinary id name fast slow
   in
   Some { func with S.id; name; entry; blocks; freshValueTypes = state.types }
 
-(* A singleton or three-node skew digit can be walked with one pending
-   right child in a register. Keep the original root and logical offset
-   available for a larger digit or a mixed vector suffix. *)
+(* Walk a skew tree in preorder with room for one pending right leaf.
+   The phase is the subtree weight, except that 2 denotes the left leaf
+   with its sibling pending. On a deeper descent we cannot remember all
+   right subtrees. Clear the next digit so that after the bottom pair we
+   resume indexed reads from the original list at the current offset. *)
 let skewCursor ids cursors (walk : S.functionDef) =
   let* cursor = match cursors with [ cursor ] -> Some cursor | _ -> None in
   (* An any/all worker with multiple exits can stop at the first element.
@@ -699,7 +701,7 @@ let skewCursor ids cursors (walk : S.functionDef) =
     | Some (AST.TList element) -> Some element
     | _ -> None
   in
-  let name = walk.S.name ^ "_shallow_skew" in
+  let name = walk.S.name ^ "_skew_prefix" in
   let dispatchName = name ^ "_dispatch" in
   if StringOrder.Map.mem name ids || StringOrder.Map.mem dispatchName ids then
     None
@@ -720,9 +722,7 @@ let skewCursor ids cursors (walk : S.functionDef) =
     let taggedPtr source = bind (A.ListToRawPtr source) AST.TInternalRawPtr in
     let prim typ op a b = bind (A.Prim (op, a, b)) typ in
     let enter args source fallback state next =
-      let nextDigit, inspect, start =
-        (S.Label next, S.Label (next + 1), S.Label (next + 2))
-      in
+      let nextDigit = S.Label next and start = S.Label (next + 1) in
       let ((tag, _) as tagOp), state =
         prim AST.TInt64 A.BitAnd source (word 7L) state
       in
@@ -732,9 +732,6 @@ let skewCursor ids cursors (walk : S.functionDef) =
       let ((ptr, _) as ptrOp), state = taggedPtr source state in
       let ((weight, _) as weightOp), state =
         load AST.TInt64 (var ptr) 0L state
-      in
-      let ((small, _) as smallOp), state =
-        prim AST.TBool A.Lte (var weight) (word 3L) state
       in
       let ((tagged, _) as taggedOp), state =
         load AST.TInt64 (var ptr) 16L state
@@ -750,14 +747,10 @@ let skewCursor ids cursors (walk : S.functionDef) =
         [
           ( nextDigit,
             path nextDigit [ tagOp; skewOp ]
-              (S.Branch (var skew, inspect, fallback)) );
-          ( inspect,
-            path inspect
-              [ ptrOp; weightOp; smallOp ]
-              (S.Branch (var small, start, fallback)) );
+              (S.Branch (var skew, start, fallback)) );
           ( start,
             path start
-              [ taggedOp; treeOp; tailOp; call ]
+              [ ptrOp; weightOp; taggedOp; treeOp; tailOp; call ]
               (S.Return (var result)) );
         ]
       in
@@ -766,7 +759,7 @@ let skewCursor ids cursors (walk : S.functionDef) =
     let nextLabel =
       match S.LabelMap.max_binding_opt walk.S.blocks with
       | Some (S.Label id, _) -> id + 1
-      | None -> Crash.crash "Shallow skew cursor has no entry block"
+      | None -> Crash.crash "Skew prefix cursor has no entry block"
     in
     let blocks, state, _ =
       S.LabelMap.fold
@@ -786,15 +779,23 @@ let skewCursor ids cursors (walk : S.functionDef) =
               let descend = S.Label next
               and left = S.Label (next + 1)
               and right = S.Label (next + 2)
-              and fallback = S.Label (next + 3) in
+              and deep = S.Label (next + 3)
+              and children = S.Label (next + 4)
+              and fallback = S.Label (next + 5) in
               let nextDigit, entryBlocks, state =
-                enter args (parameter digit) fallback state (next + 4)
+                enter args (parameter digit) fallback state (next + 6)
               in
               let ((last, _) as lastOp), state =
                 prim AST.TBool A.Eq (parameter phase) (word 1L) state
               in
-              let ((root, _) as rootOp), state =
+              let ((sibling, _) as siblingOp), state =
+                prim AST.TBool A.Eq (parameter phase) (word 2L) state
+              in
+              let ((pair, _) as pairOp), state =
                 prim AST.TBool A.Eq (parameter phase) (word 3L) state
+              in
+              let ((half, _) as halfOp), state =
+                prim AST.TInt64 A.Shr (parameter phase) (word 1L) state
               in
               let ((leftWord, _) as leftWordOp), state =
                 load AST.TInt64 (parameter node) 8L state
@@ -808,23 +809,27 @@ let skewCursor ids cursors (walk : S.functionDef) =
               let ((rightPtr, _) as rightPtrOp), state =
                 taggedPtr (var rightWord) state
               in
-              let invoke label setup ptr phase pending state =
+              let invoke label setup nextDigit ptr phase pending state =
                 let ((id', _) as call), state =
                   bind
                     (A.Call
-                       (id, args @ [ parameter digit; ptr; word phase; pending ]))
+                       (id, args @ [ nextDigit; ptr; phase; pending ]))
                     walk.S.returnType state
                 in
                 ( (label, path label (setup @ [ call ]) (S.Return (var id'))),
                   state )
               in
               let leftBlock, state =
-                invoke left
-                  [ leftWordOp; rightWordOp; leftPtrOp; rightPtrOp ]
-                  (var leftPtr) 2L (var rightPtr) state
+                invoke left [ rightWordOp; rightPtrOp ] (parameter digit)
+                  (var leftPtr) (word 2L) (var rightPtr) state
+              in
+              let deepBlock, state =
+                invoke deep [ halfOp ] (word 0L) (var leftPtr) (var half)
+                  (parameter pending) state
               in
               let rightBlock, state =
-                invoke right [] (parameter pending) 1L (parameter pending) state
+                invoke right [] (parameter digit) (parameter pending) (word 1L)
+                  (parameter pending) state
               in
               let blocks =
                 List.fold_left
@@ -839,8 +844,12 @@ let skewCursor ids cursors (walk : S.functionDef) =
                          terminator = S.Branch (var last, nextDigit, descend);
                        } );
                      ( descend,
-                       path descend [ rootOp ]
-                         (S.Branch (var root, left, right)) );
+                       path descend [ siblingOp ]
+                         (S.Branch (var sibling, right, children)) );
+                     ( children,
+                       path children [ leftWordOp; leftPtrOp; pairOp ]
+                         (S.Branch (var pair, left, deep)) );
+                     deepBlock;
                      leftBlock;
                      rightBlock;
                      ( fallback,
@@ -850,7 +859,7 @@ let skewCursor ids cursors (walk : S.functionDef) =
                    ]
                   @ entryBlocks)
               in
-              (blocks, state, next + 7)
+              (blocks, state, next + 8)
           | _ ->
               ( S.LabelMap.add label { block with S.operations } blocks,
                 state,
@@ -869,7 +878,7 @@ let skewCursor ids cursors (walk : S.functionDef) =
       }
     in
     let args = List.map parameter walk.S.typedParams in
-    let fallback = S.Label 3 in
+    let fallback = S.Label 2 in
     let entry, blocks, state =
       enter args (var cursor.source) fallback (builder walk) 0
     in
