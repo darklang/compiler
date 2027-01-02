@@ -1,0 +1,33 @@
+// Releasing a changed dictionary must leave all surviving versions usable.
+let readRevision (source: Dict<Int64, List<String>>) (text: String) : Stdlib.Option.Option<List<String>> =
+    let revision = Stdlib.Dict.set(source, 2s64, [text + "!"]) in
+    Stdlib.Dict.get(revision, 2s64)
+
+let checkRevisions (text: String) : Bool =
+    let source = Dict { 1s64: [text], 2s64: ["old"], 65s64: ["deep"], 3s64: [text + "?"] } in
+    let first = readRevision(source, text) in
+    let second = readRevision(source, "second") in
+    first == Some([text + "!"])
+        && second == Some(["second!"])
+        && Stdlib.Dict.get(source, 2s64) == Some(["old"])
+        && Stdlib.Dict.get(source, 1s64) == Some([text])
+        && Stdlib.Dict.get(source, 65s64) == Some(["deep"])
+        && Stdlib.Dict.get(source, 3s64) == Some([text + "?"])
+
+checkRevisions("first") = true
+
+// Removing a key can leave empty slots in the retired node after a move.
+let shrink (values: Dict<Int64, Int64>) (key: Int64) : Dict<Int64, Int64> =
+    if key == 0s64 then values
+    else shrink(Stdlib.Dict.remove(values, key), key - 1s64)
+
+let values = Dict { 1s64: 10s64, 2s64: 20s64, 3s64: 30s64, 4s64: 40s64 } in Stdlib.Dict.get(shrink(values, 3s64), 4s64) = Some(40s64)
+let values = Dict { 1s64: 10s64, 2s64: 20s64 } in Stdlib.Dict.isEmpty(shrink(values, 2s64)) = true
+
+// Give distinct keys the same hash so a collision sits below an internal node.
+// The selected payload outlives both nodes.
+let readCollision (text: String) : Stdlib.Option.Option<String> =
+    let values = Stdlib.Dict.__expandLeaf(1s64, 0s64, text + "a", 2s64, 0s64, text + "b", 0s64) in
+    Stdlib.Dict.__getHelper(values, 2s64, 0s64, 0s64)
+
+readCollision("entry") = Some("entryb")
