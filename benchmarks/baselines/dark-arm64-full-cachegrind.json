@@ -10,15 +10,15 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-02T12:57:23+00:00",
+  "generated_at": "2027-01-02T14:48:29+00:00",
   "compiler": {
-    "commit": "366f4c353390279e071f4d69c0ffc654776066f9",
-    "subject": "Merge PR #403 for integration"
+    "commit": "703f85d869f4e8281da72d2449e6e27c67076c03",
+    "subject": "Integrate ackermann from https://github.com/darklang/compiler/pull/400"
   },
   "benchmarks": [
     {
       "name": "ackermann",
-      "instructions": 1893855
+      "instructions": 1807990
     },
     {
       "name": "binary_trees",
