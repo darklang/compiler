@@ -35,6 +35,17 @@ let filterTogether (items: List<Int64>) (pivot: Int64) : (List<Int64> * List<Int
 
 filterTogether([2s64, 5s64, 3s64, 2s64, 0s64, 4s64], 2s64) = ([0s64], [2s64, 2s64], [5s64, 3s64, 4s64]) // leak_check
 filterTogether([], 2s64) = ([], [], []) // leak_check
+filterTogether([-1s64], -1s64) = ([], [-1s64], []) // leak_check
+filterTogether(Stdlib.List.range(1s64, 32s64), 33s64) = (Stdlib.List.range(1s64, 32s64), [], []) // leak_check
+filterTogether(Stdlib.List.range(1s64, 33s64), 0s64) = ([], [], Stdlib.List.range(1s64, 33s64)) // leak_check
+
+// Keep a slice and its source live while compacting nonadjacent values.
+let splitSlice (items: List<Int64>) : (List<Int64> * List<Int64> * List<Int64> * List<Int64> * List<Int64>) =
+  let tail = Stdlib.List.drop(items, 33s64) in
+  let (lower, equal, higher) = filterTogether(tail, 0s64) in
+  (lower, equal, higher, tail, Stdlib.List.drop(items, 34s64))
+
+splitSlice(Stdlib.List.concat(Stdlib.List.range(1s64, 33s64), [4s64, -1s64, 0s64, -3s64, 2s64])) = ([-1s64, -3s64], [0s64], [4s64, 2s64], [4s64, -1s64, 0s64, -3s64, 2s64], [-1s64, 0s64, -3s64, 2s64]) // leak_check
 
 let largePartition (items: List<Int64>) : (Int64 * List<Int64> * Int64 * Stdlib.Option.Option<Int64>) =
   let (lower, equal, higher) = filterTogether(items, 34s64) in
