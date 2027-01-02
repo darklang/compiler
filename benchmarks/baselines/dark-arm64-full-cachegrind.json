@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-02T10:01:07+00:00",
+  "generated_at": "2027-01-02T10:14:34+00:00",
   "compiler": {
-    "commit": "cae3c25370d0d511b7fd8a95287bfafd1f025591",
-    "subject": "Keep ledger coverage within the public Dark language"
+    "commit": "012d961c196a87e9207d505a5468b077ecd713bd",
+    "subject": "Record ARM64 results for exclusive record calls"
   },
   "benchmarks": [
     {
@@ -30,7 +30,7 @@
     },
     {
       "name": "edigits",
-      "instructions": 1781965
+      "instructions": 1775965
     },
     {
       "name": "factorial",
@@ -46,7 +46,7 @@
     },
     {
       "name": "fft",
-      "instructions": 621634
+      "instructions": 621508
     },
     {
       "name": "fib",
@@ -54,7 +54,7 @@
     },
     {
       "name": "huffman",
-      "instructions": 5090481
+      "instructions": 5064917
     },
     {
       "name": "leibniz",
@@ -66,7 +66,7 @@
     },
     {
       "name": "matmul",
-      "instructions": 202937
+      "instructions": 202079
     },
     {
       "name": "merkletrees",
@@ -86,7 +86,7 @@
     },
     {
       "name": "nsieve",
-      "instructions": 126961
+      "instructions": 126931
     },
     {
       "name": "pisum",
@@ -98,7 +98,7 @@
     },
     {
       "name": "quicksort",
-      "instructions": 1998896
+      "instructions": 1980742
     },
     {
       "name": "raytracer",
@@ -154,7 +154,7 @@
     },
     {
       "name": "dissimilar",
-      "instructions": 1536638
+      "instructions": 1534361
     },
     {
       "name": "jql",
@@ -178,31 +178,31 @@
     },
     {
       "name": "search_engine",
-      "instructions": 16074758
+      "instructions": 11861420
     },
     {
       "name": "csv_analytics",
-      "instructions": 4686880
+      "instructions": 4650781
     },
     {
       "name": "css_minify",
-      "instructions": 2687071
+      "instructions": 2686819
     },
     {
       "name": "source_stats",
-      "instructions": 1212142
+      "instructions": 1199388
     },
     {
       "name": "python_lint",
-      "instructions": 4677078
+      "instructions": 4647721
     },
     {
       "name": "js_minify",
-      "instructions": 2098129
+      "instructions": 2045776
     },
     {
       "name": "svg_render",
-      "instructions": 5632779
+      "instructions": 5631431
     }
   ]
 }
