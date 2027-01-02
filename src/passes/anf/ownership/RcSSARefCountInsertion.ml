@@ -1018,7 +1018,34 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
       (F.withTempTypes ctx func.S.freshValueTypes)
       frontier func
   in
-  let transferable = Calls.transferable ctx func in
+  (* A split loop can move a record result to a private entry without a
+     consuming-call contract. Keep that state on the existing path, but
+     allow helpers to consume unrelated records inside the loop. *)
+  let transferable =
+    let values = Calls.transferable ctx func in
+    let excludeState owned =
+      let state =
+        List.filter_map
+          (fun (param : A.typedParam) ->
+            match param.A.typ with
+            | AST.TRecord _ as typ when Set.mem param.A.id owned -> Some typ
+            | _ -> None)
+          func.S.typedParams
+      in
+      if state = [] then values
+      else
+        Set.filter
+          (fun id ->
+            not
+              (exists (fun typ -> List.mem typ state)
+                 (M.find_opt id definitions.types)))
+          values
+    in
+    match selfTail with
+    | Plain | ConsumingEntry _ -> values
+    | RedirectTo (_, owned) -> excludeState owned
+    | OwningEntry _ -> excludeState definitions.ownedParams
+  in
   let collections =
     Set.filter
       (fun id ->

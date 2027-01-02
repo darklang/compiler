@@ -426,7 +426,11 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
       loopStates
   in
   let transfers =
-    RcSSAConsumingCalls.plan ~isListUpdate:RcSSARefCountInsertion.isListUpdate
+    (* Without tail-call lowering, recursive frames retain their own
+       arguments through return, including the first record in the chain. *)
+    RcSSAConsumingCalls.plan
+      ~reuseRecords:(not (options.disableSSAOpt || options.disableTCO))
+      ~isListUpdate:RcSSARefCountInsertion.isListUpdate
       { ctx with RcTypeFacts.funcReg } ssaAfterEscape
   in
   let workers =

@@ -1,0 +1,52 @@
+// A retained snapshot can be hidden behind a container even when the
+// accumulator itself has no later use in the caller.
+type CallEntry = { items: List<String>, count: Int64 }
+
+let replaceEntry (entry: CallEntry) (n: Int64) : CallEntry =
+  { entry with items = [Stdlib.display(n)], count = entry.count + 1s64 }
+
+let keepSnapshot (save: Bool) (n: Int64) : (List<String> * Int64 * List<String> * Int64) =
+  let entry = CallEntry { items = [Stdlib.display(n)], count = n } in
+  let history = if save then [entry] else [] in
+  let updated = replaceEntry(entry, n + 1s64) in
+  match history with
+  | old :: _ -> (old.items, old.count, updated.items, updated.count)
+  | [] -> ([], 0s64, updated.items, updated.count)
+
+keepSnapshot(true, 7s64) = (["7"], 7s64, ["8"], 8s64) disable_opt_inline=true
+keepSnapshot(false, 3s64) = ([], 0s64, ["4"], 4s64) disable_opt_inline=true
+
+// A field borrowed from the caller must outlive the update.
+let keepItems (n: Int64) : (List<String> * List<String>) =
+  let entry = CallEntry { items = [Stdlib.display(n)], count = n } in
+  let saved = entry.items in
+  let updated = replaceEntry(entry, n + 2s64) in
+  (saved, updated.items)
+
+keepItems(5s64) = (["5"], ["7"]) disable_opt_inline=true
+
+// The callee itself can also keep a field across the write.
+let replaceAndRestore (entry: CallEntry) (n: Int64) : CallEntry =
+  let before = entry.items in
+  let updated = { entry with items = [Stdlib.display(n)] } in
+  { updated with items = Stdlib.List.concat(updated.items, before) }
+
+let checkRestore (n: Int64) : List<String> =
+  let entry = CallEntry { items = [Stdlib.display(n)], count = n } in
+  let result = replaceAndRestore(entry, n + 1s64) in
+  result.items
+
+checkRestore(10s64) = ["11", "10"] disable_opt_inline=true
+
+// A second argument can borrow directly from the record being replaced.
+type MessagePair = { first: String, second: String }
+
+let pairWith (pair: MessagePair) (message: String) : MessagePair =
+  { pair with first = pair.second, second = message }
+
+let rotate (n: Int64) : (String * String) =
+  let pair = MessagePair { first = Stdlib.display(n), second = Stdlib.display(n + 1s64) } in
+  let swapped = pairWith(pair, pair.first) in
+  (swapped.first, swapped.second)
+
+rotate(35s64) = ("36", "35") disable_opt_inline=true

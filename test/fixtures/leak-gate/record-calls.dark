@@ -1,0 +1,26 @@
+// The same loop receives both a shared and a private record. Swap two
+// managed children, then replace one of them with a fresh list.
+type Accumulator = { left: List<String>, right: List<String>, count: Int64 }
+
+let step (state: Accumulator) (n: Int64) : Accumulator =
+  if n % 2s64 == 0s64 then
+    { state with left = state.right, right = state.left, count = state.count + 1s64 }
+  else
+    Accumulator { left = [Stdlib.display(n)], right = state.left, count = state.count + 1s64 }
+
+let run (n: Int64) (state: Accumulator) : Accumulator =
+  if n <= 0s64 then state
+  else run(n - 1s64, step(state, n))
+
+let check (save: Bool) (n: Int64) : Bool =
+  let start = Accumulator { left = [Stdlib.display(n)], right = ["kept"], count = 0s64 } in
+  let history = if save then [start] else [] in
+  let final = run(n, start) in
+  let intact =
+    match history with
+    | [] -> true
+    | old :: _ -> old.left == [Stdlib.display(n)] && old.right == ["kept"] && old.count == 0s64
+  in
+  intact && final.left == ["1"] && final.right == ["kept"] && final.count == n
+
+Stdlib.printLine(Stdlib.display(check(true, 600s64) && check(false, 800s64)))

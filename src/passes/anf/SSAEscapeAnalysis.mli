@@ -9,6 +9,15 @@ val splitAggregateLoops :
   SSAANF.functionDef list ->
   SSAANF.functionDef list
 
+val reuseRecordParameter :
+  TypeRegistries.typeRegistry ->
+  MemoryModel.rcSumShapeRegistry ->
+  SSAANF.functionDef ->
+  ANF.typedParam ->
+  SSAANF.functionDef option
+(** Build a guarded version for a consuming entry, when the parameter reaches a
+    compatible constructor without a surviving alias or borrow. *)
+
 val optimizeFunction :
   TypeRegistries.typeRegistry ->
   MemoryModel.rcSumShapeRegistry ->

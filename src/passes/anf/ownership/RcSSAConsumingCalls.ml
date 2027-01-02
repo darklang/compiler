@@ -1,4 +1,4 @@
-(* RcSSAConsumingCalls.ml - Infer demand for collection ownership over typed SSA edges. *)
+(* RcSSAConsumingCalls.ml - Infer demand for ownership over typed SSA edges. *)
 [@@@warning "-4"]
 
 module A = ANF
@@ -63,8 +63,16 @@ let projectionOwnerType ctx = function
       && containsCollection (RcShapePlanning.rcShapeForType ctx typ)
   | _ -> false
 
-let eligibleTransfer ctx typ =
+let recordType ctx = function
+  | AST.TRecord _ as typ ->
+      EscapeAnalysisFacts.hasNonObservableDestruction ctx.RcTypeFacts.typeReg
+        ctx.RcTypeFacts.sumShapeReg false typ
+  | _ -> false
+
+let collectionTransfer ctx typ =
   eligibleCollection ctx typ || projectionOwnerType ctx typ
+
+let eligibleTransfer ctx typ = recordType ctx typ || collectionTransfer ctx typ
 
 let checkedElement ctx = function
   | AST.TSum
@@ -85,7 +93,7 @@ let borrowMode ctx typ =
 (* A single published variant per final type avoids a power set of versions
    for functions with several interchangeable list arguments. A parameter
    matching the element is borrowed, even when it is itself a list. *)
-let signature ctx typ : O.callSignature option =
+let collectionSignature ctx typ : O.callSignature option =
   match typ with
   | AST.TFunction (params, result) when dictionaryType ctx result -> (
       match List.partition (( = ) result) params with
@@ -129,7 +137,7 @@ let signature ctx typ : O.callSignature option =
               modes (O.UnmanagedCallParameter :: acc) rest
           | typ :: rest when Some typ = element ->
               modes (borrowMode ctx typ :: acc) rest
-          | typ :: rest when eligibleTransfer ctx typ ->
+          | typ :: rest when collectionTransfer ctx typ ->
               modes (O.ConsumedCallParameter :: acc) rest
           | typ :: rest
             when List.exists (projectionOwnerType ctx) params
@@ -138,6 +146,35 @@ let signature ctx typ : O.callSignature option =
           | _ -> None
         in
         modes [] params
+  | _ -> None
+
+(* A record update can borrow its other arguments. In particular a String
+   argument may be a field of the accumulator. Transfer selection keeps
+   such a lender alive and falls back to the ordinary call when necessary. *)
+let recordSignature ctx typ : O.callSignature option =
+  match typ with
+  | AST.TFunction (params, result) -> (
+      let scalar = EscapeAnalysisFacts.isScalarType result in
+      let record = function AST.TRecord _ -> true | _ -> false in
+      match List.filter record params with
+      | [ state ]
+        when (scalar || result = state)
+             && recordType ctx state
+             && List.for_all (nonObservable ctx) params ->
+          let parameters =
+            List.map
+              (fun typ ->
+                if typ = state then O.ConsumedCallParameter
+                else borrowMode ctx typ)
+              params
+          in
+          Some
+            {
+              O.parameters;
+              result =
+                (if scalar then O.UnmanagedCallResult else O.ProducedCallResult);
+            }
+      | _ -> None)
   | _ -> None
 
 let transferValue ctx (func : S.functionDef) id =
@@ -262,7 +299,7 @@ module Seen = Stdlib.Set.Make (Vertex)
    run from formal to actual, call result to possible return origins, and
    block parameter to each incoming argument. A returned origin can itself
    be another call. These are demand facts only, never uniqueness proofs. *)
-let demanded graph seeds =
+let demanded graph seen seeds =
   let rec walk seen = function
     | [] -> seen
     | node :: todo when Seen.mem node seen -> walk seen todo
@@ -270,7 +307,7 @@ let demanded graph seeds =
         let next = Option.value ~default:[] (Graph.find_opt node graph) in
         walk (Seen.add node seen) (List.rev_append next todo)
   in
-  walk Seen.empty seeds
+  walk seen seeds
 
 let connect dst src =
   Graph.update dst (fun prior -> Some (src :: Option.value ~default:[] prior))
@@ -293,7 +330,12 @@ let addTarget original target plan =
     contracts = F.add target.worker target.signature plan.contracts;
   }
 
-let plan ~isListUpdate ctx functions =
+let plan ~reuseRecords ~isListUpdate ctx functions =
+  let signature typ =
+    match collectionSignature ctx typ with
+    | None when reuseRecords -> recordSignature ctx typ
+    | result -> result
+  in
   let registry = ctx.RcTypeFacts.funcReg in
   let isUpdate name typ =
     isListUpdate name
@@ -302,14 +344,15 @@ let plan ~isListUpdate ctx functions =
     | AST.TFunction (head :: _, result) ->
         head = result && dictionaryType ctx head
         && (String.starts_with ~prefix:"Darklang.Stdlib.Dict.__setHelper_" name
-            || String.starts_with ~prefix:"Darklang.Stdlib.Dict.__removeHelper_" name)
+           || String.starts_with ~prefix:"Darklang.Stdlib.Dict.__removeHelper_"
+                name)
     | _ -> false
   in
   let empty = { targets = F.empty; contracts = F.empty; workers = [] } in
   let published id plan =
     match F.tryFind id registry with
     | Some (name, typ) -> (
-        match signature ctx typ with
+        match signature typ with
         | None -> plan
         | Some signature ->
             let name, t = target name signature in
@@ -334,6 +377,11 @@ let plan ~isListUpdate ctx functions =
       (fun plan func -> calls func (fun _ id _ plan -> published id plan) plan)
       empty functions
   in
+  let sizeOf (func : S.functionDef) =
+    S.LabelMap.fold
+      (fun _ b n -> n + 1 + List.length b.S.operations)
+      func.S.blocks 0
+  in
   let candidates =
     List.fold_left
       (fun candidates (func : S.functionDef) ->
@@ -342,7 +390,7 @@ let plan ~isListUpdate ctx functions =
           when (not (isUpdate name typ))
                && func.S.returnOwnership = A.OwnedReturn
                && not (F.containsKey func.S.id initial.targets) -> (
-            match signature ctx typ with
+            match signature typ with
             | None -> candidates
             | Some signature ->
                 let inputs =
@@ -353,11 +401,7 @@ let plan ~isListUpdate ctx functions =
                       else inputs)
                     Set.empty func.S.typedParams signature.O.parameters
                 in
-                let size =
-                  S.LabelMap.fold
-                    (fun _ b n -> n + 1 + List.length b.S.operations)
-                    func.S.blocks 0
-                in
+                let size = sizeOf func in
                 if
                   size > 1024 || not (Set.subset inputs (transferable ctx func))
                 then candidates
@@ -431,13 +475,46 @@ let plan ~isListUpdate ctx functions =
           (graph, seeds))
       (Graph.empty, []) functions
   in
-  let needed = demanded graph seeds in
+  (* Keeping an outer record alive for reuse can force a copy of a list or
+     dictionary projected from it. Give the existing collection demand
+     priority, then propagate new record demand through the same graph. *)
+  let collections = demanded graph Seen.empty seeds in
+  let guarded, recordSeeds =
+    if not reuseRecords then (F.empty, [])
+    else
+      F.fold
+        (fun ((guarded, seeds) as state) id
+             ((func : S.functionDef), _, inputs, _, _) ->
+          let tryInput (param : A.typedParam) =
+            let key = (id, param.A.id) in
+            match param.A.typ with
+            | AST.TRecord _
+              when Set.mem param.A.id inputs && not (Seen.mem key collections)
+              ->
+                Option.map
+                  (fun worker -> (F.add id worker guarded, key :: seeds))
+                  (SSAEscapeAnalysis.reuseRecordParameter
+                     ctx.RcTypeFacts.typeReg ctx.RcTypeFacts.sumShapeReg func
+                     param)
+            | _ -> None
+          in
+          (* At most one guard candidate per worker. *)
+          Option.value ~default:state
+            (List.find_map tryInput func.S.typedParams))
+        (F.empty, []) candidates
+  in
+  let needed = demanded graph collections recordSeeds in
   (* Bound optional code growth across the unit. Omitted entries keep
      their original ABI, including calls from other selected workers. *)
   let plan, _ =
     F.fold
       (fun (plan, budget) id
            ((func : S.functionDef), signature, inputs, _, size) ->
+        let func, size =
+          match F.tryFind id guarded with
+          | Some worker -> (worker, sizeOf worker)
+          | None -> (func, size)
+        in
         if
           size > budget
           || not (Set.exists (fun input -> Seen.mem (id, input) needed) inputs)

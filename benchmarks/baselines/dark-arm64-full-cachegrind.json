@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-01T23:37:05+00:00",
+  "generated_at": "2027-01-02T00:26:47+00:00",
   "compiler": {
-    "commit": "ff6001d7a1ba94122c79a0c0658c663f263875f1",
-    "subject": "Decode ARM64 list tags directly and recycle fixed-size nodes at final release"
+    "commit": "e9ddf044fe30bdc4000b3a06a5380ff6d979ddd3",
+    "subject": "Reuse fixed-layout records across consuming calls and recursive loops"
   },
   "benchmarks": [
     {
@@ -78,7 +78,7 @@
     },
     {
       "name": "nbody",
-      "instructions": 1036573
+      "instructions": 988498
     },
     {
       "name": "nqueen",
@@ -182,7 +182,7 @@
     },
     {
       "name": "csv_analytics",
-      "instructions": 5416649
+      "instructions": 5416124
     },
     {
       "name": "css_minify",

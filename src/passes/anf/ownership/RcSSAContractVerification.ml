@@ -111,6 +111,43 @@ let scalarHeadReads (func : S.functionDef) =
     (fun _ block reads -> scan reads block.S.operations)
     func.S.blocks Set.empty
 
+(* A record owner is not a general raw pointer. Only recognize the trailing
+   count load that guards a matching in-place write on the true edge. *)
+let recordCountReads (func : S.functionDef) defs =
+  let matches source offset = function
+    | ( _,
+        A.RecordReuse
+          (({ A.valueType = AST.TRecord _; _ } as desc), _, A.Var owner, _) ) ->
+        source = owner
+        && offset = Int64.of_int (8 * List.length desc.A.fields)
+        && M.find_opt source func.S.freshValueTypes = Some desc.A.valueType
+    | _ -> false
+  in
+  (* Cleanup can follow the test. Follow the SSA operands of the branch
+     instead of assuming that the load is penultimate in the block. *)
+  S.LabelMap.fold
+    (fun _ block reads ->
+      match block.S.terminator with
+      | S.Branch (A.Var test, yes, _) -> (
+          match M.find_opt test defs with
+          | Some (A.Prim (A.Eq, A.Var count, A.IntLiteral (A.Int64 1L))) -> (
+              match
+                (M.find_opt count defs, S.LabelMap.find_opt yes func.S.blocks)
+              with
+              | ( Some
+                    (A.RawGet
+                       ( A.Var source,
+                         A.IntLiteral (A.Int64 offset),
+                         Some AST.TInt64 )),
+                  Some arm )
+                when M.find_opt count func.S.freshValueTypes = Some AST.TInt64
+                     && List.exists (matches source offset) arm.S.operations ->
+                  Set.add count reads
+              | _ -> reads)
+          | _ -> reads)
+      | _ -> reads)
+    func.S.blocks Set.empty
+
 (* Interpret the emitted program independently of demand and liveness. A
    value can hold several units after a retain. The borrowing ABI supplies
    no transferable unit, but keeps its parameters readable. *)
@@ -190,7 +227,10 @@ let verifyTransfers ~eligibleTransfer
     in
     let rec root id =
       match M.find_opt id defs with
-      | Some (A.Atom (A.Var source) | A.TypedAtom (A.Var source, _)) ->
+      | Some
+          ( A.Atom (A.Var source)
+          | A.TypedAtom (A.Var source, _)
+          | A.RecordReuse (_, _, A.Var source, _) ) ->
           root source
       | _ -> id
     in
@@ -290,6 +330,7 @@ let verifyTransfers ~eligibleTransfer
       if Set.for_all readable uses then Ok ()
       else error "use without a live owner through a value or alias"
     in
+    let countReads = lazy (recordCountReads func defs) in
     let headReads = lazy (scalarHeadReads func) in
     let execute state (id, op) =
       let* ((balance, dead) as state) = state in
@@ -344,6 +385,7 @@ let verifyTransfers ~eligibleTransfer
         | A.Prim (A.BitAnd, A.Var source, A.IntLiteral (A.Int64 7L))
           when RcSSAConsumingCalls.scalarList func source ->
             Ok state
+        | A.RawGet _ when Set.mem id (Lazy.force countReads) -> Ok state
         | A.ListToRawPtr _ when Set.mem id (Lazy.force headReads) -> Ok state
         | _ -> error "unsupported escape of a transferred unit"
       in
@@ -382,7 +424,7 @@ let verifyTransfers ~eligibleTransfer
                 List.fold_left execute (Ok entry) block.S.operations
               in
               match block.S.terminator with
-              | S.Return value ->
+              | S.Return value -> (
                   let* () =
                     check state (ANFEffects.addAtomUse value Set.empty)
                   in
@@ -391,8 +433,14 @@ let verifyTransfers ~eligibleTransfer
                     | A.Var source -> spend balance [ source ]
                     | _ -> Ok balance
                   in
-                  if M.is_empty remaining then walk visited rest
-                  else error "undischarged unit at return"
+                  match M.min_binding_opt remaining with
+                  | None -> walk visited rest
+                  | Some (A.TempId value, _) ->
+                      let (S.Label index) = label in
+                      error
+                        (Printf.sprintf
+                           "undischarged unit at return in block%d for t%d"
+                           index value))
               | S.Branch (condition, yes, no) ->
                   let* () =
                     check state (ANFEffects.addAtomUse condition Set.empty)

@@ -24,9 +24,12 @@ general reuse across calls and recursive functions.
   branches and after shared joins. Every incoming path must supply a unique
   block of the same layout. A saved parent or borrowed field that survives
   the write prevents reuse. Streams and containers holding them remain
-  excluded. Remaining work includes joins with different payload cleanup
-  requirements, type-growing record or sum cycles, closures and reuse
-  across calls.
+  excluded. Direct calls can transfer a record to an update helper,
+  including through recursive accumulators. The helper checks the reference
+  count before writing and copies a shared input. Remaining work includes
+  joins with different payload cleanup requirements, type-growing record or
+  sum cycles, closures, boxed sums across calls and propagating proven
+  uniqueness through calls to eliminate redundant runtime checks.
 - [ ] **Support managed elements and observable destruction.** Extend reuse to
   collections containing managed values and broader function bodies. Track
   destruction effects so cleanup preserves Stream finalizers and other
