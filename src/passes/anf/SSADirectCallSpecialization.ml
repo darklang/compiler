@@ -467,8 +467,8 @@ let cloneFunction names clones originals (clone : F.literalClone) =
       blocks;
     }
 
-let specializeProgramWithFunctionNames ?(compiledApart = fun _ -> false) names
-    functions =
+let specializeProgramWithFunctionNames ?(compiledApart = fun _ -> false)
+    ~functionIds names functions =
   let names =
     List.fold_left
       (fun names (func : S.functionDef) ->
@@ -488,9 +488,15 @@ let specializeProgramWithFunctionNames ?(compiledApart = fun _ -> false) names
   let clones =
     if candidates = [] then []
     else
-      F.buildLiteralClones
-        (StringOrder.Set.of_seq (FunctionIdMap.values names))
-        candidates
+      (* The registry already indexes all declarations. Include SSA workers
+         introduced since lowering without copying the entire library. *)
+      let occupied =
+        List.fold_left
+          (fun ids (func : S.functionDef) ->
+            StringOrder.Map.add func.S.name func.S.id ids)
+          functionIds functions
+      in
+      F.buildLiteralClones occupied candidates
   in
   let clonesByName =
     List.fold_left

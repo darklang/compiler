@@ -378,7 +378,7 @@ let boundedCloneGroups groups =
   in
   List.rev selected
 
-let buildLiteralClones existingNames groups =
+let buildLiteralClones functionIds groups =
   let specs =
     List.concat_map
       (fun (id, name, patterns) ->
@@ -397,7 +397,7 @@ let buildLiteralClones existingNames groups =
   if
     List.length names = List.length (List.sort_uniq StringOrder.compare names)
     && List.for_all
-         (fun name -> not (StringOrder.Set.mem name existingNames))
+         (fun name -> not (StringOrder.Map.mem name functionIds))
          names
   then
     List.map

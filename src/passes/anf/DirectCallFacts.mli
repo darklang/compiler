@@ -93,7 +93,7 @@ val boundedCloneGroups :
   (AST.functionId * string * literalPattern list) list
 
 val buildLiteralClones :
-  StringOrder.Set.t ->
+  TypeRegistries.functionIdRegistry ->
   (AST.functionId * string * literalPattern list) list ->
   literalClone list
 

@@ -766,13 +766,13 @@ let directReturnMoves dest typ =
 
 let dictChildIndexId = AST.namedFunctionId "Darklang.Stdlib.Dict.__childIndex"
 
-type arm64BitCount =
+type nativeBitCount =
   | CountBits of M.operand
   | CountBitsBelow of M.operand * M.operand
 
-let arm64BitCount arch name args argTypes returnType =
+let nativeBitCount arch name args argTypes returnType =
   match (arch, args, argTypes, returnType) with
-  | Platform.ARM64, [ value ], [ AST.TInt64 ], AST.TInt64
+  | (Platform.ARM64 | Platform.X86_64), [ value ], [ AST.TInt64 ], AST.TInt64
     when name = NativeIntrinsics.popCount64 ->
       Some (CountBits value)
   | Platform.ARM64, [ bitmap; bit ], [ AST.TInt64; AST.TInt64 ], AST.TInt64
@@ -780,7 +780,7 @@ let arm64BitCount arch name args argTypes returnType =
       Some (CountBitsBelow (bitmap, bit))
   | _ -> None
 
-let selectArm64BitCount dest operation state =
+let selectBitCount dest operation state =
   match operation with
   | CountBits value ->
       let+ loads, reg, next = ensureInRegister value state in
@@ -1353,8 +1353,8 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
     when arch = Platform.ARM64 && name = NativeIntrinsics.trigFma ->
       selectTrigFma (vregToLIRFReg dest) left right addend state
   | M.Call (dest, name, args, argTypes, ret) -> (
-      match arm64BitCount arch name args argTypes ret with
-      | Some operation -> selectArm64BitCount (vregToLIRReg dest) operation state
+      match nativeBitCount arch name args argTypes ret with
+      | Some operation -> selectBitCount (vregToLIRReg dest) operation state
       | None -> selectDirectCall dest name args argTypes ret state)
   | M.TailCall (name, args, argTypes, _) ->
       selectTailCall name args argTypes state
@@ -2003,10 +2003,10 @@ let selectBlocksWithModuloChecks arch (_functionName : string)
     | [ M.TailCall (name, args, argTypes, ret) ]
       when (match block.M.terminator with M.Ret _ -> true | _ -> false) ->
         let* instrs, next, returnsResult =
-          match arm64BitCount arch name args argTypes ret with
+          match nativeBitCount arch name args argTypes ret with
           | Some operation ->
               let+ instrs, next =
-                selectArm64BitCount (L.Physical L.X0) operation currentState
+                selectBitCount (L.Physical L.X0) operation currentState
               in
               (instrs, next, true)
           | None ->
