@@ -175,6 +175,10 @@ let generateDictRefCountDecHelper (helperLabel : string)
   let collisionTag = label "collision" in
   let releasePayload = label "release_payload" in
   let collectLoop = label "collect_loop" in
+  let queueChild = label "queue_child" in
+  let visitChild = label "visit_child" in
+  let visitLeaf = label "visit_leaf" in
+  let destroyLeaf = label "destroy_leaf" in
   let pushChild = label "push_child" in
   let nextChild = label "next_child" in
   let freeNode = label "free_node" in
@@ -849,6 +853,7 @@ let generateDictRefCountDecHelper (helperLabel : string)
     ]
   @ decrement node 16
   @ [
+      Symbolic.Label destroyLeaf;
       Symbolic.MOVZ (size, 16, 0);
       Symbolic.B_label releasePayload;
       Symbolic.Label collisionTag;
@@ -877,11 +882,31 @@ let generateDictRefCountDecHelper (helperLabel : string)
       Symbolic.LSL_imm (size, Symbolic.X12, 3);
       Symbolic.ADD_imm (size, size, 8);
       Symbolic.MOVZ (Symbolic.X0, 0, 0);
-      Symbolic.ADD_imm (Symbolic.X14, node, 8);
-      Symbolic.Label collectLoop;
+      (* X13 points at the last slot. Index from the count word with
+         negative byte offsets so one increment advances the cursor
+         and detects the end, preserving the original child order. *)
+      Symbolic.SUB_reg (Symbolic.X12, node, Symbolic.X13);
+      Symbolic.ADD_imm (Symbolic.X14, Symbolic.X13, 8);
       Symbolic.CBZ (Symbolic.X12, freeNode);
-      Symbolic.LDR (Symbolic.X8, Symbolic.X14, 0);
+      Symbolic.Label collectLoop;
+      Symbolic.LDR_index (Symbolic.X8, Symbolic.X14, Symbolic.X12);
       Symbolic.CBZ (Symbolic.X8, nextChild);
+      (* Odd tags need a variable count offset. Of the even tags only
+         leaves have a count, as moved slots have been cleared. *)
+      Symbolic.TBNZ_label (Symbolic.X8, 0, queueChild);
+      Symbolic.TBZ_label (Symbolic.X8, 1, nextChild);
+      (* A copied path often leaves most siblings shared. Drop their
+         reference here and queue only leaves awaiting destruction. *)
+      Symbolic.AND_imm (Symbolic.X11, Symbolic.X8, 0xFFFFFFFFFFFFFFF8L);
+      Symbolic.CMP_reg (Symbolic.X11, Symbolic.X27);
+      Symbolic.B_cond_label (Symbolic.LT, nextChild);
+      Symbolic.CMP_reg (Symbolic.X11, Symbolic.X28);
+      Symbolic.B_cond_label (Symbolic.GE, nextChild);
+    ]
+  @ ARM64EmitReferenceCounts.decrementCount ~doneLabel:nextChild
+      ~addr:Symbolic.X11 ~count:Symbolic.X13 16
+  @ [
+      Symbolic.Label queueChild;
       Symbolic.CBNZ (Symbolic.X0, pushChild);
       Symbolic.MOV_reg (Symbolic.X0, Symbolic.X8);
       Symbolic.B_label nextChild;
@@ -890,9 +915,8 @@ let generateDictRefCountDecHelper (helperLabel : string)
   @ ARM64EmitReferenceCounts.pushChild Symbolic.X8
   @ [
       Symbolic.Label nextChild;
-      Symbolic.ADD_imm (Symbolic.X14, Symbolic.X14, 8);
-      Symbolic.SUB_imm (Symbolic.X12, Symbolic.X12, 1);
-      Symbolic.B_label collectLoop;
+      Symbolic.ADD_imm (Symbolic.X12, Symbolic.X12, 8);
+      Symbolic.CBNZ (Symbolic.X12, collectLoop);
       Symbolic.Label freeNode;
       Symbolic.LSR_imm (Symbolic.X13, size, 13);
       Symbolic.CBNZ (Symbolic.X13, skipFreeList);
@@ -906,11 +930,20 @@ let generateDictRefCountDecHelper (helperLabel : string)
   @ [
       (* Only nonempty children are pushed. A missing first child can
          fall through directly to the pending stack. *)
-      Symbolic.CBNZ (Symbolic.X0, loopCheck);
+      Symbolic.CBNZ (Symbolic.X0, visitChild);
       Symbolic.Label popOrRet;
       Symbolic.CBZ (Symbolic.X1, helperRet);
       ARM64EmitReferenceCounts.popChild;
+      Symbolic.Label visitChild;
+      (* Both the first child and stacked siblings have passed the scan.
+         Odd tags still need a full visit. A leaf has already reached
+         zero, so restore its payload registers without decrementing again. *)
+      Symbolic.TBZ_label (Symbolic.X0, 0, visitLeaf);
       Symbolic.B_label loopCheck;
+      Symbolic.Label visitLeaf;
+      Symbolic.AND_imm (node, Symbolic.X0, 0xFFFFFFFFFFFFFFF8L);
+      Symbolic.MOVZ (tag, 2, 0);
+      Symbolic.B_label destroyLeaf;
       Symbolic.Label helperRet;
     ]
   @ restore @ [ Symbolic.RET ]

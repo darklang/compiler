@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-02T00:26:47+00:00",
+  "generated_at": "2027-01-02T02:56:18+00:00",
   "compiler": {
-    "commit": "e9ddf044fe30bdc4000b3a06a5380ff6d979ddd3",
-    "subject": "Reuse fixed-layout records across consuming calls and recursive loops"
+    "commit": "540cb31a088c33f47d4619484d6eccea32cbb7c7",
+    "subject": "Release shared dictionary leaves during the ARM64 child scan"
   },
   "benchmarks": [
     {
@@ -54,7 +54,7 @@
     },
     {
       "name": "huffman",
-      "instructions": 5104283
+      "instructions": 5103103
     },
     {
       "name": "leibniz",
@@ -74,7 +74,7 @@
     },
     {
       "name": "myers_diff",
-      "instructions": 929672
+      "instructions": 898675
     },
     {
       "name": "nbody",
@@ -126,15 +126,15 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 1497823
+      "instructions": 1497813
     },
     {
       "name": "warden",
-      "instructions": 185422
+      "instructions": 166661
     },
     {
       "name": "astar",
-      "instructions": 1087952
+      "instructions": 1079616
     },
     {
       "name": "base64_decode",
@@ -154,7 +154,7 @@
     },
     {
       "name": "dissimilar",
-      "instructions": 1545106
+      "instructions": 1532570
     },
     {
       "name": "jql",
@@ -162,11 +162,11 @@
     },
     {
       "name": "json_decode",
-      "instructions": 147606
+      "instructions": 147184
     },
     {
       "name": "lru",
-      "instructions": 1360997
+      "instructions": 1233950
     },
     {
       "name": "pulldown_cmark",
@@ -178,11 +178,11 @@
     },
     {
       "name": "search_engine",
-      "instructions": 16696230
+      "instructions": 16291617
     },
     {
       "name": "csv_analytics",
-      "instructions": 5416124
+      "instructions": 5415359
     },
     {
       "name": "css_minify",
@@ -190,19 +190,19 @@
     },
     {
       "name": "source_stats",
-      "instructions": 1225377
+      "instructions": 1224613
     },
     {
       "name": "python_lint",
-      "instructions": 6630652
+      "instructions": 6620352
     },
     {
       "name": "js_minify",
-      "instructions": 6239126
+      "instructions": 6234758
     },
     {
       "name": "svg_render",
-      "instructions": 5688461
+      "instructions": 5686467
     }
   ]
 }
