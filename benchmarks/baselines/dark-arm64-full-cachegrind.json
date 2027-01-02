@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-02T00:26:47+00:00",
+  "generated_at": "2027-01-02T01:23:49+00:00",
   "compiler": {
-    "commit": "e9ddf044fe30bdc4000b3a06a5380ff6d979ddd3",
-    "subject": "Reuse fixed-layout records across consuming calls and recursive loops"
+    "commit": "2b98d47994cf61c0e6d14f62c79d27a23a2cdf40",
+    "subject": "Compare short ARM64 string and character literals with bounded loads"
   },
   "benchmarks": [
     {
@@ -126,83 +126,83 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 1497823
+      "instructions": 1474064
     },
     {
       "name": "warden",
-      "instructions": 185422
+      "instructions": 184614
     },
     {
       "name": "astar",
-      "instructions": 1087952
+      "instructions": 1087944
     },
     {
       "name": "base64_decode",
-      "instructions": 154947
+      "instructions": 154939
     },
     {
       "name": "base64_encode",
-      "instructions": 112741
+      "instructions": 112733
     },
     {
       "name": "constant_fold",
-      "instructions": 849863
+      "instructions": 849855
     },
     {
       "name": "deriv",
-      "instructions": 2386530
+      "instructions": 2386522
     },
     {
       "name": "dissimilar",
-      "instructions": 1545106
+      "instructions": 1544888
     },
     {
       "name": "jql",
-      "instructions": 464385
+      "instructions": 464194
     },
     {
       "name": "json_decode",
-      "instructions": 147606
+      "instructions": 147598
     },
     {
       "name": "lru",
-      "instructions": 1360997
+      "instructions": 1360989
     },
     {
       "name": "pulldown_cmark",
-      "instructions": 1243655
+      "instructions": 1228585
     },
     {
       "name": "words_trie",
-      "instructions": 2493116
+      "instructions": 2493108
     },
     {
       "name": "search_engine",
-      "instructions": 16696230
+      "instructions": 16693142
     },
     {
       "name": "csv_analytics",
-      "instructions": 5416124
+      "instructions": 5415150
     },
     {
       "name": "css_minify",
-      "instructions": 2952835
+      "instructions": 2931038
     },
     {
       "name": "source_stats",
-      "instructions": 1225377
+      "instructions": 1223842
     },
     {
       "name": "python_lint",
-      "instructions": 6630652
+      "instructions": 6302610
     },
     {
       "name": "js_minify",
-      "instructions": 6239126
+      "instructions": 5734602
     },
     {
       "name": "svg_render",
-      "instructions": 5688461
+      "instructions": 5681447
     }
   ]
 }
