@@ -500,9 +500,9 @@ let mergeRegistriesWithTrace recorder (base : registries) (overlay : registries)
   let scopeContracts =
     FunctionIdMap.merge base.scopeContracts overlay.scopeContracts
   in
-  let localInert =
+  let inertFunctionScopes =
     measure "AST -> SSA Registry: Inert Scope Analysis" (fun () ->
-        Destruction.inertFunctionScopesWithBase base.inertFunctionScopes
+        Destruction.extendInertFunctionScopes base.inertFunctionScopes
           functionIds overlay.scopeContracts)
   in
   measure "AST -> SSA Registry: Other Overlay Maps" (fun () ->
@@ -516,8 +516,7 @@ let mergeRegistriesWithTrace recorder (base : registries) (overlay : registries)
                 base.typeNames.C.typeNames overlay.typeNames.C.typeNames;
           };
         scopeContracts;
-        inertFunctionScopes =
-          S.FunctionSet.union base.inertFunctionScopes localInert;
+        inertFunctionScopes;
         releaseTypes =
           MemoryPlanning.overlayReleaseTypes base.releaseTypes
             overlay.releaseTypes;
