@@ -1,0 +1,9 @@
+// Sum lengths of half-open intervals. Each interval owns two scalar endpoints.
+let total (intervals: List<(Int64 * Int64)>) : Int64 =
+    Stdlib.List.fold(intervals, 0s64, fun acc pair ->
+        acc + (Stdlib.Tuple2.second(pair) - Stdlib.Tuple2.first(pair)))
+
+let n = Builtin.unwrap(Stdlib.Cli.__Args.int64(0s64)) in
+let starts = Stdlib.List.range(1s64, n) in
+let rows = Stdlib.List.map(starts, fun i -> (i, i * 2s64 + 1s64)) in
+Builtin.printLine(Stdlib.display(total(rows)))

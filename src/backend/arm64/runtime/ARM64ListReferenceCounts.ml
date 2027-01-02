@@ -110,9 +110,9 @@ let generateListRefCountDecHelperWith (helperLabel : string)
   let helperRet = label "ret" in
   let invalidTag = label "invalid_tag" in
   let visitPair = label "visit_pair" in
-  let collectTree = label "collect_tree" in
+  let collectBranch = label "collect_branch" in
   let leafPayloadDone = label "leaf_payload_done" in
-  let freeNode = label "free_node" in
+  let visitChild = label "visit_child" in
   let collectVNode = label "collect_vnode" in
   let vnodeLoop = label "vnode_loop" in
   let vnodeDone = label "vnode_done" in
@@ -447,7 +447,19 @@ let generateListRefCountDecHelperWith (helperLabel : string)
         releasePlanBoxedSumVariantFieldsFrom Symbolic.X8 "root" variants
     | _ -> []
   in
-  let releaseLeafPayload =
+  (* Choose the traversal registers alongside each payload emitter.
+     Calls that can clobber scratch registers need saved state, including
+     the vector base and number of elements left. *)
+  let scratch remaining =
+    (ARM64EmitReferenceCounts.scratchTraversal, Symbolic.X11, remaining)
+  in
+  let saved =
+    (ARM64EmitReferenceCounts.savedTraversal, Symbolic.X5, Symbolic.X6)
+  in
+  let ( releaseLeafPayload,
+        ( { ARM64EmitReferenceCounts.node; save; restore; _ },
+          vectorRoot,
+          remaining ) ) =
     match
       ( leafGenericPayloadSize,
         releaseLeafDynamicBufferPayload,
@@ -458,86 +470,101 @@ let generateListRefCountDecHelperWith (helperLabel : string)
     | None, false, false, false, false -> (
         match leafGenericReleasePlan with
         | Some (MemoryModel.RecursiveRelease sourceType) ->
-            releaseRecursivePayload sourceType
+            (releaseRecursivePayload sourceType, saved)
         | Some
             (MemoryModel.RootRelease (_, MemoryModel.TaggedList, _) as
              listReleasePlan) ->
-            releasePlanManagedRootFieldFrom Symbolic.X3 0 "nested_list"
-              (leafListHelperLabelForReleasePlan listReleasePlan)
+            ( releasePlanManagedRootFieldFrom Symbolic.X3 0 "nested_list"
+                (leafListHelperLabelForReleasePlan listReleasePlan),
+              saved )
         | Some
             (MemoryModel.RootRelease (_, MemoryModel.DictHeap, _) as
              dictReleasePlan) ->
-            releaseLeafDictPayloadWithHelper
-              (leafDictHelperLabelForReleasePlan dictReleasePlan)
-        | _ -> [])
-    | None, true, _, _, _ -> releaseDynamicBufferPayload
+            ( releaseLeafDictPayloadWithHelper
+                (leafDictHelperLabelForReleasePlan dictReleasePlan),
+              saved )
+        | _ -> ([], scratch Symbolic.X8))
+    | None, true, _, _, _ -> (releaseDynamicBufferPayload, scratch Symbolic.X8)
     | None, false, true, _, _ ->
-        [ Symbolic.LDR (Symbolic.X8, Symbolic.X3, 0) ]
-        @ addChild "leaf_payload_list"
+        ( [
+            Symbolic.LDR
+              (Symbolic.X0, ARM64EmitReferenceCounts.(scratchTraversal.node), 0);
+          ],
+          scratch Symbolic.X8 )
     | None, false, false, true, _ ->
         let helperLabel =
           if helperLabel = listRefCountDecDictListHelperLabel then
             dictRefCountDecListValueHelperLabel
           else dictRefCountDecHelperLabel
         in
-        releaseLeafDictPayloadWithHelper helperLabel
-    | None, false, false, false, true -> releaseClosurePayload
+        (releaseLeafDictPayloadWithHelper helperLabel, saved)
+    | None, false, false, false, true -> (releaseClosurePayload, saved)
     | Some payloadSize, _, _, _, _ ->
-        let releaseValue =
+        let releaseValue, traversal =
           match
             Option.bind leafGenericReleasePlan
               (collectionGenericDecHelper payloadSize)
           with
           | Some helperLabel ->
-              ARM64EmitReferenceCounts.decrementCollectionPayload
-                ~doneLabel:leafPayloadDone ~helperLabel ~addr:Symbolic.X8
-                ~count:Symbolic.X9 payloadSize
+              ( ARM64EmitReferenceCounts.decrementCollectionPayload
+                  ~doneLabel:leafPayloadDone ~helperLabel ~addr:Symbolic.X8
+                  ~count:Symbolic.X9 payloadSize,
+                saved )
           | None ->
-              let releaseLeafFieldPayloads =
+              let fields =
                 Option.fold ~none:[] ~some:releaseManagedLeafFieldsFromPlan
                   leafGenericReleasePlan
               in
-              [
-                Symbolic.LDR (Symbolic.X9, Symbolic.X8, int16 payloadSize);
-                Symbolic.SUB_imm (Symbolic.X9, Symbolic.X9, 1);
-                Symbolic.STR (Symbolic.X9, Symbolic.X8, int16 payloadSize);
-                Symbolic.CBNZ (Symbolic.X9, leafPayloadDone);
-              ]
-              @ releaseLeafFieldPayloads
-              @ (if isEmpty releaseLeafFieldPayloads then []
-                 else [ Symbolic.LDR (Symbolic.X8, Symbolic.X3, 0) ])
-              @ (if payloadSize >= 0 && payloadSize < freeListSize then
-                   [
-                     Symbolic.LDR (Symbolic.X10, Symbolic.X27, int16 payloadSize);
-                     Symbolic.STR (Symbolic.X10, Symbolic.X8, 0);
-                     Symbolic.STR (Symbolic.X8, Symbolic.X27, int16 payloadSize);
-                   ]
-                 else [])
-              @ leakDec
-              @ [ Symbolic.Label leafPayloadDone ]
+              (* Plain tuples use X8/X9 for the pointer and count, and X13
+                 for recycling. X10, X11 and X12 stay live across the drop. *)
+              let traversal =
+                if isEmpty fields then scratch Symbolic.X12 else saved
+              in
+              ( [
+                  Symbolic.LDR (Symbolic.X9, Symbolic.X8, int16 payloadSize);
+                  Symbolic.SUB_imm (Symbolic.X9, Symbolic.X9, 1);
+                  Symbolic.STR (Symbolic.X9, Symbolic.X8, int16 payloadSize);
+                  Symbolic.CBNZ (Symbolic.X9, leafPayloadDone);
+                ]
+                @ fields
+                @ (if isEmpty fields then []
+                   else [ Symbolic.LDR (Symbolic.X8, Symbolic.X3, 0) ])
+                @ (if payloadSize >= 0 && payloadSize < freeListSize then
+                     [
+                       Symbolic.LDR
+                         (Symbolic.X13, Symbolic.X27, int16 payloadSize);
+                       Symbolic.STR (Symbolic.X13, Symbolic.X8, 0);
+                       Symbolic.STR
+                         (Symbolic.X8, Symbolic.X27, int16 payloadSize);
+                     ]
+                   else [])
+                @ leakDec
+                @ [ Symbolic.Label leafPayloadDone ],
+                traversal )
         in
-        [
-          Symbolic.LDR (Symbolic.X8, Symbolic.X3, 0);
-          Symbolic.CBZ (Symbolic.X8, leafPayloadDone);
-          Symbolic.AND_imm (Symbolic.X9, Symbolic.X8, 7L);
-          Symbolic.CBNZ (Symbolic.X9, leafPayloadDone);
-          Symbolic.CMP_reg (Symbolic.X8, Symbolic.X27);
-          Symbolic.B_cond_label (Symbolic.LT, leafPayloadDone);
-          Symbolic.CMP_reg (Symbolic.X8, Symbolic.X28);
-          Symbolic.B_cond_label (Symbolic.GT, leafPayloadDone);
-        ]
-        @ releaseValue
+        let { ARM64EmitReferenceCounts.node; _ }, _, _ = traversal in
+        ( [
+            Symbolic.LDR (Symbolic.X8, node, 0);
+            Symbolic.CBZ (Symbolic.X8, leafPayloadDone);
+            Symbolic.AND_imm (Symbolic.X9, Symbolic.X8, 7L);
+            Symbolic.CBNZ (Symbolic.X9, leafPayloadDone);
+            Symbolic.CMP_reg (Symbolic.X8, Symbolic.X27);
+            Symbolic.B_cond_label (Symbolic.LT, leafPayloadDone);
+            Symbolic.CMP_reg (Symbolic.X8, Symbolic.X28);
+            Symbolic.B_cond_label (Symbolic.GT, leafPayloadDone);
+          ]
+          @ releaseValue,
+          traversal )
   in
-  let ( { ARM64EmitReferenceCounts.node; size; save; restore },
-        vectorRoot,
-        remaining ) =
-    if isEmpty releaseLeafPayload || releaseLeafDynamicBufferPayload then
-      (ARM64EmitReferenceCounts.scratchTraversal, Symbolic.X11, Symbolic.X8)
-    else (ARM64EmitReferenceCounts.savedTraversal, Symbolic.X5, Symbolic.X6)
+  (* All payload calls preserve X0. Only an inline nested list replaces
+     it with a pending child, so keep its original tag separately. *)
+  let tag = if releaseLeafListPayload then Symbolic.X15 else Symbolic.X0 in
+  let enterPayload target =
+    (if releaseLeafListPayload then [ Symbolic.MOV_reg (tag, Symbolic.X0) ]
+     else [])
+    @ [ Symbolic.B_label target ]
   in
-  (* The trailing count offset also selects the free list. When there is
-     no payload traversal, load structural edges before recycling the node
-     and use that offset directly in both accesses to the free-list head. *)
+  let afterLeaf = if releaseLeafListPayload then visitChild else popOrRet in
   let recycle offset next =
     let open Symbolic in
     [ LDR (X13, X27, offset); STR (X13, node, 0); STR (node, X27, offset) ]
@@ -545,7 +572,6 @@ let generateListRefCountDecHelperWith (helperLabel : string)
   in
   let destroy kind offset =
     let open Symbolic in
-    let collect target = [ MOVZ (size, offset, 0); B_label target ] in
     match kind with
     | `Digit -> LDP (X0, X8, node, 16) :: recycle offset visitPair
     | `Branch when isEmpty releaseLeafPayload ->
@@ -553,9 +579,9 @@ let generateListRefCountDecHelperWith (helperLabel : string)
     | (`Leaf | `VectorLeaf) when isEmpty releaseLeafPayload ->
         recycle offset popOrRet
     | `Vector -> LDR (X0, node, 16) :: recycle offset loopCheck
-    | `VectorNode -> collect collectVNode
-    | `Leaf | `Branch -> collect collectTree
-    | `VectorLeaf -> collect collectLeaf
+    | `VectorNode -> [ B_label collectVNode ]
+    | `Leaf | `Branch -> enterPayload releasePayloadAt
+    | `VectorLeaf -> enterPayload collectLeaf
   in
   [ Symbolic.Label helperLabel ]
   @ save
@@ -586,80 +612,54 @@ let generateListRefCountDecHelperWith (helperLabel : string)
       Symbolic.MOVZ (Symbolic.X0, 0, 0);
       Symbolic.LDR (Symbolic.X11, node, 0);
       Symbolic.ADD_imm (Symbolic.X12, node, 8);
-      Symbolic.Label vnodeLoop;
       Symbolic.CBZ (Symbolic.X11, vnodeDone);
+      Symbolic.Label vnodeLoop;
       Symbolic.LDR (Symbolic.X8, Symbolic.X12, 0);
     ]
   @ addChild "vnode_child"
   @ [
       Symbolic.ADD_imm (Symbolic.X12, Symbolic.X12, 8);
-      Symbolic.SUB_imm (Symbolic.X11, Symbolic.X11, 1);
-      Symbolic.B_label vnodeLoop;
+      Symbolic.SUBS_imm (Symbolic.X11, Symbolic.X11, 1);
+      Symbolic.B_cond_label (Symbolic.NE, vnodeLoop);
       Symbolic.Label vnodeDone;
-      Symbolic.B_label freeNode;
     ]
-  (* Only managed payloads need a traversal of leaf values. Keep the
-     vector base and remaining length across releases instead of using
-     the dead count word as a loop index. Only inline nested lists can
-     leave a child in X0. *)
+  @ recycle 264 visitChild
   @ (if isEmpty releaseLeafPayload then []
      else
-       [
-         Symbolic.Label collectLeaf;
-         Symbolic.MOVZ (Symbolic.X0, 0, 0);
-         Symbolic.MOV_reg (vectorRoot, node);
-         Symbolic.LDR (remaining, node, 0);
-         Symbolic.CBZ (remaining, vleafDone);
-         Symbolic.Label vleafElement;
-         Symbolic.ADD_imm (node, node, 8);
-         Symbolic.B_label releasePayloadAt;
-         Symbolic.Label vleafAfter;
-         Symbolic.SUB_imm (remaining, remaining, 1);
-         Symbolic.CBZ (remaining, vleafDone);
-       ]
-       @ (if releaseLeafListPayload then
-            [ Symbolic.CBZ (Symbolic.X0, vleafElement) ]
-            @ ARM64EmitReferenceCounts.pushChild Symbolic.X0
-            @ [ Symbolic.MOVZ (Symbolic.X0, 0, 0) ]
-          else [])
+       let open Symbolic in
+       [ Label collectLeaf ]
+       @ (if releaseLeafListPayload then [ MOVZ (X0, 0, 0) ] else [])
        @ [
-           Symbolic.B_label vleafElement;
-           Symbolic.Label vleafDone;
-           Symbolic.MOV_reg (node, vectorRoot);
-           Symbolic.B_label freeNode;
-           Symbolic.Label collectTree;
-           Symbolic.MOVZ (Symbolic.X0, 0, 0);
-           Symbolic.Label releasePayloadAt;
+           MOV_reg (vectorRoot, node);
+           LDR (remaining, node, 0);
+           CBZ (remaining, vleafDone);
+           Label vleafElement;
+           ADD_imm (node, node, 8);
+           Label releasePayloadAt;
          ]
        @ releaseLeafPayload
-       (* Only vector leaves (264), branches (24) and leaves (8) release
-          a payload. Their count offsets already distinguish all three. *)
-       @ [
-           Symbolic.CMP_imm (size, 264);
-           Symbolic.B_cond_label (Symbolic.EQ, vleafAfter);
-           Symbolic.CMP_imm (size, 24);
-           Symbolic.B_cond_label (Symbolic.NE, freeNode);
-         ]
-       @
-       if releaseLeafListPayload then
-         [ Symbolic.LDR (Symbolic.X8, node, 8) ]
-         @ addChild "node_left"
-         @ [ Symbolic.LDR (Symbolic.X8, node, 16) ]
-         @ addChild "node_right"
-       else
-         [ Symbolic.LDP (Symbolic.X0, Symbolic.X8, node, 8) ]
-         @ recycle 24 visitPair)
+       (* Only tags 2 (leaf), 3 (branch) and 6 (vector leaf) reach
+          this point. Keep both short branches local to the dispatch. *)
+       @ [ TBNZ_label (tag, 2, vleafAfter); TBNZ_label (tag, 0, collectBranch) ]
+       @ recycle 8 afterLeaf @ [ Label collectBranch ]
+       @ (if releaseLeafListPayload then
+            [ LDR (X8, node, 8) ]
+            @ addChild "node_left"
+            @ [ LDR (X8, node, 16) ]
+            @ addChild "node_right" @ recycle 24 visitChild
+          else LDP (X0, X8, node, 8) :: recycle 24 visitPair)
+       @ [ Label vleafAfter; SUBS_imm (remaining, remaining, 1) ]
+       @ (if releaseLeafListPayload then
+            (* Keep the last element in X0. Earlier nonempty elements
+               go on the work stack before the next load overwrites X0. *)
+            [ B_cond_label (EQ, vleafDone); CBZ (X0, vleafElement) ]
+            @ ARM64EmitReferenceCounts.pushChild X0
+            @ [ B_label vleafElement ]
+          else [ B_cond_label (NE, vleafElement) ])
+       @ [ Label vleafDone; MOV_reg (node, vectorRoot) ]
+       @ recycle 264 afterLeaf)
   @ [
-      Symbolic.Label freeNode;
-      Symbolic.ADD_reg (Symbolic.X12, Symbolic.X27, size);
-      Symbolic.LDR (Symbolic.X13, Symbolic.X12, 0);
-      Symbolic.STR (Symbolic.X13, node, 0);
-      Symbolic.STR (node, Symbolic.X12, 0);
-    ]
-  @ leakDec
-  @ [
-      (* Only nonempty children are pushed. A missing first child can
-         fall through directly to the pending stack. *)
+      Symbolic.Label visitChild;
       Symbolic.CBNZ (Symbolic.X0, loopCheck);
       Symbolic.Label popOrRet;
       Symbolic.CBZ (Symbolic.X1, helperRet);
