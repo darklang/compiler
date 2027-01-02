@@ -2017,6 +2017,43 @@ let lowerMatch (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
       | Ok typ when K.isSupportedJoinArgumentType typ -> Some typ
       | _ -> None)
   in
+  (* A successful nullary pattern proves the whole value. Passing the local
+     to a call preserves its identity for RC insertion, including on loop
+     backedges. Restrict this to boxed sums: immediate tags are cheaper to
+     rematerialize. Do not propagate the fact into another pattern or scope. *)
+  let boxed =
+    lazy
+      (match scrutType with
+      | AST.TSum (name, _) -> hasPayload name && not (unboxed scrutType)
+      | _ -> false)
+  in
+  let armBody pat body =
+    match (scrutinee, pat, scrutType) with
+    | C.Local _, C.PConstructor (id, []), AST.TSum (_, args) ->
+        let same = function
+          | C.Constructor (reference, []) ->
+              AST.compareConstructorId id reference.C.constructorId = 0
+              && C.semanticTypeArgs reference.C.typeArgs = args
+              && Lazy.force boxed
+          | _ -> false
+        in
+        let rec reuse = function
+          | C.Call (target, values)
+            when List.exists same (NonEmptyList.toList values) ->
+              C.Call
+                ( target,
+                  NonEmptyList.map
+                    (fun value -> if same value then scrutinee else value)
+                    values )
+          | C.If (condition, yes, no) as original ->
+              let left = reuse yes and right = reuse no in
+              if left == yes && right == no then original
+              else C.If (condition, left, right)
+          | other -> other
+        in
+        reuse body
+    | _ -> body
+  in
   let rec buildChain remaining gen =
     match remaining with
     | [] ->
@@ -2032,7 +2069,7 @@ let lowerMatch (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
         buildChain (expanded @ rest) gen
     | [ case ] ->
         let pat = case.C.patterns.NonEmptyList.head in
-        let body = case.C.body in
+        let body = armBody pat case.C.body in
         let fallback, vg1 = makeNoMatchingCaseFallback gen in
         let compileBody gen =
           match (case.C.guard, pat) with
@@ -2074,7 +2111,7 @@ let lowerMatch (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
             Ok (stagesToIf stages body fallback gen)
     | case :: rest -> (
         let pat = case.C.patterns.NonEmptyList.head in
-        let body = case.C.body in
+        let body = armBody pat case.C.body in
         if patternAlwaysMatches pat then
           match case.C.guard with
           | None ->
