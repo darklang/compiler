@@ -570,6 +570,9 @@ let prettyPrintLIRInstr functionNames instr =
       prettyPrintLIRReg dest ^ " <- RawGetByte(" ^ prettyPrintLIRReg ptr ^ ", "
       ^ prettyPrintLIRReg byteOffset
       ^ ")"
+  | LIR.RawWriteZero (ptr, byteOffset) ->
+      "RawWriteZero(" ^ prettyPrintLIRReg ptr ^ ", "
+      ^ prettyPrintLIRReg byteOffset ^ ")"
   | LIR.RawWriteWord (ptr, byteOffset, value) ->
       "RawWriteWord(" ^ prettyPrintLIRReg ptr ^ ", "
       ^ prettyPrintLIRReg byteOffset

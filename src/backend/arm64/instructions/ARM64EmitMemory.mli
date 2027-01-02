@@ -64,6 +64,9 @@ val emitRawGetByte :
   LIR.reg ->
   (Symbolic.instr list, string) result
 
+val emitRawWriteZero :
+  LIR.reg -> LIR.reg -> (Symbolic.instr list, string) result
+
 val emitRawWriteWord :
   ARM64CodeGenTypes.codeGenContext ->
   LIR.reg ->

@@ -71,6 +71,7 @@ let emitHeapStore (ctx : codeGenContext) (addr : LIR.reg) (offset : int)
   lirRegToARM64Reg addr
   |> bind (fun addrReg ->
       match (src, valueType) with
+      | LIR.Imm 0L, _ -> Ok [ Symbolic.STR_zero (addrReg, int16 offset) ]
       | LIR.Imm value, _ ->
           let tempReg = Symbolic.X9 in
           Ok
@@ -302,6 +303,12 @@ let emitRawGet _ctx dest ptr byteOffset =
 
 let emitRawGetByte _ctx dest ptr byteOffset =
   emitIndexedLoad (fun d p o -> Symbolic.LDRB (d, p, o)) dest ptr byteOffset
+
+let emitRawWriteZero ptr byteOffset =
+  lirRegToARM64Reg ptr
+  |> bind (fun ptr ->
+      lirRegToARM64Reg byteOffset
+      |> Result.map (fun offset -> [ Symbolic.STR_zero_index (ptr, offset) ]))
 
 let emitRawWriteWord _ctx ptr byteOffset value =
   lirRegToARM64Reg ptr

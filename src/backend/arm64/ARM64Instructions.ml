@@ -157,6 +157,8 @@ let rec convertInstr (ctx : codeGenContext) (instr : LIR.instr) :
       ARM64EmitMemory.emitRawGet ctx dest ptr byteOffset
   | LIR.RawGetByte (dest, ptr, byteOffset) ->
       ARM64EmitMemory.emitRawGetByte ctx dest ptr byteOffset
+  | LIR.RawWriteZero (ptr, byteOffset) ->
+      ARM64EmitMemory.emitRawWriteZero ptr byteOffset
   | LIR.RawWriteWord (ptr, byteOffset, value) ->
       ARM64EmitMemory.emitRawWriteWord ctx ptr byteOffset value
   | LIR.RawSlotInit (ptr, byteOffset, value, valueType) ->

@@ -553,6 +553,10 @@ let symInstr (value : Symbolic.instr) =
       union "Instr" "STR" [ symReg v0; symReg v1; int16 v2 ]
   | Symbolic.LDR_index (dest, base, index) ->
       union "Instr" "LDR_index" [ symReg dest; symReg base; symReg index ]
+  | Symbolic.STR_zero (base, offset) ->
+      union "Instr" "STR_zero" [ symReg base; int16 offset ]
+  | Symbolic.STR_zero_index (base, index) ->
+      union "Instr" "STR_zero_index" [ symReg base; symReg index ]
   | Symbolic.STR_index (src, base, index) ->
       union "Instr" "STR_index" [ symReg src; symReg base; symReg index ]
   | Symbolic.LDR (v0, v1, v2) ->

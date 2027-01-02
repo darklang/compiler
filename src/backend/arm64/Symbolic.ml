@@ -149,6 +149,8 @@ type instr =
   | STR of reg * reg * int
   | LDR of reg * reg * int
   | LDR_index of reg * reg * reg
+  | STR_zero of reg * int
+  | STR_zero_index of reg * reg
   | STR_index of reg * reg * reg
   | STUR of reg * reg * int
   | LDUR of reg * reg * int

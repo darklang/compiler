@@ -81,6 +81,8 @@ let registerLifetimeStep (target : Symbolic.reg) (instr : Symbolic.instr) =
   | Symbolic.LDRB (dest, addr, index) | Symbolic.LDR_index (dest, addr, index)
     ->
       classify [ addr; index ] [ dest ]
+  | Symbolic.STR_zero (addr, _) -> classify [ addr ] []
+  | Symbolic.STR_zero_index (addr, index) -> classify [ addr; index ] []
   | Symbolic.STR_index (src, addr, index) -> classify [ src; addr; index ] []
   | Symbolic.LDRB_imm (dest, addr, _)
   | Symbolic.LDR (dest, addr, _)
