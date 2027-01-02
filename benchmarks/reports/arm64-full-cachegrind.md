@@ -26,7 +26,7 @@ Each geometric mean requires a current, audited Darklang/Rust pair for every wor
 
 | Language             | Version / compiler commit                                                                  | Measured                         | Current rows | Audited current rows | Build flags                                              | Runtime flags       |
 | -------------------- | ------------------------------------------------------------------------------------------ | -------------------------------- | ------------ | -------------------- | -------------------------------------------------------- | ------------------- |
-| Darklang             | 012d961c196a87e9207d505a5468b077ecd713bd                                                   | 2027-01-02T10:14:34+00:00        | 47/47        | 47/47                | not recorded                                             | not recorded        |
+| Darklang             | c3ff3aa0e4bd7708025ccd1ead05dc7dfe5af2c6                                                   | 2027-01-02T10:41:11+00:00        | 47/47        | 47/47                | not recorded                                             | not recorded        |
 | Rust                 | rustc 1.100.1 (20ddd0171 2026-11-25)                                                       | 2027-01-01T17:58:40.385654+00:00 | 47/47        | 47/47                | rustc -C opt-level=3; Cargo --release --locked --offline | not recorded        |
 | Haskell              | The Glorious Glasgow Haskell Compilation System, version 9.10.3                            | 2027-01-01T21:56:46.137129+00:00 | 47/47        | 0/47                 | -O2, -j1, -fno-full-laziness                             | not recorded        |
 | Python               | Python 3.14.4                                                                              | 2027-01-01T17:59:26.979315+00:00 | 47/47        | 0/47                 | not recorded                                             | not recorded        |
@@ -84,13 +84,13 @@ Output validation alone does not establish algorithm parity.
 | base64_decode   |    154,947 |   278,197 |  1,603,093 |  36,541,054 | 517,681,195 |    352,273 |    755,722 |  1,160,864 |          143,989,507 |
 | base64_encode   |    112,741 |   277,367 |  1,935,283 |  36,563,379 | 525,836,803 |    373,118 |    670,111 |  1,345,365 |          142,581,268 |
 | constant_fold   |    849,863 | 3,644,026 |  1,066,989 |  50,249,171 | 534,365,389 |  1,558,269 |    997,648 |    985,111 |          394,014,292 |
-| deriv           |  2,386,530 | 6,701,394 |  2,214,525 | 130,107,558 | 575,299,280 |  6,970,944 |  2,282,400 |  3,448,888 |          519,771,627 |
+| deriv           |  2,386,234 | 6,701,394 |  2,214,525 | 130,107,558 | 575,299,280 |  6,970,944 |  2,282,400 |  3,448,888 |          519,771,627 |
 | dissimilar      |  1,534,361 |   567,276 |  2,108,226 |  52,410,503 | 529,322,740 |  1,729,049 |  1,130,025 |  4,112,757 |          455,662,250 |
 | jql             |    457,619 |   992,719 |  1,660,058 |  60,904,699 | 519,623,112 |    696,898 |    732,982 |    794,582 |          250,820,474 |
-| json_decode     |    146,664 |   283,150 |  1,431,301 |  84,052,038 | 516,703,586 |    309,560 |    704,808 |  2,008,579 |          148,170,950 |
+| json_decode     |    146,656 |   283,150 |  1,431,301 |  84,052,038 | 516,703,586 |    309,560 |    704,808 |  2,008,579 |          148,170,950 |
 | lru             |  1,270,868 |   497,164 |    760,506 |  44,374,754 | 518,643,874 |  1,550,871 |    610,752 |  1,325,803 |          221,479,360 |
 | pulldown_cmark  |  1,085,254 |   423,927 |  1,171,277 |  64,922,674 | 522,094,179 |    586,744 |    749,442 |    968,634 |          214,999,780 |
-| words_trie      |  2,383,367 |   527,405 |  1,496,875 |  40,727,215 | 533,661,526 |  2,011,009 |  1,031,103 |  2,926,008 |          470,998,460 |
+| words_trie      |  2,383,352 |   527,405 |  1,496,875 |  40,727,215 | 533,661,526 |  2,011,009 |  1,031,103 |  2,926,008 |          470,998,460 |
 | search_engine   | 11,861,420 | 4,187,121 | 63,627,789 |  56,935,294 | 553,142,714 |  8,451,224 | 17,512,360 | 17,413,150 |          474,828,442 |
 | csv_analytics   |  4,650,781 |   811,128 |  4,124,073 |  46,694,025 | 525,898,267 |  1,514,752 |  1,400,349 |  3,769,492 |       16,023,086,701 |
 | css_minify      |  2,686,819 |   835,567 | 12,480,474 |  43,603,283 | 526,381,101 |  1,712,478 |  1,816,888 |  2,735,520 |          241,375,939 |
@@ -180,7 +180,7 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity    |
 | -------------------- | ------------------: | -----------------: | -----------: | --------- |
-| Darklang             |              1.504x |         14,134,824 |        10/10 | audited   |
+| Darklang             |              1.504x |         14,134,809 |        10/10 | audited   |
 | Rust                 |              1.000x |          8,580,185 |        10/10 | audited   |
 | Haskell              |              2.243x |         23,750,791 |        10/10 | unaudited |
 | Python               |             93.662x |        747,256,414 |        10/10 | unaudited |
@@ -196,7 +196,7 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity    |
 | -------------------- | ------------------: | -----------------: | -----------: | --------- |
-| Darklang             |              1.213x |         20,492,217 |        14/14 | audited   |
+| Darklang             |              1.213x |         20,491,921 |        14/14 | audited   |
 | Rust                 |              1.000x |         18,774,435 |        14/14 | audited   |
 | Haskell              |              2.923x |         59,686,188 |        14/14 | unaudited |
 | Python               |             94.433x |      1,277,918,416 |        14/14 | unaudited |
@@ -212,7 +212,7 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity    |
 | -------------------- | ------------------: | -----------------: | -----------: | --------- |
-| Darklang             |              0.318x |          7,139,644 |        12/12 | audited   |
+| Darklang             |              0.318x |          7,139,636 |        12/12 | audited   |
 | Rust                 |              1.000x |          9,654,067 |        12/12 | audited   |
 | Haskell              |              2.673x |         21,371,258 |        12/12 | unaudited |
 | Python               |            120.500x |      1,039,141,297 |        12/12 | unaudited |
@@ -228,7 +228,7 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity    |
 | -------------------- | ------------------: | -----------------: | -----------: | --------- |
-| Darklang             |              1.109x |         79,042,421 |        47/47 | audited   |
+| Darklang             |              1.109x |         79,042,102 |        47/47 | audited   |
 | Rust                 |              1.000x |         48,383,263 |        47/47 | audited   |
 | Haskell              |              3.201x |        217,893,621 |        47/47 | unaudited |
 | Python               |             94.955x |      3,766,628,261 |        47/47 | unaudited |

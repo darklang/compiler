@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-02T10:14:34+00:00",
+  "generated_at": "2027-01-02T10:41:11+00:00",
   "compiler": {
-    "commit": "012d961c196a87e9207d505a5468b077ecd713bd",
-    "subject": "Record ARM64 results for exclusive record calls"
+    "commit": "c3ff3aa0e4bd7708025ccd1ead05dc7dfe5af2c6",
+    "subject": "Reuse boxed sums across consuming calls and recursive loops"
   },
   "benchmarks": [
     {
@@ -150,7 +150,7 @@
     },
     {
       "name": "deriv",
-      "instructions": 2386530
+      "instructions": 2386234
     },
     {
       "name": "dissimilar",
@@ -162,7 +162,7 @@
     },
     {
       "name": "json_decode",
-      "instructions": 146664
+      "instructions": 146656
     },
     {
       "name": "lru",
@@ -174,7 +174,7 @@
     },
     {
       "name": "words_trie",
-      "instructions": 2383367
+      "instructions": 2383352
     },
     {
       "name": "search_engine",
