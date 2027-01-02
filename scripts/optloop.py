@@ -404,6 +404,7 @@ def verify(db, row, directory):
             raise ValueError("Prefix the discovery tip subject with [skip ci] before verification")
         if git("diff", "--name-only", base, head, "--", "benchmarks"):
             raise ValueError("Discovery branches must leave benchmarks unchanged")
+        output("python3", "benchmarks/robustness.py", "--check-coverage", base)
         logs = Path("TestResults/optloop") / head
         run_gates(base, logs, lambda cmd: update(db, row, "verifying", cmd))
         if git("rev-parse", "HEAD") != head or git("status", "--porcelain"):
@@ -516,6 +517,8 @@ src/ and test/ may change. Check open PRs for overlap.
 Profile the actual overhead vs Rust. Identify a general compiler optimization, never
 special-case names, constants or inputs. Demonstrate applicability on an independent
 small program, include semantic boundary tests and time the compiler pass per docs.
+Add independent performance coverage under test/fixtures/robustness/ before
+optimizing or cite an existing group with a Robustness: <group> commit trailer.
 Before publishing, alternate fresh parent and candidate compilations on the
 target and an independent representative input. Record the pass cost and median
 end-to-end times per input. If any median compilation time increases by more

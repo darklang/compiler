@@ -6,13 +6,19 @@ import signal
 import subprocess
 import sys
 
-from benchmark_profiles import load_invocation
+from benchmark_profiles import BenchmarkInvocation, load_invocation
 from diagnostic_references import parse_instruction_count
 
 
 def measure_binary(root: Path, binary: Path, name: str, profile: str,
                    timeout: int | None, language: str) -> dict:
     invocation = load_invocation(root, profile, name)
+    return measure_invocation(binary, invocation, timeout, language)
+
+
+def measure_invocation(binary: Path, invocation: BenchmarkInvocation,
+                       timeout: int | None, language: str) -> dict:
+    name = invocation.name
     measured = subprocess.run([
         "valgrind", "--tool=cachegrind", "--cache-sim=no", "--branch-sim=no",
         "--main-stacksize=536870912", "--cachegrind-out-file=/dev/null", str(binary), *invocation.args,

@@ -1,0 +1,8 @@
+// Build an index of the last row in each category through a higher-order fold.
+let index (rows: List<Int64>) (width: Int64) : Dict<Int64, Int64> =
+    Stdlib.List.fold(rows, Dict { }, fun acc i -> Stdlib.Dict.set(acc, i % width, i))
+
+let n = Builtin.unwrap(Stdlib.Cli.__Args.int64(0s64)) in
+let table = index(Stdlib.List.range(1s64, n), 31s64) in
+Builtin.printLine(Stdlib.display(Stdlib.List.fold(Stdlib.List.range(0s64, 30s64), 0s64,
+    fun acc i -> acc + (i + 1s64) * Stdlib.Option.withDefault(Stdlib.Dict.get(table, i), 0s64))))

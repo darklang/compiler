@@ -1,0 +1,12 @@
+// Count unescaped separators. An escape consumes the next character.
+let scan (chars: List<Char>) (count: Int64) : Int64 =
+    match chars with
+    | [] -> count
+    | '~' :: _ :: rest -> scan(rest, count)
+    | ',' :: rest -> scan(rest, count + 1s64)
+    | _ :: rest -> scan(rest, count)
+
+let run (line: String) : Int64 =
+    scan(Stdlib.String.toList(line), 0s64)
+
+Builtin.printLine(Stdlib.display(run(Builtin.unwrap(Stdlib.Cli.__Args.get(0s64)))))

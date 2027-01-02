@@ -92,6 +92,13 @@ a workload rising from 1,000 to 1,001 instructions is marked **Blocking
 regression** even if the suite improved overall. A rise from 2,000 to 2,001
 is marked **Slowdown** and can pass when every suite is equal or improved.
 
+The same job runs the [optimization robustness probes](../../benchmarks/targeted/README.md#optimization-robustness)
+in both compiler batches. Its independent gate publishes `optimization-robustness.md`
+and `optimization-robustness.json`. Review new gaps and any coverage exemption
+alongside the canonical comparison. For a new optimization, measure an independent
+example and its equivalent source variants before implementation, then include
+the paired counts and an explanation of any misses in the PR.
+
 `./benchmarks/run_benchmarks.sh --verify full` instead compares with the
 best-known compatible canonical snapshot. It is not the task-readiness gate and
 agents must not report its ratio as the task branch's performance result.

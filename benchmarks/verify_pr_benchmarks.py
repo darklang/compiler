@@ -25,6 +25,7 @@ from benchmark_baseline import (
     machine_architecture,
 )
 from benchmark_profiles import load_profile, problem_dir
+import robustness
 
 
 BENCHMARKS = Path(__file__).resolve().parent
@@ -80,7 +81,7 @@ def materialize_parent_sources(
 
 
 def build_and_smoke(
-    compiler: Path, revision: str, output: Path, names: list[str], problems: Path
+    compiler: Path, revision: str, output: Path, names: list[str], problems: Path, probes: Path
 ) -> None:
     version = subprocess.check_output([compiler, "--version"], text=True)
     build = next((line.removeprefix("Build: ") for line in version.splitlines()
@@ -88,7 +89,8 @@ def build_and_smoke(
     if not build or git(PROJECT, "rev-parse", "--verify", f"{build}^{{commit}}") != revision:
         raise BaselineError(f"{compiler}: expected a compiler built at {revision}, got {build!r}")
     subprocess.run([INFRASTRUCTURE / "build_dark_batch.sh", f"--compiler={compiler}",
-                    f"--output-dir={output}", f"--problems-dir={problems}", *names], check=True)
+                    f"--output-dir={output}", f"--problems-dir={problems}",
+                    f"--extra-sources={probes}", *names], check=True)
     subprocess.run([BENCHMARKS / "quick_check.sh", "--smoke", "--quiet",
                     f"--benchmarks={','.join(names)}", f"--prebuilt-dir={output}"], check=True)
 
@@ -171,10 +173,12 @@ def verify(
     additions = tuple(names[len(original):])
     parent_problems = base / "problems"
     materialize_parent_sources(PROJECT, parent, parent_problems, names, exported, additions)
-    build_and_smoke(parent_compiler, parent, base / "binaries", names, parent_problems)
+    probes = output / "robustness-sources"
+    cases = robustness.generate(probes)
+    build_and_smoke(parent_compiler, parent, base / "binaries", names, parent_problems, probes)
     build_and_smoke(
         PROJECT / "_build/default/bin/dark.exe", head, candidate / "binaries", names,
-        BENCHMARKS / "problems",
+        BENCHMARKS / "problems", probes,
     )
 
     shared = []
@@ -208,7 +212,10 @@ def verify(
         report += "\nNew workloads compared on both compilers: " + ", ".join(additions) + ".\n"
     (output / "report.md").write_text(report, encoding="utf-8")
     print(report, end="")
-    return 1 if comparison.decision == "regressed" else 0
+    result = robustness.measure(output, cases, candidate / "binaries", base / "binaries")
+    result.update(parent_commit=parent, candidate_commit=head)
+    passed = robustness.publish(output, result)
+    return 1 if comparison.decision == "regressed" or not passed else 0
 
 
 def main() -> int:

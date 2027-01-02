@@ -40,6 +40,19 @@ per-workload ratios. Label elapsed-time multipliers as runtime and Cachegrind
 multipliers as instructions. Use "unavailable" if matching Rust data is incomplete.
 -->
 
+## Optimization coverage
+
+<!-- For compiler optimizations, include the motivating workload, independent
+example, robustness group and variant counts on both compilers. Explain missed
+variants or a lack of improvement. Link the optimization-robustness.md artifact.
+If reusing coverage, include a Robustness: <group> trailer in a commit.
+For changes outside generated-code optimization, state the reason from your
+Robustness-Exempt: <reason> commit trailer. Omit this section if unrelated. -->
+
+- Group and independent example —
+- Parent and candidate counts by variant —
+- Limitations or exemption for review —
+
 ## Notes
 
 <!-- List remaining risks, caveats, or work. Remove this section if empty. -->

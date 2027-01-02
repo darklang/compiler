@@ -1,0 +1,12 @@
+// Increment a histogram with a mix of insertions and repeated keys.
+let bump (d: Dict<Int64, Int64>) (key: Int64) : Dict<Int64, Int64> =
+    let old = Stdlib.Option.withDefault(Stdlib.Dict.get(d, key), 0s64) in
+    Stdlib.Dict.set(d, key, old + 1s64)
+
+let loop (n: Int64) (d: Dict<Int64, Int64>) : Dict<Int64, Int64> =
+    if n <= 0s64 then d else loop(n - 1s64, bump(d, n % 17s64))
+
+let n = Builtin.unwrap(Stdlib.Cli.__Args.int64(0s64)) in
+let counts = loop(n, Dict { }) in
+Builtin.printLine(Stdlib.display(Stdlib.List.fold(Stdlib.List.range(0s64, 16s64), 0s64,
+    fun acc i -> acc + (i + 1s64) * Stdlib.Option.withDefault(Stdlib.Dict.get(counts, i), 0s64))))

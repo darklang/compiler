@@ -1,0 +1,7 @@
+// Include empty fields and their positions in the rolling hash.
+let run (line: String) : Int64 =
+    let fields = Stdlib.String.split(line, ",") in
+    Stdlib.List.fold(fields, 1s64, fun acc part ->
+        (acc * 31s64 + Stdlib.String.length(part)) % 1000000007s64)
+
+Builtin.printLine(Stdlib.display(run(Builtin.unwrap(Stdlib.Cli.__Args.get(0s64)))))
