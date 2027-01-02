@@ -21,6 +21,8 @@ let collectPools instructions =
   collectPoolsFromLabelRefs
     (Seq.filter_map
        (function
+         | Symbolic.LDR_fp_literal (_, value) ->
+             Some (Symbolic.DataLabel (Symbolic.FloatLiteral value))
          | Symbolic.ADRP (_, labelRef)
          | Symbolic.ADD_label (_, _, labelRef)
          | Symbolic.ADR (_, labelRef) ->

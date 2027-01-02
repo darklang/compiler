@@ -67,24 +67,13 @@ let emitFMov (_ctx : codeGenContext) (dest : LIR.fReg) (src : LIR.fReg) =
       lirFRegToARM64FReg src
       |> Result.map (fun srcReg -> [ Symbolic.FMOV_reg (destReg, srcReg) ]))
 
-(*
-   Load page address of float
-   Add page offset
-   Load float from [X9]
-*)
 let emitFLoad (_ctx : codeGenContext) (dest : LIR.fReg) (value : float) =
   lirFRegToARM64FReg dest
   |> Result.map (fun destReg ->
       if Int64.bits_of_float value = 0L then [ Symbolic.FMOV_zero destReg ]
       else if Option.is_some (ARM64.tryEncodeFmovFloatImmediate value) then
         [ Symbolic.FMOV_imm (destReg, value) ]
-      else
-        let labelRef = floatDataLabel value in
-        [
-          Symbolic.ADRP (Symbolic.X9, labelRef);
-          Symbolic.ADD_label (Symbolic.X9, Symbolic.X9, labelRef);
-          Symbolic.LDR_fp (destReg, Symbolic.X9, 0);
-        ])
+      else [ Symbolic.LDR_fp_literal (destReg, value) ])
 
 let floatStackAddress (stackSlot : int) =
   if stackSlot < 0 && neg stackSlot <= 4095 then

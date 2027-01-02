@@ -1083,6 +1083,8 @@ let encodeSymbolicWord instr =
       0xD4000001l lor (imm16 lsl 5)
   | Symbolic.MRS_CNTVCT dest -> 0xD53BE040l lor encodeReg dest
   | Symbolic.MRS_CNTFRQ dest -> 0xD53BE000l lor encodeReg dest
+  | Symbolic.LDR_fp_literal _ ->
+      Crash.crash "floating literal must be resolved before encoding"
   | Symbolic.LDR_fp (dest, addr, offset) ->
       let size = 3l lsl 30 in
       let fixedBits = 0b11110101l lsl 22 in
@@ -1385,6 +1387,8 @@ let labelRefDescription = function
   | Symbolic.DataLabel (Symbolic.FloatLiteral value) ->
       FloatFormat.roundTrip value
 
+let floatLiteralReach = 1_048_576
+
 (*
    Encode an instruction with label resolution
    currentOffset: byte offset of current instruction
@@ -1539,6 +1543,17 @@ let encodeSymbolicWithLabels instr currentOffset tryFindCodeLabel dataOffsets
           Crash.crash
             (Printf.sprintf "BL: Label '%s' not found in labelMap" label))
   | Symbolic.Label _ -> Crash.crash "labels do not encode to machine-code words"
+  | Symbolic.LDR_fp_literal (dest, value) -> (
+      let label = Symbolic.DataLabel (Symbolic.FloatLiteral value) in
+      match tryFindLabelOffset label with
+      | Some targetOffset ->
+          let distance = targetOffset - currentOffset in
+          if
+            distance < 0 || distance >= floatLiteralReach || distance mod 4 <> 0
+          then Crash.crash "floating literal outside the forward LDR range";
+          let imm19 = uint32 (distance / 4) lsl 5 in
+          0x5C000000l lor imm19 lor encodeFReg dest
+      | None -> Crash.crash "missing floating literal in pool")
   | Symbolic.ADRP (dest, labelRef) -> (
       match tryFindLabelOffset labelRef with
       | Some targetOffset ->
@@ -1670,7 +1685,7 @@ let resolveLocalRelocations machineCodeTemplate codeLabelArray relocations =
     relocations;
   arrayOfQueue unresolvedRelocations
 
-let prepareSymbolicChunk instructions =
+let prepareChunk ~longFloatLoads instructions =
   let words = Queue.create () in
   let relocations = Queue.create () in
   let codeLabels = Queue.create () in
@@ -1685,6 +1700,16 @@ let prepareSymbolicChunk instructions =
       match instr with
       | Symbolic.Label name ->
           Queue.add (name, mul (Queue.length words) 4) codeLabels
+      | Symbolic.LDR_fp_literal (dest, value) ->
+          let label = Symbolic.DataLabel (Symbolic.FloatLiteral value) in
+          recordPoolLabelRef label;
+          if longFloatLoads then (
+            addRelocation (Symbolic.ADRP (Symbolic.X9, label));
+            addRelocation (Symbolic.ADD_label (Symbolic.X9, Symbolic.X9, label));
+            Queue.add
+              (encodeSymbolicWord (Symbolic.LDR_fp (dest, Symbolic.X9, 0)))
+              words)
+          else addRelocation instr
       | Symbolic.ADRP (_, labelRef)
       | Symbolic.ADD_label (_, _, labelRef)
       | Symbolic.ADR (_, labelRef) ->
@@ -1711,6 +1736,40 @@ let prepareSymbolicChunk instructions =
     calledLabels = !calledLabels;
     poolLabelRefs = arrayOfQueue poolLabelRefs;
   }
+
+let prepareSymbolicChunk = prepareChunk ~longFloatLoads:false
+
+(* LDR D uses a signed 19-bit word displacement. The last double starts
+   eight bytes before the end of the pool, with at most four bytes of
+   alignment padding between the code and pool. Count from the end so
+   expanding an earlier chunk cannot invalidate a later short load. *)
+let fitFloatLoads floatPool ~sources chunks =
+  let poolBytes = LiteralPool.floatPoolSize floatPool in
+  let size chunk = 4 * Array.length chunk.machineCodeTemplate in
+  if
+    poolBytes = 0
+    || List.fold_left (fun total chunk -> total + size chunk) poolBytes chunks
+       <= floatLiteralReach
+  then chunks
+  else
+    let fit (suffix, result) source chunk =
+      let chunk =
+        if
+          suffix + size chunk > floatLiteralReach
+          && Array.exists
+               (function _, Symbolic.LDR_fp_literal _ -> true | _ -> false)
+               chunk.relocations
+        then
+          (* Re-resolve local branches from source without touching cached templates. *)
+          prepareChunk ~longFloatLoads:true source
+        else chunk
+      in
+      (suffix + size chunk, chunk :: result)
+    in
+    snd
+      (List.fold_left2 fit (poolBytes, [])
+         (List.rev (sources ()))
+         (List.rev chunks))
 
 (*
    Compose prepared function chunks into one position-independent group.
@@ -1905,9 +1964,12 @@ let encodePreparedChunksWithPools chunks stringPool floatPool os enableLeakCheck
 *)
 let encodeSymbolicWithPools instructions stringPool floatPool os enableLeakCheck
     =
-  encodePreparedChunksWithPools
-    [ prepareSymbolicChunk instructions ]
-    stringPool floatPool os enableLeakCheck
+  let chunks =
+    fitFloatLoads floatPool
+      ~sources:(fun () -> [ instructions ])
+      [ prepareSymbolicChunk instructions ]
+  in
+  encodePreparedChunksWithPools chunks stringPool floatPool os enableLeakCheck
 
 (*
    Compatibility entry point for concrete instruction streams. The compiler's

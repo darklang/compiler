@@ -161,6 +161,7 @@ type instr =
   | ADRP of reg * labelRef
   | ADD_label of reg * reg * labelRef
   | ADR of reg * labelRef
+  | LDR_fp_literal of fReg * float
   | LDR_fp of fReg * reg * int
   | STR_fp of fReg * reg * int
   | STP_fp of fReg * fReg * reg * int

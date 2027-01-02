@@ -103,7 +103,8 @@ let registerLifetimeStep (target : Symbolic.reg) (instr : Symbolic.instr) =
   | Symbolic.FADD _ | Symbolic.FSUB _ | Symbolic.FMUL _ | Symbolic.FMADD _
   | Symbolic.FDIV _ | Symbolic.FNEG _ | Symbolic.FABS _ | Symbolic.FSQRT _
   | Symbolic.FCMP _ | Symbolic.FMOV_reg _ | Symbolic.FMOV_zero _
-  | Symbolic.FMOV_imm _ | Symbolic.CNT_8B _ | Symbolic.ADDV_8B _ ->
+  | Symbolic.LDR_fp_literal _ | Symbolic.FMOV_imm _ | Symbolic.CNT_8B _
+  | Symbolic.ADDV_8B _ ->
       Unrelated
   | Symbolic.BL _ | Symbolic.BLR _ | Symbolic.BR _ | Symbolic.CBZ _
   | Symbolic.CBNZ _ | Symbolic.B_label _ | Symbolic.B_cond_label _

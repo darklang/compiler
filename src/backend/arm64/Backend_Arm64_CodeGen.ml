@@ -51,6 +51,7 @@ let preparedChunks program =
       | Local code -> ARM64_Encoding.prepareSymbolicChunk code)
     program.chunks
 
+let instructionChunks program = List.map instructions program.chunks
 let generatedProgramFunctionNames (program : generatedProgram) =
   program.functionNames
 

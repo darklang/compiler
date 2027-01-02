@@ -57,6 +57,10 @@ let emitBinary program os enableLeakCheck phaseRecorder =
   in
   recordPhase "ARM64 Emit Pool Collection" poolTimer;
   let encodingTimer = startPhase () in
+  let preparedChunks =
+    ARM64_Encoding.fitFloatLoads floatPool preparedChunks ~sources:(fun () ->
+        Backend_Arm64_CodeGen.instructionChunks program)
+  in
   let machineCode =
     ARM64_Encoding.encodePreparedChunksWithPools preparedChunks stringPool
       floatPool os enableLeakCheck

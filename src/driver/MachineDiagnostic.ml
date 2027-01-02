@@ -596,6 +596,8 @@ let symInstr (value : Symbolic.instr) =
   | Symbolic.ADD_label (v0, v1, v2) ->
       union "Instr" "ADD_label" [ symReg v0; symReg v1; symLabelRef v2 ]
   | Symbolic.ADR (v0, v1) -> union "Instr" "ADR" [ symReg v0; symLabelRef v1 ]
+  | Symbolic.LDR_fp_literal (dest, value) ->
+      union "Instr" "LDR_fp_literal" [ symFReg dest; float64 value ]
   | Symbolic.LDR_fp (v0, v1, v2) ->
       union "Instr" "LDR_fp" [ symFReg v0; symReg v1; int16 v2 ]
   | Symbolic.STR_fp (v0, v1, v2) ->

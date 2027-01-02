@@ -13,6 +13,7 @@ val prepareLibrary :
   library
 
 val preparedChunks : generatedProgram -> ARM64_Encoding.preparedChunk list
+val instructionChunks : generatedProgram -> Symbolic.instr list list
 val generatedProgramFunctionNames : generatedProgram -> StringOrder.Set.t
 val generatedProgramInstructions : generatedProgram -> Symbolic.instr list
 
