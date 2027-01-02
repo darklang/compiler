@@ -458,6 +458,7 @@ let symLabelRef (value : Symbolic.labelRef) =
 
 let symInstr (value : Symbolic.instr) =
   match value with
+  | Symbolic.LiteralWord word -> union "Instr" "LiteralWord" [ int32 word ]
   | Symbolic.ClosurePayloadSize bytes ->
       union "Instr" "ClosurePayloadSize" [ hostInt bytes ]
   | Symbolic.MOVZ (v0, v1, v2) ->

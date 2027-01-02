@@ -1,0 +1,90 @@
+// Consecutive signed thresholds have unbounded end buckets and exact Float results.
+let calibration (level: Int64) : Float =
+    if level < 2s64 then
+        if level < -6s64 then
+            if level < -10s64 then
+                if level < -12s64 then
+                    if level < -13s64 then -3.25 else -0.0
+                else
+                    if level < -11s64 then 0.0 else 5e-324
+            else
+                if level < -8s64 then
+                    if level < -9s64 then 0.1 else 2.5
+                else
+                    if level < -7s64 then 9.75 else -1.5
+        else
+            if level < -2s64 then
+                if level < -4s64 then
+                    if level < -5s64 then 0.1 else 4.25
+                else
+                    if level < -3s64 then 7.0 else 8.5
+            else
+                if level < 0s64 then
+                    if level < -1s64 then 12.125 else 13.125
+                else
+                    if level < 1s64 then 14.125 else 15.125
+    else
+        if level < 10s64 then
+            if level < 6s64 then
+                if level < 4s64 then
+                    if level < 3s64 then 16.125 else 17.125
+                else
+                    if level < 5s64 then 18.125 else 19.125
+            else
+                if level < 8s64 then
+                    if level < 7s64 then 20.125 else 21.125
+                else
+                    if level < 9s64 then 22.125 else 23.125
+        else
+            if level < 14s64 then
+                if level < 12s64 then
+                    if level < 11s64 then 24.125 else 25.125
+                else
+                    if level < 13s64 then 26.125 else 27.125
+            else
+                if level < 16s64 then
+                    if level < 15s64 then 28.125 else 29.125
+                else
+                    if level < 17s64 then 30.125 else 31.125
+
+calibration(-9223372036854775808s64) = -3.25
+calibration(-14s64) = -3.25
+Stdlib.Float64.toBits (calibration(-13s64)) = 9223372036854775808u64
+Stdlib.Float64.toBits (calibration(-12s64)) = 0u64
+Stdlib.Float64.toBits (calibration(-11s64)) = 1u64
+calibration(-10s64) = 0.1
+calibration(-9s64) = 2.5
+calibration(-8s64) = 9.75
+calibration(-7s64) = -1.5
+calibration(-6s64) = 0.1
+calibration(-5s64) = 4.25
+calibration(-4s64) = 7.0
+calibration(-3s64) = 8.5
+calibration(0s64) = 14.125
+calibration(16s64) = 30.125
+calibration(17s64) = 31.125
+calibration(9223372036854775807s64) = 31.125
+
+// Gaps and dynamic results must retain their original ranges and computations.
+let tier (k: Int64) : Float =
+    if k < 4s64 then
+        if k < 2s64 then (if k < 1s64 then 1.0 else 2.0)
+        else if k < 3s64 then 3.0 else 4.0
+    else
+        if k < 8s64 then (if k < 5s64 then 5.0 else 6.0)
+        else if k < 9s64 then 7.0 else 8.0
+
+tier(7s64) = 6.0
+tier(8s64) = 7.0
+tier(100s64) = 8.0
+
+let dynamicTier (k: Int64) : Float =
+    if k < 4s64 then
+        if k < 2s64 then (if k < 1s64 then 1.0 else 2.0)
+        else if k < 3s64 then 3.0 else 4.0
+    else
+        if k < 6s64 then (if k < 5s64 then 5.0 else 6.0)
+        else if k < 7s64 then 7.0 else Stdlib.Int64.toFloat64(k)
+
+dynamicTier(6s64) = 7.0
+dynamicTier(100s64) = 100.0

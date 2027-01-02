@@ -501,6 +501,7 @@ let tryEncode64BitLogicalImmediate imm =
 let encodeSymbolicWord instr =
   match instr with
   | Symbolic.ClosurePayloadSize bytes -> uint32 bytes
+  | Symbolic.LiteralWord word -> word
   | Symbolic.MOVZ (dest, imm, shift) ->
       let sf = 1l lsl 31 in
       let opc = 2l lsl 29 in
