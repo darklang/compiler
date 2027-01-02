@@ -289,6 +289,8 @@ type instr =
   | ADRP of reg * string
   | ADD_label of reg * reg * string
   | ADR of reg * string
+  | LDUR_fp of fReg * reg * int
+  | STUR_fp of fReg * reg * int
   | LDR_fp of fReg * reg * int
   | STR_fp of fReg * reg * int
   | STP_fp of fReg * fReg * reg * int
@@ -331,6 +333,8 @@ type syscallConfig = {
   svcImmediate : int;
   syscallRegister : reg;
 }
+
+let fitsUnscaledOffset offset = offset >= -256 && offset <= 255
 
 (*
    Return the ARM64 modified-immediate byte for an encodable double-precision

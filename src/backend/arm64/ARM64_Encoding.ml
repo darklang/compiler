@@ -153,6 +153,12 @@ let encodeInt16UnsignedScaled12Offset instructionName offset =
          instructionName offset);
   encodeUnsignedScaled12Offset instructionName offset
 
+let encodeUnscaledOffset offset =
+  if not (ARM64.fitsUnscaledOffset offset) then
+    Crash.crash
+      (Printf.sprintf "Unscaled offset must be -256..255, got %d" offset);
+  (uint32 offset land 0x1ffl) lsl 12
+
 let encodeInt16SignedScaled7Offset instructionName offset =
   if offset < -512 || offset > 504 || offset mod 8 <> 0 then
     Crash.crash
@@ -1055,7 +1061,7 @@ let encodeSymbolicWord instr =
   | Symbolic.STUR (src, addr, offset) ->
       let size = 3l lsl 30 in
       let fixedBits = 0b111000000l lsl 21 in
-      let imm9 = (uint32 offset land 0x1FFl) lsl 12 in
+      let imm9 = encodeUnscaledOffset offset in
       let rn = encodeReg addr lsl 5 in
       let rt = encodeReg src in
       size lor fixedBits lor imm9 lor rn lor rt
@@ -1064,7 +1070,7 @@ let encodeSymbolicWord instr =
         (match instr with Symbolic.LDUR32 _ -> 2l | _ -> 3l) lsl 30
       in
       let fixedBits = 0b111000010l lsl 21 in
-      let imm9 = (uint32 offset land 0x1FFl) lsl 12 in
+      let imm9 = encodeUnscaledOffset offset in
       let rn = encodeReg addr lsl 5 in
       let rt = encodeReg dest in
       size lor fixedBits lor imm9 lor rn lor rt
@@ -1083,6 +1089,12 @@ let encodeSymbolicWord instr =
       0xD4000001l lor (imm16 lsl 5)
   | Symbolic.MRS_CNTVCT dest -> 0xD53BE040l lor encodeReg dest
   | Symbolic.MRS_CNTFRQ dest -> 0xD53BE000l lor encodeReg dest
+  | Symbolic.LDUR_fp (dest, addr, offset) ->
+      0xfc400000l lor encodeUnscaledOffset offset lor (encodeReg addr lsl 5)
+      lor encodeFReg dest
+  | Symbolic.STUR_fp (src, addr, offset) ->
+      0xfc000000l lor encodeUnscaledOffset offset lor (encodeReg addr lsl 5)
+      lor encodeFReg src
   | Symbolic.LDR_fp (dest, addr, offset) ->
       let size = 3l lsl 30 in
       let fixedBits = 0b11110101l lsl 22 in

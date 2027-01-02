@@ -86,29 +86,32 @@ let emitFLoad (_ctx : codeGenContext) (dest : LIR.fReg) (value : float) =
           Symbolic.LDR_fp (destReg, Symbolic.X9, 0);
         ])
 
-let floatStackAddress (stackSlot : int) =
-  if stackSlot < 0 && neg stackSlot <= 4095 then
-    Ok
-      [
-        Symbolic.SUB_imm (Symbolic.X10, Symbolic.X29, neg stackSlot land 65535);
-      ]
+(* Spill slots are byte offsets from the frame pointer. Only materialize an
+   address in X10 when the signed displacement cannot be encoded directly. *)
+let floatStackAddress stackSlot =
+  if stackSlot >= -4095 && stackSlot < 0 then
+    [ Symbolic.SUB_imm (Symbolic.X10, Symbolic.X29, neg stackSlot) ]
   else if stackSlot >= 0 && stackSlot <= 4095 then
-    Ok [ Symbolic.ADD_imm (Symbolic.X10, Symbolic.X29, stackSlot land 65535) ]
-  else Ok (ARM64Operands.farStackAddress stackSlot)
+    [ Symbolic.ADD_imm (Symbolic.X10, Symbolic.X29, stackSlot) ]
+  else ARM64Operands.farStackAddress stackSlot
 
 let emitFSpillLoad (_ctx : codeGenContext) (dest : LIR.fReg) (stackSlot : int) =
   lirFRegToARM64FReg dest
-  |> bind (fun destReg ->
-      floatStackAddress stackSlot
-      |> Result.map (fun address ->
-          address @ [ Symbolic.LDR_fp (destReg, Symbolic.X10, 0) ]))
+  |> Result.map (fun destReg ->
+      if ARM64.fitsUnscaledOffset stackSlot then
+        [ Symbolic.LDUR_fp (destReg, Symbolic.X29, stackSlot) ]
+      else
+        floatStackAddress stackSlot
+        @ [ Symbolic.LDR_fp (destReg, Symbolic.X10, 0) ])
 
 let emitFSpillStore (_ctx : codeGenContext) (stackSlot : int) (src : LIR.fReg) =
   lirFRegToARM64FReg src
-  |> bind (fun srcReg ->
-      floatStackAddress stackSlot
-      |> Result.map (fun address ->
-          address @ [ Symbolic.STR_fp (srcReg, Symbolic.X10, 0) ]))
+  |> Result.map (fun srcReg ->
+      if ARM64.fitsUnscaledOffset stackSlot then
+        [ Symbolic.STUR_fp (srcReg, Symbolic.X29, stackSlot) ]
+      else
+        floatStackAddress stackSlot
+        @ [ Symbolic.STR_fp (srcReg, Symbolic.X10, 0) ])
 
 let emitFAdd (_ctx : codeGenContext) (dest : LIR.fReg) (left : LIR.fReg)
     (right : LIR.fReg) =

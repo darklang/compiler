@@ -93,6 +93,8 @@ let registerLifetimeStep (target : Symbolic.reg) (instr : Symbolic.instr) =
   | Symbolic.LDP (reg1, reg2, addr, _) -> classify [ addr ] [ reg1; reg2 ]
   | Symbolic.LDP_post (reg1, reg2, addr, _) ->
       classify [ addr ] [ reg1; reg2; addr ]
+  | Symbolic.LDUR_fp (_, addr, _)
+  | Symbolic.STUR_fp (_, addr, _)
   | Symbolic.LDR_fp (_, addr, _)
   | Symbolic.STR_fp (_, addr, _)
   | Symbolic.STP_fp (_, _, addr, _)

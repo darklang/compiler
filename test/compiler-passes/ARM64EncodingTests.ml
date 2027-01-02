@@ -129,6 +129,15 @@ let testCombinedInstructionEncoding () =
       (ADD_extended (X0, X1, X2, ExtendSXTW), 0x8b22c020l, "ADD extended");
     ]
 
+let testUnscaledFloatOffsets () =
+  checkWords
+    [
+      (LDUR_fp (D18, X29, -256), 0xfc5003b2l, "LDUR D at lower bound");
+      (STUR_fp (D31, X29, 255), 0xfc0ff3bfl, "STUR D at upper bound");
+      (LDUR_fp (D0, SP, -8), 0xfc5f83e0l, "LDUR D from SP");
+      (STUR_fp (D17, X29, -8), 0xfc1f83b1l, "STUR D below FP");
+    ]
+
 let expectCrash name f =
   try
     f ();
@@ -153,6 +162,14 @@ let testUnsignedMemoryOffsetsRejectInvalidValues () =
       ( "STR out-of-range offset",
         fun () -> ignore (encode (STR (X0, SP, 32761))) );
       ("LDR_fp negative offset", fun () -> ignore (encode (LDR_fp (D0, SP, -8))));
+    ]
+
+let testUnscaledFloatOffsetsRejectInvalidValues () =
+  checkCrashes
+    [
+      ( "LDUR_fp below range",
+        fun () -> ignore (encode (LDUR_fp (D0, X29, -257))) );
+      ("STUR_fp above range", fun () -> ignore (encode (STUR_fp (D0, X29, 256))));
     ]
 
 let testSignedPairOffsetsRejectInvalidValues () =
@@ -322,6 +339,9 @@ let tests =
     ("combined instruction encoding", testCombinedInstructionEncoding);
     ( "unsigned memory offsets reject invalid values",
       testUnsignedMemoryOffsetsRejectInvalidValues );
+    ("unscaled float offsets", testUnscaledFloatOffsets);
+    ( "unscaled float offsets reject invalid values",
+      testUnscaledFloatOffsetsRejectInvalidValues );
     ( "signed pair offsets reject invalid values",
       testSignedPairOffsetsRejectInvalidValues );
     ( "arithmetic immediates reject out-of-range values",

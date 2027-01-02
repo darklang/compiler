@@ -177,6 +177,8 @@ type instr =
   | ADRP of reg * labelRef
   | ADD_label of reg * reg * labelRef
   | ADR of reg * labelRef
+  | LDUR_fp of fReg * reg * int
+  | STUR_fp of fReg * reg * int
   | LDR_fp of fReg * reg * int
   | STR_fp of fReg * reg * int
   | STP_fp of fReg * fReg * reg * int
@@ -299,6 +301,8 @@ let ofARM64 = function
   | ARM64.ADD_label (dest, src, label) ->
       ADD_label (dest, src, classifyLabel label)
   | ARM64.ADR (dest, label) -> ADR (dest, classifyLabel label)
+  | ARM64.LDUR_fp (dest, addr, offset) -> LDUR_fp (dest, addr, offset)
+  | ARM64.STUR_fp (src, addr, offset) -> STUR_fp (src, addr, offset)
   | ARM64.LDR_fp (dest, addr, offset) -> LDR_fp (dest, addr, offset)
   | ARM64.STR_fp (src, addr, offset) -> STR_fp (src, addr, offset)
   | ARM64.STP_fp (freg1, freg2, addr, offset) ->
