@@ -336,7 +336,8 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
       }
     else
       SSADirectCallSpecialization.specializeProgramWithFunctionNames
-        ?compiledApart registries.AST_to_SSA.functionNames
+        ?compiledApart ~functionIds:registries.AST_to_SSA.functionIds
+        registries.AST_to_SSA.functionNames
         higherOrder.SSAHigherOrderSpecialization.functions
   in
   let specializationElapsed = elapsed () -. specializationStart in

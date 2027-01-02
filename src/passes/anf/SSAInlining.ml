@@ -1300,13 +1300,13 @@ let candidate ~origin ~isRecursive source (body : S.functionDef) =
   in
   { source; body; origin; isRecursive; size; hasClosures; hasTailCalls }
 
-(* Keep this target-dependent operation visible to instruction selection. *)
-let trigFma = AST.namedFunctionId "Darklang.Stdlib.Math.__trigFma"
-
 let simpleExternals config functions =
   List.fold_left
     (fun templates (func : S.functionDef) ->
-      if func.S.id = trigFma || S.LabelMap.cardinal func.S.blocks <> 1 then templates
+      if
+        NativeIntrinsics.hasNativeBody func.S.id
+        || S.LabelMap.cardinal func.S.blocks <> 1
+      then templates
       else
         match S.LabelMap.find_opt func.S.entry func.S.blocks with
         | Some { S.terminator = S.Return _; operations; _ }
@@ -1448,7 +1448,8 @@ let inlineWith ~inlineTupleLoops specializing selected config externals
   let candidates =
     List.fold_left
       (fun candidates (body : S.functionDef) ->
-        if body.S.id = trigFma || FS.mem body.S.id excluded then candidates
+        if NativeIntrinsics.hasNativeBody body.S.id || FS.mem body.S.id excluded
+        then candidates
         else
           match FunctionIdMap.tryFind body.S.id source with
           | Some original when not specializing ->

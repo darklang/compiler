@@ -240,14 +240,14 @@ let cloneableParameterIndices (func : S.functionDef) =
          else None)
        (List.mapi (fun index param -> (index, param)) func.S.typedParams))
 
-let trigFma = AST.namedFunctionId "Darklang.Stdlib.Math.__trigFma"
-
 let cloneGroups analysis calls functions =
   List.filter_map
     (fun (func : S.functionDef) ->
       match FunctionIdMap.tryFind func.S.id calls with
       | None -> None
-      | Some _ when func.S.id = trigFma || F.FunctionSet.mem func.S.id analysis.F.indirectTargets ->
+      | Some _
+        when NativeIntrinsics.hasNativeBody func.S.id
+             || F.FunctionSet.mem func.S.id analysis.F.indirectTargets ->
           None
       | Some calls ->
           let eligible = cloneableParameterIndices func in
@@ -467,8 +467,8 @@ let cloneFunction names clones originals (clone : F.literalClone) =
       blocks;
     }
 
-let specializeProgramWithFunctionNames ?(compiledApart = fun _ -> false) names
-    functions =
+let specializeProgramWithFunctionNames ?(compiledApart = fun _ -> false)
+    ~functionIds names functions =
   let names =
     List.fold_left
       (fun names (func : S.functionDef) ->
@@ -477,7 +477,7 @@ let specializeProgramWithFunctionNames ?(compiledApart = fun _ -> false) names
   in
   let exposed = List.map exposeKnownIndirectTargets functions in
   let analysis = analyzeProgram exposed in
-  let compiledApart id = id = trigFma || compiledApart id in
+  let compiledApart id = NativeIntrinsics.hasNativeBody id || compiledApart id in
   let rewrites = buildRewriteMap compiledApart analysis exposed in
   let rewritten = List.map (rewriteFunction rewrites) exposed in
   let analysis = analyzeProgram rewritten in
@@ -488,9 +488,15 @@ let specializeProgramWithFunctionNames ?(compiledApart = fun _ -> false) names
   let clones =
     if candidates = [] then []
     else
-      F.buildLiteralClones
-        (StringOrder.Set.of_seq (FunctionIdMap.values names))
-        candidates
+      (* The registry already indexes all declarations. Include SSA workers
+         introduced since lowering without copying the entire library. *)
+      let occupied =
+        List.fold_left
+          (fun ids (func : S.functionDef) ->
+            StringOrder.Map.add func.S.name func.S.id ids)
+          functionIds functions
+      in
+      F.buildLiteralClones occupied candidates
   in
   let clonesByName =
     List.fold_left

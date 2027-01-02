@@ -136,10 +136,19 @@ let () =
     [ (0, D.LiteralValue (D.FloatScalar (Int64.bits_of_float value))) ]
   in
   let ids patterns =
-    D.buildLiteralClones StringOrder.Set.empty [ (original, "pad", patterns) ]
+    D.buildLiteralClones StringOrder.Map.empty [ (original, "pad", patterns) ]
     |> List.map (fun (clone : D.literalClone) -> clone.D.cloneId)
   in
   let positive, negative = (pattern 0., pattern (-0.)) in
+  let groups = [ (original, "pad", [ positive; negative ]) ] in
+  (match D.buildLiteralClones StringOrder.Map.empty groups with
+  | first :: _ ->
+      let name = first.D.cloneName in
+      let occupied = StringOrder.Map.singleton name (AST.namedFunctionId name) in
+      require
+        (D.buildLiteralClones occupied groups = [])
+        "A literal clone shadowed an existing declaration"
+  | [] -> failwith "No literal clones for distinct signed zeros");
   match (ids [ positive; negative ], ids [ negative; positive ]) with
   | [ a; b ], [ c; d ] when a <> b && a = d && b = c -> ()
   | _ -> failwith "A literal clone's ID changed when its call frequency changed"
