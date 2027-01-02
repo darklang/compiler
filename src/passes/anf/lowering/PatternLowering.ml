@@ -385,6 +385,36 @@ let lowerMatch (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
         (A.Var id, [ (id, A.Atom scrutineeAtom) ], gen)
     | _ -> (scrutineeAtom, [], gen)
   in
+  (* A Char always has at least one byte. Load the discriminant once, even
+     for a group of alternatives. The length test excludes clusters such as
+     CR LF and an ASCII base with a combining mark. Keep the original value
+     for variable bindings, guards and multi-byte alternatives. *)
+  let bytePattern = function C.PChar s -> String.length s = 1 | _ -> false in
+  let byteKey, postBindings, gen =
+    if
+      scrutType = AST.TChar
+      && List.exists
+           (fun case ->
+             List.exists bytePattern (NonEmptyList.toList case.C.patterns))
+           cases
+    then
+      let ptr, gen = A.freshVar gen in
+      let length, gen = A.freshVar gen in
+      let single, gen = A.freshVar gen in
+      let byte, gen = A.freshVar gen in
+      let key, gen = A.freshVar gen in
+      ( Some (A.Var key),
+        postBindings
+        @ [
+            (ptr, A.StringToRawPtr scrutineeAtom);
+            (length, A.RawGet (A.Var ptr, int 8L, Some AST.TInt64));
+            (single, A.Prim (A.Eq, A.Var length, int 1L));
+            (byte, A.RawGetByte (A.Var ptr, int 16L));
+            (key, A.IfValue (A.Var single, A.Var byte, int (-1L)));
+          ],
+        gen )
+    else (None, postBindings, gen)
+  in
   let variant id typ = P.tryFindVariantForTypeById id typ typeNames variants in
   let hasPayload name = P.sumHasPayload name sums.P.cases in
   let unboxed = function
@@ -1013,13 +1043,19 @@ let lowerMatch (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
                source,
                A.StringLiteral (Text.normalize value) ))
           gen
-    | C.PChar value ->
-        single
-          (A.CanonicalBufferEq
-             ( MemoryModel.GraphemeCluster,
-               source,
-               A.StringLiteral (Text.normalize value) ))
-          gen
+    | C.PChar value -> (
+        match byteKey with
+        | Some key when source = scrutineeAtom && String.length value = 1 ->
+            single
+              (A.Prim (A.Eq, key, int (Int64.of_int (Char.code value.[0]))))
+              gen
+        | _ ->
+            single
+              (A.CanonicalBufferEq
+                 ( MemoryModel.GraphemeCluster,
+                   source,
+                   A.StringLiteral (Text.normalize value) ))
+              gen)
     | C.PFloat value -> single (A.Prim (A.Eq, source, A.FloatLiteral value)) gen
     | C.PConstructor (id, pats) -> (
         match variant id typ with
@@ -2021,7 +2057,12 @@ let lowerMatch (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
     match remaining with
     | [] ->
         Error ("Non-exhaustive pattern match for " ^ P.typeToString scrutType)
-    | case :: rest when case.C.patterns.NonEmptyList.tail <> [] ->
+    | case :: rest
+      when case.C.patterns.NonEmptyList.tail <> []
+           && not
+                (Option.is_some byteKey
+                && List.for_all bytePattern
+                     (NonEmptyList.toList case.C.patterns)) ->
         let expanded =
           NonEmptyList.toList case.C.patterns
           |> List.filter (fun pat ->

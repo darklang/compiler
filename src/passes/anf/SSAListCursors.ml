@@ -921,7 +921,8 @@ let plan ~includeUserFunctions ids names (func : S.functionDef) =
      where each materialized tail can own managed payloads. *)
   let library = String.starts_with ~prefix:"Darklang.Stdlib." func.S.name in
   let eligible element =
-    if library then element = AST.TString else includeUserFunctions
+    if library then element = AST.TString || element = AST.TChar
+    else includeUserFunctions
   in
   if
     S.LabelMap.cardinal func.S.blocks > 24

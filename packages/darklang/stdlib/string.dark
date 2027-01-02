@@ -414,8 +414,29 @@ let __charsFrom(value: String, index: Int64, length: Int64, acc: List<Char>): Li
         let end_ = Stdlib.String.__clusterEnd(value, index, length) in
         Stdlib.String.__charsFrom(value, end_, length, Stdlib.List.prepend(acc, __string_to_char_unchecked(Stdlib.String.__byteSlice(value, index, end_))))
 
+// On ASCII input walk backwards, so prepend constructs the final list in
+// order. CR LF is the only multi-byte grapheme possible on this path.
+let __asciiCharsBefore(value: String, end_: Int64, acc: List<Char>): List<Char> =
+    if end_ == 0 then acc
+    else
+        let last = end_ - 1 in
+        let start = if last > 0 && Stdlib.String.__byteAtUnchecked(value, last) == 10 && Stdlib.String.__byteAtUnchecked(value, last - 1) == 13 then last - 1 else last in
+        let c = __string_to_char_unchecked(Stdlib.String.__byteSlice(value, start, end_)) in
+        Stdlib.String.__asciiCharsBefore(value, start, Stdlib.List.prepend(acc, c))
+
+// A specialized scan uses -1 for an exhausted suffix. Reject CR here
+// because CR LF occupies two bytes but is a single Char.
+let __singleByteChars(value: String): Bool =
+    Stdlib.String.__isAscii(value) && Stdlib.Bool.not(Stdlib.String.__containsBytes(value, "\r"))
+
+let __scanByte(value: String, index: Int64): Int64 =
+    if index >= Stdlib.String.__byteLength(value) then -1
+    else Stdlib.String.__byteAtUnchecked(value, index)
+
 let __toList(value: String): List<Char> =
-    Stdlib.String.__charsFrom(value, 0, Stdlib.String.__byteLength(value), [])
+    let length = Stdlib.String.__byteLength(value) in
+    if Stdlib.String.__isAsciiAt(value, 0, length) then Stdlib.String.__asciiCharsBefore(value, length, [])
+    else Stdlib.String.__charsFrom(value, 0, length, [])
 
 let __charListByteLength(chars: List<Char>, total: Int64): Int64 =
     match chars with

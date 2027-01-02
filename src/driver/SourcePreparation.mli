@@ -32,8 +32,6 @@ val importInheritedValues :
   CheckedAST.program ->
   CheckedAST.program
 
-val materializeProgramValues : CheckedAST.program -> CheckedAST.program
-
 val prepareProgramForSSA :
   ?prepare:(CheckedAST.program -> CheckedAST.program) ->
   available:SpecializationIdentity.specRegistry ->

@@ -59,11 +59,11 @@ Lower instruction ratios are better.
 
 | Architecture | Suite                  | Workloads | Audited Rust pairs | Dark / Rust |
 | ------------ | ---------------------- | --------: | -----------------: | ----------: |
-| arm64        | Applications           |        11 |                 11 |      3.515x |
+| arm64        | Applications           |        11 |                 11 |      3.026x |
 | arm64        | Application components |        10 |                 10 |      1.505x |
 | arm64        | Benchmark games        |        14 |                 14 |      1.214x |
 | arm64        | Microbenchmarks        |        12 |                 12 |      0.318x |
-| arm64        | All workloads          |        47 |                 47 |      1.157x |
+| arm64        | All workloads          |        47 |                 47 |      1.118x |
 | x86_64       | Applications           |         1 |                  1 |    110.198x |
 | x86_64       | Application components |         6 |                  6 |      4.755x |
 | x86_64       | Benchmark games        |        13 |                 13 |      6.447x |
@@ -84,16 +84,16 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 
 | Suite                  | Workload        |       Dark |      Rust |        Roc | Dark / Rust | Dark / Roc | Rust parity |
 | ---------------------- | --------------- | ---------: | --------: | ---------: | ----------: | ---------: | ----------- |
-| Applications           | tinytemplate    |  1,493,496 |   412,477 |  1,251,758 |      3.621× |     1.193× | audited     |
+| Applications           | tinytemplate    |  1,475,166 |   412,477 |  1,251,758 |      3.576× |     1.178× | audited     |
 | Applications           | dissimilar      |  1,536,638 |   567,276 |  1,729,049 |      2.709× |     0.889× | audited     |
 | Applications           | jql             |    457,619 |   992,719 |    696,898 |      0.461× |     0.657× | audited     |
-| Applications           | pulldown_cmark  |  1,201,453 |   423,927 |    586,744 |      2.834× |     2.048× | audited     |
+| Applications           | pulldown_cmark  |  1,085,254 |   423,927 |    586,744 |      2.560× |     1.850× | audited     |
 | Applications           | search_engine   | 16,074,758 | 4,187,121 |  8,451,224 |      3.839× |     1.902× | audited     |
-| Applications           | csv_analytics   |  5,251,862 |   811,128 |  1,514,752 |      6.475× |     3.467× | audited     |
-| Applications           | css_minify      |  2,843,502 |   835,567 |  1,712,478 |      3.403× |     1.660× | audited     |
+| Applications           | csv_analytics   |  4,686,976 |   811,128 |  1,514,752 |      5.778× |     3.094× | audited     |
+| Applications           | css_minify      |  2,687,071 |   835,567 |  1,712,478 |      3.216× |     1.569× | audited     |
 | Applications           | source_stats    |  1,212,142 |   469,668 |  1,258,761 |      2.581× |     0.963× | audited     |
-| Applications           | python_lint     |  6,314,055 |   601,230 |  1,203,454 |     10.502× |     5.247× | audited     |
-| Applications           | js_minify       |  6,063,322 |   749,672 |  1,614,613 |      8.088× |     3.755× | audited     |
+| Applications           | python_lint     |  4,677,078 |   601,230 |  1,203,454 |      7.779× |     3.886× | audited     |
+| Applications           | js_minify       |  2,098,129 |   749,672 |  1,614,613 |      2.799× |     1.299× | audited     |
 | Applications           | svg_render      |  5,632,779 | 1,323,791 |  2,839,896 |      4.255× |     1.983× | audited     |
 | Application components | fft             |    621,634 |   448,823 |    428,983 |      1.385× |     1.449× | audited     |
 | Application components | huffman         |  5,090,481 |   867,237 | 11,684,368 |      5.870× |     0.436× | audited     |

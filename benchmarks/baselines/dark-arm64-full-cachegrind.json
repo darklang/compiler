@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-02T00:45:27+00:00",
+  "generated_at": "2027-01-02T09:33:28+00:00",
   "compiler": {
-    "commit": "6fc5c8e7a0ae1d03d75182f19bad12849dc952c1",
-    "subject": "Streamline ARM64 list traversal and dispatch dictionary releases by tag"
+    "commit": "543eed76e2033d9dcf58843b66076ffe34c06f44",
+    "subject": "Fuse character conversions and carry contiguous scanner runs as string ranges"
   },
   "benchmarks": [
     {
@@ -126,7 +126,7 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 1493496
+      "instructions": 1475166
     },
     {
       "name": "warden",
@@ -170,7 +170,7 @@
     },
     {
       "name": "pulldown_cmark",
-      "instructions": 1201453
+      "instructions": 1085254
     },
     {
       "name": "words_trie",
@@ -182,11 +182,11 @@
     },
     {
       "name": "csv_analytics",
-      "instructions": 5251862
+      "instructions": 4686976
     },
     {
       "name": "css_minify",
-      "instructions": 2843502
+      "instructions": 2687071
     },
     {
       "name": "source_stats",
@@ -194,11 +194,11 @@
     },
     {
       "name": "python_lint",
-      "instructions": 6314055
+      "instructions": 4677078
     },
     {
       "name": "js_minify",
-      "instructions": 6063322
+      "instructions": 2098129
     },
     {
       "name": "svg_render",
