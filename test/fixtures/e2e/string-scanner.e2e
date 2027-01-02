@@ -26,6 +26,28 @@ countText("a/́/b", true) = 4s64
 countText("👩‍💻é", true) = 2s64
 walkText(Outside, ['a', 'b'], true, 5s64) = 7s64
 
+// Check the final balance only at end of input. An unmatched opener
+// takes precedence over the empty-content case when both guards hold.
+let bracketSize (chars: List<Char>) (depth: Int64) (size: Int64) : Int64 =
+    match chars with
+    | [] when depth != 0s64 -> -1s64
+    | [] when size == 0s64 -> -2s64
+    | [] -> size
+    | '[' :: rest -> bracketSize(rest, depth + 1s64, size)
+    | ']' :: rest when depth > 0s64 -> bracketSize(rest, depth - 1s64, size)
+    | _ :: rest -> bracketSize(rest, depth, size + 1s64)
+
+let measureBrackets (text: String) : Int64 =
+    bracketSize(Stdlib.String.toList(text), 0s64, 0s64)
+
+measureBrackets("") = -2s64
+measureBrackets("[") = -1s64
+measureBrackets("[]") = -2s64
+measureBrackets("[[a]") = -1s64
+measureBrackets("[👩‍💻\r\n]") = 2s64
+measureBrackets("]") = 1s64
+bracketSize([']'], 1s64, 5s64) = 5s64
+
 // A suffix that escapes is still a persistent list.
 let keepRest (cs: List<Char>) : List<Char> =
     match cs with

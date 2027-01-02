@@ -1,0 +1,13 @@
+// Leave 1 MiB for scanning. The text fits, but a list of all its graphemes does not.
+(let countPairs (chars: List<Char>) (odd: Bool) (pairs: Int64) : Int64 =
+   match chars with
+   | [] when odd -> -1s64
+   | [] -> pairs
+   | _ :: rest -> countPairs(rest, !odd, if odd then pairs + 1s64 else pairs)
+ let text = Stdlib.String.repeat("xy", 40000s64) in
+ let bytes = 4293918720s64 in
+ let padding = __raw_alloc(bytes) in
+ let result = countPairs(Stdlib.String.toList(text), false,
+     if text == "" then Builtin.crash("Expected nonempty text") else 0s64) in
+ let _ = __raw_free_sized(padding, bytes) in
+ result) = stdout="40000\n" stderr="" isolated=true
