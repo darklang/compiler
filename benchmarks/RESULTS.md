@@ -59,11 +59,11 @@ Lower instruction ratios are better.
 
 | Architecture | Suite                  | Workloads | Audited Rust pairs | Dark / Rust |
 | ------------ | ---------------------- | --------: | -----------------: | ----------: |
-| arm64        | Applications           |        11 |                 11 |      2.867x |
+| arm64        | Applications           |        11 |                 11 |      2.836x |
 | arm64        | Application components |        10 |                 10 |      1.504x |
 | arm64        | Benchmark games        |        14 |                 14 |      1.213x |
 | arm64        | Microbenchmarks        |        12 |                 12 |      0.318x |
-| arm64        | All workloads          |        47 |                 47 |      1.103x |
+| arm64        | All workloads          |        47 |                 47 |      1.100x |
 | x86_64       | Applications           |         1 |                  1 |    110.198x |
 | x86_64       | Application components |         6 |                  6 |      4.755x |
 | x86_64       | Benchmark games        |        13 |                 13 |      6.447x |
@@ -94,7 +94,7 @@ See [workload details and comparison limits](IMPLEMENTATIONS.md#regression-workl
 | Applications           | source_stats    |  1,199,388 |   469,668 |  1,258,761 |      2.554× |     0.953× | audited     |
 | Applications           | python_lint     |  4,647,721 |   601,230 |  1,203,454 |      7.730× |     3.862× | audited     |
 | Applications           | js_minify       |  2,045,776 |   749,672 |  1,614,613 |      2.729× |     1.267× | audited     |
-| Applications           | svg_render      |  5,631,431 | 1,323,791 |  2,839,896 |      4.254× |     1.983× | audited     |
+| Applications           | svg_render      |  4,994,888 | 1,323,791 |  2,839,896 |      3.773× |     1.759× | audited     |
 | Application components | fft             |    621,508 |   448,823 |    428,983 |      1.385× |     1.449× | audited     |
 | Application components | huffman         |  5,064,917 |   867,237 | 11,684,368 |      5.840× |     0.433× | audited     |
 | Application components | myers_diff      |    924,380 |   681,326 |  5,087,238 |      1.357× |     0.182× | audited     |

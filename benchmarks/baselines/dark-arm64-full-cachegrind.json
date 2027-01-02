@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-02T10:46:53+00:00",
+  "generated_at": "2027-01-02T10:53:28+00:00",
   "compiler": {
-    "commit": "cd330059d451f976870587ec4e5466907d9412c0",
-    "subject": "Integrate csv_analytics from https://github.com/darklang/compiler/pull/381"
+    "commit": "71ef2470dba3a23fbe2de8d6d230154867636a12",
+    "subject": "Integrate svg_render from https://github.com/darklang/compiler/pull/384"
   },
   "benchmarks": [
     {
@@ -202,7 +202,7 @@
     },
     {
       "name": "svg_render",
-      "instructions": 5631431
+      "instructions": 4994888
     }
   ]
 }
