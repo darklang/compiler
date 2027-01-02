@@ -60,9 +60,29 @@ let translateFunction ?(os = Platform.Linux) ?(destructionHelper = false)
     |> Result.map_error (fun e ->
         "x64 codegen: function " ^ func.LIR.name ^ ": " ^ e)
   in
-  match Result.bind allBlocksResult translateBlocks with
+  let translateBody blocks =
+    let earlyReturn =
+      if destructionHelper || profile || func.LIR.name = "_start" then None
+      else LoopEntryReturn.split Platform.X86_64 blocks
+    in
+    let prefix, blocks =
+      match earlyReturn with
+      | None -> ([], blocks)
+      | Some { LoopEntryReturn.test; result; blocks } ->
+          let check = lirRegToX86 test in
+          let value = lirRegToX86 result in
+          let framed = ".Lframed." ^ func.LIR.name in
+          let open X86_64 in
+          ( [ TEST_reg (check, check); Jcc (NE, framed) ]
+            @ (if value = RAX then [] else [ MOV_reg (RAX, value) ])
+            @ [ RET; Label framed ],
+            blocks )
+    in
+    translateBlocks blocks |> Result.map (fun body -> (prefix, body))
+  in
+  match Result.bind allBlocksResult translateBody with
   | Error e -> Error e
-  | Ok blockInstrs ->
+  | Ok (earlyReturn, blockInstrs) ->
       (* Heap initialization for _start only. *)
       let heapInit =
         if func.LIR.name = "_start" then
@@ -116,5 +136,5 @@ let translateFunction ?(os = Platform.Linux) ?(destructionHelper = false)
         else []
       in
       Ok
-        (funcLabel @ rootFrameInit @ prologue @ heapInit @ entryHook
+        (funcLabel @ rootFrameInit @ earlyReturn @ prologue @ heapInit @ entryHook
        @ blockInstrs @ epilogue)

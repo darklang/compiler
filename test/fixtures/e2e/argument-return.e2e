@@ -1,0 +1,39 @@
+// An empty subtree returns the incoming total. The right subtree receives
+// the result of the left call, so its final return must use the updated total.
+let countEdges (depth: Int64) (total: Int64) : Int64 =
+    if depth == 0s64 then total
+    else
+        let left = countEdges((depth - 1s64), (total + 1s64)) in
+        countEdges((depth - 1s64), (left + 1s64))
+
+countEdges(0s64, -7s64) = -7s64
+countEdges(1s64, 9223372036854775807s64) = -9223372036854775807s64
+countEdges(4s64, -7s64) = 23s64
+
+// A computed base case must still run, including on the very first call.
+let weightedLeaves (weight: Int64) (depth: Int64) : Int64 =
+    if depth == 0s64 then weight + 3s64
+    else
+        let left = weightedLeaves(weight, (depth - 1s64)) in
+        weightedLeaves(left, (depth - 1s64))
+
+weightedLeaves(-7s64, 0s64) = -4s64
+weightedLeaves(5s64, 3s64) = 29s64
+
+// Both loop edges recheck the full-width count with the current accumulator.
+let drain (total: Int64) (remaining: Int64) : Int64 =
+    if remaining == 0s64 then total
+    else if remaining > 3s64 then drain((total + remaining), 3s64)
+    else drain((total - 1s64), (remaining - 1s64))
+
+drain(17s64, 0s64) = 17s64
+drain(17s64, 4294967296s64) = 4294967310s64
+
+// The eighth integer argument starts in a different register from the return
+// value. A nonempty call rotates the arguments before returning through the frame.
+let rotateWords (steps: Int64) (a: Int64) (b: Int64) (c: Int64) (d: Int64) (e: Int64) (f: Int64) (g: Int64) : Int64 =
+    if steps == 0s64 then g
+    else rotateWords((steps - 1s64), b, c, d, e, f, g, a)
+
+rotateWords(0s64, 1s64, 2s64, 3s64, 4s64, 5s64, 6s64, -4294967296s64) = -4294967296s64
+rotateWords(3s64, 1s64, 2s64, 3s64, 4s64, 5s64, 6s64, -4294967296s64) = 3s64

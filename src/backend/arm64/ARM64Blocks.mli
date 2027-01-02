@@ -11,8 +11,10 @@ val convertBlock :
   LIR.basicBlock ->
   (Symbolic.instr list, string) result
 
+(* Returns the instructions before the prologue and the framed body. *)
 val convertCFG :
+  allowEarlyReturn:bool ->
   ARM64CodeGenTypes.codeGenContext ->
   string ->
   LIR.cfg ->
-  (Symbolic.instr list, string) result
+  (Symbolic.instr list * Symbolic.instr list, string) result

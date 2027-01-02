@@ -395,7 +395,7 @@ let convertBlock (ctx : codeGenContext) epilogueLabel nextBlock
    Convert LIR CFG to ARM64 instructions
    epilogueLabel: passed through to blocks for Ret handling
 *)
-let convertCFG (ctx : codeGenContext) epilogueLabel cfg =
+let convertCFG ~allowEarlyReturn (ctx : codeGenContext) epilogueLabel cfg =
   match
     LIR.layoutBlocks cfg
     |> Result.map_error (fun error ->
@@ -403,6 +403,24 @@ let convertCFG (ctx : codeGenContext) epilogueLabel cfg =
   with
   | Error error -> Error error
   | Ok blocks ->
+      let prefix, blocks =
+        match
+          if allowEarlyReturn then LoopEntryReturn.split Platform.ARM64 blocks
+          else None
+        with
+        | None -> ([], blocks)
+        | Some { LoopEntryReturn.test; result; blocks } ->
+            let check = lirPhysRegToARM64Reg test in
+            let value = lirPhysRegToARM64Reg result in
+            let framed = ".Lframed." ^ ctx.functionName in
+            ( [
+                Symbolic.CBNZ (check, framed);
+                Symbolic.MOV_reg (Symbolic.X0, value);
+                Symbolic.RET;
+                Symbolic.Label framed;
+              ],
+              blocks )
+      in
       let results =
         List.mapi
           (fun index block ->
@@ -412,3 +430,4 @@ let convertCFG (ctx : codeGenContext) epilogueLabel cfg =
           blocks
       in
       ResultList.collectResults Fun.id results
+      |> Result.map (fun code -> (prefix, code))

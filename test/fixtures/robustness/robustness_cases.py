@@ -49,6 +49,15 @@ last = {i % 31: i for i in range(1, 2049)}
 size = 24
 
 GROUPS = {
+    "argument-return": Group(("12",), (1 << 13) - 2 - 7, {
+        "named-guard": [("if depth == 0s64 then", "let empty = depth == 0s64 in\n    if empty then")],
+        "total-first": [
+            ("walk (depth: Int64) (total: Int64)", "walk (total: Int64) (depth: Int64)"),
+            ("walk((depth - 1s64), (total + 1s64))", "walk((total + 1s64), (depth - 1s64))"),
+            ("walk((depth - 1s64), (left + 1s64))", "walk((left + 1s64), (depth - 1s64))"),
+            ("walk(depth, -7s64)", "walk(-7s64, depth)"),
+        ],
+    }),
     "bitmap": Group(("2049",), 1024, {
         "named-buffer": [(allocation, "let flags = Stdlib.List.repeat(n + 1s64, true) in\n    occupy(0s64, n, flags)")],
         "named-size": [(allocation, "let size = n + 1s64 in\n    occupy(0s64, n, Stdlib.List.repeat(size, true))")],
