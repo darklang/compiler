@@ -22,8 +22,8 @@ val inlineProgramWithExternalCandidatesAndExclusions :
   SSAANF.functionDef list ->
   SSAANF.functionDef list
 
-(* Inline functions that exist only in SSA, such as a lambda body specialized
-   for its known captures, into the functions [selected] accepts. *)
+(* Inline generated functions and local leaf predicates into the specialized
+   functions [selected] accepts. *)
 val inlineGeneratedInto :
   (AST.functionId -> bool) ->
   InliningCommon.inliningConfig ->

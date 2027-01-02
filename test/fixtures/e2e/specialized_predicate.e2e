@@ -1,0 +1,20 @@
+// A search callback captures two limits and calls a predicate with distinct
+// payload layouts. Stop before the invalid divisor following a match.
+type ParcelRate = FlatRate of Int64 | MeteredRate of Int64 * Int64 * Int64 | BulkRate of Int64 * Int64
+
+let affordableRate (rate: ParcelRate) (units: Int64) (budget: Int64) : Bool =
+  match rate with
+  | FlatRate(price) -> price <= budget
+  | MeteredRate(base, step, price) ->
+      let groups = (units + step - 1s64) / step in
+      base + groups * price <= budget
+  | BulkRate(minimum, price) -> units >= minimum && units * price <= budget
+
+let firstRate (rates: List<ParcelRate>) (units: Int64) (budget: Int64) : Option<ParcelRate> =
+  Stdlib.List.findFirst(rates, fun rate -> affordableRate(rate, units, budget))
+
+firstRate([], 2s64, 10s64) = None
+firstRate([BulkRate(3s64, 2s64), FlatRate(7s64)], 2s64, 6s64) = None
+firstRate([BulkRate(3s64, 2s64), FlatRate(7s64)], 3s64, 6s64) = Some(BulkRate(3s64, 2s64))
+firstRate([FlatRate(10s64), MeteredRate(0s64, 0s64, 1s64)], 2s64, 10s64) = Some(FlatRate(10s64))
+let rates = Stdlib.List.repeat(40s64, FlatRate(12s64)) |> Stdlib.List.append(MeteredRate(2s64, 3s64, 4s64)) in firstRate(rates, 4s64, 10s64) = Some(MeteredRate(2s64, 3s64, 4s64))
