@@ -1092,14 +1092,46 @@ let isExternalIdentity candidate =
       param.A.id = id
   | _ -> false
 
+(* A buffer view and an optional index adjustment only form the address
+   of the returned byte. Charge one load against the ordinary call budget,
+   keeping the actual operation count for duplication and expansion limits. *)
+let isByteReader (fn : S.functionDef) =
+  match S.LabelMap.find_opt fn.S.entry fn.S.blocks with
+  | Some { S.operations; terminator = S.Return (A.Var result); _ }
+    when S.LabelMap.cardinal fn.S.blocks = 1 -> (
+      match operations with
+      | [
+          (ptr, (A.StringToRawPtr _ | A.BlobToRawPtr _));
+          (byte, A.RawGetByte (A.Var base, _));
+        ] ->
+          ptr = base && byte = result
+      | [
+          (ptr, (A.StringToRawPtr _ | A.BlobToRawPtr _));
+          (index, A.Prim ((A.Add | A.Sub), _, _));
+          (byte, A.RawGetByte (A.Var base, A.Var offset));
+        ]
+      | [
+          (index, A.Prim ((A.Add | A.Sub), _, _));
+          (ptr, (A.StringToRawPtr _ | A.BlobToRawPtr _));
+          (byte, A.RawGetByte (A.Var base, A.Var offset));
+        ] ->
+          ptr = base && index = offset && byte = result
+      | _ -> false)
+  | _ -> false
+
+let fitsOrdinarySize candidate (config : I.inliningConfig) =
+  candidate.size <= config.I.maxFunctionSize
+  || (config.I.maxFunctionSize > 0 && candidate.size <= 3
+     && isByteReader candidate.body)
+
 let shouldInline candidate (config : I.inliningConfig) depth func result
     siteCount =
   let ordinary =
     match candidate.origin with
     | CallbackPredicate -> true
-    | Local -> candidate.size <= config.I.maxFunctionSize
+    | Local -> fitsOrdinarySize candidate config
     | External ->
-        candidate.size <= config.I.maxFunctionSize
+        fitsOrdinarySize candidate config
         && S.LabelMap.cardinal candidate.body.S.blocks = 1
   in
   (not

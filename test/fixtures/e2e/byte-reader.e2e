@@ -1,0 +1,13 @@
+// Exercise indexed reads in string search and the short suffix of a byte copy.
+let splitAndKeep (text: String) (sep: String) : (List<String> * String) =
+    (Stdlib.String.split(text, sep), text)
+
+splitAndKeep("", ":") = ([""], "") // leak_check
+splitAndKeep(Stdlib.String.repeat("1234567:", 2s64), ":") = (["1234567", "1234567", ""], "1234567:1234567:") // leak_check
+splitAndKeep("12345678:123456789", ":") = (["12345678", "123456789"], "12345678:123456789") // leak_check
+splitAndKeep("α🙂β🙂", "🙂") = (["α", "β", ""], "α🙂β🙂") // leak_check
+splitAndKeep("a👍🏽b👍", "👍") = (["a👍🏽b", ""], "a👍🏽b👍") // leak_check
+
+// A descending traversal must include index zero and preserve unsigned bytes.
+Stdlib.Bytes.toList(Stdlib.Utf8.encode("")) = [] // leak_check
+Stdlib.Bytes.toList(Stdlib.Bytes.fromList([0u8, 127u8, 128u8, 255u8])) = [0u8, 127u8, 128u8, 255u8] // leak_check
