@@ -1,3 +1,3 @@
-(* MIRBoundsChecks.mli - Lower paired signed bounds comparisons to one unsigned comparison. *)
+(* MIRBoundsChecks.mli - Lower bounds checks and adjacent equalities to unsigned comparisons. *)
 
-val apply : MIR.cfg -> MIR.cfg * bool
+val apply : firstFree:int Lazy.t -> MIR.cfg -> MIR.cfg * bool

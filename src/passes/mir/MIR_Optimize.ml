@@ -12,8 +12,8 @@ let timestamp () =
 (*
    Run all optimizations in a single pass (returns whether anything changed).
 *)
-let optimizeCFGOnceWithCallFacts functions purity (options : F.optimizeOptions)
-    recordTicks existingTopology cfg =
+let optimizeCFGOnceWithCallFacts ~firstFree functions purity
+    (options : F.optimizeOptions) recordTicks existingTopology cfg =
   let measure name operation =
     match recordTicks with
     | None -> operation ()
@@ -88,7 +88,8 @@ let optimizeCFGOnceWithCallFacts functions purity (options : F.optimizeOptions)
   in
   let cfg3, boundsChecksChanged =
     if options.F.enableSCCP then
-      measure "MIR Combine Bounds Checks" (fun () -> MIRBoundsChecks.apply cfg3)
+      measure "MIR Combine Bounds Checks" (fun () ->
+          MIRBoundsChecks.apply ~firstFree cfg3)
     else (cfg3, false)
   in
   let cfg3, bitThreadsChanged =
@@ -137,8 +138,8 @@ let optimizeCFGOnceWithCallFacts functions purity (options : F.optimizeOptions)
   in
   let changed =
     changed0 || changed1 || changed2 || changed3 || changed4 || changed5
-    || boundsChanged || boundsChecksChanged || bitThreadsChanged || memoryChanged || controlChanged || changed6 || changed7
-    || changed8
+    || boundsChanged || boundsChecksChanged || bitThreadsChanged
+    || memoryChanged || controlChanged || changed6 || changed7 || changed8
   in
   let topologyChanged =
     changed0 || changed3 || changed4 || controlChanged || changed6 || changed7
@@ -148,28 +149,32 @@ let optimizeCFGOnceWithCallFacts functions purity (options : F.optimizeOptions)
 
 let optimizeCFGOnce options cfg =
   let cfg, changed, _ =
-    optimizeCFGOnceWithCallFacts Functions.empty FunctionIdMap.empty options
-      None None cfg
+    optimizeCFGOnceWithCallFacts
+      ~firstFree:(lazy 0)
+      Functions.empty FunctionIdMap.empty options None None cfg
   in
   (cfg, changed)
 
 (*
    Run all optimizations until fixed point
 *)
-let optimizeCFGWithCallFacts functions purity options recordTicks cfg =
+let optimizeCFGWithCallFacts ~firstFree functions purity options recordTicks cfg
+    =
   let rec loop current remaining topology =
     if remaining <= 0 then current
     else
       let next, changed, topology =
-        optimizeCFGOnceWithCallFacts functions purity options recordTicks
-          topology current
+        optimizeCFGOnceWithCallFacts ~firstFree functions purity options
+          recordTicks topology current
       in
       if changed then loop next (remaining - 1) topology else next
   in
   loop cfg 10 None
 
 let optimizeCFGWithOptions options cfg =
-  optimizeCFGWithCallFacts Functions.empty FunctionIdMap.empty options None cfg
+  optimizeCFGWithCallFacts
+    ~firstFree:(lazy 0)
+    Functions.empty FunctionIdMap.empty options None cfg
 
 let optimizeCFG cfg = optimizeCFGWithOptions F.defaultOptimizeOptions cfg
 
@@ -212,24 +217,30 @@ let eliminateDeadCodeBeforePurity options (func : functionDef) =
     | _, false -> func
   else func
 
-(*
-   Optimize a function
-*)
-let optimizeFunctionWithOptions options (func : functionDef) =
-  withOptimizedCFG func (optimizeCFGWithOptions options func.cfg)
-
-let optimizeFunctionWithCallFacts functions purity options (func : functionDef)
-    =
-  withOptimizedCFG func
-    (optimizeCFGWithCallFacts functions purity options None func.cfg)
-
+(* Unused parameters and float IDs retained after DCE need not appear in
+   the CFG. Keep newly introduced integer temporaries clear of both. *)
 let optimizeFunctionWithCallFactsAndTickTrace recorder functions purity options
     (func : functionDef) =
+  let firstFree =
+    lazy
+      (1
+      + List.fold_left
+          (fun highest ({ reg = VReg id; _ } : typedMIRParam) -> max highest id)
+          (IntSet.fold max func.floatRegs (-1))
+          func.typedParams)
+  in
   withOptimizedCFG func
-    (optimizeCFGWithCallFacts functions purity options recorder func.cfg)
+    (optimizeCFGWithCallFacts ~firstFree functions purity options recorder
+       func.cfg)
 
-let optimizeFunction (func : functionDef) =
-  withOptimizedCFG func (optimizeCFG func.cfg)
+let optimizeFunctionWithCallFacts functions purity options func =
+  optimizeFunctionWithCallFactsAndTickTrace None functions purity options func
+
+let optimizeFunctionWithOptions options func =
+  optimizeFunctionWithCallFacts Functions.empty FunctionIdMap.empty options func
+
+let optimizeFunction func =
+  optimizeFunctionWithOptions F.defaultOptimizeOptions func
 
 let sameReturnOperand left right =
   match (left, right) with
@@ -364,10 +375,9 @@ let optimizeProgramWithOptionsAndTrace recorder (options : F.optimizeOptions)
       in
       let purity = loopCallPurity options functions in
       addTicks "MIR Effect Analysis" (Int64.sub (timestamp ()) started);
-      let optimize (func : functionDef) =
-        withOptimizedCFG func
-          (optimizeCFGWithCallFacts effects purity options (Some addTicks)
-             func.cfg)
+      let optimize =
+        optimizeFunctionWithCallFactsAndTickTrace (Some addTicks) effects purity
+          options
       in
       let functions =
         List.map optimize functions
