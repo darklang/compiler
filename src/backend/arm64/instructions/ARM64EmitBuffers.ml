@@ -64,7 +64,7 @@ open ARM64Operands
    Canonical buffers share the [refcount:8][length:8][data:N] layout. Compare the
    representation directly without allocating or calling stdlib code.
 *)
-let emitCanonicalBufferEq (ctx : codeGenContext)
+let emitGeneralBufferEq (ctx : codeGenContext)
     (kind : MemoryModel.canonicalBufferKind) (dest : LIR.reg)
     (left : LIR.operand) (right : LIR.operand) =
   lirRegToARM64Reg dest
@@ -153,6 +153,50 @@ let emitCanonicalBufferEq (ctx : codeGenContext)
               @
               if destReg = Symbolic.X11 then []
               else [ Symbolic.MOV_reg (destReg, Symbolic.X11) ])))
+
+(* A length mismatch branches straight to CSET with Z clear. For two to
+   eight bytes, end the word load exactly at the end of the data. On
+   little-endian ARM64 the preceding bytes are high, zero bytes of the
+   checked length field. This never reads allocation padding. *)
+let shortLiteralEq (ctx : codeGenContext) dest source value =
+  let open Symbolic in
+  let length = String.length value in
+  let header = [ LDR (X10, source, 8); CMP_imm (X10, length) ] in
+  let result = [ CSET (dest, EQ) ] in
+  if length = 0 then header @ result
+  else
+    let doneLabel =
+      Printf.sprintf "__canonical_buffer_eq_%s_%s_done" ctx.functionName
+        ctx.instructionSite
+    in
+    let compare =
+      if length = 1 then
+        [ LDRB_imm (X10, source, 16); CMP_imm (X10, Char.code value.[0]) ]
+      else
+        let padded = String.make (8 - length) '\000' ^ value in
+        LDUR (X10, source, 8 + length)
+        :: loadImmediate X9 (String.get_int64_le padded 0)
+        @ [ CMP_reg (X10, X9) ]
+    in
+    header
+    @ [ B_cond_label (NE, doneLabel) ]
+    @ compare @ [ Label doneLabel ] @ result
+
+let emitCanonicalBufferEq ctx kind dest left right =
+  match (kind, left, right) with
+  | ( (MemoryModel.Utf8String | MemoryModel.GraphemeCluster),
+      LIR.Reg source,
+      LIR.StringSymbol value )
+  | ( (MemoryModel.Utf8String | MemoryModel.GraphemeCluster),
+      LIR.StringSymbol value,
+      LIR.Reg source )
+    when String.length value <= 8 ->
+      lirRegToARM64Reg dest
+      |> bind (fun destReg ->
+          lirRegToARM64Reg source
+          |> Result.map (fun sourceReg ->
+              shortLiteralEq ctx destReg sourceReg value))
+  | _ -> emitGeneralBufferEq ctx kind dest left right
 
 (* X14 = a fresh buffer for X13 bytes of text and its two-word header *)
 let allocateStringBuffer (ctx : codeGenContext) =
