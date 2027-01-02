@@ -137,6 +137,10 @@ If the execution environment is unclear, ask before changing the repository.
   head requires a fresh explicit enqueue. The controller automatically merges
   its verified integration PR through GitHub when the required checks pass.
   That standing authorization applies only to controller-published batches.
+- Optloop compiler-speed discoveries require [human verification](docs/contributing/optimization-loop.md#reducing-test-time)
+  of the exact revision and evidence before admission. Reduce work in the
+  full test suite without changing coverage, parallelism or caching. Never
+  infer human verification from measurements, CI or an automated review.
 - Resolve merge and rebase conflicts without waiting for confirmation. Compare
   both changes with their common ancestor and preserve the intent of each.
   For example, if one branch renames a function and the other fixes a bug in

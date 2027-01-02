@@ -28,6 +28,7 @@ import tty
 import unicodedata
 
 import optloop_review as review
+import optloop_suite as suite
 
 BACKLOG = 8
 REPO = "darklang/compiler"
@@ -139,6 +140,8 @@ def database(path):
           base TEXT, track TEXT, document TEXT NOT NULL, PRIMARY KEY(base,track));
         CREATE TABLE IF NOT EXISTS evidence (
           head TEXT PRIMARY KEY, base TEXT NOT NULL, document TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS compile_times (
+          head TEXT PRIMARY KEY, base TEXT NOT NULL, target TEXT NOT NULL, samples TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS assessments (
           job INTEGER, head TEXT, decision TEXT NOT NULL, reason TEXT NOT NULL,
           evidence TEXT NOT NULL, PRIMARY KEY(job,head));
@@ -202,14 +205,27 @@ def refresh(db, base, measured=None):
         db.execute("UPDATE control SET base=?", (base,))
 
 
+def register_compiler_work(db):
+    db.executemany("INSERT OR IGNORE INTO queue(name) VALUES(?)", [(n,) for n in suite.TARGETS])
+
+
 def pending(db):
-    return db.execute("""SELECT *, dark*1.0/rust AS ratio FROM queue
-        WHERE dark IS NOT NULL AND priority >= 0 AND name NOT IN
-        (SELECT name FROM jobs WHERE id IN (SELECT max(id) FROM jobs GROUP BY name)
-         AND state NOT IN ('retried','merged','integrated'))
-        ORDER BY priority DESC, CASE name WHEN 'tinytemplate' THEN 1
-        WHEN 'fannkuch' THEN 2 WHEN 'mandelbrot' THEN 3 ELSE 4 END,
-        ratio DESC, dark-rust DESC, name""")
+    # Schedule one compiler investigation after two runtime assignments. Rotate
+    # targets by least recently attempted, even across controller restarts.
+    recent = db.execute("SELECT name FROM jobs ORDER BY id DESC LIMIT 2").fetchall()
+    due = len(recent) == 2 and all(r[0] not in suite.TARGETS for r in recent)
+    busy = any(r[0] in suite.TARGETS for r in db.execute(
+        "SELECT name FROM jobs WHERE state IN (?,?,?)", LIVE))
+    targets = json.dumps([] if busy else list(suite.TARGETS))
+    return db.execute("""WITH eligible AS (
+        SELECT *, dark*1.0/rust AS ratio, name IN (SELECT value FROM json_each(?)) AS compiler,
+               (SELECT max(id) FROM jobs WHERE jobs.name=queue.name) AS last
+        FROM queue WHERE priority >= 0)
+        SELECT * FROM eligible WHERE (dark IS NOT NULL OR compiler)
+        AND NOT EXISTS (SELECT 1 FROM jobs WHERE id=last AND state NOT IN ('retried','merged','integrated'))
+        ORDER BY priority DESC, compiler=? DESC, CASE WHEN compiler THEN coalesce(last,0) END,
+        CASE name WHEN 'tinytemplate' THEN 1 WHEN 'fannkuch' THEN 2 WHEN 'mandelbrot' THEN 3 ELSE 4 END,
+        ratio DESC, dark-rust DESC, name""", (targets, due))
 
 
 def backlog(db):
@@ -258,7 +274,8 @@ def update(db, row, phase, note, state="active", notify=False):
 
 def adjust(db, command, name):
     with transaction(db):
-        if not db.execute("SELECT 1 FROM queue WHERE name=? AND dark IS NOT NULL", (name,)).fetchone():
+        if name not in suite.TARGETS and not db.execute(
+                "SELECT 1 FROM queue WHERE name=? AND dark IS NOT NULL", (name,)).fetchone():
             raise ValueError(f"{name} isn't a current loss")
         if db.execute("""SELECT 1 FROM jobs WHERE name=? AND state IN
                 ('active','starting','attention','review')""", (name,)).fetchone():
@@ -314,19 +331,20 @@ def allowed(path):
     return path == DARK or path in REPORTS or path.startswith(("src/", "test/"))
 
 
-def check_diff(base, revision="HEAD"):
+def check_diff(base, revision="HEAD", *, suite_work=False):
     paths = git("diff", "--no-renames", "--name-only", "-z", base, revision).split("\0")
     forbidden = [p for p in paths if p and not allowed(p)]
-    if forbidden or not any(p.startswith("src/") for p in paths):
+    roots = ("src/", "test/test-suite-tooling/") if suite_work else ("src/",)
+    if forbidden or not any(p.startswith(roots) for p in paths):
         raise ValueError(f"Expected a compiler change and only tests and generated results: {forbidden[:8]}")
 
 
-def clean_base():
+def clean_base(*, suite_work=False):
     if git("status", "--porcelain"):
         raise ValueError("Commit reviewed changes first. Worktree must be clean.")
     base = fetch()
     git("merge-base", "--is-ancestor", base, "HEAD")
-    check_diff(base)
+    check_diff(base, suite_work=suite_work)
     return base
 
 
@@ -351,10 +369,12 @@ def gates(base, record=False):
     return commands
 
 
-def run_gates(base, logs, status, record=False, intermediate=False):
+def run_gates(base, logs, status, record=False, intermediate=False, profile=False):
     logs.mkdir(parents=True, exist_ok=True)
     for i, args in enumerate(gates(base, record)):
-        if intermediate and i in (1, 2, 3):
+        if i == 1 and profile:
+            args = suite.command(logs)
+        elif intermediate and i in (1, 2, 3):
             continue
         while i and not capacity():
             time.sleep(30)
@@ -394,35 +414,67 @@ def local_discovery(db, row, head):
                 and git("log", "-1", "--format=%s", head).startswith("[skip ci] "))
 
 
+def compare_suite(base, logs, status):
+    """Compare the candidate host gate with the complete suite at its parent."""
+    baseline = (logs / "parent").resolve()
+    baseline.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="optloop-suite-") as tmp:
+        parent = Path(tmp) / "parent"
+        git("worktree", "add", "--detach", str(parent), base)
+        try:
+            for args in (["./build", "--ai"], suite.command(baseline)):
+                status("Parent " + shlex.join(args))
+                while not capacity():
+                    time.sleep(30)
+                with (baseline / (Path(args[0]).name + ".log")).open("w") as log:
+                    subprocess.run(args, cwd=parent, stdout=log, stderr=subprocess.STDOUT, check=True)
+            return suite.compare(baseline, logs)
+        finally:
+            git("worktree", "remove", str(parent))
+
+
 def verify(db, row, directory):
     db.execute("UPDATE jobs SET verified=NULL WHERE id=?", (row["id"],))
     update(db, row, "waiting", "Full verification")
     with slot(directory, full=True):
-        base = clean_base()
+        name = row["name"]
+        compiler = name in suite.TARGETS
+        base = clean_base(suite_work=compiler)
         head = git("rev-parse", "HEAD")
         if not git("log", "-1", "--format=%s", head).startswith("[skip ci] "):
             raise ValueError("Prefix the discovery tip subject with [skip ci] before verification")
         if git("diff", "--name-only", base, head, "--", "benchmarks"):
             raise ValueError("Discovery branches must leave benchmarks unchanged")
         logs = Path("TestResults/optloop") / head
-        run_gates(base, logs, lambda cmd: update(db, row, "verifying", cmd))
+        run_gates(base, logs, lambda cmd: update(db, row, "verifying", cmd), profile=compiler)
+        candidate = measurements(base, head, logs / "4.log")
+        original, measured = counts(main_snapshot(db, base)), counts(candidate)
+        if compiler:
+            outcome = review.performance(original, measured, name)
+            if outcome:
+                raise ValueError(outcome[1])
+            samples = compare_suite(base, logs, lambda cmd: update(db, row, "verifying", cmd))
+            print(suite.report(samples))
+            note = suite.summary(*suite.times(samples))
+        else:
+            before, after = original[name], measured[name]
+            if after >= before:
+                raise ValueError("No measured target improvement")
+            note = f"{before:,} → {after:,} ({after/before-1:+.2%})"
+            references = db.execute("""SELECT rust,roc FROM scores,control
+                WHERE scores.name=? AND control.base=?""", (name, base)).fetchone()
+            if references:
+                result = dict(references, before=before, after=after)
+                note += f" · vs Rust {change(result, 'rust')} · vs Roc {change(result, 'roc')}"
         if git("rev-parse", "HEAD") != head or git("status", "--porcelain"):
             raise ValueError("Source changes during verification")
-        candidate = measurements(base, head, logs / "4.log")
         tree = git("rev-parse", "HEAD^{tree}")
-        before = counts(main_snapshot(db, base))[row["name"]]
-        after = counts(candidate)[row["name"]]
-        if after >= before:
-            raise ValueError("No measured target improvement")
         with transaction(db):
+            if compiler:
+                db.execute("INSERT OR REPLACE INTO compile_times VALUES(?,?,?,?)",
+                           (head, base, name, json.dumps(samples)))
             db.execute("INSERT OR REPLACE INTO evidence VALUES(?,?,?)", (head, base, json.dumps(candidate)))
             db.execute("UPDATE jobs SET verified=?,base=? WHERE id=?", (tree, base, row["id"]))
-        note = f"{before:,} → {after:,} ({after/before-1:+.2%})"
-        references = db.execute("""SELECT rust,roc FROM scores,control
-            WHERE scores.name=? AND control.base=?""", (row["name"], base)).fetchone()
-        if references:
-            measured = dict(references, before=before, after=after)
-            note += f" · vs Rust {change(measured, 'rust')} · vs Roc {change(measured, 'roc')}"
         print(note)
         update(db, row, "verified", note, notify=True)
 
@@ -435,7 +487,7 @@ def publish(db, row, title, body, expected):
         raise ValueError("Claim an optimization area first")
     branch = row["branch"]
     head = git("rev-parse", "HEAD")
-    check_diff(base, head)
+    check_diff(base, head, suite_work=row["name"] in suite.TARGETS)
     if not local_discovery(db, row, head):
         raise ValueError("No verified discovery measurements for this exact revision")
     candidate = candidate_snapshot(db, base, head)
@@ -443,6 +495,13 @@ def publish(db, row, title, body, expected):
     if not scores:
         # A worker may have fetched main ahead of the controller's next poll.
         scores = comparisons(base, main_snapshot(db, base), snapshot(base, RUST))
+    if row["name"] in suite.TARGETS:
+        samples = suite.evidence(db, base, head, row["name"])
+        verified_body = Path("TestResults/optloop") / head / "publication.md"
+        verified_body.write_text(body.read_text().rstrip() + "\n\n## Host test suite · human verification required\n\n"
+                                 + f"Compared with `{base}`. Timings are diagnostic.\n\n"
+                                 + suite.report(samples) + "\n")
+        body = verified_body
     opts = []
     if expected:
         if not row["pr"]:
@@ -508,22 +567,30 @@ def brief(db, row):
         (SELECT id FROM jobs WHERE name=?) ORDER BY rowid DESC LIMIT 6""", (row["name"],))
     claims = db.execute("SELECT name,area FROM jobs WHERE area IS NOT NULL AND "
                         "state IN ('active','review','attention')")
-    return f"""Investigate {row['name']} on {TRACK} in this worktree. Follow AGENTS.md and
-AGENTS.codex.md. You are authorized to implement, verify, commit and open a ready
-PR via this controller. Never merge. No subagents. Do not edit benchmark programs,
-references, inputs, profiles, infrastructure or measurements by hand. Only compiler
-src/ and test/ may change. Check open PRs for overlap.
-Profile the actual overhead vs Rust. Identify a general compiler optimization, never
+    goal = """Profile the actual overhead vs Rust. Identify a general compiler optimization, never
 special-case names, constants or inputs. Demonstrate applicability on an independent
-small program, include semantic boundary tests and time the compiler pass per docs.
-Before publishing, alternate fresh parent and candidate compilations on the
+small program, include semantic boundary tests and time the compiler pass per docs."""
+    checks = """Before publishing, alternate fresh parent and candidate compilations on the
 target and an independent representative input. Record the pass cost and median
 end-to-end times per input. If any median compilation time increases by more
 than 5%, investigate contention and profile the extra work. Go back to optimizing
 the pass in this same worktree, preserving coverage and runtime gains. Remeasure
 all inputs and reverify the final revision. Never publish over-budget work or
 skip a slow input. If you cannot meet the budget, report the measurements and
-park the unpublished attempt. For an existing PR, report blocked instead.
+park the unpublished attempt. For an existing PR, report blocked instead."""
+    if row["name"] in suite.TARGETS:
+        goal = suite.brief(row["name"])
+        checks = """Use the same host, build, selection and batch settings for parent and
+candidate. If noise obscures the result, repeat focused measurements and
+show less work directly. Never trade away test coverage or code quality."""
+    objective = "the full host test suite" if row["name"] in suite.TARGETS else TRACK
+    return f"""Investigate {row['name']} on {objective} in this worktree. Follow AGENTS.md and
+AGENTS.codex.md. You are authorized to implement, verify, commit and open a ready
+PR via this controller. Never merge. No subagents. Do not edit benchmark programs,
+references, inputs, profiles, benchmark infrastructure or measurements by hand.
+Only src/ and test/ may change. Check open PRs for overlap.
+{goal}
+{checks}
 Apply ARM64 optimizations on x64 too. Prefer a shared pass. For an ARM64
 backend change implement the analogous x64 optimization, run appropriate
 checks on both architectures and document evidence in the PR. If x64
@@ -534,7 +601,7 @@ ignored artifacts, report measurements and retry conditions, park and finish.
 Controller commands use this absolute prefix from your worktree root on every call:
 O={shlex.quote(str(Path(__file__).resolve()))}  (use python3 "$O" ... each time)
 - python3 "$O" report profiling "finding" now and report phases implementing,
-  testing, improved (with counts) or blocked at milestones. Start your implementing
+  testing, improved (with timings or counts) or blocked at milestones. Start your implementing
   note with a short plain-language description of the optimization. Use a descriptive
   PR title and explain what the compiler does in the first sentence of Solution.
 - Before editing, run python3 "$O" claim short-area-name "Describe the compiler change".
@@ -543,7 +610,8 @@ O={shlex.quote(str(Path(__file__).resolve()))}  (use python3 "$O" ... each time)
   redirect or park. Other claims: {list(map(tuple, claims))}.
 - The controller computes the percentage and before/after Dark/Rust and Dark/Roc
   multipliers from the full verified measurements. Discuss the measured change against
-  BOTH references in the PR and completion report. Note unavailable comparisons.
+  BOTH references for runtime work. For compiler work, report suite seconds,
+  counts of work removed and separate generated-code regression results. Note unavailable comparisons.
 - Use python3 "$O" run COMMAND ARGS... for ALL expensive targeted builds, tests
   and benchmarks (redirect verbose output to TestResults/). Respect host capacity.
 - Review and commit code/tests, sync with origin/main per repo instructions, then
@@ -552,8 +620,8 @@ O={shlex.quote(str(Path(__file__).resolve()))}  (use python3 "$O" ... each time)
   Push only via the controller. Discovery PRs stay visible without CircleCI.
   python3 "$O" verify runs all host gates and --verify-parent full. Inspect the
   logs and use the exact measurements. Never record or commit benchmark files.
-  Document an independent program, semantic boundaries, measured pass time and
-  before/after whole-compiler times for representative inputs in the PR body.
+  Document independent examples, boundaries, phase costs and end-to-end
+  measurements for the assigned objective in the PR body.
 - Publish only via python3 "$O" publish "title" TestResults/pr.md (use PR template,
   measurements, base and exact validation). No direct push or gh pr create.
   Label the PR as a frozen discovery candidate for batch integration. Do not
@@ -669,11 +737,16 @@ def cache_result(db, row, info):
     base = git("merge-base", head, control(db)["base"])
     dark = main_snapshot(db, base)
     scores = comparisons(base, dark, snapshot(base, RUST))
-    _, before, rust, roc = next(r for r in scores if r[0] == row["name"])
     candidate = candidate_snapshot(db, base, head)
     if dark["track"] != candidate["track"] or dark["contract_sha256"] != candidate["contract_sha256"]:
         raise ValueError("Incompatible PR workload contract")
-    after = next(r["instructions"] for r in candidate["benchmarks"] if r["name"] == row["name"])
+    if row["name"] in suite.TARGETS:
+        samples = suite.evidence(db, base, head, row["name"])
+        before, after = suite.times(samples)
+        rust = roc = None
+    else:
+        _, before, rust, roc = next(r for r in scores if r[0] == row["name"])
+        after = counts(candidate)[row["name"]]
     timestamp = int(time.time())
     with transaction(db):
         record_means(db, row, head, base, scores, candidate, timestamp)
@@ -681,8 +754,9 @@ def cache_result(db, row, info):
                    (row["id"], head, base, readable(info["title"]), solution, before, after, rust, roc))
     r = result(db, row["id"])
     detail = proposal(db, row) or r["title"]
-    event(db, row["id"], f"{row['name']} · {improvement(r)} · Rust {change(r,'rust')}   "
-          f"Roc {change(r,'roc')}   {detail}", notify=True)
+    gain = (suite.summary(before, after) if row["name"] in suite.TARGETS else
+            f"{improvement(r)} · Rust {change(r,'rust')}   Roc {change(r,'roc')}")
+    event(db, row["id"], f"{row['name']} · {gain}   {detail}", notify=True)
 
 
 def improvement(r):
@@ -707,15 +781,21 @@ def show_job(db, key):
     print(r["title"])
     decision = db.execute("SELECT * FROM assessments WHERE job=? AND head=?", (key, r["head"])).fetchone()
     if decision:
-        print(f"Admission   {decision['decision']} · {decision['reason']}")
+        label = ("worker follow-up" if decision["decision"] == "human" and review.worker_followup(decision["reason"])
+                 else decision["decision"])
+        print(f"Admission   {label} · {decision['reason']}")
         print(f"Revision    {r['head']}")
     if r["solution"]:
         print("\n" + textwrap.fill(r["solution"], width=min(96, shutil.get_terminal_size().columns)))
     print(f"\n{TRACK} · PR base {r['base'][:9]} → {r['head'][:9]}")
-    print(f"Dark instructions   {r['before']:,} → {r['after']:,}  ({improvement(r)})")
-    for key in ("rust", "roc"):
-        count = f"  ({r[key]:,} reference instructions)" if r[key] else ""
-        print(f"Dark / {key.title():<12} {change(r, key)}{count}")
+    if row["name"] in suite.TARGETS:
+        print("Full host suite · timings are diagnostic")
+        print(suite.report(suite.evidence(db, r["base"], r["head"], row["name"])))
+    else:
+        print(f"Dark instructions   {r['before']:,} → {r['after']:,}  ({improvement(r)})")
+        for key in ("rust", "roc"):
+            count = f"  ({r[key]:,} reference instructions)" if r[key] else ""
+            print(f"Dark / {key.title():<12} {change(r, key)}{count}")
     means = db.execute("SELECT * FROM changes WHERE job=? AND head=?", (row["id"], r["head"])).fetchone()
     if means:
         print(f"\nGeometric mean over {means['workloads']} workloads")
@@ -789,7 +869,10 @@ def workspace_status(db, row, poll_prs):
     tokens = ["--token", f"phase={phase}"]
     r = result(db, row["id"])
     if r:
-        tokens += ["--token", f"rust={change(r, 'rust')}", "--token", f"roc={change(r, 'roc')}"]
+        if row["name"] in suite.TARGETS:
+            tokens += ["--token", f"tests={improvement(r)}"]
+        else:
+            tokens += ["--token", f"rust={change(r, 'rust')}", "--token", f"roc={change(r, 'roc')}"]
         if poll_prs:
             label = herdr("workspace", "get", workspace_id)["workspace"]["label"]
             original = f"OPT {row['id']} · {row['name']}"
@@ -971,13 +1054,21 @@ def render_dashboard(db, width, color=False, history=10, operations=False):
         for b in landed:
             lines.append(paint(f"  Batch {b['id']}  #{b['pr'].split('/')[-1]}   {dashboard_note(b['summary'])}", MINT))
     headings = {"active": "🔬 INVESTIGATING", "approved": "🟢 APPROVED", "human": "🟡 NEEDS YOUR REVIEW",
+                "followup": "🛠 WORKER FOLLOW-UP",
                 "rejected": "🔴 REJECTED", "waiting": "🔍 AWAITING CHECKS OR REVIEW"}
+
+    def group_for(row):
+        if row["state"] != "review":
+            return "active"
+        if row["checks"] != "verified":
+            return "waiting"
+        if row["decision"] == "human" and review.worker_followup(row["reason"]):
+            return "followup"
+        return row["decision"] or "waiting"
+
     previous = None
-    for job_row in jobs:
-        review = job_row["state"] == "review"
-        group = "active"
-        if review:
-            group = (job_row["decision"] or "waiting") if job_row["checks"] == "verified" else "waiting"
+    for job_row in sorted(jobs, key=lambda row: list(headings).index(group_for(row))):
+        group = group_for(job_row)
         lines.append("")
         if group != previous:
             lines.append(section(headings[group]))
@@ -990,13 +1081,15 @@ def render_dashboard(db, width, color=False, history=10, operations=False):
             lines.append(label + "   " + description)
         else:
             lines.extend([label, "    " + description])
-        if r:
+        if r and job_row["name"] in suite.TARGETS:
+            lines.append(paint("    " + suite.summary(r["before"], r["after"]), SKY, True))
+        elif r:
             delta = paint(improvement(r), MINT if r["after"] < r["before"] else CORAL, True)
             rust = paint(f"vs Rust  {change(r, 'rust')}", GOLD)
             lines.append(f"    {delta}   {rust}" + (paint(f"   {r['before']:,} → {r['after']:,}", MUTED)
                          if width >= 76 else ""))
-        if group in ("human", "rejected"):
-            lines.append(paint("    " + dashboard_note(job_row["reason"]), GOLD if group == "human" else CORAL))
+        if group in ("human", "followup", "rejected"):
+            lines.append(paint("    " + dashboard_note(job_row["reason"]), CORAL if group == "rejected" else GOLD))
         if group == "waiting":
             if job_row["checks"] != "verified":
                 lines.append(paint("    " + (job_row["checks"] or "Waiting for CI"), MUTED))
@@ -1029,6 +1122,9 @@ def render_dashboard(db, width, color=False, history=10, operations=False):
                 lines.append(line)
             else:
                 lines.extend([title, f"    {rust}"])
+            if r["name"] in suite.TARGETS:
+                samples = suite.evidence(db, r["base"], r["head"], r["name"])
+                lines.append(paint("    " + suite.summary(*suite.times(samples)), SKY))
     return "\n".join(clip(line, width) for line in lines)
 
 
@@ -1141,6 +1237,7 @@ def update_controller(directory, poll):
 def serve(db, directory, workers):
     with lock(directory / "controller.lock"), ThreadPoolExecutor(max_workers=1) as executor, screen() as interactive:
         db.execute("UPDATE control SET mode='running',workers=?", (workers,))
+        register_compiler_work(db)
         backfill_means(db)
         view = (False, [0, 0])
         poll_at = update_at = 0

@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 
 import optloop as loop
+import optloop_suite as suite
 import optloop_review as review
 
 
@@ -99,14 +100,17 @@ def assessment(db, key, head):
     return db.execute("SELECT * FROM assessments WHERE job=? AND head=?", (key, head)).fetchone()
 
 
-def decide(db, key, head, decision, reason, evidence):
+def decide(db, key, head, decision, reason, evidence, *, manual_review=False):
     with loop.transaction(db):
         row = loop.job(db, key)
+        if row["name"] in suite.TARGETS and decision == "approved" and not manual_review:
+            raise ValueError(suite.MANUAL)
         if row["state"] != "review" or loop.result(db, key)["head"] != head:
             raise ValueError("Candidate changed during review")
         db.execute("INSERT OR REPLACE INTO assessments VALUES(?,?,?,?,?)",
                    (key, head, decision, loop.readable(reason), evidence))
-    loop.event(db, key, f"{row['name']} · {decision} · {head[:9]} {reason}")
+    label = "worker follow-up" if decision == "human" and review.worker_followup(reason) else decision
+    loop.event(db, key, f"{row['name']} · {label} · {head[:9]} {reason}")
 
 
 def checked_inputs(db, row, head, info):
@@ -115,7 +119,7 @@ def checked_inputs(db, row, head, info):
             or info["baseRefName"] != "main" or loop.git("rev-parse", head + "^{tree}") != row["verified"]
             or loop.result(db, row["id"])["base"] != base):
         raise ValueError("Unverified revision or base")
-    loop.check_diff(base, head)
+    loop.check_diff(base, head, suite_work=row["name"] in suite.TARGETS)
     paths = loop.git("diff", "--no-renames", "--name-only", base, head).splitlines()
     if any(p.startswith("src/backend/x64/") for p in paths) and not loop.local_discovery(db, row, head):
         if not any(c.get("context", c.get("name")) == "ci/circleci: test-x64"
@@ -126,7 +130,12 @@ def checked_inputs(db, row, head, info):
     candidate = loop.candidate_snapshot(db, base, head)
     if dark["track"] != candidate["track"] or dark["contract_sha256"] != candidate["contract_sha256"]:
         raise ValueError("Incompatible workload contract")
-    return paths, review.performance(loop.counts(dark), loop.counts(candidate), row["name"])
+    if row["name"] in suite.TARGETS:
+        suite.evidence(db, base, head, row["name"])
+    outcome = review.performance(loop.counts(dark), loop.counts(candidate), row["name"])
+    if not outcome and row["name"] in suite.TARGETS:
+        return paths, ("human", suite.MANUAL)
+    return paths, outcome
 
 
 def evaluate(db, directory, row, head, info):
@@ -161,7 +170,7 @@ def manual(db, key, head, decision, reason):
         _, outcome = checked_inputs(db, row, head, info)
         if outcome and outcome[0] == "rejected":
             raise ValueError(outcome[1])
-    decide(db, key, head, decision, "Maintainer: " + reason, evidence_id(info))
+    decide(db, key, head, decision, "Maintainer: " + reason, evidence_id(info), manual_review=True)
 
 
 def candidates(db):
@@ -183,6 +192,8 @@ def ready(db, row):
         return False
     _, outcome = checked_inputs(db, row, row["head"], info)
     decision = assessment(db, row["id"], row["head"])
+    if row["name"] in suite.TARGETS and (not decision or not decision["reason"].startswith("Maintainer: ")):
+        return False
     return (decision and decision["decision"] == "approved" and decision["evidence"] == row["evidence"]
             and loop.job(db, row["id"])["state"] == "review"
             and (not outcome or (outcome[0] == "human" and decision["reason"].startswith("Maintainer: "))))
@@ -313,7 +324,10 @@ def record_step(db, batch, row, logs, progress, final, base):
     """Measure the cumulative compiler before applying the next source delta."""
     parent = loop.git("rev-parse", "HEAD^")
     source = loop.git("rev-parse", "HEAD")
-    loop.run_gates(base if final else parent, logs, progress, record=True, intermediate=not final)
+    name = row["name"]
+    compiler = name in suite.TARGETS
+    loop.run_gates(base if final else parent, logs, progress, record=True,
+                   intermediate=not final, profile=compiler)
     if source != loop.git("rev-parse", "HEAD"):
         raise ValueError("Source revision changed")
     changes = set(loop.git("diff", "--name-only", "HEAD").splitlines())
@@ -322,7 +336,6 @@ def record_step(db, batch, row, logs, progress, final, base):
     measured = loop.counts(loop.measurements(parent, source, logs / "4.log"))
     baseline = loop.main_snapshot(db, parent)
     before = loop.counts(baseline)
-    name = row["name"]
     if ordinary(row):
         if before.keys() != measured.keys() or any(measured[k] > n for k, n in before.items()):
             raise ValueError(f"{name} changed the workload set or regressed a benchmark")
@@ -333,8 +346,10 @@ def record_step(db, batch, row, logs, progress, final, base):
     snapshot = json.loads(Path(loop.DARK).read_text())
     if (measured != loop.counts(snapshot)
             or (loop.DARK in changes and snapshot["compiler"]["commit"] != source)
-            or (not ordinary(row) and loop.DARK not in changes)):
+            or (not ordinary(row) and not compiler and loop.DARK not in changes)):
         raise ValueError("Verification and recording disagree")
+    if compiler:
+        samples = loop.compare_suite(parent, logs, progress)
     # Keep the original measured source object locally. The recorder embeds its SHA,
     # so the final commit containing those files necessarily has a different SHA.
     loop.git("update-ref", f"refs/optloop/measured/{source}", source)
@@ -346,7 +361,8 @@ def record_step(db, batch, row, logs, progress, final, base):
         origin = "Approved PR"
     else:
         title = loop.result(db, row["id"])["title"].removeprefix("[skip ci] ").strip()
-        delta = f"{before[name]:,} → {measured[name]:,} ({measured[name]/before[name]-1:+.2%})"
+        delta = (suite.summary(*suite.times(samples)) if compiler else
+                 f"{before[name]:,} → {measured[name]:,} ({measured[name]/before[name]-1:+.2%})")
         origin = "Discovery"
     if "[skip ci]" in title.lower() or "[ci skip]" in title.lower():
         title = f"Integrate {name}"
@@ -361,6 +377,8 @@ def record_step(db, batch, row, logs, progress, final, base):
         db.execute("INSERT OR REPLACE INTO batch_steps VALUES(?,?,?,?)",
                    (batch["id"], row["id"], head, f"{delta}   {means}"))
     heading = f"### {name} · `{head[:9]}`\n\n{row['pr']} · {delta}\n\n{means}"
+    if compiler:
+        heading += "\n\nFull host test suite against the preceding commit\n\n" + suite.report(samples)
     if before == measured:
         return heading
     table = ["| Workload | Before | After | Change |", "|---|---:|---:|---:|"]
@@ -426,7 +444,7 @@ def publish_batch(db, batch, base, rows, logs, summary, results):
     if loop.git("status", "--porcelain"):
         raise ValueError("Unexpected files after verification")
     if not any(ordinary(r) for r in rows):
-        loop.check_diff(base, head)
+        loop.check_diff(base, head, suite_work=any(r["name"] in suite.TARGETS for r in rows))
     body = logs / "pr.md"
     body.write_text(batch_description(base, head, rows, summary, results))
     if not all(ready(db, r) for r in rows):
@@ -505,7 +523,7 @@ def integrate(db, directory, batch):
                         try:
                             apply_candidate(row)
                             if not ordinary(row):
-                                loop.check_diff("HEAD^")
+                                loop.check_diff("HEAD^", suite_work=row["name"] in suite.TARGETS)
                         except ValueError as exc:
                             block(db, row, "Patch conflict: " + str(exc))
                             stage(db, batch, "held" if batch["pr"] else "cancelled", str(exc))
@@ -651,7 +669,9 @@ def process(db, directory):
             queue = candidates(db)
             totals = [sum(r["decision"] == value for r in queue)
                       for value in ("approved", "human", "rejected")]
-            loop.event(db, None, f"Queue · {totals[0]} approved · {totals[1]} need review · {totals[2]} rejected", True)
+            followups = sum(r["decision"] == "human" and review.worker_followup(r["reason"]) for r in queue)
+            loop.event(db, None, f"Queue · {totals[0]} approved · {totals[1]-followups} need review"
+                       f" · {followups} worker follow-ups · {totals[2]} rejected", True)
         if not active(db) or (current and db.execute(
                 "SELECT state FROM batches WHERE id=?", (current["id"],)).fetchone()[0] != "merged"):
             return

@@ -8,15 +8,20 @@ import statistics
 import subprocess
 import tempfile
 
+import optloop_suite as suite
+
 
 def performance(before, after, name):
     """Compare every instruction count, including losses below the CI tolerance."""
-    if (not before or before.keys() != after.keys() or name not in before
+    if (not before or before.keys() != after.keys() or (name not in before and name not in suite.TARGETS)
             or any(type(n) is not int or n <= 0 for data in (before, after) for n in data.values())):
         raise ValueError("Incomplete or invalid workload measurements")
     losses = sorted(k for k in before if before[k] < after[k])
     if losses:
         return "rejected", "Instruction regression in " + ", ".join(losses)
+    if name in suite.TARGETS:
+        # Human review assesses suite work. Generated programs still cannot regress.
+        return None
     if after[name] >= before[name]:
         return "rejected", "Target did not improve"
     ratio = statistics.geometric_mean(after[k] / before[k] for k in before)
@@ -32,12 +37,22 @@ def risk(paths):
     if any(re.search(r"referencecount|retain|release|ownership|callingconvention|/runtime/|"
                      r"/memory/|/abi[./]|frames?\.ml|heapallocation|registeralloc", p, re.I)
            for p in paths if p.startswith("src/")):
-        return "Memory, ownership, frame or ABI change"
+        return "Check ownership, frame or ABI impact of sensitive file edits"
     if not any(p.startswith("test/") for p in paths):
         return "No independent regression test in the patch"
     if sum(p.startswith("src/") for p in paths) > 8:
         return "Broad compiler change"
     return None
+
+
+def worker_followup(reason):
+    """Distinguish known fixable admission problems from unresolved judgments."""
+    return (reason or "").startswith((
+        "Needs x64 implementation", "Check x64 parity.", "Below 1% target",
+        "No independent regression test", "Missing compile timing", "Patch conflict:",
+        "Check ownership, frame or ABI impact", "Memory, ownership, frame or ABI change",
+        "Broad compiler change",
+    ))
 
 
 def ci_ready(info, *, local_discovery=False):
@@ -99,6 +114,9 @@ For backend changes require equivalent x64 implementation and test evidence.
 An incidental edit to an x64 file is insufficient. Escalate missing or uncertain
 parity to human review. Only approve low-risk
 changes with independent evidence, appropriate tests and representative pass timing.
+When escalating, identify the exact unresolved invariant, the potential
+failure and what evidence would settle it. Distinguish changes to lifetime
+or calling conventions from code that uses an existing contract.
 Quote compiler timing evidence and report the largest end-to-end compile time percent
 increase (negative for speedup) across measured representative inputs, null if absent.
 Exclude runtime and micro pass timings from this percentage. Give a concise reason.
