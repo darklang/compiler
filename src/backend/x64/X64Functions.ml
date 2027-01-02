@@ -27,7 +27,7 @@ let translateFunction ?(os = Platform.Linux) ?(destructionHelper = false)
   (* Float parameter setup: the register allocator inserts FMov instructions
     at the start of the entry block (e.g., "D1 <- FMov(D0)"). These are
     handled by the FMov case in translateInstr. No extra codegen needed. *)
-  let translateBlocks blocks =
+  let lowerBlocks blocks =
     let ctx =
       {
         functionName = func.LIR.name;
@@ -41,18 +41,7 @@ let translateFunction ?(os = Platform.Linux) ?(destructionHelper = false)
         functionNames;
       }
     in
-    let rec loop acc blocks =
-      match blocks with
-      | [] -> Ok (List.rev acc |> List.concat)
-      | block :: rest -> (
-          let nextBlock =
-            match rest with [] -> None | next :: _ -> Some next
-          in
-          match translateBlock os ctx epilogueLabel nextBlock block with
-          | Error e -> Error e
-          | Ok instrs -> loop (instrs :: acc) rest)
-    in
-    loop [] blocks
+    translateBlocks os ctx epilogueLabel blocks
   in
   (* Layout blocks into deterministic fallthrough chains before translation. *)
   let allBlocksResult =
@@ -60,7 +49,7 @@ let translateFunction ?(os = Platform.Linux) ?(destructionHelper = false)
     |> Result.map_error (fun e ->
         "x64 codegen: function " ^ func.LIR.name ^ ": " ^ e)
   in
-  match Result.bind allBlocksResult translateBlocks with
+  match Result.bind allBlocksResult lowerBlocks with
   | Error e -> Error e
   | Ok blockInstrs ->
       (* Heap initialization for _start only. *)

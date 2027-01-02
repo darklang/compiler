@@ -1,0 +1,60 @@
+// The entry guard and the repeated guard must see the current value.
+let doubleUntil (value: Int64) (limit: Int64) (steps: Int64) : Int64 =
+    if value >= limit then steps
+    else if value <= 0s64 then -1s64
+    else doubleUntil((value + value), limit, (steps + 1s64))
+
+(doubleUntil(3s64, 40s64, 0s64), doubleUntil(3s64, 6s64, 7s64), doubleUntil(0s64, 0s64, 9s64), doubleUntil(-3s64, 1s64, 0s64)) = (4s64, 8s64, 9s64, -1s64) disable_opt_inline=true
+
+// Overshoot the signed boundary and take the other exit on the next step.
+doubleUntil(4611686018427387904s64, 9223372036854775807s64, 0s64) = -1s64 disable_opt_inline=true
+
+let walkUnsigned (value: UInt64) (limit: UInt64) : UInt64 =
+    if value >= limit then value
+    else walkUnsigned((value + 1u64), limit)
+
+walkUnsigned(9223372036854775807u64, 9223372036854775809u64) = 9223372036854775809u64 disable_opt_inline=true
+
+// An unordered comparison must keep taking the same edge after a step.
+let advanceFloat (x: Float) (limit: Float) (step: Float) (remaining: Int64) : Int64 =
+    if x > limit then remaining
+    else if remaining <= 0s64 then -1s64
+    else advanceFloat((x + step), limit, step, (remaining - 1s64))
+
+advanceFloat(0.0, 1.0, 0.5, 3s64) = 0s64 disable_opt_inline=true
+advanceFloat(0.0, 1.0, (0.0 / 0.0), 3s64) = -1s64 disable_opt_inline=true
+
+// A guard that computes a new value must repeat that work on every step.
+let squareUntil (n: Int64) (limit: Int64) (budget: Int64) : Int64 =
+    if n * n >= limit then n
+    else if budget <= 0s64 then -1s64
+    else squareUntil((n + 1s64), limit, (budget - 1s64))
+
+squareUntil(2s64, 17s64, 3s64) = 5s64 disable_opt_inline=true
+
+// x64 needs an explicit parity branch for ordered less-than and equality.
+// A NaN introduced on the backedge must reach the budget check in either case.
+let descend (x: Float) (limit: Float) (step: Float) (budget: Int64) : Int64 =
+    if x < limit then budget
+    else if budget <= 0s64 then -1s64
+    else descend((x - step), limit, step, (budget - 1s64))
+
+descend(1.0, 0.0, 0.5, 4s64) = 1s64 disable_opt_inline=true
+descend(1.0, 0.0, (0.0 / 0.0), 4s64) = -1s64 disable_opt_inline=true
+
+let seek (x: Float) (limit: Float) (step: Float) (budget: Int64) : Int64 =
+    if x == limit then budget
+    else if budget <= 0s64 then -1s64
+    else seek((x + step), limit, step, (budget - 1s64))
+
+seek(1.0, 2.0, 0.5, 3s64) = 1s64 disable_opt_inline=true
+seek(1.0, 2.0, (0.0 / 0.0), 3s64) = -1s64 disable_opt_inline=true
+
+// For inequality the parity branch must instead take the exit.
+let leaveEqual (x: Float) (limit: Float) (step: Float) (budget: Int64) : Int64 =
+    if x != limit then budget
+    else if budget <= 0s64 then -1s64
+    else leaveEqual((x + step), limit, step, (budget - 1s64))
+
+leaveEqual(1.0, 1.0, (0.0 / 0.0), 3s64) = 2s64 disable_opt_inline=true
+leaveEqual(1.0, 1.0, 0.0, 3s64) = -1s64 disable_opt_inline=true

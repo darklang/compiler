@@ -5,10 +5,9 @@ val translateTerminator :
   LIR.terminator ->
   (X86_64.instr list, string) result
 
-val translateBlock :
+val translateBlocks :
   Platform.os ->
   X64CodeGenTypes.funcCtx ->
   string ->
-  LIR.basicBlock option ->
-  LIR.basicBlock ->
+  LIR.basicBlock list ->
   (X86_64.instr list, string) result

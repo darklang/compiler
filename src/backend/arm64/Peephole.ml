@@ -145,6 +145,38 @@ let invertCondition (condition : ARM64.condition) =
   | ARM64.VS -> ARM64.VC
   | ARM64.VC -> ARM64.VS
 
+(* Look back from an unconditional jump for a comparison-only loop header.
+   The original entry test stays in place. On the backedge, compare the
+   updated registers and branch straight to the body, falling through to
+   the same exit. The new conditional spans less code than the old one.
+   Stop at an unconditional transfer so successive searches are disjoint. *)
+let rec rotatedBackedge target next = function
+  | Symbolic.Label body
+    :: Symbolic.B_cond_label (condition, exit)
+    :: ((Symbolic.CMP_reg _ | Symbolic.CMP_imm _ | Symbolic.FCMP _) as cmp)
+    :: Symbolic.Label header
+    :: _
+    when header = target && exit = next ->
+      Some (cmp, Symbolic.B_cond_label (invertCondition condition, body))
+  | (Symbolic.B_label _ | Symbolic.B _ | Symbolic.BR _ | Symbolic.RET) :: _ | []
+    ->
+      None
+  | _ :: rest -> rotatedBackedge target next rest
+
+(* Fold rotation into the final reversal, while the preceding jumps are
+   still intact and can bound each search. *)
+let rec reverseAndRotateLoops acc = function
+  | (Symbolic.Label next as label) :: (Symbolic.B_label target as jump) :: rest
+    ->
+      let acc =
+        match rotatedBackedge target next rest with
+        | Some (cmp, branch) -> cmp :: branch :: label :: acc
+        | None -> jump :: label :: acc
+      in
+      reverseAndRotateLoops acc rest
+  | instr :: rest -> reverseAndRotateLoops (instr :: acc) rest
+  | [] -> acc
+
 (*
    Peephole optimization pass
    Patterns:
@@ -187,7 +219,7 @@ let invertCondition (condition : ARM64.condition) =
 let peepholeOptimize (instrs : Symbolic.instr list) =
   let rec optimize acc remaining =
     match remaining with
-    | [] -> List.rev acc
+    | [] -> reverseAndRotateLoops [] acc
     | Symbolic.SUB_imm (dest, src, imm) :: Symbolic.CMP_imm (cmpReg, 0) :: rest
       when dest = cmpReg ->
         optimize (Symbolic.SUBS_imm (dest, src, imm) :: acc) rest
@@ -218,6 +250,19 @@ let peepholeOptimize (instrs : Symbolic.instr list) =
            && overwrittenBeforeReadOrEnd allOnes rest ->
         optimize (Symbolic.BIC_reg (dest, left, value) :: acc) rest
     | Symbolic.MOV_reg (dest, src) :: rest when dest = src -> optimize acc rest
+    (* The add overwrites the copy, so all later uses see the sum. Replace
+       both operands if necessary. Register 31 reads as SP in a move from
+       SP but as zero in the shifted-register encoding of ADD. *)
+    | Symbolic.MOV_reg (temp, src)
+      :: Symbolic.ADD_reg (dest, left, right)
+      :: rest
+      when dest = temp
+           && (left = temp || right = temp)
+           && temp <> ARM64.SP && src <> ARM64.SP ->
+        let forward reg = if reg = temp then src else reg in
+        optimize
+          (Symbolic.ADD_reg (dest, forward left, forward right) :: acc)
+          rest
     | Symbolic.FMOV_reg (dest, src) :: rest when dest = src -> optimize acc rest
     | Symbolic.ADD_imm (dest, src, 0) :: rest when dest = src ->
         optimize acc rest
