@@ -1,0 +1,20 @@
+// Integer equality runs include both endpoints and leave holes untouched.
+let allowed (n: Int64) : Bool = n == 41s64 || n == 42s64 || n == 43s64 || n == 45s64
+Stdlib.List.map([40s64, 41s64, 42s64, 43s64, 44s64, 45s64, 46s64], allowed) = [false, true, true, true, false, true, false] disable_opt_inline=true
+
+// A range spanning zero must reject both distant signed extremes.
+let nearZero (n: Int64) : Bool = 1s64 == n || n == 0s64 || n == -1s64
+Stdlib.List.map([-9223372036854775808s64, -2s64, -1s64, 0s64, 1s64, 2s64, 9223372036854775807s64], nearZero) = [false, false, true, true, true, false, false] disable_opt_inline=true
+
+// Unsigned ordering crosses the signed bit without admitting nearby values.
+let atSignBit (n: UInt64) : Bool = n == 9223372036854775807u64 || n == 9223372036854775808u64 || n == 9223372036854775809u64
+Stdlib.List.map([0u64, 9223372036854775806u64, 9223372036854775807u64, 9223372036854775808u64, 9223372036854775809u64, 18446744073709551615u64], atSignBit) = [false, false, true, true, true, false] disable_opt_inline=true
+
+// Keep separately used predicates and never join comparisons of different inputs.
+let shared (x: Int64) (y: Int64) : (Bool * Bool * Bool) =
+    let first = x == 6s64 in
+    let pair = first || x == 7s64 in
+    (first, pair, pair || y == 8s64)
+shared(7s64, 0s64) = (false, true, true) disable_opt_inline=true
+shared(8s64, 0s64) = (false, false, false) disable_opt_inline=true
+shared(0s64, 8s64) = (false, false, true) disable_opt_inline=true

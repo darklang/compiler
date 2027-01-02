@@ -25,24 +25,23 @@ let addInt value delta =
   Int32.to_int (Int32.add (Int32.of_int value) (Int32.of_int delta))
 
 let nextRegisterId (cfg : cfg) =
-  let registers =
+  let includeReg highest (VReg id) = max highest id in
+  let highest =
     LabelMap.fold
-      (fun _ block registers ->
-        let registers =
+      (fun _ block highest ->
+        let highest =
           List.fold_left
-            (fun registers instr ->
-              let registers = VRegSet.union registers (F.getInstrUses instr) in
+            (fun highest instr ->
+              let highest = F.foldInstrUses includeReg highest instr in
               match F.getInstrDest instr with
-              | Some dest -> VRegSet.add dest registers
-              | None -> registers)
-            registers block.instrs
+              | Some dest -> includeReg highest dest
+              | None -> highest)
+            highest block.instrs
         in
-        VRegSet.union registers (F.getTerminatorUses block.terminator))
-      cfg.blocks VRegSet.empty
+        F.foldTerminatorUses includeReg highest block.terminator)
+      cfg.blocks (-1)
   in
-  addInt
-    (VRegSet.fold (fun (VReg id) highest -> max highest id) registers (-1))
-    1
+  addInt highest 1
 
 let resolveLatchCopy instrs register =
   let rec resolve seen current =

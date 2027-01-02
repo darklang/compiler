@@ -1,4 +1,4 @@
-(* MIRBoundsChecks.ml - Combine the two signed comparisons of a native bounds check. *)
+(* MIRBoundsChecks.ml - Combine native bounds checks and adjacent integer equalities. *)
 
 [@@@warning "-4"]
 
@@ -15,7 +15,25 @@ let ordered truth = function
       | _ -> None)
   | _ -> None
 
-let apply (cfg : cfg) =
+(* Treat a word equality as a singleton interval. Endpoints and adjacency
+   wrap modulo 2^64, so [-1, 0] works just like [0, 1]. *)
+let interval ranges = function
+  | Some (BinOp (_, Eq, Register x, Int64Const k, (AST.TInt64 | AST.TUInt64)))
+  | Some (BinOp (_, Eq, Int64Const k, Register x, (AST.TInt64 | AST.TUInt64)))
+    ->
+      Some (x, k, k)
+  | Some (BinOp (dest, Or, _, _, AST.TBool)) -> VRegMap.find_opt dest ranges
+  | _ -> None
+
+let adjacent ranges left right =
+  match (interval ranges left, interval ranges right) with
+  | Some (x, lo, hi), Some (y, lo', hi') when x = y ->
+      if Int64.succ hi = lo' then Some (x, lo, hi')
+      else if Int64.succ hi' = lo then Some (x, lo', hi)
+      else None
+  | _ -> None
+
+let apply ~firstFree (cfg : cfg) =
   let definitions =
     lazy
       (LabelMap.fold
@@ -50,18 +68,16 @@ let apply (cfg : cfg) =
         | _ -> false)
     | _ -> false
   in
-  let relation truth = function
-    | Register reg ->
-        Option.bind
-          (VRegMap.find_opt reg (Lazy.force definitions))
-          (ordered truth)
+  let definition = function
+    | Register reg -> VRegMap.find_opt reg (Lazy.force definitions)
     | _ -> None
   in
   (* A negative signed index exceeds every nonnegative Int64 length when
      compared unsigned. In particular, an empty buffer rejects every index. *)
   let fuse dest op left right =
     let inBounds = op = And in
-    match (relation inBounds left, relation inBounds right) with
+    let relation instr = Option.bind instr (ordered inBounds) in
+    match (relation left, relation right) with
     | Some (Int64Const 0L, index, false), Some (other, length, true)
     | Some (other, length, true), Some (Int64Const 0L, index, false)
       when index = other && nonnegative length ->
@@ -70,21 +86,55 @@ let apply (cfg : cfg) =
              (dest, (if inBounds then Lt else Gte), index, length, AST.TUInt64))
     | _ -> None
   in
-  let blocks, changed =
-    LabelMap.fold
-      (fun label block (blocks, changed) ->
-        let changed, instrs =
-          List.fold_left_map
-            (fun changed instruction ->
-              match instruction with
-              | BinOp (dest, ((And | Or) as op), left, right, AST.TBool) -> (
-                  match fuse dest op left right with
-                  | Some replacement -> (true, replacement)
-                  | None -> (changed, instruction))
-              | _ -> (changed, instruction))
-            changed block.instrs
-        in
-        (LabelMap.add label { block with instrs } blocks, changed))
-      cfg.blocks (LabelMap.empty, false)
+  let candidate = function
+    | BinOp (_, (And | Or), _, _, AST.TBool) -> true
+    | _ -> false
   in
-  ((if changed then { cfg with blocks } else cfg), changed)
+  let rec rewrite regs ranges changed acc = function
+    | [] -> (regs, changed, List.rev acc)
+    | (BinOp (dest, ((And | Or) as op), a, b, AST.TBool) as instr) :: rest -> (
+        let left = definition a and right = definition b in
+        match if op = Or then adjacent ranges left right else None with
+        | Some ((x, lo, hi) as range) ->
+            (* Unsigned (x - lo) <= hi - lo is exact even across zero.
+               Keep the input definitions for other users. DCE removes
+               unused prefixes of a longer chain. *)
+            let temp, regs = freshReg (Lazy.force regs) in
+            let offset =
+              BinOp (temp, Sub, Register x, Int64Const lo, AST.TUInt64)
+            in
+            let test =
+              BinOp
+                ( dest,
+                  Lte,
+                  Register temp,
+                  Int64Const (Int64.sub hi lo),
+                  AST.TUInt64 )
+            in
+            rewrite
+              (lazy regs)
+              (VRegMap.add dest range ranges)
+              true (test :: offset :: acc) rest
+        | None -> (
+            match fuse dest op left right with
+            | Some replacement ->
+                rewrite regs ranges true (replacement :: acc) rest
+            | None -> rewrite regs ranges changed (instr :: acc) rest))
+    | instr :: rest -> rewrite regs ranges changed (instr :: acc) rest
+  in
+  let blocks, _ =
+    LabelMap.fold
+      (fun label block ((blocks, regs) as state) ->
+        if not (List.exists candidate block.instrs) then state
+        else
+          match rewrite regs VRegMap.empty false [] block.instrs with
+          | regs, true, instrs ->
+              (LabelMap.add label { block with instrs } blocks, regs)
+          | _, false, _ -> state)
+      cfg.blocks
+      ( cfg.blocks,
+        lazy
+          (RegGen (max (Lazy.force firstFree) (MIRInduction.nextRegisterId cfg)))
+      )
+  in
+  if blocks == cfg.blocks then (cfg, false) else ({ cfg with blocks }, true)
