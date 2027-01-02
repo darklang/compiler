@@ -560,6 +560,77 @@ class QueueTest(unittest.TestCase):
             self.db.execute("DELETE FROM train WHERE number=42")
             self.assertFalse(pipeline.ready(self.db, new))
 
+    def published_batch(self):
+        self.db.execute("UPDATE control SET base='base'")
+        with patch.object(pipeline, "ordinary_info", return_value=self.ordinary_info()):
+            pipeline.enqueue(self.db, 42)
+            pipeline.refresh_train(self.db)
+        pipeline.create_batch(self.db, pipeline.ordinary_candidates(self.db), "base")
+        url = "https://github.com/darklang/compiler/pull/59"
+        self.db.execute("UPDATE batches SET state='published',head='tested',pr=?", (url,))
+        batch = self.db.execute("SELECT * FROM batches").fetchone()
+        info = self.ordinary_info(number=59, url=url, headRefName="opt/integration-1", headRefOid="tested",
+                                  baseRefOid="base", isCrossRepository=False, mergeStateStatus="CLEAN",
+                                  mergeable="MERGEABLE", latestReviews=[])
+        return batch, info
+
+    def test_auto_merge_uses_exact_integration_head_and_keeps_history(self):
+        batch, info = self.published_batch()
+        with patch.object(pipeline, "pr_info", return_value=info), \
+                patch.object(pipeline, "ordinary_info", return_value=self.ordinary_info()), \
+                patch.object(loop, "fetch", side_effect=["base", "landed"]), patch.object(loop, "refresh") as refresh, \
+                patch.object(loop, "herdr"), patch.object(loop, "output", return_value='{"merged":true}') as api:
+            pipeline.refresh_batch(self.db, batch)
+            api.assert_called_once_with("gh", "api", "--method", "PUT",
+                "repos/darklang/compiler/pulls/59/merge", "-f", "merge_method=merge", "-f", "sha=tested")
+            refresh.assert_called_once_with(self.db, "landed")
+            self.assertEqual(self.db.execute("SELECT state FROM batches").fetchone()[0], "merged")
+            self.assertEqual(self.db.execute("SELECT state FROM train").fetchone()[0], "integrated")
+
+    def test_auto_merge_waits_for_current_clean_approved_batch(self):
+        batch, info = self.published_batch()
+        cases = [dict(headRefOid="unverified"), dict(headRefName="other"), dict(baseRefName="other"),
+                 dict(isCrossRepository=True), dict(number=60), dict(baseRefOid="advanced"),
+                 dict(isDraft=True), dict(reviewDecision="CHANGES_REQUESTED"), dict(reviewDecision="REVIEW_REQUIRED"),
+                 dict(latestReviews=[dict(state="CHANGES_REQUESTED")]), dict(mergeStateStatus="BLOCKED"),
+                 dict(mergeable="UNKNOWN"), dict(statusCheckRollup=[]),
+                 dict(statusCheckRollup=[dict(context="ci/circleci: test", state="FAILURE")]),
+                 dict(statusCheckRollup=info["statusCheckRollup"] + [
+                     dict(context="ci/circleci: test-x64", state="PENDING")])]
+        with patch.object(loop, "herdr"), patch.object(loop, "output") as api, \
+                patch.object(loop, "fetch", return_value="base"), patch.object(pipeline, "ready", return_value=True):
+            for change in cases:
+                with self.subTest(change=change), patch.object(pipeline, "pr_info", return_value=info | change):
+                    pipeline.refresh_batch(self.db, batch)
+                    api.assert_not_called()
+            self.db.execute("UPDATE control SET mode='paused'")
+            with patch.object(pipeline, "pr_info", return_value=info):
+                pipeline.refresh_batch(self.db, batch)
+                api.assert_not_called()
+
+    def test_auto_merge_rechecks_approval_and_base_after_ci(self):
+        batch, info = self.published_batch()
+        with patch.object(loop, "herdr"), patch.object(loop, "output") as api, \
+                patch.object(pipeline, "pr_info", return_value=info), \
+                patch.object(pipeline, "ordinary_info", return_value=self.ordinary_info()) as source, \
+                patch.object(loop, "fetch", return_value="advanced"):
+            pipeline.refresh_batch(self.db, batch)
+            self.assertEqual(self.db.execute("SELECT state FROM batches").fetchone()[0], "queued")
+            self.db.execute("UPDATE batches SET state='published'")
+            source.return_value = self.ordinary_info(headRefOid="new")
+            pipeline.refresh_batch(self.db, batch)
+            self.assertEqual(self.db.execute("SELECT state FROM batches").fetchone()[0], "held")
+            api.assert_not_called()
+
+    def test_declined_merge_never_retires_members(self):
+        batch, info = self.published_batch()
+        with patch.object(pipeline, "pr_info", return_value=info), patch.object(loop, "herdr"), \
+                patch.object(loop, "fetch", return_value="base"), patch.object(pipeline, "ready", return_value=True), \
+                patch.object(loop, "output", return_value='{"merged":false,"message":"blocked"}'):
+            pipeline.refresh_batch(self.db, batch)
+            self.assertEqual(self.db.execute("SELECT state FROM batches").fetchone()[0], "held")
+            self.assertEqual(self.db.execute("SELECT state FROM train").fetchone()[0], "eligible")
+
     def test_ordinary_pr_joins_approved_optimizations_and_retires_on_merge(self):
         row = loop.reserve(self.db)
         self.db.execute("UPDATE jobs SET state='review',pr='url',checks='verified' WHERE id=?", (row["id"],))

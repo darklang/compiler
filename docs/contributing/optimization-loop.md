@@ -17,14 +17,15 @@ python3 scripts/optloop.py start --workers 2
 ```
 
 Starting authorizes Codex sessions to edit compiler code, commit, push topic
-branches and create ready-for-review PRs. Maintainers retain merge control.
+branches and create ready-for-review PRs. The running controller automatically
+merges its own verified integration PRs when GitHub checks pass.
 The foreground process displays a dashboard. From another pane in the same
 repository, run any of the following commands with the same script.
 
 | Command | Effect |
 | --- | --- |
 | `status` or `dashboard` | Print a snapshot or watch for updates |
-| `pause` | Stop new discoveries, reviews and batches. Running agents and checks can finish. |
+| `pause` | Stop dispatch, review, publication and new merge requests. Running checks can finish. |
 | `resume` | Resume reviews and integration. Discovery resumes automatically at eight outstanding candidates. |
 | `drain` | Stop dispatch, wait for current workers and switch to paused |
 | `prioritize fft` | Move an unassigned loss to the front |
@@ -177,11 +178,10 @@ commit preserving the original author and commits. It never pushes to the
 source branch. An ordinary change can have identical benchmark results.
 A conflicting source patch or a failed isolated check goes back to the owner.
 
-Before publication the controller rechecks the approved revision. If the
-head changes, ask the owner to resolve any issues and explicitly enqueue
-the new head. If an approval changes after publication, inspect the existing
-integration PR before merging. Withdrawing local approval cannot undo a
-published commit. Ordinary PRs do not count toward the discovery threshold.
+The controller rechecks each approved revision before publication and
+before merge. If the head changes, resolve any issues and explicitly enqueue
+the new head. Withdrawing local approval after publication stops automatic
+merge and leaves the published integration PR for inspection. Ordinary PRs do not count toward the discovery threshold.
 
 ## Integration
 
@@ -213,10 +213,17 @@ A failed group is split for isolation. A failing singleton goes to a maintainer.
 
 Only one integration PR is outstanding. When main advances, only that batch is
 rebuilt from its pinned revisions. A changed remote tip, external edits or a
-publication error stop the batch for inspection. A maintainer reviews CI and
-uses **Create a merge commit** via the [review workflow](workflow.md) to
-keep each step visible. The controller never merges or
-closes PRs. After merge, close superseded discovery PRs during cleanup.
+publication error stop the batch for inspection.
+
+The running controller merges only the integration PR it published. It
+checks that the repository, branch, PR number, tested head, current main and
+all member approvals still match. GitHub must report a clean, mergeable PR,
+passing CircleCI and no outstanding review requirements or change requests.
+The controller requests a merge commit with the exact tested head SHA through
+GitHub. It never uses an administrator override or schedules a deferred merge.
+A confirmed merge retires the pinned revisions and makes room for the next
+batch. The source PRs are never direct merge targets. After merge, close
+superseded discovery PRs during cleanup.
 
 ## Recovery
 

@@ -134,7 +134,9 @@ If the execution environment is unclear, ask before changing the repository.
   PR link, pinned SHA and any pending checks. Stop at handoff. Do not rebase,
   push, post a GitHub approval or merge as part of this command. Never infer
   approval from PR creation, a passing test or a previous revision. A new
-  head requires a fresh explicit enqueue. Keep **merge** a separate command.
+  head requires a fresh explicit enqueue. The controller automatically merges
+  its verified integration PR through GitHub when the required checks pass.
+  That standing authorization applies only to controller-published batches.
 - Resolve merge and rebase conflicts without waiting for confirmation. Compare
   both changes with their common ancestor and preserve the intent of each.
   For example, if one branch renames a function and the other fixes a bug in

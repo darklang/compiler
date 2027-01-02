@@ -87,7 +87,8 @@ def ordinary(row):
 
 def pr_info(url):
     return json.loads(loop.output("gh", "pr", "view", url, "--json",
-        "state,isDraft,reviewDecision,statusCheckRollup,headRefOid,baseRefName,headRefName,body,title"))
+        "state,isDraft,reviewDecision,statusCheckRollup,headRefOid,baseRefName,headRefName,body,title,"
+        "number,url,baseRefOid,isCrossRepository,mergeStateStatus,mergeable,latestReviews"))
 
 
 def evidence_id(info):
@@ -380,7 +381,8 @@ Individual PR checks do not cover interactions between the queued changes.
 
 ## Solution
 
-**Use Create a merge commit.** Keep each optimization and its generated reports together in history.
+**Automatic merge commit after checks pass.** Optloop rechecks the approved revisions and
+current main before merging. Each optimization stays with its generated reports in history.
 Each step compares against the preceding commit. The first step uses a fresh full measurement
 of main before any patches, so earlier unrecorded changes on main are excluded.
 
@@ -401,7 +403,7 @@ The original discovery PRs are superseded on merge.
 
 {checks}
 - ✅ Each intermediate step also runs `./build --ai`, `./benchmarks/run_benchmarks.sh --verify-parent --parent HEAD^ full`, `./benchmarks/run_benchmarks.sh full` and `./benchmarks/bench report` before the next change.
-- ⏳ Required CircleCI checks and maintainer approval pending.
+- ⏳ Waiting for required checks before automatic merge.
 
 ## Benchmarks
 
@@ -449,7 +451,7 @@ def publish_batch(db, batch, base, rows, logs, summary, results):
         url = loop.output("gh", "pr", "create", "--repo", loop.REPO, "--head", branch,
                           "--base", "main", "--title", title, "--body-file", body)
     db.execute("""UPDATE batches SET pr=?,head=?,base=?,summary=?,state='published',
-                  detail='Waiting for CircleCI and review' WHERE id=?""", (url, head, base, summary, key))
+                  detail='Waiting for CI · automatic merge' WHERE id=?""", (url, head, base, summary, key))
     loop.event(db, None, f"Batch {key} published · {url} · {summary}", True)
 
 
@@ -530,22 +532,66 @@ def integrate(db, directory, batch):
                 loop.git("worktree", "remove", str(root))
 
 
+def landed(db, batch):
+    with loop.transaction(db):
+        landed = db.execute("""SELECT jobs.id FROM members JOIN jobs ON jobs.id=members.job
+            JOIN results ON results.job=jobs.id AND results.head=members.head
+            WHERE members.batch=? AND jobs.state IN ('review','closed')""", (batch["id"],))
+        for row in landed.fetchall():
+            db.execute("UPDATE jobs SET state='integrated',phase='landed' WHERE id=?", (row["id"],))
+            db.execute("UPDATE publications SET closed=unixepoch(),outcome='merged' WHERE job=?", (row["id"],))
+        db.execute("""UPDATE train SET state='integrated',detail='Landed' WHERE (number,head) IN
+            (SELECT number,head FROM batch_prs WHERE batch=?)""", (batch["id"],))
+        db.execute("UPDATE batches SET state='merged',detail='Landed' WHERE id=?", (batch["id"],))
+    loop.event(db, None, f"Batch {batch['id']} landed · {batch['summary']}", True)
+
+
+def mergeable(info):
+    return (info["mergeable"] == "MERGEABLE" and info["mergeStateStatus"] == "CLEAN"
+            and info["reviewDecision"] in ("", None, "APPROVED")
+            and not any(r["state"] == "CHANGES_REQUESTED" for r in info["latestReviews"])
+            and review.ci_ready(info))
+
+
+def integration_identity(batch, info):
+    return (info["url"] == batch["pr"] == f"https://github.com/{loop.REPO}/pull/{info['number']}"
+            and not info["isCrossRepository"] and info["baseRefName"] == "main"
+            and info["headRefName"] == f"opt/integration-{batch['id']}"
+            and info["headRefOid"] == batch["head"])
+
+
+def merge_batch(db, batch):
+    """Only controller-published, fully verified batches may enter main."""
+    rows = batch_rows(db, batch)
+    if not rows or len(rows) != batch["size"] or not all(ready(db, r) for r in rows):
+        stage(db, batch, "held", "Source revision, approval or checks changed")
+        return
+    # Refresh the PR after the slower source checks. GitHub enforces the head
+    # again on the merge request. Never enable deferred merging or bypass rules.
+    info = pr_info(batch["pr"])
+    if info["state"] != "OPEN" or not integration_identity(batch, info):
+        return  # Reconcile a concurrent close, merge or edit on the next poll.
+    if info["baseRefOid"] != batch["base"] or loop.fetch() != batch["base"]:
+        stage(db, batch, "queued", "Refresh integration branch only")
+        return
+    if not active(db) or not mergeable(info) or batch_rows(db, batch) != rows:
+        return
+    reply = json.loads(loop.output("gh", "api", "--method", "PUT",
+        f"repos/{loop.REPO}/pulls/{info['number']}/merge", "-f", "merge_method=merge",
+        "-f", f"sha={batch['head']}"))
+    if reply.get("merged") is True:
+        landed(db, batch)
+        loop.refresh(db, loop.fetch())
+    else:
+        stage(db, batch, "held", "GitHub declined merge · " + reply.get("message", "Inspect PR"))
+
+
 def refresh_batch(db, batch):
     info = pr_info(batch["pr"])
     if info["headRefOid"] != batch["head"]:
         stage(db, batch, "held", "Published head changed outside the controller")
     elif info["state"] == "MERGED":
-        with loop.transaction(db):
-            landed = db.execute("""SELECT jobs.id FROM members JOIN jobs ON jobs.id=members.job
-                JOIN results ON results.job=jobs.id AND results.head=members.head
-                WHERE members.batch=? AND jobs.state IN ('review','closed')""", (batch["id"],))
-            for row in landed.fetchall():
-                db.execute("UPDATE jobs SET state='integrated',phase='landed' WHERE id=?", (row["id"],))
-                db.execute("UPDATE publications SET closed=unixepoch(),outcome='merged' WHERE job=?", (row["id"],))
-            db.execute("""UPDATE train SET state='integrated',detail='Landed' WHERE (number,head) IN
-                (SELECT number,head FROM batch_prs WHERE batch=?)""", (batch["id"],))
-            db.execute("UPDATE batches SET state='merged',detail='Landed' WHERE id=?", (batch["id"],))
-        loop.event(db, None, f"Batch {batch['id']} landed · {batch['summary']}", True)
+        landed(db, batch)
     elif info["state"] != "OPEN":
         for row in batch_rows(db, batch):
             block(db, row, "Integration PR closed without merging")
@@ -563,8 +609,14 @@ def refresh_batch(db, batch):
         db.execute("UPDATE batches SET detail='Source checks pending · do not merge' WHERE id=?", (batch["id"],))
     elif batch["base"] != loop.control(db)["base"]:
         stage(db, batch, "queued", "Refresh integration branch only")
+    elif not integration_identity(batch, info):
+        stage(db, batch, "held", "Integration PR repository or branch changed")
+    elif info["baseRefOid"] != batch["base"]:
+        stage(db, batch, "queued", "Refresh integration branch only")
+    elif active(db) and batch["state"] == "published" and mergeable(info):
+        merge_batch(db, batch)
     else:
-        detail = "CI passed · awaiting maintainer" if review.ci_ready(info) else "Check CI"
+        detail = "Waiting for GitHub checks or review" if review.ci_ready(info) else "Check CI"
         db.execute("UPDATE batches SET detail=? WHERE id=?", (detail, batch["id"]))
 
 
@@ -578,7 +630,10 @@ def process(db, directory):
             try:
                 refresh_batch(db, current)
             except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError) as exc:
-                loop.event(db, None, f"Could not refresh integration PR: {exc}")
+                detail = f"Integration check or merge failed · {exc}"
+                if current["state"] == "published" and current["detail"] != detail:
+                    db.execute("UPDATE batches SET detail=? WHERE id=? AND state='published'", (detail, current["id"]))
+                    loop.event(db, None, detail, True)
         elif current and current["state"] == "building":
             stage(db, current, "held", "Interrupted build. Inspect retained checkout before retry")
         reviewed = 0
@@ -597,7 +652,8 @@ def process(db, directory):
             totals = [sum(r["decision"] == value for r in queue)
                       for value in ("approved", "human", "rejected")]
             loop.event(db, None, f"Queue · {totals[0]} approved · {totals[1]} need review · {totals[2]} rejected", True)
-        if current or not active(db):
+        if not active(db) or (current and db.execute(
+                "SELECT state FROM batches WHERE id=?", (current["id"],)).fetchone()[0] != "merged"):
             return
         batch = db.execute("SELECT * FROM batches WHERE state='queued' ORDER BY id LIMIT 1").fetchone()
         if not batch:

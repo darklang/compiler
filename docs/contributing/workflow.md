@@ -90,14 +90,15 @@ Only act on an explicit instruction from the user.
 3. The controller waits for source CI, merges that exact commit into the next
    available batch, and verifies the combined tree. A new source commit
    requires another explicit **enqueue**. Use `optloop dequeue 42` to withdraw
-   before publication. Review and merge the integration PR on GitHub with
-   **Create a merge commit**. An enqueue never authorizes that final merge.
+   before publication. The controller automatically merges the integration
+   PR through GitHub with **Create a merge commit** once the batch passes
+   its checks. No second command is needed.
 
 For optloop discovery PRs, review the frozen proposal without rebasing it.
 Their verified compiler and test changes reach main through the integration
-PR. Select **Create a merge commit** there to preserve every optimization
-and its measured results. Keep normal CircleCI checks on ordinary PRs,
-integration PRs and main.
+PR. The automatic merge preserves every optimization and its measured
+results. Keep normal CircleCI checks on ordinary PRs, integration PRs
+and main. The controller never merges a source PR directly.
 
 ## Record reproducible issues
 
