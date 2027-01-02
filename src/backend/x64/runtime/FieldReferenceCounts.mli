@@ -49,6 +49,15 @@ val recursiveReleaseTypesInFunctions :
 
 val genRefCountIncGeneric : X86_64.reg -> int -> X86_64.instr list
 
+(* Link a fixed-size block into its size class, using a distinct scratch
+   register for the old head, and account for its release. *)
+val recycleFixedBlock :
+  X64CodeGenTypes.funcCtx ->
+  X86_64.reg ->
+  X86_64.reg ->
+  int ->
+  X86_64.instr list
+
 val emitRecycleFixedBlock :
   X64CodeGenTypes.funcCtx ->
   LIR.reg ->

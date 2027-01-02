@@ -21,3 +21,17 @@ let xs = Stdlib.List.range(1s64, 1025s64) in let sums = compareReadings(Stdlib.L
 
 // Nested lists carry owners even when their elements need no release.
 let row = addReadings([], 15s64) in let rows = Stdlib.List.repeat(3s64, row) in let first = Stdlib.Option.withDefault(Stdlib.List.head(rows), []) in (readingTotal(first, 0s64), readingTotal(row, 0s64)) = (120s64, 120s64) disable_opt_inline=true
+
+// Dropping a mixed prefix and vector must retain a separately owned element.
+let takeLabel (labels: List<String>) : Stdlib.Option.Option<String> =
+  let prefixed = Stdlib.List.prepend(Stdlib.List.prepend(Stdlib.List.prepend(labels, "a"), "b"), "c") in
+  Stdlib.List.head(Stdlib.List.drop(prefixed, 35s64))
+
+let makeLabels (n: Int64) : List<String> =
+  Stdlib.List.map(Stdlib.List.range(1s64, n), (fun i -> "item-" + Stdlib.display(i)))
+
+takeLabel(makeLabels(32s64)) = None disable_opt_inline=true
+takeLabel(makeLabels(33s64)) = Some("item-33") disable_opt_inline=true
+
+// All vector slots share a nested tail, including the partial last leaf.
+let row = addReadings([], 7s64) in let rows = Stdlib.List.map(Stdlib.List.range(1s64, 33s64), (fun i -> Stdlib.List.prepend(row, i))) in let last = Stdlib.Option.withDefault(Stdlib.List.head(Stdlib.List.drop(rows, 32s64)), []) in (readingTotal(last, 0s64), readingTotal(row, 0s64)) = (61s64, 28s64) disable_opt_inline=true

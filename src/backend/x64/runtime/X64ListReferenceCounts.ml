@@ -22,22 +22,36 @@ type listLeafPayloadRelease =
   | DynamicBufferLeafPayload
   | DynamicIntLeafPayload
 
-(* Generate the TaggedList RefCountDec helper function. *)
-(* Called via CALL with the tagged list pointer in RAX. *)
-(* Uses iterative DFS with the machine stack as a work stack. *)
-(* Clobbers all caller-saved registers. Caller must save/restore. *)
-(* *)
-(* Register usage inside the helper: *)
-(*   RAX = current node (tagged pointer, iterative work item) *)
-(*   RCX = pending work count (number of items pushed on stack) *)
-(*   RDX = tag bits *)
-(*   RDI = untagged node address *)
-(*   RSI = payload size *)
-(*   R8  = refcount address, then child pointer for addChild *)
-(*   R9  = refcount value, old free list head *)
-(*   R10 = prefix/suffix count *)
-(*   R14 = heap pointer (upper bound, read-only) *)
-(*   R15 = free list base (read-only) *)
+(* Retain and release use the same trailing count offsets. The tag is in
+   [0,7], so two comparisons can distinguish the three skew node kinds
+   after rejecting zero. Every arm must transfer control away. *)
+let dispatchNode label tag invalid arm =
+  let open X86_64 in
+  let digit = label "digit"
+  and leaf = label "leaf"
+  and branch = label "branch" in
+  let vector = label "vector" and inner = label "vector_node" in
+  [
+    AND_imm (tag, 7l);
+    Jcc (EQ, invalid);
+    CMP_imm (tag, 1l);
+    Jcc (EQ, digit);
+    CMP_imm (tag, 3l);
+    Jcc (B, leaf);
+    Jcc (EQ, branch);
+    CMP_imm (tag, 5l);
+    Jcc (B, vector);
+    Jcc (EQ, inner);
+    CMP_imm (tag, 6l);
+    Jcc (NE, invalid);
+  ]
+  @ arm `VectorLeaf 264 @ [ Label digit ] @ arm `Digit 32 @ [ Label leaf ]
+  @ arm `Leaf 8 @ [ Label branch ] @ arm `Branch 24 @ [ Label vector ]
+  @ arm `Vector 32 @ [ Label inner ] @ arm `VectorNode 264
+
+(* RAX holds the current tagged pointer, RDI the node address, and RCX
+   counts pending children on the machine stack. Only managed payloads need
+   R12 and R13 to preserve the node kind and address across destructors. *)
 let generateListRefCountDecHelperWith helperLabel enableLeakCheck recordRegistry
     sumShapeRegistry leafPayloadRelease =
   let label name = helperLabel ^ "_" ^ name in
@@ -55,464 +69,178 @@ let generateListRefCountDecHelperWith helperLabel enableLeakCheck recordRegistry
     }
   in
   let leakDec = genLeakCounterDec helperCtx in
-  (* Queue a non-null child. The traversal checks its tag and heap bounds
-     before reading its refcount. *)
-  let addChild suffix =
-    let doneLabel = label ("child_done_" ^ suffix) in
-    let pushLabel = label ("child_push_" ^ suffix) in
-    [
-      (* Skip null *)
-      X86_64.TEST_reg (X86_64.R8, X86_64.R8);
-      X86_64.Jcc (X86_64.EQ, doneLabel);
-      X86_64.TEST_reg (X86_64.RAX, X86_64.RAX);
-      X86_64.Jcc (X86_64.NE, pushLabel);
-      X86_64.MOV_reg (X86_64.RAX, X86_64.R8);
-      X86_64.JMP doneLabel;
-      X86_64.Label pushLabel;
-      X86_64.PUSH X86_64.R8;
-      X86_64.ADD_imm (X86_64.RCX, 1l);
-      X86_64.Label doneLabel;
-    ]
-  in
+  let open X86_64 in
   let loopCheck = label "loop_check" in
   let popOrRet = label "pop_or_ret" in
   let helperRet = label "ret" in
-  let size8 = label "size_8" in
-  let size24 = label "size_24" in
-  let size32 = label "size_32" in
-  let size96 = label "size_96" in
-  let size264 = label "size_264" in
-  let collectVRoot = label "collect_vroot" in
-  let collectVNode = label "collect_vnode" in
+  let empty = label "empty" in
+  let visitPair = label "visit_pair" in
   let vnodeLoop = label "vnode_loop" in
   let vnodeDone = label "vnode_done" in
-  let collectVLeaf = label "collect_vleaf" in
   let vleafNext = label "vleaf_next" in
-  let vleafElement = label "vleaf_element" in
-  let vleafAfter = label "vleaf_after" in
   let vleafDone = label "vleaf_done" in
-  let releasePayloadAt = label "release_payload_at" in
-  let haveSize = label "have_size" in
-  let collectSingle = label "collect_single" in
-  let collectDeep = label "collect_deep" in
-  let collectNode2 = label "collect_node2" in
-  let collectNodeChildren = label "collect_node_children" in
-  let collectNode3 = label "collect_node3" in
-  let collectLeaf = label "collect_leaf" in
   let releaseValue = label "release_value" in
+  let releasePayloadAt = label "release_payload_at" in
   let leafPayloadDone = label "leaf_payload_done" in
-  let afterPrefix = label "after_prefix" in
-  let afterSuffix = label "after_suffix" in
-  let freeNode = label "free_node" in
-
+  let collectBranch = label "collect_branch" in
+  let pushChild = [ PUSH R8; ADD_imm (RCX, 1l) ] in
+  let callPayloadHelper target =
+    [ PUSH RCX; MOV_load (RAX, RDI, 0l); CALL target; POP RCX ]
+  in
   let releaseLeafPayload =
     match leafPayloadRelease with
     | NoLeafPayloadRelease -> []
     | ListLeafPayload ->
-        [ X86_64.MOV_load (X86_64.R8, X86_64.RDI, 0l) ]
-        @ addChild "leaf_payload_list"
-    | PlannedListLeafPayload releasePlan ->
-        [
-          X86_64.PUSH X86_64.RDI;
-          X86_64.PUSH X86_64.RSI;
-          X86_64.PUSH X86_64.RCX;
-          X86_64.MOV_load (X86_64.RAX, X86_64.RDI, 0l);
-          X86_64.CALL (listDecHelperForReleasePlan releasePlan);
-          X86_64.POP X86_64.RCX;
-          X86_64.POP X86_64.RSI;
-          X86_64.POP X86_64.RDI;
-          X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
-        ]
-    | ClosureLeafPayload ->
-        [
-          X86_64.PUSH X86_64.RDI;
-          X86_64.PUSH X86_64.RSI;
-          X86_64.PUSH X86_64.RCX;
-          X86_64.MOV_load (X86_64.RAX, X86_64.RDI, 0l);
-          X86_64.CALL closureRefCountDecHelperLabel;
-          X86_64.POP X86_64.RCX;
-          X86_64.POP X86_64.RSI;
-          X86_64.POP X86_64.RDI;
-          X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
-        ]
-    | DictLeafPayload ->
-        [
-          X86_64.PUSH X86_64.RDI;
-          X86_64.PUSH X86_64.RSI;
-          X86_64.PUSH X86_64.RCX;
-          X86_64.MOV_load (X86_64.RAX, X86_64.RDI, 0l);
-          X86_64.CALL dictRefCountDecHelperLabel;
-          X86_64.POP X86_64.RCX;
-          X86_64.POP X86_64.RSI;
-          X86_64.POP X86_64.RDI;
-          X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
-        ]
+        [ MOV_load (R8, RDI, 0l); TEST_reg (R8, R8); Jcc (EQ, leafPayloadDone) ]
+        @ pushChild @ [ Label leafPayloadDone ]
+    | PlannedListLeafPayload plan ->
+        callPayloadHelper (listDecHelperForReleasePlan plan)
+    | ClosureLeafPayload -> callPayloadHelper closureRefCountDecHelperLabel
+    | DictLeafPayload -> callPayloadHelper dictRefCountDecHelperLabel
     | DictListLeafPayload ->
-        [
-          X86_64.PUSH X86_64.RDI;
-          X86_64.PUSH X86_64.RSI;
-          X86_64.PUSH X86_64.RCX;
-          X86_64.MOV_load (X86_64.RAX, X86_64.RDI, 0l);
-          X86_64.CALL dictRefCountDecListValueHelperLabel;
-          X86_64.POP X86_64.RCX;
-          X86_64.POP X86_64.RSI;
-          X86_64.POP X86_64.RDI;
-          X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
-        ]
-    | PlannedDictLeafPayload releasePlan ->
-        [
-          X86_64.PUSH X86_64.RDI;
-          X86_64.PUSH X86_64.RSI;
-          X86_64.PUSH X86_64.RCX;
-          X86_64.MOV_load (X86_64.RAX, X86_64.RDI, 0l);
-          X86_64.CALL (dictDecHelperForReleasePlan releasePlan);
-          X86_64.POP X86_64.RCX;
-          X86_64.POP X86_64.RSI;
-          X86_64.POP X86_64.RDI;
-          X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
-        ]
+        callPayloadHelper dictRefCountDecListValueHelperLabel
+    | PlannedDictLeafPayload plan ->
+        callPayloadHelper (dictDecHelperForReleasePlan plan)
     | DynamicBufferLeafPayload ->
         [
-          X86_64.MOV_load (X86_64.R8, X86_64.RDI, 0l);
-          X86_64.TEST_reg (X86_64.R8, X86_64.R8);
-          X86_64.Jcc (X86_64.EQ, leafPayloadDone);
-          X86_64.MOV_reg (X86_64.R10, X86_64.R8);
-          X86_64.MOV_load (X86_64.R9, X86_64.R10, 0l);
+          MOV_load (R8, RDI, 0l);
+          TEST_reg (R8, R8);
+          Jcc (EQ, leafPayloadDone);
+          MOV_reg (R10, R8);
+          MOV_load (R9, R10, 0l);
         ]
         @ loadImm64 scratch 0x7FFFFFFFFFFFFFFFL
         @ [
-            X86_64.CMP_reg (X86_64.R9, scratch);
-            X86_64.Jcc (X86_64.EQ, leafPayloadDone);
-            X86_64.SUB_imm (X86_64.R9, 1l);
-            X86_64.MOV_store (X86_64.R10, 0l, X86_64.R9);
-            X86_64.TEST_reg (X86_64.R9, X86_64.R9);
-            X86_64.Jcc (X86_64.NE, leafPayloadDone);
+            CMP_reg (R9, scratch);
+            Jcc (EQ, leafPayloadDone);
+            SUB_imm (R9, 1l);
+            MOV_store (R10, 0l, R9);
+            TEST_reg (R9, R9);
+            Jcc (NE, leafPayloadDone);
           ]
-        @ genBufferRecycle X86_64.R10
-        @ leakDec
-        @ [ X86_64.Label leafPayloadDone ]
+        @ genBufferRecycle R10 @ leakDec @ [ Label leafPayloadDone ]
     | DynamicIntLeafPayload ->
         [
-          X86_64.MOV_load (X86_64.R8, X86_64.RDI, 0l);
-          X86_64.TEST_reg (X86_64.R8, X86_64.R8);
-          X86_64.Jcc (X86_64.EQ, leafPayloadDone);
-          X86_64.MOV_reg (X86_64.R10, X86_64.R8);
-          X86_64.AND_imm (X86_64.R10, 1l);
-          X86_64.Jcc (X86_64.NE, leafPayloadDone);
-          X86_64.MOV_reg (X86_64.R10, X86_64.R8);
-          X86_64.MOV_load (X86_64.R9, X86_64.R10, 0l);
+          MOV_load (R8, RDI, 0l);
+          TEST_reg (R8, R8);
+          Jcc (EQ, leafPayloadDone);
+          MOV_reg (R10, R8);
+          AND_imm (R10, 1l);
+          Jcc (NE, leafPayloadDone);
+          MOV_reg (R10, R8);
+          MOV_load (R9, R10, 0l);
         ]
         @ loadImm64 scratch 0x7FFFFFFFFFFFFFFFL
         @ [
-            X86_64.CMP_reg (X86_64.R9, scratch);
-            X86_64.Jcc (X86_64.EQ, leafPayloadDone);
-            X86_64.SUB_imm (X86_64.R9, 1l);
-            X86_64.MOV_store (X86_64.R10, 0l, X86_64.R9);
-            X86_64.TEST_reg (X86_64.R9, X86_64.R9);
-            X86_64.Jcc (X86_64.NE, leafPayloadDone);
+            CMP_reg (R9, scratch);
+            Jcc (EQ, leafPayloadDone);
+            SUB_imm (R9, 1l);
+            MOV_store (R10, 0l, R9);
+            TEST_reg (R9, R9);
+            Jcc (NE, leafPayloadDone);
           ]
-        @ genBufferRecycle X86_64.R10
-        @ leakDec
-        @ [ X86_64.Label leafPayloadDone ]
+        @ genBufferRecycle R10 @ leakDec @ [ Label leafPayloadDone ]
     | FixedBlockPlannedLeafPayload (payloadSize, releasePlan) ->
-        [
-          X86_64.PUSH X86_64.RDI;
-          X86_64.PUSH X86_64.RSI;
-          X86_64.MOV_load (X86_64.R8, X86_64.RDI, 0l);
-        ]
-        @ genRefCountDecGenericOutlined helperCtx X86_64.R8 payloadSize
-            (Some releasePlan)
-        @ [ X86_64.POP X86_64.RSI; X86_64.POP X86_64.RDI ]
+        MOV_load (R8, RDI, 0l)
+        :: genRefCountDecGenericOutlined helperCtx R8 payloadSize
+             (Some releasePlan)
     | RecursivePlannedLeafPayload sourceType ->
-        [
-          X86_64.PUSH X86_64.RDI;
-          X86_64.PUSH X86_64.RSI;
-          X86_64.PUSH X86_64.RCX;
-          X86_64.MOV_load (X86_64.RAX, X86_64.RDI, 0l);
-          X86_64.CALL (recursiveNominalRefCountDecHelperLabel sourceType);
-          X86_64.POP X86_64.RCX;
-          X86_64.POP X86_64.RSI;
-          X86_64.POP X86_64.RDI;
-          X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
-        ]
+        callPayloadHelper (recursiveNominalRefCountDecHelperLabel sourceType)
   in
-  [
-    X86_64.Label helperLabel;
-    (* Preserve callee-saved registers used to keep the current node stable *)
-    (* across payload-release helpers. Pending DFS work is pushed above them. *)
-    X86_64.PUSH X86_64.R12;
-    X86_64.PUSH X86_64.R13;
-    (* RAX = tagged list pointer, init pending count *)
-    X86_64.XOR_reg (X86_64.RCX, X86_64.RCX);
-    X86_64.Label loopCheck;
-    X86_64.TEST_reg (X86_64.RAX, X86_64.RAX);
-    X86_64.Jcc (X86_64.EQ, popOrRet);
-    (* Extract tag *)
-    X86_64.MOV_reg (X86_64.RDX, X86_64.RAX);
-    X86_64.AND_imm (X86_64.RDX, 7l);
-    X86_64.Jcc (X86_64.EQ, popOrRet);
-    (* Untag: RDI = RAX & ~7 *)
-    X86_64.MOV_reg (X86_64.RDI, X86_64.RAX);
-    X86_64.AND_imm (X86_64.RDI, -8l);
-    (* Bounds check *)
-    X86_64.CMP_reg (X86_64.RDI, freeListBase);
-    X86_64.Jcc (X86_64.B, popOrRet);
-    X86_64.CMP_reg (X86_64.RDI, heapPtr);
-    X86_64.Jcc (X86_64.AE, popOrRet);
-    (* Resolve payload size from tag *)
-    X86_64.CMP_imm (X86_64.RDX, 1l);
-    X86_64.Jcc (X86_64.EQ, size32);
-    (* DIGIT → 32 *)
-    X86_64.CMP_imm (X86_64.RDX, 2l);
-    X86_64.Jcc (X86_64.EQ, size8);
-    (* LEAF → 8 *)
-    X86_64.CMP_imm (X86_64.RDX, 3l);
-    X86_64.Jcc (X86_64.EQ, size24);
-    (* NODE → 24 *)
-    X86_64.CMP_imm (X86_64.RDX, 4l);
-    X86_64.Jcc (X86_64.EQ, size32);
-    (* VECTOR root → 32 *)
-    X86_64.CMP_imm (X86_64.RDX, 6l);
-    X86_64.Jcc (X86_64.LE, size264);
-    (* vector inner node and leaf → 264 *)
-    X86_64.JMP popOrRet;
-    X86_64.Label size264;
-    X86_64.MOV_imm32 (X86_64.RSI, 264l);
-    X86_64.JMP haveSize;
-    X86_64.Label size8;
-    X86_64.MOV_imm32 (X86_64.RSI, 8l);
-    X86_64.JMP haveSize;
-    X86_64.Label size24;
-    X86_64.MOV_imm32 (X86_64.RSI, 24l);
-    X86_64.JMP haveSize;
-    X86_64.Label size32;
-    X86_64.MOV_imm32 (X86_64.RSI, 32l);
-    X86_64.JMP haveSize;
-    X86_64.Label size96;
-    X86_64.MOV_imm32 (X86_64.RSI, 96l);
-    (* RSI = payload size, RDI = untagged address, RDX = tag *)
-    X86_64.Label haveSize;
-    X86_64.LEA_index (X86_64.R8, X86_64.RDI, X86_64.RSI, 1, 0l);
-    X86_64.SUB_mem_imm (X86_64.R8, 0l, 1l);
-    X86_64.Jcc (X86_64.NE, popOrRet);
-    (* refcount > 0, done *)
-
-    (* Refcount zero: collect children then free *)
-    X86_64.CMP_imm (X86_64.RDX, 1l);
-    X86_64.Jcc (X86_64.EQ, collectSingle);
-    X86_64.CMP_imm (X86_64.RDX, 2l);
-    X86_64.Jcc (X86_64.EQ, collectLeaf);
-    X86_64.CMP_imm (X86_64.RDX, 3l);
-    X86_64.Jcc (X86_64.EQ, collectNode2);
-    X86_64.CMP_imm (X86_64.RDX, 4l);
-    X86_64.Jcc (X86_64.EQ, collectVRoot);
-    X86_64.CMP_imm (X86_64.RDX, 5l);
-    X86_64.Jcc (X86_64.EQ, collectVNode);
-    X86_64.CMP_imm (X86_64.RDX, 6l);
-    X86_64.Jcc (X86_64.EQ, collectVLeaf);
-    X86_64.JMP freeNode;
-  ]
-  (* --- VECTOR root (tag 4): its tree at 16 --- *)
+  let managed = releaseLeafPayload <> [] in
+  let recycle offset next =
+    recycleFixedBlock helperCtx RDI R9 offset @ [ JMP next ]
+  in
+  (* Load both edges before overwriting the first word with the free-list link. *)
+  let pair first second offset =
+    [ MOV_load (RAX, RDI, first); MOV_load (R8, RDI, second) ]
+    @ recycle offset visitPair
+  in
+  let destroy kind offset =
+    match kind with
+    | `Digit -> pair 16l 24l offset
+    | `Vector -> MOV_load (RAX, RDI, 16l) :: recycle offset loopCheck
+    | `VectorNode ->
+        (* Keep the first child in RAX, pushing the other occupied slots. *)
+        [
+          MOV_load (R10, RDI, 0l);
+          XOR_reg (RAX, RAX);
+          TEST_reg (R10, R10);
+          Jcc (EQ, vnodeDone);
+          MOV_load (RAX, RDI, 8l);
+          LEA (RSI, RDI, 16l);
+          Label vnodeLoop;
+          SUB_imm (R10, 1l);
+          Jcc (EQ, vnodeDone);
+          MOV_load (R8, RSI, 0l);
+          ADD_imm (RSI, 8l);
+        ]
+        @ pushChild
+        @ [ JMP vnodeLoop; Label vnodeDone ]
+        @ recycle offset loopCheck
+    | `Branch when not managed -> pair 8l 16l offset
+    | (`Leaf | `VectorLeaf) when not managed -> recycle offset popOrRet
+    | `Leaf | `Branch | `VectorLeaf -> [ JMP releaseValue ]
+  in
+  (* Empty lists and bare tags need neither a work stack nor saved registers. *)
+  [ Label helperLabel; CMP_imm (RAX, 8l); Jcc (B, empty) ]
+  @ (if managed then [ PUSH R12; PUSH R13 ] else [])
   @ [
-      X86_64.Label collectVRoot;
-      X86_64.MOV_load (X86_64.RAX, X86_64.RDI, 16l);
-      X86_64.JMP freeNode;
+      XOR_reg (RCX, RCX);
+      Label loopCheck;
+      MOV_reg (RDI, RAX);
+      AND_imm (RDI, -8l);
+      CMP_reg (RDI, freeListBase);
+      Jcc (B, popOrRet);
+      CMP_reg (RDI, heapPtr);
+      Jcc (AE, popOrRet);
     ]
-  (* --- VECTOR inner node (tag 5): count at 0, children from 8 --- *)
+  @ dispatchNode label RAX popOrRet (fun kind offset ->
+      [ SUB_mem_imm (RDI, Int32.of_int offset, 1l); Jcc (NE, popOrRet) ]
+      @ destroy kind offset)
+  (* A digit always has a tree but may have no remaining spine. *)
+  @ [ Label visitPair; TEST_reg (R8, R8); Jcc (EQ, loopCheck) ]
+  @ pushChild @ [ JMP loopCheck ]
+  @ (if not managed then []
+     else
+       [
+         Label releaseValue;
+         MOV_reg (R12, RAX);
+         MOV_reg (R13, RDI);
+         CMP_imm (R12, 6l);
+         Jcc (NE, releasePayloadAt);
+         (* A dead vector leaf's count word starts at zero. Use it as the
+         next slot index across payload calls and queued nested lists. *)
+         Label vleafNext;
+         MOV_load (R9, R13, 264l);
+         MOV_load (R10, R13, 0l);
+         CMP_reg (R9, R10);
+         Jcc (GE, vleafDone);
+         LEA_index (RDI, R13, R9, 8, 8l);
+         ADD_mem_imm (R13, 264l, 1l);
+         Label releasePayloadAt;
+       ]
+       @ releaseLeafPayload
+       @ [
+           MOV_reg (RDI, R13);
+           CMP_imm (R12, 6l);
+           Jcc (EQ, vleafNext);
+           CMP_imm (R12, 3l);
+           Jcc (EQ, collectBranch);
+         ]
+       @ recycle 8 popOrRet @ [ Label collectBranch ] @ pair 8l 16l 24
+       @ [ Label vleafDone ] @ recycle 264 popOrRet)
   @ [
-      X86_64.Label collectVNode;
-      X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
-      X86_64.MOV_load (X86_64.R10, X86_64.RDI, 0l);
-      X86_64.LEA (X86_64.R13, X86_64.RDI, 8l);
-      X86_64.Label vnodeLoop;
-      X86_64.TEST_reg (X86_64.R10, X86_64.R10);
-      X86_64.Jcc (X86_64.EQ, vnodeDone);
-      X86_64.MOV_load (X86_64.R8, X86_64.R13, 0l);
+      Label popOrRet;
+      TEST_reg (RCX, RCX);
+      Jcc (EQ, helperRet);
+      POP RAX;
+      SUB_imm (RCX, 1l);
+      JMP loopCheck;
+      Label helperRet;
     ]
-  @ addChild "vnode_child"
-  @ [
-      X86_64.ADD_imm (X86_64.R13, 8l);
-      X86_64.SUB_imm (X86_64.R10, 1l);
-      X86_64.JMP vnodeLoop;
-      X86_64.Label vnodeDone;
-      X86_64.MOV_imm32 (X86_64.RSI, 264l);
-      X86_64.JMP freeNode;
-    ]
-  (* --- VECTOR leaf (tag 6): count at 0, values from 8. The dead refcount *)
-  (* word at 264 holds the next index while each value is released. *)
-  @ [ X86_64.Label collectVLeaf; X86_64.XOR_reg (X86_64.RAX, X86_64.RAX) ]
-  @ (if releaseLeafPayload = [] then
-       [ X86_64.MOV_imm32 (X86_64.RSI, 264l); X86_64.JMP freeNode ]
-     else [])
-  @ [
-      X86_64.Label vleafNext;
-      X86_64.MOV_load (X86_64.R9, X86_64.RDI, 264l);
-      X86_64.MOV_load (X86_64.R10, X86_64.RDI, 0l);
-      X86_64.CMP_reg (X86_64.R9, X86_64.R10);
-      X86_64.Jcc (X86_64.GE, vleafDone);
-      (* Payload helpers may use RAX as scratch: park pending work first. *)
-      X86_64.TEST_reg (X86_64.RAX, X86_64.RAX);
-      X86_64.Jcc (X86_64.EQ, vleafElement);
-      X86_64.PUSH X86_64.RAX;
-      X86_64.ADD_imm (X86_64.RCX, 1l);
-      X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
-      X86_64.Label vleafElement;
-      X86_64.MOV_imm32 (X86_64.R12, 6l);
-      X86_64.MOV_reg (X86_64.R13, X86_64.RDI);
-      X86_64.LEA_index (X86_64.RDI, X86_64.R13, X86_64.R9, 8, 8l);
-      X86_64.MOV_imm32 (X86_64.RSI, 264l);
-      X86_64.JMP releasePayloadAt;
-      X86_64.Label vleafAfter;
-      X86_64.MOV_load (X86_64.R9, X86_64.RDI, 264l);
-      X86_64.ADD_imm (X86_64.R9, 1l);
-      X86_64.MOV_store (X86_64.RDI, 264l, X86_64.R9);
-      X86_64.JMP vleafNext;
-      X86_64.Label vleafDone;
-      X86_64.MOV_imm32 (X86_64.RSI, 264l);
-      X86_64.JMP freeNode;
-    ]
-  (* --- DIGIT (tag 1): tree and remaining-spine children at 16 and 24 --- *)
-  @ [
-      X86_64.Label collectSingle;
-      X86_64.MOV_load (X86_64.RAX, X86_64.RDI, 16l);
-      X86_64.MOV_load (X86_64.R8, X86_64.RDI, 24l);
-    ]
-  @ addChild "digit_rest" @ [ X86_64.JMP freeNode ]
-  (* --- NODE (tag 3): release the value before collecting children. Payload *)
-  (* helpers may use RAX as scratch, so no structural work can be pending yet. *)
-  @ [
-      X86_64.Label collectNode2;
-      X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
-      X86_64.JMP releaseValue;
-    ]
-  (* --- NODE3 (tag 4): three children at offsets 0, 8, 16 --- *)
-  @ [
-      X86_64.Label collectNode3;
-      X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
-      X86_64.MOV_load (X86_64.R8, X86_64.RDI, 0l);
-    ]
-  @ addChild "node3_0"
-  @ [ X86_64.MOV_load (X86_64.R8, X86_64.RDI, 8l) ]
-  @ addChild "node3_1"
-  @ [ X86_64.MOV_load (X86_64.R8, X86_64.RDI, 16l) ]
-  @ addChild "node3_2" @ [ X86_64.JMP freeNode ]
-  (* --- DEEP (tag 2): prefix[0..3], middle, suffix[0..3] --- *)
-  @ [
-      X86_64.Label collectDeep;
-      X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
-      (* Prefix: count at offset 8, children at offsets 16,24,32,40 *)
-      X86_64.MOV_load (X86_64.R10, X86_64.RDI, 8l);
-      (* prefix_count *)
-      X86_64.TEST_reg (X86_64.R10, X86_64.R10);
-      X86_64.Jcc (X86_64.LE, afterPrefix);
-      X86_64.MOV_load (X86_64.R8, X86_64.RDI, 16l);
-    ]
-  @ addChild "deep_p0"
-  @ [
-      X86_64.CMP_imm (X86_64.R10, 1l);
-      X86_64.Jcc (X86_64.LE, afterPrefix);
-      X86_64.MOV_load (X86_64.R8, X86_64.RDI, 24l);
-    ]
-  @ addChild "deep_p1"
-  @ [
-      X86_64.CMP_imm (X86_64.R10, 2l);
-      X86_64.Jcc (X86_64.LE, afterPrefix);
-      X86_64.MOV_load (X86_64.R8, X86_64.RDI, 32l);
-    ]
-  @ addChild "deep_p2"
-  @ [
-      X86_64.CMP_imm (X86_64.R10, 3l);
-      X86_64.Jcc (X86_64.LE, afterPrefix);
-      X86_64.MOV_load (X86_64.R8, X86_64.RDI, 40l);
-    ]
-  @ addChild "deep_p3"
-  @ [
-      X86_64.Label afterPrefix;
-      (* Middle tree at offset 48 *)
-      X86_64.MOV_load (X86_64.R8, X86_64.RDI, 48l);
-    ]
-  @ addChild "deep_middle"
-  @ [
-      (* Suffix: count at offset 56, children at offsets 64,72,80,88 *)
-      X86_64.MOV_load (X86_64.R10, X86_64.RDI, 56l);
-      (* suffix_count *)
-      X86_64.TEST_reg (X86_64.R10, X86_64.R10);
-      X86_64.Jcc (X86_64.LE, afterSuffix);
-      X86_64.MOV_load (X86_64.R8, X86_64.RDI, 64l);
-    ]
-  @ addChild "deep_s0"
-  @ [
-      X86_64.CMP_imm (X86_64.R10, 1l);
-      X86_64.Jcc (X86_64.LE, afterSuffix);
-      X86_64.MOV_load (X86_64.R8, X86_64.RDI, 72l);
-    ]
-  @ addChild "deep_s1"
-  @ [
-      X86_64.CMP_imm (X86_64.R10, 2l);
-      X86_64.Jcc (X86_64.LE, afterSuffix);
-      X86_64.MOV_load (X86_64.R8, X86_64.RDI, 80l);
-    ]
-  @ addChild "deep_s2"
-  @ [
-      X86_64.CMP_imm (X86_64.R10, 3l);
-      X86_64.Jcc (X86_64.LE, afterSuffix);
-      X86_64.MOV_load (X86_64.R8, X86_64.RDI, 88l);
-    ]
-  @ addChild "deep_s3"
-  @ [ X86_64.Label afterSuffix; X86_64.JMP freeNode ]
-  (* --- LEAF (tag 2): value at offset 0 and no children --- *)
-  @ [
-      X86_64.Label collectLeaf;
-      X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
-      X86_64.Label releaseValue;
-      X86_64.MOV_reg (X86_64.R12, X86_64.RDX);
-      X86_64.MOV_reg (X86_64.R13, X86_64.RDI);
-      X86_64.Label releasePayloadAt;
-    ]
-  @ releaseLeafPayload
-  (* A leaf is finished after payload release. An internal node still owns *)
-  (* its left and right tree edges. *)
-  @ [
-      X86_64.MOV_reg (X86_64.RDX, X86_64.R12);
-      X86_64.MOV_reg (X86_64.RDI, X86_64.R13);
-      X86_64.CMP_imm (X86_64.RDX, 6l);
-      X86_64.Jcc (X86_64.EQ, vleafAfter);
-      X86_64.CMP_imm (X86_64.RDX, 3l);
-      X86_64.Jcc (X86_64.NE, freeNode);
-      X86_64.Label collectNodeChildren;
-      X86_64.MOV_load (X86_64.R8, X86_64.RDI, 8l);
-    ]
-  @ addChild "node_left"
-  @ [ X86_64.MOV_load (X86_64.R8, X86_64.RDI, 16l) ]
-  @ addChild "node_right"
-  (* --- Free node to free list by payload size class --- *)
-  @ [
-      X86_64.Label freeNode;
-      (* freeList[RSI] = node; node.next = old_head *)
-      X86_64.MOV_reg (X86_64.R8, freeListBase);
-      X86_64.ADD_reg (X86_64.R8, X86_64.RSI);
-      (* R8 = &freeList[payload_class] *)
-      X86_64.MOV_load (X86_64.R9, X86_64.R8, 0l);
-      (* R9 = old head *)
-      X86_64.MOV_store (X86_64.RDI, 0l, X86_64.R9);
-      (* node.next = old head *)
-      X86_64.MOV_store (X86_64.R8, 0l, X86_64.RDI);
-    ]
-    (* freeList[class] = node *)
-  @ leakDec @ [ X86_64.JMP loopCheck ]
-  (* --- Pop from work stack or return --- *)
-  @ [
-      X86_64.Label popOrRet;
-      X86_64.TEST_reg (X86_64.RCX, X86_64.RCX);
-      X86_64.Jcc (X86_64.EQ, helperRet);
-      X86_64.POP X86_64.RAX;
-      X86_64.SUB_imm (X86_64.RCX, 1l);
-      X86_64.JMP loopCheck;
-      X86_64.Label helperRet;
-      X86_64.POP X86_64.R13;
-      X86_64.POP X86_64.R12;
-      X86_64.RET;
-    ]
+  @ (if managed then [ POP R13; POP R12 ] else [])
+  @ [ Label empty; RET ]
 
 let listRefCountDecHelperSpecs : (string * listLeafPayloadRelease) list =
   [
@@ -635,38 +363,15 @@ let listRefCountIncHelperLabel = "__dark_list_rc_inc_helper"
 let generateListRefCountIncHelper () =
   let label name = "__dark_list_rc_inc_" ^ name in
   let helperRet = label "ret" in
-  let size24 = label "size_24" in
-  let size32 = label "size_32" in
-  let size264 = label "size_264" in
-  let incrementAt offset =
-    [ X86_64.ADD_mem_imm (X86_64.RAX, offset, 1l); X86_64.RET ]
-  in
-
+  let open X86_64 in
   [
-    X86_64.Label listRefCountIncHelperLabel;
-    (* RAX = tagged list pointer (or 0) *)
-    X86_64.TEST_reg (X86_64.RAX, X86_64.RAX);
-    X86_64.Jcc (X86_64.EQ, helperRet);
-    X86_64.MOV_reg (X86_64.RCX, X86_64.RAX);
-    X86_64.AND_imm (X86_64.RCX, 7l);
-    X86_64.Jcc (X86_64.EQ, helperRet);
-    X86_64.CMP_imm (X86_64.RCX, 6l);
-    X86_64.Jcc (X86_64.GT, helperRet);
-    X86_64.AND_imm (X86_64.RAX, -8l);
-    (* A bare tag 4 is the spare-tag sentinel of a sum, not a vector. *)
-    X86_64.TEST_reg (X86_64.RAX, X86_64.RAX);
-    X86_64.Jcc (X86_64.EQ, helperRet);
-    (* Refcounts follow the payload at a fixed offset for each node tag. *)
-    X86_64.CMP_imm (X86_64.RCX, 1l);
-    X86_64.Jcc (X86_64.EQ, size32);
-    X86_64.CMP_imm (X86_64.RCX, 4l);
-    X86_64.Jcc (X86_64.EQ, size32);
-    X86_64.CMP_imm (X86_64.RCX, 5l);
-    X86_64.Jcc (X86_64.GE, size264);
-    X86_64.CMP_imm (X86_64.RCX, 3l);
-    X86_64.Jcc (X86_64.EQ, size24);
+    Label listRefCountIncHelperLabel;
+    (* Reject empty lists and bare tags, including the sum sentinel 4. *)
+    CMP_imm (RAX, 8l);
+    Jcc (B, helperRet);
+    MOV_reg (RCX, RAX);
+    AND_imm (RAX, -8l);
   ]
-  @ incrementAt 8l @ [ X86_64.Label size24 ] @ incrementAt 24l
-  @ [ X86_64.Label size32 ] @ incrementAt 32l @ [ X86_64.Label size264 ]
-  @ incrementAt 264l
-  @ [ X86_64.Label helperRet; X86_64.RET ]
+  @ dispatchNode label RCX helperRet (fun _ offset ->
+      [ ADD_mem_imm (RAX, Int32.of_int offset, 1l); RET ])
+  @ [ Label helperRet; RET ]
