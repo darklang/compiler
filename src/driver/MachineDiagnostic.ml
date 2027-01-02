@@ -93,6 +93,8 @@ let armCondition (value : ARM64.condition) =
   | ARM64.HI -> union "Condition" "HI" []
   | ARM64.LS -> union "Condition" "LS" []
   | ARM64.HS -> union "Condition" "HS" []
+  | ARM64.VS -> union "Condition" "VS" []
+  | ARM64.VC -> union "Condition" "VC" []
 
 let armExtend (value : ARM64.extend) =
   match value with
@@ -488,6 +490,8 @@ let symInstr (value : Symbolic.instr) =
   | Symbolic.SUB_extended (v0, v1, v2, v3) ->
       union "Instr" "SUB_extended"
         [ symReg v0; symReg v1; symReg v2; armExtend v3 ]
+  | Symbolic.ADDS_imm (v0, v1, v2) ->
+      union "Instr" "ADDS_imm" [ symReg v0; symReg v1; uint16 v2 ]
   | Symbolic.SUBS_imm (v0, v1, v2) ->
       union "Instr" "SUBS_imm" [ symReg v0; symReg v1; uint16 v2 ]
   | Symbolic.MUL (v0, v1, v2) ->

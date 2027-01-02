@@ -224,6 +224,8 @@ let prettyPrintCondition = function
   | ARM64.HI -> "HI"
   | ARM64.LS -> "LS"
   | ARM64.HS -> "HS"
+  | ARM64.VS -> "VS"
+  | ARM64.VC -> "VC"
 
 let prettyPrintExtend = function
   | ARM64.ExtendUXTB -> "ExtendUXTB"
@@ -399,6 +401,17 @@ let prettyPrintARM64Instr = function
           prettyPrintARM64Reg src2;
           ", ";
           prettyPrintExtend extend;
+          ")";
+        ]
+  | Symbolic.ADDS_imm (dest, src, imm) ->
+      String.concat ""
+        [
+          "ADDS_imm(";
+          prettyPrintARM64Reg dest;
+          ", ";
+          prettyPrintARM64Reg src;
+          ", ";
+          string_of_int imm;
           ")";
         ]
   | Symbolic.SUBS_imm (dest, src, imm) ->

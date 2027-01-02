@@ -116,7 +116,7 @@ type fReg =
    Lower than or same (unsigned)
    Higher than or same (unsigned)
 *)
-type condition = EQ | NE | LT | GT | LE | GE | LO | HI | LS | HS
+type condition = EQ | NE | LT | GT | LE | GE | LO | HI | LS | HS | VS | VC
 
 type extend =
   | ExtendUXTB

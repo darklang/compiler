@@ -297,52 +297,18 @@ let emitRefCountDecWithMode destroyOnly (ctx : codeGenContext) (addr : LIR.reg)
         let releaseDynamicBufferFieldFrom (baseReg : Symbolic.reg)
             (fieldOffset : int) (operation : MemoryModel.rcOperation) :
             Symbolic.instr list =
-          let bufferLeakDec = generateLeakCounterDec ctx in
-          let refcountUpdate =
-            HeapAllocation.releaseBufferCount Symbolic.X12 Symbolic.X15
-              bufferLeakDec
-          in
-          let bcondOffset = List.length refcountUpdate + 1 in
-          let taggedGuard =
-            match operation with
-            | MemoryModel.DynamicIntBuffer ->
-                [
-                  Symbolic.AND_imm (Symbolic.X13, Symbolic.X12, 1L);
-                  Symbolic.CBNZ_offset
-                    (Symbolic.X13, 8 + List.length refcountUpdate);
-                ]
-            | _ -> []
-          in
+          let open Symbolic in
           let body =
-            [
-              Symbolic.LDR (Symbolic.X12, baseReg, int16 fieldOffset);
-              Symbolic.CBZ_offset
-                ( Symbolic.X12,
-                  List.length taggedGuard + 8 + List.length refcountUpdate );
-            ]
-            @ taggedGuard
-            @ [
-                Symbolic.LDR (Symbolic.X15, Symbolic.X12, 0);
-                Symbolic.MOVZ (Symbolic.X13, 0xFFFF, 0);
-                Symbolic.MOVK (Symbolic.X13, 0xFFFF, 16);
-                Symbolic.MOVK (Symbolic.X13, 0xFFFF, 32);
-                Symbolic.MOVK (Symbolic.X13, 0x7FFF, 48);
-                Symbolic.CMP_reg (Symbolic.X15, Symbolic.X13);
-                Symbolic.B_cond (Symbolic.EQ, bcondOffset);
-              ]
-            @ refcountUpdate
+            LDR (X12, baseReg, int16 fieldOffset)
+            :: HeapAllocation.releaseBuffer HeapAllocation.NullableBuffer
+                 ~tagged:(operation = MemoryModel.DynamicIntBuffer)
+                 X12 ~count:X15
+                 (generateLeakCounterDec ctx)
           in
           if destroyOnly then body
           else
-            [
-              Symbolic.STP_pre (Symbolic.X12, Symbolic.X13, Symbolic.SP, -32);
-              Symbolic.STP (Symbolic.X14, Symbolic.X15, Symbolic.SP, 16);
-            ]
-            @ body
-            @ [
-                Symbolic.LDP (Symbolic.X14, Symbolic.X15, Symbolic.SP, 16);
-                Symbolic.LDP_post (Symbolic.X12, Symbolic.X13, Symbolic.SP, 32);
-              ]
+            (STP_pre (X12, X15, SP, -16) :: body)
+            @ [ LDP_post (X12, X15, SP, 16) ]
         in
         let rec releaseFieldPlanFrom (baseReg : Symbolic.reg)
             (fieldOffset : int) (fieldReleasePlan : MemoryModel.rcReleasePlan) :
@@ -630,100 +596,29 @@ let emitGenericDestroy ctx payloadSize releasePlan =
   emitRefCountDecWithMode true ctx (LIR.Physical LIR.X0) payloadSize
     LIR.GenericHeap (Some metadata)
 
-(*
-   Increment the leading refcount for a dynamic buffer.
-   Literal strings have refcount = INT64_MAX as sentinel (don't modify read-only memory)
-   Literal string - no refcount, no-op
-   Heap and materialized literal buffers keep the refcount at [addr].
-   Compare with sentinel
-   If literal string, skip to end
-   X15++
-   store back
-*)
-let emitRefCountIncBuffer (_ctx : codeGenContext) (skipTagged : bool)
-    (str : LIR.operand) : (Symbolic.instr list, string) result =
-  match str with
-  | LIR.Imm 0L -> Ok []
-  | LIR.StringSymbol _ -> Ok []
+(* Literal operands need no update. A register may still hold a literal
+   at run time, so use the same checked operation as a managed field. *)
+let emitBufferUpdate name update tagged = function
+  | LIR.Imm 0L | LIR.StringSymbol _ -> Ok []
   | LIR.Reg reg ->
-      lirRegToARM64Reg reg
-      |> Result.map (fun addrReg ->
-          let refAddrReg, preserveAddr =
-            if addrReg = Symbolic.X13 || addrReg = Symbolic.X15 then
-              (Symbolic.X14, [ Symbolic.MOV_reg (Symbolic.X14, addrReg) ])
-            else (addrReg, [])
-          in
-          let refcountPath =
-            [ Symbolic.LDR (Symbolic.X15, refAddrReg, 0) ]
-            @ loadImmediate Symbolic.X13 Int64.max_int
-            @ [
-                Symbolic.CMP_reg (Symbolic.X15, Symbolic.X13);
-                Symbolic.B_cond (Symbolic.EQ, 3);
-                Symbolic.ADD_imm (Symbolic.X15, Symbolic.X15, 1);
-                Symbolic.STR (Symbolic.X15, refAddrReg, 0);
-              ]
-          in
-          let guards =
-            if skipTagged then
-              [
-                Symbolic.CBZ_offset (refAddrReg, List.length refcountPath + 3);
-                Symbolic.AND_imm (Symbolic.X13, refAddrReg, 1L);
-                Symbolic.CBNZ_offset (Symbolic.X13, List.length refcountPath + 1);
-              ]
-            else []
-          in
-          preserveAddr @ guards @ refcountPath)
-  | _ -> Error "dynamic buffer RefCountInc requires StringSymbol or Reg operand"
+      let guard =
+        if tagged then HeapAllocation.NullableBuffer
+        else HeapAllocation.NonNullBuffer
+      in
+      lirRegToARM64Reg reg |> Result.map (update guard ~tagged)
+  | _ ->
+      Error ("dynamic buffer " ^ name ^ " requires StringSymbol or Reg operand")
 
-(*
-   Decrement the leading refcount for a dynamic buffer.
-   Literal strings have refcount = INT64_MAX as sentinel (don't modify read-only memory)
-   Literal string - no refcount, no-op
-   Heap and materialized literal buffers keep the refcount at [addr].
-   X15--
-   store back
-   If refcount hits 0, recycle the buffer and update the leak counter
-   Compare with sentinel
-   If literal string, skip to end
-*)
-let emitRefCountDecBuffer (ctx : codeGenContext) (skipTagged : bool)
-    (str : LIR.operand) : (Symbolic.instr list, string) result =
-  match str with
-  | LIR.Imm 0L -> Ok []
-  | LIR.StringSymbol _ -> Ok []
-  | LIR.Reg reg ->
-      lirRegToARM64Reg reg
-      |> Result.map (fun addrReg ->
-          let leakDec = generateLeakCounterDec ctx in
-          let refAddrReg, preserveAddr =
-            if addrReg = Symbolic.X13 || addrReg = Symbolic.X15 then
-              (Symbolic.X14, [ Symbolic.MOV_reg (Symbolic.X14, addrReg) ])
-            else (addrReg, [])
-          in
-          let refcountUpdate =
-            HeapAllocation.releaseBufferCount refAddrReg Symbolic.X15 leakDec
-          in
-          let bcondOffset = List.length refcountUpdate + 1 in
-          let refcountPath =
-            [ Symbolic.LDR (Symbolic.X15, refAddrReg, 0) ]
-            @ loadImmediate Symbolic.X13 Int64.max_int
-            @ [
-                Symbolic.CMP_reg (Symbolic.X15, Symbolic.X13);
-                Symbolic.B_cond (Symbolic.EQ, bcondOffset);
-              ]
-            @ refcountUpdate
-          in
-          let guards =
-            if skipTagged then
-              [
-                Symbolic.CBZ_offset (refAddrReg, List.length refcountPath + 3);
-                Symbolic.AND_imm (Symbolic.X13, refAddrReg, 1L);
-                Symbolic.CBNZ_offset (Symbolic.X13, List.length refcountPath + 1);
-              ]
-            else []
-          in
-          preserveAddr @ guards @ refcountPath)
-  | _ -> Error "dynamic buffer RefCountDec requires StringSymbol or Reg operand"
+let emitRefCountIncBuffer (_ctx : codeGenContext) =
+  emitBufferUpdate "RefCountInc" HeapAllocation.retainBuffer
+
+let emitRefCountDecBuffer ctx =
+  emitBufferUpdate "RefCountDec" (fun guard ~tagged buffer ->
+      let count =
+        if buffer = Symbolic.X15 then Symbolic.X13 else Symbolic.X15
+      in
+      HeapAllocation.releaseBuffer guard ~tagged buffer ~count
+        (generateLeakCounterDec ctx))
 
 let emitRefCountIncString (ctx : codeGenContext) (str : LIR.operand) =
   emitRefCountIncBuffer ctx false str

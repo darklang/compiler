@@ -1,0 +1,19 @@
+// Alternate literal and owned buffers in the same list. Keep a second
+// owner alive while a temporary of the same size is allocated and dropped.
+let total (xs: List<String>) : Int64 =
+  Stdlib.List.fold(xs, 0s64, (fun acc text -> acc + Stdlib.String.length(text)))
+
+let check (n: Int64) : Bool =
+  let shared = Stdlib.String.repeat("a", n) in
+  let first = total([shared, "x", shared]) in
+  let second = total(["x", Stdlib.String.repeat("b", n)]) in
+  first == n * 2s64 + 1s64 && second == n + 1s64 && shared == Stdlib.String.repeat("a", n)
+
+// A tagged integer has no buffer. Both copies of the large value do.
+let checkInts (n: BigInt) : Bool =
+  let large = 2z ** n in
+  let sum = Stdlib.List.fold([large, -1z, large, 1z], 0z, (fun acc x -> acc + x)) in
+  sum == large * 2z
+
+// A 16-byte header leaves 8176 bytes in the last small block.
+Stdlib.printLine(Stdlib.display(check(0s64) && check(9s64) && check(8176s64) && check(8177s64) && checkInts(70z)))

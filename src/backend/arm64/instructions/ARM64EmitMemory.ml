@@ -345,42 +345,8 @@ let emitRawSlotInit (ctx : codeGenContext) (ptr : LIR.reg)
                     ARM64EmitReferenceCounts.callTaggedRetain
                       dictRefCountIncHelperLabel valueReg
                 | Some LIR.SlotInitDynamicBufferRetain ->
-                    let refAddrReg, preserveAddr =
-                      if valueReg = Symbolic.X13 || valueReg = Symbolic.X15 then
-                        ( Symbolic.X12,
-                          [ Symbolic.MOV_reg (Symbolic.X12, valueReg) ] )
-                      else (valueReg, [])
-                    in
-                    let refcountPath =
-                      [
-                        Symbolic.LDR (Symbolic.X15, refAddrReg, 0);
-                        Symbolic.MOVZ (Symbolic.X13, 0xFFFF, 0);
-                        Symbolic.MOVK (Symbolic.X13, 0xFFFF, 16);
-                        Symbolic.MOVK (Symbolic.X13, 0xFFFF, 32);
-                        Symbolic.MOVK (Symbolic.X13, 0x7FFF, 48);
-                        Symbolic.CMP_reg (Symbolic.X15, Symbolic.X13);
-                        Symbolic.B_cond (Symbolic.EQ, 3);
-                        Symbolic.ADD_imm (Symbolic.X15, Symbolic.X15, 1);
-                        Symbolic.STR (Symbolic.X15, refAddrReg, 0);
-                      ]
-                    in
-                    let guards =
-                      match valueType with
-                      | AST.TInt ->
-                          [
-                            Symbolic.CBZ_offset
-                              (refAddrReg, List.length refcountPath + 3);
-                            Symbolic.AND_imm (Symbolic.X13, refAddrReg, 1L);
-                            Symbolic.CBNZ_offset
-                              (Symbolic.X13, List.length refcountPath + 1);
-                          ]
-                      | _ ->
-                          [
-                            Symbolic.CBZ_offset
-                              (refAddrReg, List.length refcountPath + 1);
-                          ]
-                    in
-                    preserveAddr @ guards @ refcountPath
+                    retainBuffer NullableBuffer ~tagged:(valueType = AST.TInt)
+                      valueReg
                 | Some LIR.SlotInitClosureRootRetain ->
                     let closureIncCall =
                       [

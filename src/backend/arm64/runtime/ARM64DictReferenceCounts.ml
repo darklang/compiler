@@ -198,9 +198,7 @@ let generateDictRefCountDecHelper (helperLabel : string)
   let freeNode = label "free_node" in
   let skipFreeList = label "skip_freelist" in
   let tupleStringListValueDone = label "tuple_string_list_value_done" in
-  let tupleStringBufferDone = label "tuple_string_buffer_done" in
   let sumStringValueDone = label "sum_string_value_done" in
-  let sumStringBufferDone = label "sum_string_buffer_done" in
   let releaseManagedRootValueAtBaseInstrs (baseReg : Symbolic.reg)
       (fieldOffset : int) (targetHelperLabel : string) =
     [
@@ -222,47 +220,18 @@ let generateDictRefCountDecHelper (helperLabel : string)
       Symbolic.LDP_post (Symbolic.X0, Symbolic.X1, Symbolic.SP, 112);
     ]
   in
-  let releaseDynamicBufferFieldAtBaseInstrs (baseReg : Symbolic.reg)
-      (fieldOffset : int) (operation : MemoryModel.rcOperation)
-      (skipLabel : string) : Symbolic.instr list =
-    let refcountUpdate = releaseBufferCount Symbolic.X12 Symbolic.X15 leakDec in
-    let taggedGuard =
-      match operation with
-      | MemoryModel.DynamicIntBuffer ->
-          [
-            Symbolic.AND_imm (Symbolic.X13, Symbolic.X12, 1L);
-            Symbolic.CBNZ (Symbolic.X13, skipLabel);
-          ]
-      | _ -> []
-    in
-    [
-      Symbolic.LDR (Symbolic.X12, baseReg, fieldOffset);
-      Symbolic.CBZ (Symbolic.X12, skipLabel);
-    ]
-    @ taggedGuard
-    @ [
-        Symbolic.CMP_reg (Symbolic.X12, Symbolic.X27);
-        Symbolic.B_cond_label (Symbolic.LT, skipLabel);
-        Symbolic.CMP_reg (Symbolic.X12, Symbolic.X28);
-        Symbolic.B_cond_label (Symbolic.GT, skipLabel);
-        Symbolic.LDR (Symbolic.X15, Symbolic.X12, 0);
-      ]
-    @ ARM64Operands.loadImmediate Symbolic.X13 Int64.max_int
-    @ [
-        Symbolic.CMP_reg (Symbolic.X15, Symbolic.X13);
-        Symbolic.B_cond_label (Symbolic.EQ, skipLabel);
-      ]
-    @ refcountUpdate
-    @ [ Symbolic.Label skipLabel ]
+  let releaseDynamicBufferField base offset operation =
+    Symbolic.LDR (Symbolic.X12, base, offset)
+    :: releaseBuffer HeapBuffer
+         ~tagged:(operation = MemoryModel.DynamicIntBuffer)
+         Symbolic.X12 ~count:Symbolic.X15 leakDec
   in
   let rec releasePlanFieldFrom (baseReg : Symbolic.reg) (fieldOffset : int)
       (path : string) (fieldReleasePlan : MemoryModel.rcReleasePlan) :
       Symbolic.instr list =
     match fieldReleasePlan with
     | MemoryModel.DynamicBufferRelease operation ->
-        releaseDynamicBufferFieldAtBaseInstrs baseReg (int16 fieldOffset)
-          operation
-          (label (Printf.sprintf "generic_dynamic_%s_%d_done" path fieldOffset))
+        releaseDynamicBufferField baseReg (int16 fieldOffset) operation
     | MemoryModel.RootRelease (_, MemoryModel.TaggedList, _) ->
         releaseManagedRootValueAtBaseInstrs baseReg (int16 fieldOffset)
           (listDecHelperForReleasePlan fieldReleasePlan)
@@ -399,11 +368,9 @@ let generateDictRefCountDecHelper (helperLabel : string)
   in
   (* Tag dispatch has already distinguished a single key/value pair from a
      collision array. Both layouts use the same offsets within a pair. *)
-  let releaseDynamicValue base path =
+  let releaseDynamicValue base =
     if releaseLeafDynamicValue then
-      releaseDynamicBufferFieldAtBaseInstrs base 8
-        MemoryModel.DynamicStringBuffer
-        (label (path ^ "_dynamic_done"))
+      releaseDynamicBufferField base 8 MemoryModel.DynamicStringBuffer
     else []
   in
   let releaseManagedValue base path =
@@ -450,10 +417,6 @@ let generateDictRefCountDecHelper (helperLabel : string)
       let tuplePayloadSize =
         if releaseLeafTupleStringListDictValue then 24 else 16
       in
-      let bufferLeakDec = leakDec in
-      let bufferRefcountUpdate =
-        releaseBufferCount Symbolic.X12 Symbolic.X15 bufferLeakDec
-      in
       let tupleLeakDec = leakDec in
       [
         Symbolic.STP_pre (Symbolic.X0, Symbolic.X1, Symbolic.SP, -112);
@@ -471,17 +434,10 @@ let generateDictRefCountDecHelper (helperLabel : string)
         Symbolic.STR (Symbolic.X12, Symbolic.X11, tupleRefcountOffset);
         Symbolic.CBNZ (Symbolic.X12, tupleStringListValueDone);
         Symbolic.LDR (Symbolic.X12, Symbolic.X11, 0);
-        Symbolic.CBZ (Symbolic.X12, tupleStringBufferDone);
-        Symbolic.LDR (Symbolic.X15, Symbolic.X12, 0);
       ]
-      @ ARM64Operands.loadImmediate Symbolic.X13 Int64.max_int
+      @ releaseBuffer NullableBuffer ~tagged:false Symbolic.X12
+          ~count:Symbolic.X15 leakDec
       @ [
-          Symbolic.CMP_reg (Symbolic.X15, Symbolic.X13);
-          Symbolic.B_cond_label (Symbolic.EQ, tupleStringBufferDone);
-        ]
-      @ bufferRefcountUpdate
-      @ [
-          Symbolic.Label tupleStringBufferDone;
           Symbolic.LDR (Symbolic.X11, Symbolic.SP, 104);
           Symbolic.LDR (Symbolic.X0, Symbolic.X11, 8);
           Symbolic.BL listRefCountDecHelperLabel;
@@ -515,10 +471,6 @@ let generateDictRefCountDecHelper (helperLabel : string)
   in
   let releaseLeafSumStringValueInstrs =
     if releaseLeafSumStringValue then
-      let bufferLeakDec = leakDec in
-      let bufferRefcountUpdate =
-        releaseBufferCount Symbolic.X12 Symbolic.X15 bufferLeakDec
-      in
       [
         Symbolic.STP_pre (Symbolic.X0, Symbolic.X1, Symbolic.SP, -112);
         Symbolic.STP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
@@ -534,17 +486,10 @@ let generateDictRefCountDecHelper (helperLabel : string)
         Symbolic.STR (Symbolic.X12, Symbolic.X11, 16);
         Symbolic.CBNZ (Symbolic.X12, sumStringValueDone);
         Symbolic.LDR (Symbolic.X12, Symbolic.X11, 8);
-        Symbolic.CBZ (Symbolic.X12, sumStringBufferDone);
-        Symbolic.LDR (Symbolic.X15, Symbolic.X12, 0);
       ]
-      @ ARM64Operands.loadImmediate Symbolic.X13 Int64.max_int
+      @ releaseBuffer NullableBuffer ~tagged:false Symbolic.X12
+          ~count:Symbolic.X15 leakDec
       @ [
-          Symbolic.CMP_reg (Symbolic.X15, Symbolic.X13);
-          Symbolic.B_cond_label (Symbolic.EQ, sumStringBufferDone);
-        ]
-      @ bufferRefcountUpdate
-      @ [
-          Symbolic.Label sumStringBufferDone;
           Symbolic.ADD_imm (Symbolic.X13, Symbolic.X27, 16);
           Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);
           Symbolic.STR (Symbolic.X14, Symbolic.X11, 0);
@@ -565,13 +510,12 @@ let generateDictRefCountDecHelper (helperLabel : string)
   in
   let leafPayload =
     releasePlanFieldFrom Symbolic.X3 0 "leaf_key" keyReleasePlan
-    @ releaseDynamicValue Symbolic.X3 "leaf"
+    @ releaseDynamicValue Symbolic.X3
     @ releaseManagedValue Symbolic.X3 "leaf_value"
     @ releaseLeafTupleStringListValueInstrs @ releaseLeafSumStringValueInstrs
   in
   let collisionPayload =
-    collisionLoop "collision_payload"
-      (releaseDynamicValue Symbolic.X11 "collision")
+    collisionLoop "collision_payload" (releaseDynamicValue Symbolic.X11)
     @ collisionLoop "collision_key"
         (releasePlanFieldFrom Symbolic.X11 0 "collision_key" keyReleasePlan)
     @ collisionLoop
