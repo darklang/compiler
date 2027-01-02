@@ -21,6 +21,8 @@ end)
 
 module IndexMap = ANFConstants.IntMap
 
+type origin = Local | External | CallbackPredicate
+
 type candidate = {
   source : S.functionDef;
   body : S.functionDef;
@@ -28,7 +30,7 @@ type candidate = {
   isRecursive : bool;
   hasClosures : bool;
   hasTailCalls : bool;
-  isExternal : bool;
+  origin : origin;
 }
 
 type state = {
@@ -448,7 +450,7 @@ let eligibleProjectedResult candidate (config : I.inliningConfig) =
 let tryProjectedPlan (config : I.inliningConfig) (func : S.functionDef)
     (block : S.block) index result siteCount candidate =
   if
-    candidate.isExternal
+    candidate.origin <> Local
     || siteCount > config.I.maxProjectedInlineSites
     || not (eligibleProjectedResult candidate config)
   then None
@@ -1082,7 +1084,7 @@ let mandatoryExternal candidate =
 (* A specialized wrapper can put a library identity function at the depth
    limit. Substituting its argument adds no calls, even at that depth. *)
 let isExternalIdentity candidate =
-  candidate.isExternal && candidate.size = 0
+  candidate.origin = External && candidate.size = 0
   &&
   match candidate.body.S.typedParams,
         S.LabelMap.find_opt candidate.body.S.entry candidate.body.S.blocks with
@@ -1093,9 +1095,12 @@ let isExternalIdentity candidate =
 let shouldInline candidate (config : I.inliningConfig) depth func result
     siteCount =
   let ordinary =
-    candidate.size <= config.I.maxFunctionSize
-    && ((not candidate.isExternal)
-       || S.LabelMap.cardinal candidate.body.S.blocks = 1)
+    match candidate.origin with
+    | CallbackPredicate -> true
+    | Local -> candidate.size <= config.I.maxFunctionSize
+    | External ->
+        candidate.size <= config.I.maxFunctionSize
+        && S.LabelMap.cardinal candidate.body.S.blocks = 1
   in
   (not
      (String.starts_with ~prefix:"Darklang.Stdlib.Json.__" candidate.body.S.name))
@@ -1124,7 +1129,7 @@ let inlineTupleLoop config state block index result args candidate depth count =
          && depth < config.I.maxInlineDepth
          && (not
                (candidate.hasClosures || candidate.hasTailCalls
-              || candidate.isExternal))
+              || candidate.origin = External))
          && candidate.size <= config.I.maxProjectedInlineSize
          && count <= config.I.maxProjectedInlineSites
          && candidate.size <= state.copyBudget
@@ -1207,7 +1212,7 @@ let inlineFunction ~inlineTupleLoops (config : I.inliningConfig) candidates
                 | Some next -> visitNext next
                 | None -> visitNext state))
         | Some candidate, Some block
-          when ((not candidate.isExternal)
+          when (candidate.origin <> External
                || useExternal
                || mandatoryExternal candidate)
                && List.length candidate.body.S.typedParams = List.length args
@@ -1276,7 +1281,7 @@ let directCalls (func : S.functionDef) =
         calls block.S.operations)
     func.S.blocks FS.empty
 
-let candidate ~isExternal ~isRecursive source (body : S.functionDef) =
+let candidate ~origin ~isRecursive source (body : S.functionDef) =
   let size, hasClosures, hasTailCalls =
     S.LabelMap.fold
       (fun _ block facts ->
@@ -1293,7 +1298,7 @@ let candidate ~isExternal ~isRecursive source (body : S.functionDef) =
           facts block.S.operations)
       body.S.blocks (0, false, false)
   in
-  { source; body; isExternal; isRecursive; size; hasClosures; hasTailCalls }
+  { source; body; origin; isRecursive; size; hasClosures; hasTailCalls }
 
 (* Keep this target-dependent operation visible to instruction selection. *)
 let trigFma = AST.namedFunctionId "Darklang.Stdlib.Math.__trigFma"
@@ -1326,7 +1331,7 @@ let externalCandidates config functions =
     config.I.maxInlineDepth > 0
     && S.LabelMap.cardinal func.S.blocks > 1
     && returnsScalarBoxes func
-    && (candidate ~isExternal:true ~isRecursive:false func func).size
+    && (candidate ~origin:External ~isRecursive:false func func).size
        <= config.I.maxFunctionSize
     && S.LabelMap.for_all
          (fun _ block ->
@@ -1392,7 +1397,32 @@ let addDependencyProjections config contracts dependencies templates =
        (fun known id fn -> FunctionIdMap.add id fn known)
        templates
 
-let inlineWith ~inlineTupleLoops onlyGenerated selected config externals
+(* Specialization can expose a call through a forwarding lambda after the
+   ordinary inliner has run. Charge blocks, field reads and primitive work
+   against the callback budget. Pattern bindings often add several typed
+   aliases per field, so cap total growth separately, including aliases. *)
+let fitsCallbackPredicate candidate =
+  let limit = SSAHigherOrderSpecialization.maxTargetNodes in
+  let blocks = candidate.body.S.blocks in
+  let blockCount = S.LabelMap.cardinal blocks in
+  let rec charge remaining = function
+    | _ when remaining < 0 -> None
+    | [] -> Some remaining
+    | (_, (A.Atom (A.Var _) | A.TypedAtom (A.Var _, _))) :: rest ->
+        charge remaining rest
+    | (_, (A.Atom _ | A.TypedAtom _ | A.Prim _ | A.UnaryPrim _ | A.IfValue _
+          | A.TupleGet _ | A.RecordGet _)) :: rest ->
+        charge (remaining - 1) rest
+    | _ -> None
+  in
+  addInt candidate.size blockCount <= 2 * limit
+  && Option.is_some
+       (S.LabelMap.fold
+          (fun _ block budget ->
+            Option.bind budget (fun n -> charge n block.S.operations))
+          blocks (Some (limit - blockCount)))
+
+let inlineWith ~inlineTupleLoops specializing selected config externals
     excluded localSource functions =
   let source =
     FunctionIdMap.ofList (List.map (fun (f : S.functionDef) -> (f.S.id, f)) localSource)
@@ -1412,7 +1442,7 @@ let inlineWith ~inlineTupleLoops onlyGenerated selected config externals
     FunctionIdMap.fold
       (fun candidates id func ->
         FunctionIdMap.add id
-          (candidate ~isExternal:true ~isRecursive:false func func) candidates)
+          (candidate ~origin:External ~isRecursive:false func func) candidates)
       FunctionIdMap.empty externals
   in
   let candidates =
@@ -1421,16 +1451,24 @@ let inlineWith ~inlineTupleLoops onlyGenerated selected config externals
         if body.S.id = trigFma || FS.mem body.S.id excluded then candidates
         else
           match FunctionIdMap.tryFind body.S.id source with
-          | Some original when not onlyGenerated ->
+          | Some original when not specializing ->
               FunctionIdMap.add body.S.id
-                (candidate ~isExternal:false ~isRecursive:(FS.mem body.S.id recursive) original body)
+                (candidate ~origin:Local ~isRecursive:(FS.mem body.S.id recursive) original body)
                 candidates
-          | None when onlyGenerated ->
+          | Some original
+            when body.S.returnType = AST.TBool && not (FS.mem body.S.id recursive) ->
+              let predicate =
+                candidate ~origin:CallbackPredicate ~isRecursive:false original body
+              in
+              if fitsCallbackPredicate predicate then
+                FunctionIdMap.add body.S.id predicate candidates
+              else candidates
+          | None when specializing ->
               FunctionIdMap.add body.S.id
-                (candidate ~isExternal:false ~isRecursive:(FS.mem body.S.id (directCalls body)) body body)
+                (candidate ~origin:Local ~isRecursive:(FS.mem body.S.id (directCalls body)) body body)
                 candidates
           | _ -> candidates)
-      (if onlyGenerated then FunctionIdMap.empty else candidates) functions
+      (if specializing then FunctionIdMap.empty else candidates) functions
   in
   List.map
     (fun (func : S.functionDef) ->

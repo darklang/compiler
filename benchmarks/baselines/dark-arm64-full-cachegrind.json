@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "e800b43ad1782d259ddff7ed589b5e3a57c2413e7ee718ed4536d8cc6f47002d",
-  "generated_at": "2027-01-02T00:26:47+00:00",
+  "generated_at": "2027-01-02T02:16:16+00:00",
   "compiler": {
-    "commit": "e9ddf044fe30bdc4000b3a06a5380ff6d979ddd3",
-    "subject": "Reuse fixed-layout records across consuming calls and recursive loops"
+    "commit": "fe0b1306d8cf15e75081128ad05b5685e1d7ead6",
+    "subject": "Inline bounded local predicates in specialized higher-order calls"
   },
   "benchmarks": [
     {
@@ -202,7 +202,7 @@
     },
     {
       "name": "svg_render",
-      "instructions": 5688461
+      "instructions": 5051918
     }
   ]
 }
