@@ -319,16 +319,17 @@ let emitRawWriteWord _ctx ptr byteOffset value =
    [temp] = value
 *)
 let emitRawSlotInit (ctx : codeGenContext) (ptr : LIR.reg)
-    (byteOffset : LIR.reg) (value : LIR.reg) (valueType : AST.semanticType) =
+    (byteOffset : LIR.slotOffset) (value : LIR.reg) (valueType : AST.semanticType) =
   lirRegToARM64Reg ptr
   |> bind (fun ptrReg ->
-      lirRegToARM64Reg byteOffset
-      |> bind (fun offsetReg ->
-          lirRegToARM64Reg value
-          |> Result.map (fun valueReg ->
-              let storeValue =
-                [ Symbolic.STR_index (valueReg, ptrReg, offsetReg) ]
-              in
+      lirRegToARM64Reg value
+      |> bind (fun valueReg ->
+          (match byteOffset with
+          | LIR.FixedOffset n -> Ok (Symbolic.STR (valueReg, ptrReg, n))
+          | LIR.IndexedOffset index ->
+              lirRegToARM64Reg index
+              |> Result.map (fun reg -> Symbolic.STR_index (valueReg, ptrReg, reg)))
+          |> Result.map (fun storeValue ->
               let retainTarget =
                 match ctx.rawSlotInitRetainTargets with
                 | Some targets ->
@@ -422,7 +423,7 @@ let emitRawSlotInit (ctx : codeGenContext) (ptr : LIR.reg)
                     ]
                 | _ -> []
               in
-              storeValue @ ownershipInc)))
+              storeValue :: ownershipInc)))
 
 (*
    Store 1 byte at ptr + byteOffset

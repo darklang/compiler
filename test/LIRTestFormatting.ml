@@ -527,7 +527,9 @@ and instr (value : LIR.instr) =
       union "Instr" "RawSlotInit"
         [
           reg field0;
-          reg field1;
+          (match field1 with
+          | LIR.FixedOffset n -> int32 n
+          | LIR.IndexedOffset index -> reg index);
           reg field2;
           StructuralFormat.semanticValue field3;
         ]

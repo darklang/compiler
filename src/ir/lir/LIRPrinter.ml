@@ -580,7 +580,9 @@ let prettyPrintLIRInstr functionNames instr =
       ^ ", " ^ prettyPrintLIRReg value ^ ")"
   | LIR.RawSlotInit (ptr, byteOffset, value, valueType) ->
       "RawSlotInit(" ^ prettyPrintLIRReg ptr ^ ", "
-      ^ prettyPrintLIRReg byteOffset
+      ^ (match byteOffset with
+        | LIR.FixedOffset n -> string_of_int n
+        | LIR.IndexedOffset index -> prettyPrintLIRReg index)
       ^ ", " ^ prettyPrintLIRReg value ^ ") : "
       ^ StructuralFormat.semanticType valueType
   | LIR.RefCountIncString str ->

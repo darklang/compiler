@@ -338,10 +338,9 @@ let memoryChecks () =
       @ instructions
           (ARM64EmitBuffers.emitStringConcat ctx (LIR.Physical LIR.X21)
              (LIR.StringSymbol "a") (LIR.StringSymbol "b") [])
-      @ ARM64Operands.loadImmediate S.X20 0L
       @ instructions
           (ARM64EmitMemory.emitRawSlotInit ctx (LIR.Physical LIR.X19)
-             (LIR.Physical LIR.X20) (LIR.Physical LIR.X21) AST.TString)
+             (LIR.FixedOffset 0) (LIR.Physical LIR.X21) AST.TString)
       @ [ S.LDR (S.X0, S.X21, 0) ]
       @ print);
   check false "2" (fun ctx ->
@@ -354,7 +353,8 @@ let memoryChecks () =
       @ ARM64Operands.loadImmediate S.X20 0L
       @ instructions
           (ARM64EmitMemory.emitRawSlotInit ctx (LIR.Physical LIR.X19)
-             (LIR.Physical LIR.X20) (LIR.Physical LIR.X21)
+             (LIR.IndexedOffset (LIR.Physical LIR.X20))
+             (LIR.Physical LIR.X21)
              (AST.TTuple [ AST.TInt64 ]))
       @ [ S.LDR (S.X0, S.X21, 8) ]
       @ print);
@@ -366,7 +366,8 @@ let memoryChecks () =
       @ ARM64Operands.loadImmediate S.X20 0L
       @ instructions
           (ARM64EmitMemory.emitRawSlotInit ctx (LIR.Physical LIR.X19)
-             (LIR.Physical LIR.X20) (LIR.Physical LIR.X21) AST.TString)
+             (LIR.IndexedOffset (LIR.Physical LIR.X20))
+             (LIR.Physical LIR.X21) AST.TString)
       @ [ S.LDR (S.X0, S.X21, 0) ]
       @ print);
   List.iter
@@ -379,7 +380,8 @@ let memoryChecks () =
           @ ARM64Operands.loadImmediate S.X20 0L
           @ instructions
               (ARM64EmitMemory.emitRawSlotInit ctx (LIR.Physical LIR.X19)
-                 (LIR.Physical LIR.X20) (LIR.Physical LIR.X21) typ)
+                 (LIR.IndexedOffset (LIR.Physical LIR.X20))
+                 (LIR.Physical LIR.X21) typ)
           @ [ S.LDR (S.X0, S.X19, 0) ]
           @ print))
     [ AST.TInt; AST.TUnit ];
@@ -400,7 +402,8 @@ let memoryChecks () =
       @ ARM64Operands.loadImmediate S.X20 0L
       @ instructions
           (ARM64EmitMemory.emitRawSlotInit ctx (LIR.Physical LIR.X19)
-             (LIR.Physical LIR.X20) (LIR.Physical LIR.X21) AST.TString)
+             (LIR.IndexedOffset (LIR.Physical LIR.X20))
+             (LIR.Physical LIR.X21) AST.TString)
       @ [ S.LDR (S.X0, S.X21, 0) ]
       @ print);
   !count
@@ -3632,7 +3635,8 @@ let x64MemoryChecks () =
             (initialize
             @ checked
                 (E.emitRawSlotInit ctx (LIR.Physical LIR.X19)
-                   (LIR.Physical LIR.X1) (LIR.Physical valuePhysical) typ)
+                   (LIR.IndexedOffset (LIR.Physical LIR.X1))
+                   (LIR.Physical valuePhysical) typ)
             @ [ X.MOV_load (X.RAX, X.RBP, Int32.of_int (2000 + size)) ]
             @ compare X.RAX 2L
             @ [ X.MOV_load (X.RAX, X.RBP, 3000l); X.SUB_reg (X.RAX, X.RBP) ]

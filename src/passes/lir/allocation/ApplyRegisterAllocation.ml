@@ -932,6 +932,13 @@ let applyOne arch mapping instr =
         ptrLoads @ offsetLoads @ valueLoads
         @ [ LIR.RawWriteByte (ptrReg, offsetReg, valueReg) ]
   | LIR.RawSlotInit (ptr, byteOffset, value, valueType) ->
+      let loadOffset scratch =
+        match byteOffset with
+        | LIR.FixedOffset _ -> (byteOffset, [])
+        | LIR.IndexedOffset index ->
+            let reg, loads = loadSpilled mapping index scratch in
+            (LIR.IndexedOffset reg, loads)
+      in
       if isX86_64 arch then
         let ptrSpilled =
           match ptr with
@@ -951,24 +958,24 @@ let applyOne arch mapping instr =
         in
         if ptrSpilled && valueSpilled then
           let ptrReg, ptrLoads = loadSpilled mapping ptr LIR.X3 in
-          let offsetReg, offsetLoads = loadSpilled mapping byteOffset LIR.X12 in
+          let offset, offsetLoads = loadOffset LIR.X12 in
           let valueReg, valueLoads = loadSpilled mapping value LIR.X12 in
           [ LIR.SaveRegs ([ LIR.X3 ], []) ]
           @ ptrLoads @ offsetLoads @ valueLoads
-          @ [ LIR.RawSlotInit (ptrReg, offsetReg, valueReg, valueType) ]
+          @ [ LIR.RawSlotInit (ptrReg, offset, valueReg, valueType) ]
           @ [ LIR.RestoreRegs ([ LIR.X3 ], []) ]
         else
           let ptrReg, ptrLoads = loadSpilled mapping ptr LIR.X12 in
-          let offsetReg, offsetLoads = loadSpilled mapping byteOffset LIR.X12 in
+          let offset, offsetLoads = loadOffset LIR.X12 in
           let valueReg, valueLoads = loadSpilled mapping value LIR.X12 in
           ptrLoads @ offsetLoads @ valueLoads
-          @ [ LIR.RawSlotInit (ptrReg, offsetReg, valueReg, valueType) ]
+          @ [ LIR.RawSlotInit (ptrReg, offset, valueReg, valueType) ]
       else
         let ptrReg, ptrLoads = loadSpilled mapping ptr LIR.X12 in
-        let offsetReg, offsetLoads = loadSpilled mapping byteOffset LIR.X13 in
+        let offset, offsetLoads = loadOffset LIR.X13 in
         let valueReg, valueLoads = loadSpilled mapping value LIR.X14 in
         ptrLoads @ offsetLoads @ valueLoads
-        @ [ LIR.RawSlotInit (ptrReg, offsetReg, valueReg, valueType) ]
+        @ [ LIR.RawSlotInit (ptrReg, offset, valueReg, valueType) ]
   | LIR.RefCountIncString str ->
       let strOp, strLoads = applyToOperand mapping str LIR.X12 in
       strLoads @ [ LIR.RefCountIncString strOp ]

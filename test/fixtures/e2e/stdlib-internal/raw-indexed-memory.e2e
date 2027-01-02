@@ -23,3 +23,19 @@ let valueAcrossCall (x: Float) : Float =
   read
 
 valueAcrossCall(3.25) = stdout="store\n6.5\n" stderr="" disable_opt_inline=true
+
+// Retain the same dynamic string through two edges, including the last
+// aligned offset that fits a scaled ARM64 store and the next word.
+let sharedSlots (s: String) (index: Int64) : (String * String * String) =
+  let p = __raw_alloc(32784s64) in
+  let _ = __raw_slot_init<String>(p, 32760s64, s) in
+  let _ = __raw_slot_init<String>(p, 32768s64, Stdlib.display(index)) in
+  let _ = __raw_slot_init<String>(p, index, s) in
+  let a = __raw_take<String>(p, 32760s64) in
+  let b = __raw_take<String>(p, 32768s64) in
+  let c = __raw_take<String>(p, index) in
+  let _ = __raw_free_sized(p, 32784s64) in
+  (a, b, c)
+
+sharedSlots(Stdlib.display(123s64), 8s64) = ("123", "8", "123") disable_opt_inline=true
+sharedSlots("literal", 0s64) = ("literal", "0", "literal") disable_opt_inline=true

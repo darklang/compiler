@@ -389,7 +389,8 @@ let testRawSlotInitRetainsX12Value () =
         RawAlloc (Physical X20, Physical X19);
         Mov (Physical X19, Imm 0L);
         Mov (Physical X12, Reg (Physical X3));
-        RawSlotInit (Physical X20, Physical X19, Physical X12, tupleType);
+        RawSlotInit
+          (Physical X20, IndexedOffset (Physical X19), Physical X12, tupleType);
         RefCountDec (Physical X3, 8, GenericHeap, Some (rcMetadata tupleType));
         HeapLoad (Physical X1, Physical X20, 0);
         HeapLoad (Physical X1, Physical X1, 0);

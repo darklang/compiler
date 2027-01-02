@@ -451,9 +451,17 @@ let emitRawWriteWord (_ctx : funcCtx) ptr byteOffset value =
 
 let emitRawSlotInit ctx ptr byteOffset value valueType =
   Result.bind (resolveReg ptr) (fun p ->
-      Result.bind (resolveReg byteOffset) (fun o ->
+      Result.bind (resolveReg value) (fun v ->
+          let store =
+            match byteOffset with
+            | LIR.FixedOffset n -> Ok [ X.MOV_store (p, Int32.of_int n, v) ]
+            | LIR.IndexedOffset index ->
+                Result.map
+                  (fun o -> writeAt (fun (a, b, c) -> X.MOV_store (a, b, c)) p o v)
+                  (resolveReg index)
+          in
           Result.map
-            (fun v ->
+            (fun storeInstrs ->
               (* Raw runtime nodes own every managed value stored in an edge slot.
      RawGet is borrowed, so RawSlotInit is the retain point for copied edges. *)
               let call registers label =
@@ -512,29 +520,10 @@ let emitRawSlotInit ctx ptr byteOffset value valueType =
                     genRefCountIncGeneric v payloadSize
                 | None -> []
               in
-              (* An operand is R11 (scratch) which we need for address computation.
-     Use RCX as an extra temp (save/restore if needed).
-     ptr is RCX: can't use RCX as temp without saving ptr first.
-     Use two pushes: save ptr, save value, compute address, store.
-     save ptr (RCX)
-     save value/offset (R11)
-     Stack: [R11] [RCX] ...
-     Compute address: R11 = ptr + offset
-     R11 = saved ptr (RCX)
-     R11 = ptr + offset
-     Get value
-     RCX = saved R11 (value)
-     [addr] = value
-     restore R11
-     restore RCX
-     save value in temp *)
-              let storeInstrs =
-                writeAt (fun (a, b, c) -> X.MOV_store (a, b, c)) p o v
-              in
-              (* Retain before address calculation: storeInstrs uses R11 as
-     its address scratch, which may also carry the value. *)
+              (* Retain first. An indexed store can use the value register
+                 R11 as its address scratch. *)
               ownershipInc @ storeInstrs)
-            (resolveReg value)))
+            store))
 
 (*
    RCX = saved value/offset

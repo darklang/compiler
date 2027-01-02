@@ -52,6 +52,10 @@ type physFPReg =
   | D15
 
 type reg = Physical of physReg | Virtual of int
+
+(* Slot initialization owns its value in either addressing mode. Fixed
+   offsets are encodable byte displacements selected during lowering. *)
+type slotOffset = FixedOffset of int | IndexedOffset of reg
 type fReg = FPhysical of physFPReg | FVirtual of int
 type typedLIRParam = { reg : reg; typ : AST.semanticType }
 
@@ -270,7 +274,7 @@ type instr =
   | RawGetByte of reg * reg * reg
   | RawWriteWord of reg * reg * reg
   | RawWriteByte of reg * reg * reg
-  | RawSlotInit of reg * reg * reg * AST.semanticType
+  | RawSlotInit of reg * slotOffset * reg * AST.semanticType
   | RefCountIncString of operand
   | RefCountDecString of operand
   | RefCountIncInt of operand
