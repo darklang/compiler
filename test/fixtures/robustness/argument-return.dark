@@ -1,0 +1,12 @@
+// Count both edges of each fork, carrying a signed starting total.
+let walk (depth: Int64) (total: Int64) : Int64 =
+    if depth == 0s64 then total
+    else
+        let left = walk((depth - 1s64), (total + 1s64)) in
+        walk((depth - 1s64), (left + 1s64))
+
+let depth =
+    match Stdlib.Cli.__Args.int64(0s64) with
+    | Ok(value) -> value
+    | Error(message) -> Builtin.crash(message)
+Builtin.printLine (Stdlib.display (walk(depth, -7s64)))

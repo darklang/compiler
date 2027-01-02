@@ -63,17 +63,20 @@ let convertFunction ?(runtimeHelper = false) heapOverflowTrapBody
       heapOverflowLabel = overflowLabel;
     }
   in
-  match convertCFG funcCtx epilogueLabel func.LIR.cfg with
+  let canSkipFrame =
+    (not runtimeHelper) && func.LIR.name <> "_start" && not (profiling ctx)
+  in
+  match
+    convertCFG ~allowEarlyReturn:canSkipFrame funcCtx epilogueLabel func.LIR.cfg
+  with
   | Error error -> Error error
-  | Ok cfgInstructions ->
+  | Ok (earlyReturn, cfgInstructions) ->
       (* These leaf accessors neither call out nor use the frame register. *)
       let ordinary reg =
         reg <> Symbolic.SP && reg <> Symbolic.X29 && reg <> Symbolic.X30
       in
       let frameless =
-        (not runtimeHelper) && func.LIR.name <> "_start"
-        && (not (profiling ctx))
-        && func.LIR.stackSize = 0
+        canSkipFrame && func.LIR.stackSize = 0
         && func.LIR.usedCalleeSaved = []
         && usedCalleeSavedF = []
         && LIR.LabelMap.cardinal func.LIR.cfg.LIR.blocks = 1
@@ -167,10 +170,10 @@ let convertFunction ?(runtimeHelper = false) heapOverflowTrapBody
         else []
       in
       Ok
-        (functionEntryLabel @ rootFrameInit @ prologue @ heapInit @ entryHook
-       @ cfgInstructions @ epilogueLabelInstructions @ epilogue
+        (functionEntryLabel @ rootFrameInit @ earlyReturn @ prologue @ heapInit
+       @ entryHook @ cfgInstructions @ epilogueLabelInstructions @ epilogue
        @ heapOverflowTrap
-       @
-       if func.LIR.name = "_start" then
-         ProcessLifecycle.generateTerminalRuntime ctx.target
-       else [])
+        @
+        if func.LIR.name = "_start" then
+          ProcessLifecycle.generateTerminalRuntime ctx.target
+        else [])
