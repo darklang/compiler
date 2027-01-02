@@ -12,6 +12,8 @@ import unittest
 from unittest.mock import patch
 
 import optloop as loop
+import optloop_integrate as pipeline
+import optloop_review as review
 
 
 class QueueTest(unittest.TestCase):
@@ -35,16 +37,20 @@ class QueueTest(unittest.TestCase):
         self.assertEqual(loop.reserve(self.db)["name"], "other")
         self.assertIsNone(loop.reserve(self.db))
 
-    def test_rebases_leave_room_for_new_investigations(self):
-        first = loop.reserve(self.db)
-        self.db.execute("UPDATE jobs SET pr='url' WHERE id=?", (first["id"],))
-        self.assertFalse(loop.can_rebase(self.db))
-        self.assertEqual(loop.reserve(self.db)["name"], "fannkuch")
-        self.assertFalse(loop.can_rebase(self.db))
-        self.db.execute("UPDATE control SET workers=3")
-        self.assertTrue(loop.can_rebase(self.db))
+    def test_discovery_restarts_at_eight_without_overriding_pause(self):
+        self.db.executemany("INSERT INTO jobs(name,state) VALUES(?,'review')",
+                            [(f"other{i}",) for i in range(9)])
+        self.assertIsNone(loop.reserve(self.db))
+        self.assertIn("resumes at 8", loop.render_dashboard(self.db, 145, operations=True))
+        self.db.execute("UPDATE jobs SET state='integrated' WHERE id=1")
         self.db.execute("UPDATE control SET mode='paused'")
-        self.assertFalse(loop.can_rebase(self.db))
+        self.assertIsNone(loop.reserve(self.db))
+        self.db.execute("UPDATE control SET mode='running'")
+        row = loop.reserve(self.db)
+        self.assertEqual(row["name"], "tinytemplate")
+        loop.update(self.db, row, "landed", "worked", "integrated")
+        self.assertEqual(loop.reserve(self.db)["name"], "tinytemplate")
+        self.assertEqual(loop.reserve(self.db)["name"], "fannkuch")
 
     def test_park_retry_and_claims(self):
         loop.adjust(self.db, "prioritize", "other")
@@ -62,7 +68,7 @@ class QueueTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             loop.adjust(self.db, "retry", new["name"])
 
-    def test_failed_pr_lookup_does_not_block_another_rebase_or_new_work(self):
+    def test_frozen_pr_is_never_rebased_by_monitor(self):
         first, second = loop.reserve(self.db), loop.reserve(self.db)
         agents = []
         for row in (first, second):
@@ -72,15 +78,15 @@ class QueueTest(unittest.TestCase):
             agents.append(dict(pane_id=pane, name=f"opt-{pane}-{row['name']}",
                                interactive_ready=True, agent_status="idle"))
         self.db.execute("UPDATE control SET base='updated'")
-        response = json.dumps(dict(state="OPEN", statusCheckRollup=[], reviewDecision=""))
-        with patch.object(loop, "herdr", return_value={"agents": agents}), \
+        response = json.dumps(dict(state="OPEN", statusCheckRollup=[], reviewDecision="", body="", isDraft=False, headRefOid="abc"))
+        with patch.object(loop, "herdr", return_value={"agents": agents}) as herdr, \
                 patch.object(loop, "output", side_effect=[RuntimeError("unavailable"), response]), \
                 patch.object(loop, "cache_result"):
-            loop.monitor(self.db, False)
+            loop.monitor(self.db, True)
+            self.assertNotIn("prompt", [call.args[1] for call in herdr.call_args_list])
         self.assertEqual(loop.job(self.db, first["id"])["state"], "review")
-        self.assertEqual(loop.job(self.db, second["id"])["phase"], "syncing")
+        self.assertEqual(loop.job(self.db, second["id"])["checks"], "waiting for CI")
         self.assertEqual(loop.reserve(self.db)["name"], "mandelbrot")
-        self.assertIsNone(loop.reserve(self.db))
 
     def test_no_dispatch_during_pause_or_drain(self):
         for mode in ("paused", "draining"):
@@ -156,7 +162,7 @@ class QueueTest(unittest.TestCase):
                 counts.write_text(json.dumps({"benchmarks": [
                     {"name": "tinytemplate", "instructions": count}]}))
             record(100)
-            Path(".gitignore").write_text("TestResults/\n")
+            Path(".gitignore").write_text("TestResults/\nbenchmarks/results/\n")
             git("add", ".")
             git("commit", "-m", "base")
             git("push", "origin", "main")
@@ -176,20 +182,27 @@ class QueueTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 loop.check_diff(base)
             git("revert", "--no-edit", "HEAD")
+            git("commit", "--amend", "-m", "[skip ci] compiler")
 
             # Real Git trees and local remote, simulated host gates and GitHub.
             run = subprocess.run
             def command(args, **kwargs):
                 if args[0] == "git":
                     return run(args, **kwargs)
-                if tuple(args) == ("./benchmarks/run_benchmarks.sh", "full"):
-                    record(80)
+                if args[0] == "./benchmarks/run_benchmarks.sh":
+                    self.assertIn("--verify-parent", args)
+                    results = Path("benchmarks/results/run")
+                    results.mkdir(parents=True)
+                    (results / "compiler_version.txt").write_text(git("rev-parse", "HEAD"))
+                    (results / "tinytemplate_cachegrind.json").write_text(json.dumps(dict(
+                        benchmark="tinytemplate", results=[dict(language="dark", instructions=80)])))
+                    print("Results saved to:", results.resolve(), file=kwargs["stdout"])
                 return subprocess.CompletedProcess(args, 0, stdout="test-pr")
             with patch.object(loop, "capacity", return_value=True), patch.object(loop, "herdr"), \
                     patch.object(subprocess, "run", side_effect=command), \
                     contextlib.redirect_stdout(io.StringIO()):
                 loop.verify(self.db, row, Path(".git"))
-                git("commit", "-am", "record")
+                self.assertEqual(git("diff", "--name-only", base, "--", "benchmarks"), "")
                 verified = loop.job(self.db, row["id"])
                 self.assertIn("vs Rust 1.250× → 1.000×", verified["note"])
                 self.assertIn("vs Roc 0.500× → 0.400×", verified["note"])
@@ -228,12 +241,10 @@ class QueueTest(unittest.TestCase):
         self.db.execute("UPDATE scores SET rust=100,roc=NULL WHERE name=?", (names[0],))
         self.db.execute("INSERT INTO publications VALUES(1,unixepoch(),NULL,NULL)")
         text = loop.render_dashboard(self.db, 145)
-        self.assertIn("1 opened", text)
-        self.assertIn("Roc 46/46", text)
+        self.assertIn("1 opened", loop.render_dashboard(self.db, 145, operations=True))
+        self.assertNotIn("Roc", text)
         self.assertIn("↑2.000×", text)
-        self.assertIn("↓0.500×", text)
         self.assertIn("=1.000×", text)
-        self.assertIn("—", text)
         self.assertNotIn("\033", text)
         for name in names:
             self.assertEqual(text.count(name), 1)
@@ -271,9 +282,9 @@ class QueueTest(unittest.TestCase):
         scores = [("a", 100, 200, 400), ("b", 20, 10, 20)]
         self.db.executemany("INSERT INTO scores VALUES(?,?,?,?)", scores)
         frame = loop.render_dashboard(self.db, 145)
-        self.assertIn("Main geometric mean   vs Rust 1.00000×   vs Roc 0.50000×", frame)
+        self.assertIn("Main geometric mean   vs Rust 1.00000×", frame)
         self.db.execute("UPDATE scores SET roc=NULL WHERE name='a'")
-        self.assertIn("vs Rust 1.00000×   vs Roc —", loop.render_dashboard(self.db, 145))
+        self.assertEqual(loop.geometric_means(self.db.execute("SELECT * FROM scores").fetchall()), (1.0, None))
         self.assertEqual(loop.geometric_means([]), (None, None))
 
     def test_history_keeps_each_revision_and_restores_merged_results(self):
@@ -291,10 +302,11 @@ class QueueTest(unittest.TestCase):
         for _ in range(2):
             loop.record_means(self.db, row, "second", "base", scores, candidate, row["updated"] + 1)
         frame = loop.render_dashboard(self.db, 145)
-        self.assertEqual(frame.count("base → first"), 1)
-        self.assertLess(frame.index("base → second"), frame.index("base → first"))
+        self.assertEqual(frame.count("Rust 1.00000× → 0.50000×"), 1)
+        self.assertLess(frame.index("→ 0.25000×"), frame.index("→ 0.50000×"))
         self.assertIn("Rust 1.00000× → 0.50000×", frame)
-        self.assertIn("Roc 0.50000× → 0.12500×", frame)
+        self.assertNotIn("Roc", frame)
+        self.assertAlmostEqual(self.db.execute("SELECT roc_after FROM changes WHERE head='second'").fetchone()[0], 0.125)
         lines = frame.splitlines()
         self.assertIn("PR HISTORY", lines[loop.scroll(0, b"h", lines, 3)])
         self.assertEqual(self.db.execute("SELECT count(*) FROM events WHERE message LIKE "
@@ -323,8 +335,7 @@ class QueueTest(unittest.TestCase):
         self.db.execute("UPDATE control SET base='new-main'")
         loop.update(self.db, row, "verifying", "./build --ai")
         frame = loop.render_dashboard(self.db, 145)
-        for text in ("OPT 1", "PR #42", claim.description, "Read each element once.", "-25.00%",
-                     "1.250× → 0.938×", "0.667× → 0.500×", "base previous"):
+        for text in ("OPT 1", "#42", claim.description, "-25.00%", "1.250× → 0.938×"):
             self.assertIn(text, frame)
         with contextlib.redirect_stdout(io.StringIO()) as stream:
             loop.show_job(self.db, row["id"])
@@ -332,17 +343,229 @@ class QueueTest(unittest.TestCase):
         self.assertIn("1.25000× → 0.93750×", stream.getvalue())
         self.assertNotIn("Not a description", stream.getvalue())
 
+    def test_dashboard_separates_operations_and_spaces_optimizations(self):
+        for _ in range(2):
+            row = loop.reserve(self.db)
+            loop.update(self.db, row, "testing", "Reduce moves")
+        loop.event(self.db, None, "Batch result · Rust 1.40× → 1.30×   Roc 0.8× → 0.7×")
+        overview = loop.render_dashboard(self.db, 145)
+        ops = loop.render_dashboard(self.db, 145, operations=True)
+        self.assertIn("Reduce moves\n\n  OPT 2", overview)
+        self.assertNotIn("ACTIVITY", overview)
+        self.assertIn("ACTIVITY", ops)
+        self.assertIn("Batch result", ops)
+        self.assertNotIn("Roc", overview + ops)
+        self.assertNotIn("show ID", overview + ops)
+
+    def test_admission_boundaries(self):
+        self.assertIsNone(review.performance({"x": 100}, {"x": 99}, "x"))
+        before = {"x": 10000, "y": 10000}
+        self.assertIsNone(review.performance(before, {"x": 9999, "y": 9950}, "x"))
+        self.assertEqual(review.performance(before, {"x": 9999, "y": 10000}, "x")[0], "human")
+        self.assertEqual(review.performance(before, {"x": 5000, "y": 10001}, "x")[0], "rejected")
+        with self.assertRaises(ValueError):
+            review.performance(before, {"x": 4000}, "x")
+        paths = ["src/backend/arm64/Peephole.ml", "test/check.e2e"]
+        self.assertIn("x64", review.risk(paths))
+        self.assertIsNone(review.risk(paths + ["src/backend/x64/X64Blocks.ml"]))
+        self.assertIn("ownership", review.risk(["src/memory/Alloc.ml", "test/case"]))
+        report = dict(head="abc", decision="approved", reason="safe", both_targets=True,
+                      target_evidence="shared pass", general=True, boundary_tests=True,
+                      low_risk=True, pass_timed=True, compile_time_evidence="10 to 10.5 ms",
+                      worst_compile_change_percent=5)
+        self.assertEqual(review.verdict(report, "abc")[0], "approved")
+        for change in (dict(worst_compile_change_percent=5.1), dict(pass_timed=False),
+                       dict(both_targets=False), dict(general=False), dict(low_risk=False)):
+            self.assertEqual(review.verdict(dict(report, **change), "abc")[0], "human")
+        with self.assertRaises(ValueError):
+            review.verdict(report, "other")
+
+    def test_ci_requires_real_success(self):
+        info = dict(state="OPEN", isDraft=False, reviewDecision="", statusCheckRollup=[])
+        self.assertFalse(review.ci_ready(info))
+        self.assertTrue(review.ci_ready(info, local_discovery=True))
+        info["statusCheckRollup"].append(dict(context="ci/circleci: test", state="SUCCESS"))
+        self.assertTrue(review.ci_ready(info))
+        self.assertFalse(review.ci_ready(dict(info, reviewDecision="CHANGES_REQUESTED")))
+        self.assertFalse(review.ci_ready(dict(info, isDraft=True)))
+        info["statusCheckRollup"].append(dict(context="ci/circleci: test-x64", state="PENDING"))
+        self.assertFalse(review.ci_ready(info))
+
+    def test_revision_specific_approval_and_batch_isolation(self):
+        with patch.object(loop, "herdr"):
+            for head in ("a", "b"):
+                row = loop.reserve(self.db)
+                self.db.execute("UPDATE jobs SET state='review',pr='url' WHERE id=?", (row["id"],))
+                self.db.execute("INSERT INTO results(job,head) VALUES(?,?)", (row["id"], head))
+                pipeline.decide(self.db, row["id"], head, "approved", "reviewed", "evidence")
+            rows = pipeline.candidates(self.db)
+            batch = pipeline.create_batch(self.db, rows, "parent")
+            pipeline.split(self.db, batch, rows, "regression")
+            self.assertEqual(self.db.execute("SELECT count(*) FROM batches WHERE state='queued'").fetchone()[0], 2)
+            self.db.execute("UPDATE results SET head='new' WHERE job=1")
+            self.assertIsNone(pipeline.candidates(self.db)[0]["decision"])
+            self.assertEqual(len(pipeline.batch_rows(self.db, batch)), 1)
+            with self.assertRaises(ValueError):
+                pipeline.decide(self.db, 1, "a", "approved", "stale", "evidence")
+            part = self.db.execute("SELECT * FROM batches ORDER BY id DESC LIMIT 1").fetchone()
+            pipeline.split(self.db, part, rows[1:], "test failed")
+            self.assertEqual(pipeline.candidates(self.db)[1]["decision"], "human")
+
+    def test_only_the_batch_refreshes_and_a_merge_retires_its_pinned_members(self):
+        row = loop.reserve(self.db)
+        self.db.execute("UPDATE jobs SET state='review',pr='url' WHERE id=?", (row["id"],))
+        self.db.execute("INSERT INTO results(job,head) VALUES(?,?)", (row["id"], "candidate"))
+        with patch.object(loop, "herdr"):
+            pipeline.decide(self.db, row["id"], "candidate", "approved", "reviewed", "evidence")
+            batch = pipeline.create_batch(self.db, pipeline.candidates(self.db), "old")
+            self.db.execute("UPDATE batches SET state='published',head='combined',pr='batch'")
+            batch = self.db.execute("SELECT * FROM batches").fetchone()
+            info = dict(headRefOid="combined", state="OPEN", reviewDecision="", isDraft=False)
+            with patch.object(pipeline, "pr_info", return_value=info):
+                pipeline.refresh_batch(self.db, batch)
+            self.assertEqual(self.db.execute("SELECT state FROM batches").fetchone()[0], "queued")
+            self.assertEqual(loop.backlog(self.db), 1)
+            self.assertEqual(loop.result(self.db, row["id"])["head"], "candidate")
+            with patch.object(pipeline, "pr_info", return_value=dict(info, state="MERGED")):
+                pipeline.refresh_batch(self.db, batch)
+            self.assertEqual(loop.backlog(self.db), 0)
+            self.assertEqual(loop.job(self.db, row["id"])["state"], "integrated")
+            self.assertEqual(self.db.execute("SELECT state FROM batches").fetchone()[0], "merged")
+
+    def test_review_eligibility_lost_on_edited_evidence_or_head(self):
+        info = dict(headRefOid="a", state="OPEN", isDraft=False, reviewDecision="", body="old",
+                    statusCheckRollup=[dict(context="ci/circleci: test", state="SUCCESS")])
+        row = dict(head="a", pr="url", base="base", evidence=pipeline.evidence_id(info))
+        for change in (dict(body="new"), dict(headRefOid="b"), dict(state="CLOSED")):
+            with patch.object(pipeline, "pr_info", return_value=dict(info, **change)):
+                self.assertFalse(pipeline.ready(self.db, row))
+
+    def test_apply_only_reviewed_sources_and_tests(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp):
+            git = loop.git
+            git("init", "-q", "-b", "main")
+            for path in ("src/a", "test/a", loop.DARK):
+                Path(path).parent.mkdir(parents=True, exist_ok=True)
+                Path(path).write_text("parent")
+            git("add", ".")
+            pipeline.commit("base")
+            base = git("rev-parse", "HEAD")
+            git("checkout", "-b", "discovery")
+            for path in ("src/a", "test/a", loop.DARK):
+                Path(path).write_text("candidate")
+            git("add", ".")
+            pipeline.commit("candidate")
+            head = git("rev-parse", "HEAD")
+            git("checkout", "main")
+            pipeline.apply_candidate(dict(name="x", pr="url", base=base, head=head))
+            self.assertEqual(Path(loop.DARK).read_text(), "parent")
+            self.assertEqual(Path("src/a").read_text(), "candidate")
+            self.assertEqual(Path("test/a").read_text(), "candidate")
+            self.assertEqual(git("rev-parse", "discovery"), head)
+
+    def test_batch_keeps_each_win_in_one_commit_per_step(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp):
+            git = loop.git
+            git("init", "-q", "-b", "main")
+            path = Path(loop.DARK)
+            path.parent.mkdir(parents=True)
+            def record(count, source):
+                data = dict(track={}, contract_sha256="hash", compiler=dict(commit=source),
+                            benchmarks=[dict(name="example", instructions=count)])
+                path.write_text(json.dumps(data))
+                return data
+            record(120, "outdated")
+            git("add", ".")
+            pipeline.commit("base")
+            base = git("rev-parse", "HEAD")
+            # Main already improved 120 to 100. Only 100 to 80 belongs to the first step.
+            self.db.execute("UPDATE control SET base=?", (base,))
+            fresh = loop.snapshot(base, loop.DARK)
+            fresh["benchmarks"][0]["instructions"] = 100
+            with patch.object(loop, "run_gates"), patch.object(loop, "measurements", return_value=fresh), \
+                    patch.object(loop, "RUST", loop.DARK), patch.object(loop, "losses", return_value=[]), \
+                    patch.object(loop, "comparisons", return_value=[("example", 100, 50, 100)]), \
+                    patch.object(loop, "snapshot", return_value=fresh):
+                pipeline.measure_main(self.db, base, Path("."), None)
+            self.assertEqual(loop.counts(loop.main_snapshot(self.db, base))["example"], 100)
+            self.assertEqual(loop.instructions(base, "example"), 120)
+            for key, count in enumerate([80, 72], 1):
+                Path("src").mkdir(exist_ok=True)
+                Path("src/example").write_text(str(count))
+                git("add", "src")
+                pipeline.commit("change")
+                source = git("rev-parse", "HEAD")
+                self.db.execute("INSERT INTO results(job,title) VALUES(?,?)", (key, "[skip ci] example"))
+                row = dict(id=key, name="example", pr="url", head="original")
+                data = record(count, source)
+                with patch.object(loop, "run_gates"), patch.object(loop, "measurements", return_value=data), \
+                        patch.object(loop, "comparisons", side_effect=lambda _, doc, rust: [
+                            ("example", loop.counts(doc)["example"], 50, 100)]), \
+                        patch.object(loop, "RUST", loop.DARK):
+                    report = pipeline.record_step(self.db, dict(id=1), row, Path("."), None, key == 2, base)
+                self.assertIn("100 → 80" if key == 1 else "80 → 72", report)
+                self.assertEqual(git("rev-list", "--count", base + "..HEAD"), str(key))
+                self.assertEqual(loop.instructions("HEAD", "example"), count)
+                self.assertEqual(git("show", "HEAD:src/example"), str(count))
+                self.assertNotIn("[skip ci]", git("log", "-1", "--format=%s"))
+                self.assertEqual(git("rev-parse", "refs/optloop/measured/" + source), source)
+            self.assertIn("(-10.00%)", report)
+
+    def test_ordinary_pr_needs_explicit_queue_and_current_human_approval(self):
+        info = dict(state="OPEN", author=dict(login="writer"), baseRefName="main",
+                    headRefName="maintenance", headRefOid="one", title="Fix parsing",
+                    url="https://github.com/darklang/compiler/pull/42", isDraft=False,
+                    reviewDecision="APPROVED", mergeStateStatus="CLEAN",
+                    statusCheckRollup=[dict(context="ci/circleci: test", state="SUCCESS")])
+        approval = dict(user=dict(login="reviewer", type="User"), author_association="MEMBER",
+                        state="APPROVED", commit_id="one")
+        with patch.object(pipeline, "ordinary_info", return_value=info) as lookup, \
+                patch.object(loop, "herdr"), patch.object(loop, "output") as output:
+            pipeline.refresh_train(self.db)
+            lookup.assert_not_called()
+            pipeline.enqueue(self.db, 42)
+            self.assertIsNone(pipeline.ordinary_slot(self.db))
+            for invalid in [dict(user=dict(login="bot", type="Bot")), dict(commit_id="old"),
+                            dict(user=info["author"] | {"type": "User"}), dict(state="DISMISSED"),
+                            dict(author_association="CONTRIBUTOR")]:
+                output.return_value = json.dumps([[approval | invalid]])
+                pipeline.refresh_train(self.db)
+                self.assertIsNone(pipeline.ordinary_slot(self.db))
+            output.return_value = json.dumps([[approval]])
+            info["mergeStateStatus"] = "DIRTY"
+            pipeline.refresh_train(self.db)
+            self.assertIsNone(pipeline.ordinary_slot(self.db))
+            info["mergeStateStatus"] = "CLEAN"
+            pipeline.refresh_train(self.db)
+            self.assertEqual(pipeline.ordinary_slot(self.db)["number"], 42)
+            self.assertIn("Merge slot", loop.render_dashboard(self.db, 145))
+            with tempfile.TemporaryDirectory() as tmp, patch.object(pipeline, "integrate") as integrate:
+                pipeline.create_batch(self.db, [], "base")
+                pipeline.process(self.db, Path(tmp))
+                integrate.assert_not_called()
+            info["headRefOid"] = "two"
+            pipeline.refresh_train(self.db)
+            self.assertIsNone(pipeline.ordinary_slot(self.db))
+            self.assertIn("enqueue again", loop.render_dashboard(self.db, 145))
+            self.assertTrue(all(call.args[:2] == ("gh", "api") for call in output.call_args_list))
+
+    def test_discovery_cannot_enter_ordinary_merge_queue(self):
+        info = dict(state="OPEN", baseRefName="main", headRefName="opt/4-foo")
+        with patch.object(pipeline, "ordinary_info", return_value=info):
+            with self.assertRaises(ValueError):
+                pipeline.enqueue(self.db, 42)
+
     def test_ci_failure_then_merge(self):
         row = loop.reserve(self.db)
         loop.update(self.db, row, "PR", "url", "review")
         row = loop.job(self.db, row["id"])
-        info = dict(state="OPEN", statusCheckRollup=[{"conclusion": "FAILURE"}])
+        info = dict(state="OPEN", body="", headRefOid="head", statusCheckRollup=[{"conclusion": "FAILURE"}])
         with patch.object(loop, "herdr"), patch.object(loop, "cache_result"), \
                 patch.object(loop, "output", side_effect=[
                 json.dumps(info), json.dumps({"state": "MERGED"})]):
-            loop.check_pr(self.db, row, {})
+            loop.check_pr(self.db, row)
             self.assertEqual(loop.job(self.db, row["id"])["checks"], "CI failed")
-            loop.check_pr(self.db, row, {})
+            loop.check_pr(self.db, row)
             self.assertEqual(loop.job(self.db, row["id"])["state"], "merged")
 
 

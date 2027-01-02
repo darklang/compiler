@@ -140,7 +140,8 @@ Agents may run narrower checks while developing a change, but a change is not ve
 summaries and retains complete failed test output in the same directory. Search
 those artifacts for the relevant diagnostic instead of reading them in full.
 
-Target support is intentionally allowed to advance independently. A feature
+ARM64 compiler optimizations include x64 parity under the
+[agent change rules](../../AGENTS.md#change-rules). For other work, a feature
 developed for one target may land after that target's applicable tests and
 benchmarks pass; an architecture outside the declared scope is not an
 integration blocker. Cross-target parity work must name every target in scope
@@ -174,6 +175,12 @@ the equal-weight geometric `current/baseline` ratio is below 1. A smaller loss
 can pass only when every suite is equal or improved. The task agent must establish
 that such a loss cannot be avoided before handoff. Read-only verification does
 not modify tracked benchmark files.
+
+For the [Herdr optimization loop](optimization-loop.md), a discovery PR
+preserves the read-only verification measurements for review. Keep it
+frozen at that revision. The integration PR runs the checks again on
+current main and owns the recording step below for each optimization. Merge
+only the integration PR after review, preserving the individual commits.
 
 When a compiler change improves aggregate full-profile performance, run
 `./benchmarks/run_benchmarks.sh full` in recording mode and commit the updated

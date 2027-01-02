@@ -73,6 +73,22 @@ the report from the PR's Benchmarks section. Bring the branch up to date with
 `main` and rerun checks if the base has advanced. Add review fixes as commits
 on the existing branch.
 
+### Coordinating merges with optloop
+
+Ordinary PRs keep their own branch, checks and review. Only enqueue one on
+an explicit request from the maintainer. From the controller repository use
+`optloop enqueue 42` for PR #42. The [optimization loop](optimization-loop.md)
+reserves the next merge slot when a human maintainer approves the queued
+revision on GitHub and the PR is clean with passing checks. A maintainer
+merges the original PR through GitHub. A new head requires fresh approval
+and explicit re-enrollment. Use `optloop dequeue 42` to leave the queue.
+
+For optloop discovery PRs, review the frozen proposal without rebasing it.
+Their verified compiler and test changes reach main through the integration
+PR. Select **Create a merge commit** there to preserve every optimization
+and its measured results. Keep normal CircleCI checks on ordinary PRs,
+integration PRs and main.
+
 ## Record reproducible issues
 
 A compiler issue needs a minimal source reproduction, expected and actual

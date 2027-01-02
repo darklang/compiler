@@ -4,8 +4,13 @@ Run the controller in a dedicated Herdr shell on the Linux development host.
 It needs Python 3.11+, Git, Herdr, Codex, Agentglass, GitHub CLI access to
 `darklang/compiler`, and the ordinary build and benchmark tools. Keep this
 checkout available while workers are using the script. Alternatively install
-a stable copy with `install -m 755 scripts/optloop.py ~/.local/bin/optloop`
-and use `optloop` for the commands below.
+the three modules together and use `optloop` for the commands below.
+
+```sh
+mkdir -p ~/.local/lib/optloop ~/.local/bin
+install -m 755 scripts/optloop.py scripts/optloop_review.py scripts/optloop_integrate.py ~/.local/lib/optloop/
+ln -sfn ~/.local/lib/optloop/optloop.py ~/.local/bin/optloop
+```
 
 ```sh
 python3 scripts/optloop.py start --workers 2
@@ -19,12 +24,17 @@ repository, run any of the following commands with the same script.
 | Command | Effect |
 | --- | --- |
 | `status` or `dashboard` | Print a snapshot or watch for updates |
-| `pause` | Suspend dispatch and automatic rebase requests. Active agents continue. |
-| `resume` | Resume dispatch in the running controller |
+| `pause` | Stop new discoveries, reviews and batches. Running agents and checks can finish. |
+| `resume` | Resume reviews and integration. Discovery resumes automatically at eight outstanding candidates. |
 | `drain` | Stop dispatch, wait for current workers and switch to paused |
 | `prioritize fft` | Move an unassigned loss to the front |
 | `skip fft` | Exclude it from future assignments |
 | `show 1` | Read OPT 1's explanation, PR link, exact counts and both multiplier changes |
+| `enqueue 42` | Explicitly queue the current revision of ordinary PR #42 for a separate merge slot |
+| `dequeue 42` | Remove the reservation without changing the PR |
+| `approve ID HEAD "reason"` | Admit an exception for the exact revision printed by `show ID` after maintainer review |
+| `reject ID HEAD "reason"` | Remove that revision from consideration without closing its PR |
+| `retry-batch ID` | Retry a held integration after resolving the blocker |
 | `history fft` | Read progress, attempts and PR events |
 | `retry fft` | Requeue a skipped or completed investigation with its prior notes |
 | `retire 7 "workspace lost"` | Park an abandoned unpublished worker after checking its pane |
@@ -33,8 +43,16 @@ The controller polls Herdr every 20 seconds and refreshes main and GitHub
 roughly every 90 seconds. It starts with tinytemplate, fannkuch and mandelbrot
 when they are losses, then orders audited native full-profile losses by Dark
 instructions divided by Rust instructions. Equal ratios favor the larger
-absolute gap. Explicit priorities take precedence. Reruns require `retry`,
-even if a merged improvement leaves the workload behind Rust.
+absolute gap. Explicit priorities take precedence. After landing, a workload
+that still trails Rust can receive a different optimization. Workers get the
+earlier findings. Parked or closed attempts need an explicit `retry`.
+
+Discovery stops taking assignments above eight outstanding optimizations.
+At eight or fewer, the controller automatically fills available slots unless
+paused or draining. An open discovery PR counts once through review and
+integration, including when its author is updating it. A rejected candidate
+remains outstanding until closed. A merged batch retires all its members
+even if the original PRs are still open. Already running workers can finish.
 
 Each assignment gets a sibling worktree at the fetched main commit and a
 background workspace. Codex reports its phase and claims an area such as
@@ -42,22 +60,24 @@ background workspace. Codex reports its phase and claims an area such as
 related PRs and coordinate overlapping areas themselves. The three-hypothesis
 budget is part of the worker brief. Use the pane to redirect an agent or
 resolve a question. Herdr idle, unknown and blocked states retain the slot
-until the agent explicitly parks or publishes. Publishing frees a slot for
-the next loss even when several PRs are awaiting review. Rebasing a PR
-uses an active slot again. With two or more workers and losses still queued,
-at least one slot stays available for investigations. Use `start --workers 3`
-for the maximum of three active workers. The default is two.
+until the agent explicitly parks or publishes. Use `start --workers 3`
+for the maximum of three active discovery workers. The default is two.
+Review and integration share one separate serialized process.
 
 ## Reading the dashboard
 
 Each worker claims an area with a short explanation of the compiler change,
 for example `claim list-reuse "Reuse list nodes when their last owner releases them."`
 The explanation stays visible across phase updates. Once published, the
-dashboard shows the PR title or claim, the first sentence of its Solution
-section, the instruction change and the Dark/Rust and Dark/Roc multipliers.
+Overview shows the PR title or claim, instruction change and Dark/Rust
+multipliers. Press Tab or `o` for Operations, including worker states, the
+queue, discovery threshold and activity. Each tab keeps its scroll position.
+Use `b` to jump to benchmarks and `h` for PR history. The detailed `show ID`
+and `history NAME` commands retain both Rust and Roc measurements.
 The controller compares the published head with its merge base using the same
-reference counts on both sides. These numbers stay on screen during a rebase
-until the replacement head is published. Herdr notifications and workspace
+reference counts on both sides. The dashboard separates individual discovery
+results, the current integration batch and landed batches. Only measurements
+from main change its geometric means. Herdr notifications and workspace
 metadata include the comparisons. A custom workspace label is preserved.
 
 The main table ranks every full-profile workload by Dark/Rust instructions.
@@ -81,29 +101,97 @@ wheel, ↑/↓ or `j`/`k`. Page Up and Page Down move a screen at a time. Press
 your scroll position. `optloop status` prints all benchmarks at once.
 Redirected output omits terminal control sequences, and `NO_COLOR` disables color.
 
-## Verification and publication
+## Frozen discovery and admission
 
-Workers use `run COMMAND ARGS...` for expensive targeted commands. Two slots
-are shared across worktrees. Agentglass, load, process and memory checks may
-defer work further. A single worker at a time can run `verify`. This requires
-a clean committed change with the current main as an ancestor and benchmark
-files matching main. It runs the [host gates](verification.md), records the
-full native snapshot and regenerates reports. Logs are retained under
-`TestResults/optloop/<commit>/`. Investigate every loss and commit the
-generated results before running `publish "title" TestResults/pr.md`.
-Publication requires a recorded target improvement, the exact verified Git
-tree and unchanged base. The only permitted changes are in `src/`, `test/`,
-the native full Dark snapshot and generated reports. These checks cover
-the controller's commands. The interactive sessions still have ordinary
-shell access.
+Use `run COMMAND ARGS...` for expensive targeted commands. Two slots are
+shared across worktrees. Agentglass, load and memory checks may defer work.
+Only one full verification runs at a time. On a clean committed compiler
+change based on current main, `verify` runs the [host gates](verification.md)
+and the read-only full parent comparison. The controller reads the individual
+Cachegrind files from that run, checks the compiler revision, and saves the
+measurements alongside the queue. Logs stay in `TestResults/optloop/<commit>/`.
 
-Keep the worker pane open for PR maintenance. The controller checks CI and
-review status and asks an idle assigned worker to rebase when main advances.
-Follow the [review workflow](workflow.md), including checking the remote tip
-before rebasing, restoring generated files to the new base for verification,
-and supplying the saved tip via `publish ... --lease SHA` after a rewrite.
-Review feedback, CI failures and missing workers need attention in Herdr.
-The controller never merges or deletes worktrees.
+Discovery PRs are evidence for integration. Leave all tracked benchmark
+files unchanged. Prefix the discovery tip's commit subject with `[skip ci]`
+before verification. Use `publish "title" TestResults/pr.md` on that exact
+revision. Discovery PRs remain visible on GitHub and stay at their measured
+base when main advances. Only the discovery push carries the CircleCI skip
+marker. The integration branch and main run their normal pipelines.
+Old PRs with recorded snapshots remain eligible. Only compiler and test
+changes enter a batch. Keep raw experiments out of Git.
+
+A fresh read-only Codex review receives the source/test diff and PR evidence.
+The controller checks the PR head, verified tree, workload contract, CI and
+measurements. Only an exact verified discovery revision with the skip marker
+and saved local measurements may omit CircleCI. Earlier discovery PRs still
+require successful CircleCI tests, including native x64 for x64 backend edits.
+Any workload regression or absent target improvement
+fails admission. Automatic admission also requires all of the following.
+
+- At least 1% fewer target instructions or a 0.1% lower full-suite geometric
+  mean. For example, a 0.5% target win with a 0.2% suite win qualifies.
+- A general transformation, independent example, tests of semantic boundaries,
+  measured pass cost and at most 5% end-to-end compile-time growth on each
+  representative input. Missing evidence needs maintainer review.
+- ARM64 and x64 parity through the same shared transformation or equivalent
+  backend implementations. An ARM64-only patch requires review of existing
+  x64 coverage or a specific ISA constraint.
+- A low-risk independent assessment. Memory ownership, reference counting,
+  calling conventions and broad compiler changes need human review.
+
+Use `show ID` to see the reason and full revision. Approval applies only to
+that revision and evidence. A new head or edited PR body requires reassessment.
+An admission decision does not submit a GitHub approval. The controller and
+workers share a local trust boundary and normal shell access.
+
+## Ordinary PRs
+
+Only an explicit `enqueue` adds an ordinary PR. Wait for a GitHub approval on
+the pinned head from another human owner, member or collaborator. Drafts,
+conflicts, pending or failed checks, and unresolved change requests prevent
+a reservation. An updated head requires explicit enrollment again. Ready
+ordinary PRs get the next available slot in queue order before another
+optimization batch. An already published batch keeps its slot.
+
+This queue coordinates local publication. It cannot lock the GitHub merge
+button. The controller reads the original PR and review records. It never
+copies, commits, pushes, approves or merges ordinary changes. A maintainer
+merges the original PR through GitHub. Ordinary PRs retain their CI and do
+not count toward the discovery threshold.
+
+## Integration
+
+One worker takes up to five admitted proposals, including a smaller final
+group. It applies the compiler and test delta of each as a separate commit in
+a disposable worktree on current main. Source conflicts go to the review inbox.
+First, build and measure main itself and refresh the dashboard for that
+revision. A merged compiler change may have left the committed snapshot
+out of date. Use the fresh measurements for the first step and for the
+overall comparison. If main already improved from 120 to 100 instructions
+and the first step reaches 80, credit the optimization with a 20% win.
+The first generated report also includes the earlier change on main.
+Before applying the next change it builds the current compiler, measures the
+full suite against the preceding step and records the complete matching
+snapshot and generated reports. On the final step it runs all host gates
+against main and also checks the incremental change. Verification and
+recording must agree. Each target must improve in its own step and remain
+better than main. No workload may regress.
+
+The worker amends each temporary source commit to include that step's
+measurements. This gives one published commit per optimization. The recorder
+embeds the pre-amend SHA. The commit message names it as `Measured-Revision`
+and a local `refs/optloop/measured/<sha>` retains the exact measured source.
+Only the completed branch is pushed. The PR lists each step's target win,
+geometric means and every changed benchmark. For example, consecutive counts
+of 100, 80 and 72 show a 20% win followed by a 10% win.
+A failed group is split for isolation. A failing singleton goes to a maintainer.
+
+Only one integration PR is outstanding. When main advances, only that batch is
+rebuilt from its pinned revisions. A changed remote tip, external edits or a
+publication error stop the batch for inspection. A maintainer reviews CI and
+uses **Create a merge commit** via the [review workflow](workflow.md) to
+keep each step visible. The controller never merges or
+closes PRs. After merge, close superseded discovery PRs during cleanup.
 
 ## Recovery
 

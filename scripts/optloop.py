@@ -3,7 +3,9 @@
 
 import argparse
 import contextlib
+from concurrent.futures import ThreadPoolExecutor
 import fcntl
+import hashlib
 import io
 import json
 import os
@@ -25,6 +27,9 @@ import time
 import tty
 import unicodedata
 
+import optloop_review as review
+
+BACKLOG = 8
 REPO = "darklang/compiler"
 MAIN = "origin/main"
 ARCH = {"aarch64": "arm64", "amd64": "x86_64"}.get(platform.machine(), platform.machine())
@@ -130,6 +135,24 @@ def database(path):
           job INTEGER, head TEXT, base TEXT, recorded INTEGER, workloads INTEGER,
           rust_before REAL, rust_after REAL, roc_before REAL, roc_after REAL,
           PRIMARY KEY (job,head));
+        CREATE TABLE IF NOT EXISTS measured_main (
+          base TEXT, track TEXT, document TEXT NOT NULL, PRIMARY KEY(base,track));
+        CREATE TABLE IF NOT EXISTS evidence (
+          head TEXT PRIMARY KEY, base TEXT NOT NULL, document TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS assessments (
+          job INTEGER, head TEXT, decision TEXT NOT NULL, reason TEXT NOT NULL,
+          evidence TEXT NOT NULL, PRIMARY KEY(job,head));
+        CREATE TABLE IF NOT EXISTS train (
+          number INTEGER PRIMARY KEY, head TEXT NOT NULL, title TEXT NOT NULL,
+          state TEXT NOT NULL, detail TEXT NOT NULL, queued INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS batches (
+          id INTEGER PRIMARY KEY, state TEXT NOT NULL, base TEXT, head TEXT, pr TEXT,
+          detail TEXT NOT NULL, summary TEXT, size INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS batch_steps (
+          batch INTEGER, job INTEGER, head TEXT, summary TEXT,
+          PRIMARY KEY(batch,job));
+        CREATE TABLE IF NOT EXISTS members (
+          batch INTEGER, job INTEGER, head TEXT, PRIMARY KEY(batch,job));
         CREATE TABLE IF NOT EXISTS publications (
           job INTEGER PRIMARY KEY, opened INTEGER, closed INTEGER, outcome TEXT);
     """)
@@ -152,13 +175,23 @@ def control(db):
     return db.execute("SELECT * FROM control").fetchone()
 
 
-def refresh(db, base):
-    if control(db)["base"] == base and db.execute("SELECT 1 FROM scores LIMIT 1").fetchone():
+def main_snapshot(db, base):
+    row = db.execute("SELECT document FROM measured_main WHERE base=? AND track=?", (base, TRACK)).fetchone()
+    return json.loads(row[0]) if row else snapshot(base, DARK)
+
+
+def refresh(db, base, measured=None):
+    if measured is None and control(db)["base"] == base and db.execute("SELECT 1 FROM scores LIMIT 1").fetchone():
         return
-    dark, rust = snapshot(base, DARK), snapshot(base, RUST)
+    dark = measured if measured is not None else main_snapshot(db, base)
+    rust = snapshot(base, RUST)
     rows = list(losses(dark, rust, snapshot(base, "benchmarks/PARITY.json")))
     scores = comparisons(base, dark, rust)
     with transaction(db):
+        if measured is not None:
+            db.execute("INSERT OR REPLACE INTO measured_main VALUES(?,?,?)", (base, TRACK, json.dumps(measured)))
+            if control(db)["base"] != base:
+                return  # Main advanced while the batch was measuring its parent.
         db.execute("DELETE FROM scores")
         db.executemany("INSERT INTO scores VALUES(?,?,?,?)", scores)
         db.execute("UPDATE queue SET dark=NULL,rust=NULL")
@@ -170,17 +203,24 @@ def refresh(db, base):
 def pending(db):
     return db.execute("""SELECT *, dark*1.0/rust AS ratio FROM queue
         WHERE dark IS NOT NULL AND priority >= 0 AND name NOT IN
-        (SELECT name FROM jobs WHERE state != 'retried')
+        (SELECT name FROM jobs WHERE id IN (SELECT max(id) FROM jobs GROUP BY name)
+         AND state NOT IN ('retried','merged','integrated'))
         ORDER BY priority DESC, CASE name WHEN 'tinytemplate' THEN 1
         WHEN 'fannkuch' THEN 2 WHEN 'mandelbrot' THEN 3 ELSE 4 END,
         ratio DESC, dark-rust DESC, name""")
+
+
+def backlog(db):
+    return db.execute("SELECT count(*) FROM jobs WHERE state='review' OR "
+                      "(pr IS NOT NULL AND state IN (?,?,?))", LIVE).fetchone()[0]
 
 
 def reserve(db):
     with transaction(db):
         settings = control(db)
         active = db.execute("SELECT count(*) FROM jobs WHERE state IN (?,?,?)", LIVE).fetchone()[0]
-        if settings["mode"] != "running" or active >= settings["workers"]:
+        if (settings["mode"] != "running" or active >= settings["workers"]
+                or backlog(db) > BACKLOG):
             return None
         row = pending(db).fetchone()
         if row is None:
@@ -288,8 +328,68 @@ def clean_base():
     return base
 
 
+def counts(document):
+    rows = document["benchmarks"]
+    data = {r["name"]: r["instructions"] for r in rows}
+    if not data or len(data) != len(rows):
+        raise ValueError("Invalid benchmark membership")
+    return data
+
+
 def instructions(revision, name):
-    return {r["name"]: r["instructions"] for r in snapshot(revision, DARK)["benchmarks"]}[name]
+    return counts(snapshot(revision, DARK))[name]
+
+
+def gates(base, record=False):
+    commands = [["./build", "--ai"], ["./run-tests", "--ai"], ["dune", "runtest"],
+                ["python3", "scripts/check_compiled_leaks.py"],
+                ["./benchmarks/run_benchmarks.sh", "--verify-parent", "--parent", base, "full"]]
+    if record:
+        commands.extend([["./benchmarks/run_benchmarks.sh", "full"], ["./benchmarks/bench", "report"]])
+    return commands
+
+
+def run_gates(base, logs, status, record=False, intermediate=False):
+    logs.mkdir(parents=True, exist_ok=True)
+    for i, args in enumerate(gates(base, record)):
+        if intermediate and i in (1, 2, 3):
+            continue
+        while i and not capacity():
+            time.sleep(30)
+        status(shlex.join(args))
+        with (logs / f"{i}.log").open("w") as stream:
+            subprocess.run(args, stdout=stream, stderr=subprocess.STDOUT, check=True)
+
+
+def measurements(base, head, log):
+    # Read only this verification's results, never a previous run in the same worktree.
+    paths = re.findall(r"Results saved to: (.+)", ANSI.sub("", log.read_text()))
+    if len(paths) != 1:
+        raise ValueError("No unique benchmark results directory")
+    folder = Path(paths[0].strip()).resolve()
+    if (folder.parent != Path("benchmarks/results").resolve()
+            or (folder / "compiler_version.txt").read_text().splitlines()[0] != head):
+        raise ValueError("Results are not from this verification")
+    document = snapshot(base, DARK)
+    for r in document["benchmarks"]:
+        data = json.loads((folder / (r["name"] + "_cachegrind.json")).read_text())
+        counts = [v["instructions"] for v in data["results"] if v["language"] == "dark"]
+        if data["benchmark"] != r["name"] or len(counts) != 1 or type(counts[0]) is not int or counts[0] <= 0:
+            raise ValueError("Missing or invalid Dark measurement")
+        r["instructions"] = counts[0]
+    return document
+
+
+def candidate_snapshot(db, base, head):
+    row = db.execute("SELECT document FROM evidence WHERE head=? AND base=?", (head, base)).fetchone()
+    return json.loads(row[0]) if row else snapshot(head, DARK)
+
+
+def local_discovery(db, row, head):
+    # Missing CircleCI checks are only expected for an exact, locally verified discovery.
+    return bool(db.execute("SELECT 1 FROM evidence WHERE head=? AND base=?", (head, row["base"])).fetchone()
+                and git("rev-parse", head + "^{tree}") == row["verified"]
+                and git("log", "-1", "--format=%s", head).startswith("[skip ci] "))
 
 
 def verify(db, row, directory):
@@ -298,37 +398,23 @@ def verify(db, row, directory):
     with slot(directory, full=True):
         base = clean_base()
         head = git("rev-parse", "HEAD")
+        if not git("log", "-1", "--format=%s", head).startswith("[skip ci] "):
+            raise ValueError("Prefix the discovery tip subject with [skip ci] before verification")
         if git("diff", "--name-only", base, head, "--", "benchmarks"):
-            raise ValueError("Restore generated benchmarks to the current main version before verifying")
-        log_dir = Path("TestResults/optloop") / head
-        log_dir.mkdir(parents=True, exist_ok=True)
-        for i, args in enumerate([
-            ["./build", "--ai"], ["./run-tests", "--ai"], ["dune", "runtest"],
-            ["python3", "scripts/check_compiled_leaks.py"],
-            ["./benchmarks/run_benchmarks.sh", "--verify-parent", "--parent", base, "full"],
-            ["./benchmarks/run_benchmarks.sh", "full"],
-            ["./benchmarks/bench", "report"],
-        ]):
-            while i and not capacity():
-                time.sleep(30)
-            log = log_dir / f"{i}.log"
-            update(db, row, "verifying", shlex.join(args))
-            print(shlex.join(args), log, flush=True)
-            with log.open("w") as stream:
-                subprocess.run(args, stdout=stream, stderr=subprocess.STDOUT, check=True)
-        if git("rev-parse", "HEAD") != head:
-            raise ValueError("HEAD changed during verification")
-        # Save the exact measured tree without staging anything in the user's index.
-        changed = git("diff", "--name-only", "-z", "HEAD").split("\0")
-        if any(p and p not in REPORTS | {DARK} for p in changed):
+            raise ValueError("Discovery branches must leave benchmarks unchanged")
+        logs = Path("TestResults/optloop") / head
+        run_gates(base, logs, lambda cmd: update(db, row, "verifying", cmd))
+        if git("rev-parse", "HEAD") != head or git("status", "--porcelain"):
             raise ValueError("Source changes during verification")
-        tree = git("stash", "create")
-        tree = git("rev-parse", f"{tree or head}^{{tree}}")
-        before = instructions(base, row["name"])
-        after = instructions(tree, row["name"])
+        candidate = measurements(base, head, logs / "4.log")
+        tree = git("rev-parse", "HEAD^{tree}")
+        before = counts(main_snapshot(db, base))[row["name"]]
+        after = counts(candidate)[row["name"]]
         if after >= before:
-            raise ValueError("No recorded target improvement")
-        db.execute("UPDATE jobs SET verified=?,base=? WHERE id=?", (tree, base, row["id"]))
+            raise ValueError("No measured target improvement")
+        with transaction(db):
+            db.execute("INSERT OR REPLACE INTO evidence VALUES(?,?,?)", (head, base, json.dumps(candidate)))
+            db.execute("UPDATE jobs SET verified=?,base=? WHERE id=?", (tree, base, row["id"]))
         note = f"{before:,} → {after:,} ({after/before-1:+.2%})"
         references = db.execute("""SELECT rust,roc FROM scores,control
             WHERE scores.name=? AND control.base=?""", (row["name"], base)).fetchone()
@@ -340,18 +426,21 @@ def verify(db, row, directory):
 
 
 def publish(db, row, title, body, expected):
-    base = clean_base()
-    if base != row["base"] or git("rev-parse", "HEAD^{tree}") != row["verified"]:
-        raise ValueError("Tree or main changed. Reverify before publishing.")
+    base = row["base"]
+    if git("rev-parse", "HEAD^{tree}") != row["verified"] or git("status", "--porcelain"):
+        raise ValueError("Tree changed. Reverify before publishing.")
     if not row["area"]:
         raise ValueError("Claim an optimization area first")
     branch = row["branch"]
     head = git("rev-parse", "HEAD")
-    candidate = snapshot(head, DARK)
+    check_diff(base, head)
+    if not local_discovery(db, row, head):
+        raise ValueError("No verified discovery measurements for this exact revision")
+    candidate = candidate_snapshot(db, base, head)
     scores = db.execute("SELECT scores.* FROM scores,control WHERE control.base=?", (base,)).fetchall()
     if not scores:
         # A worker may have fetched main ahead of the controller's next poll.
-        scores = comparisons(base, snapshot(base, DARK), snapshot(base, RUST))
+        scores = comparisons(base, main_snapshot(db, base), snapshot(base, RUST))
     opts = []
     if expected:
         if not row["pr"]:
@@ -421,10 +510,15 @@ def brief(db, row):
 AGENTS.codex.md. You are authorized to implement, verify, commit and open a ready
 PR via this controller. Never merge. No subagents. Do not edit benchmark programs,
 references, inputs, profiles, infrastructure or measurements by hand. Only compiler
-src/, test/ and generated native full results may change. Check open PRs for overlap.
+src/ and test/ may change. Check open PRs for overlap.
 Profile the actual overhead vs Rust. Identify a general compiler optimization, never
 special-case names, constants or inputs. Demonstrate applicability on an independent
 small program, include semantic boundary tests and time the compiler pass per docs.
+Apply ARM64 optimizations on x64 too. Prefer a shared pass. For an ARM64
+backend change implement the analogous x64 optimization, run appropriate
+checks on both architectures and document evidence in the PR. If x64
+already does this or an ISA difference prevents parity, cite the specific
+implementation or constraint and flag it for human review.
 Use at most three distinct hypotheses. If unsuccessful, save temporary patches in
 ignored artifacts, report measurements and retry conditions, park and finish.
 Controller commands use this absolute prefix from your worktree root on every call:
@@ -438,17 +532,23 @@ O={shlex.quote(str(Path(__file__).resolve()))}  (use python3 "$O" ... each time)
   that never touch the stack." Reclaim if the approach changes. If already claimed,
   redirect or park. Other claims: {list(map(tuple, claims))}.
 - The controller computes the percentage and before/after Dark/Rust and Dark/Roc
-  multipliers from the full verified snapshots. Discuss the measured change against
+  multipliers from the full verified measurements. Discuss the measured change against
   BOTH references in the PR and completion report. Note unavailable comparisons.
 - Use python3 "$O" run COMMAND ARGS... for ALL expensive targeted builds, tests
   and benchmarks (redirect verbose output to TestResults/). Respect host capacity.
 - Review and commit code/tests, sync with origin/main per repo instructions, then
   ensure benchmarks/ matches main (including before re-verifying after a rebase).
-  python3 "$O" verify runs all host gates, --verify-parent full and recording
-  serialized. Inspect TestResults/optloop/<commit>/ logs and investigate all losses.
-  Commit generated results separately. Reverify if sources or main change.
-- Only publish with python3 "$O" publish "title" TestResults/pr.md (use PR template,
+  Begin the last discovery commit subject with [skip ci] before verification.
+  Push only via the controller. Discovery PRs stay visible without CircleCI.
+  python3 "$O" verify runs all host gates and --verify-parent full. Inspect the
+  logs and use the exact measurements. Never record or commit benchmark files.
+  Document an independent program, semantic boundaries, measured pass time and
+  before/after whole-compiler times for representative inputs in the PR body.
+- Publish only via python3 "$O" publish "title" TestResults/pr.md (use PR template,
   measurements, base and exact validation). No direct push or gh pr create.
+  Label the PR as a frozen discovery candidate for batch integration. Do not
+  merge, refresh or rebase a published discovery branch automatically.
+- If repeating a landed workload, pursue a distinct remaining bottleneck.
 - If no viable change: python3 "$O" park "hypotheses, measurements, reasons, retry condition".
   Otherwise finish after publication. Leave decisions to the maintainer.
 Prior notes for this workload: {list(r[0][:300] for r in history)}"""
@@ -535,8 +635,8 @@ def backfill_means(db):
     for row in rows.fetchall():
         try:
             base = row["base"]
-            scores = comparisons(base, snapshot(base, DARK), snapshot(base, RUST))
-            candidate = snapshot(row["head"], DARK)
+            scores = comparisons(base, main_snapshot(db, base), snapshot(base, RUST))
+            candidate = candidate_snapshot(db, base, row["head"])
             with transaction(db):
                 record_means(db, row, row["head"], base, scores, candidate, row["recorded"])
         except (RuntimeError, ValueError, KeyError, OSError, subprocess.SubprocessError) as exc:
@@ -557,10 +657,10 @@ def cache_result(db, row, info):
     if info["state"] != "OPEN":
         return
     base = git("merge-base", head, control(db)["base"])
-    dark = snapshot(base, DARK)
+    dark = main_snapshot(db, base)
     scores = comparisons(base, dark, snapshot(base, RUST))
     _, before, rust, roc = next(r for r in scores if r[0] == row["name"])
-    candidate = snapshot(head, DARK)
+    candidate = candidate_snapshot(db, base, head)
     if dark["track"] != candidate["track"] or dark["contract_sha256"] != candidate["contract_sha256"]:
         raise ValueError("Incompatible PR workload contract")
     after = next(r["instructions"] for r in candidate["benchmarks"] if r["name"] == row["name"])
@@ -595,6 +695,10 @@ def show_job(db, key):
         print("No published result yet.")
         return
     print(r["title"])
+    decision = db.execute("SELECT * FROM assessments WHERE job=? AND head=?", (key, r["head"])).fetchone()
+    if decision:
+        print(f"Admission   {decision['decision']} · {decision['reason']}")
+        print(f"Revision    {r['head']}")
     if r["solution"]:
         print("\n" + textwrap.fill(r["solution"], width=min(96, shutil.get_terminal_size().columns)))
     print(f"\n{TRACK} · PR base {r['base'][:9]} → {r['head'][:9]}")
@@ -610,20 +714,7 @@ def show_job(db, key):
     print(f"\nCurrent status   {row['checks'] if row['state']=='review' else row['phase']}")
 
 
-def can_rebase(db):
-    settings = control(db)
-    if settings["mode"] != "running":
-        return False
-    active, rebases = db.execute("SELECT count(*),count(pr) FROM jobs WHERE state IN (?,?,?)",
-                                 LIVE).fetchone()
-    if active >= settings["workers"]:
-        return False
-    # Keep one investigation moving when a merge makes several PRs stale at once.
-    return (settings["workers"] == 1 or rebases < settings["workers"] - 1
-            or pending(db).fetchone() is None)
-
-
-def check_pr(db, row, agents):
+def check_pr(db, row):
     info = json.loads(output("gh", "pr", "view", row["pr"], "--json",
                             "state,mergeStateStatus,reviewDecision,statusCheckRollup,isDraft,title,body,headRefOid"))
     try:
@@ -644,31 +735,15 @@ def check_pr(db, row, agents):
         status = "CI failed"
     elif info["reviewDecision"] == "CHANGES_REQUESTED":
         status = "changes requested"
-    elif results and results <= {"SUCCESS", "SKIPPED", "NEUTRAL"}:
-        status = "waiting for review"
-        if (info["reviewDecision"] == "APPROVED" and info["mergeStateStatus"] == "CLEAN"
-                and not info["isDraft"]):
-            status = "ready for merge decision"
-    if row["base"] != control(db)["base"]:
-        status = "needs rebase"
     elif info.get("isDraft"):
         status = "draft"
-    elif info.get("mergeStateStatus") == "DIRTY":
-        status = "conflicts"
+    elif review.ci_ready(info, local_discovery=local_discovery(db, row, info["headRefOid"])):
+        status = "verified"
+    db.execute("""DELETE FROM assessments WHERE job=? AND (head!=? OR evidence!=?)""",
+               (row["id"], info["headRefOid"], hashlib.sha256(info["body"].encode()).hexdigest()))
     if status != row["checks"]:
         db.execute("UPDATE jobs SET checks=? WHERE id=?", (status, row["id"]))
-        event(db, row["id"], f"{row['name']} · {status} · {row['pr']}", status != "waiting for CI")
-    agent = agents.get(row["pane"])
-    if (status == "needs rebase" and agent
-            and agent["agent_status"] in ("done", "idle") and agent.get("interactive_ready")
-            and can_rebase(db)):
-        herdr("agent", "prompt", row["pane"], f"""Refresh your PR {row['pr']} against origin/main.
-Follow AGENTS.codex.md rebase rules, including fetching the topic and saving
-the verified expected SHA before rebase. Stop on shared history or remote changes.
-Regenerate reports per policy, reverify and publish to the SAME PR via the
-controller as before, appending --lease EXPECTED_SHA only for a rewritten tip.
-Never merge. If superseded, report blocked and explain.""")
-        update(db, row, "syncing", "Refreshing PR against main")
+        event(db, row["id"], f"{row['name']} · {status} · {row['pr']}", status in ("CI failed", "changes requested"))
 
 
 def monitor(db, poll_prs):
@@ -680,11 +755,9 @@ def monitor(db, poll_prs):
         if agent and agent.get("name") != f"opt-{key}-{row['name']}"[:32]:
             agent = None
         status = agent["agent_status"] if agent else "missing"
-        # Recheck a stale PR as soon as a slot frees up, before filling it with new work.
-        if row["pr"] and (poll_prs or (row["state"] == "review"
-                                      and row["checks"] == "needs rebase" and can_rebase(db))):
+        if poll_prs and row["pr"]:
             try:
-                check_pr(db, row, agents if agent else {})
+                check_pr(db, row)
             except (RuntimeError, ValueError, KeyError, OSError, subprocess.SubprocessError) as exc:
                 event(db, key, f"Could not refresh PR: {exc}")
         if row["workspace"] and agent:
@@ -759,18 +832,17 @@ def readable(note):
 def benchmark_grid(scores, active, width, paint):
     """Fill panels downwards in descending Dark/Rust order."""
     name_width = max(9, max(len(r["name"]) for r in scores))
-    ratio_width = max(8, max((len(f"↑{r['dark']/r[key]:.3f}×")
-                              for r in scores for key in ("rust", "roc") if r[key]), default=0))
-    compact = name_width + 2 + 2 * (ratio_width + 1)
+    ratio_width = max([8] + [len(f"↑{r['dark']/r['rust']:.3f}×") for r in scores if r["rust"]])
+    compact = name_width + 3 + ratio_width
     columns = 2 if width >= 2 * compact + 3 else 1
     height = (len(scores) + columns - 1) // columns
     panel = (width - 3 * (columns - 1)) // columns
-    # Drop raw counts in smaller panes before sacrificing either comparison.
+    # Drop raw counts in smaller panes before the multiplier.
     fields = {k: 2 + max(len(k), max(len(f"{r[k] or 0:,}") for r in scores))
-              for k in ("dark", "rust", "roc")}
+              for k in ("dark", "rust")}
     if panel < compact + sum(fields.values()):
         fields = {"dark": fields["dark"]} if panel >= compact + fields["dark"] else {}
-    label_width = panel - 2 - 2 * (ratio_width + 1) - sum(fields.values())
+    label_width = panel - 3 - ratio_width - sum(fields.values())
 
     def ratio(dark, reference):
         if not reference:
@@ -784,11 +856,11 @@ def benchmark_grid(scores, active, width, paint):
         label = paint("● " + label, SKY, True) if name in active else "  " + label
         values = "".join(paint((f"{r[k]:,}" if r[k] else "—").rjust(n), MUTED)
                          for k, n in fields.items())
-        return label + values + " " + ratio(r["dark"], r["rust"]) + " " + ratio(r["dark"], r["roc"])
+        return label + values + " " + ratio(r["dark"], r["rust"])
 
     headings = "  " + "Benchmark".ljust(label_width)
     headings += "".join(k.title().rjust(n) for k, n in fields.items())
-    headings += " " + "vs Rust".rjust(ratio_width) + " " + "vs Roc".rjust(ratio_width)
+    headings += " " + "vs Rust".rjust(ratio_width)
     divider = paint(" │ ", MUTED)
     lines = [divider.join([paint(headings, SKY, True)] * columns)]
     for i in range(height):
@@ -798,7 +870,11 @@ def benchmark_grid(scores, active, width, paint):
     return lines
 
 
-def render_dashboard(db, width, color=False, history=10):
+def dashboard_note(text):
+    return re.sub(r"\s*(?:·\s*)?(?:vs\s+)?Roc\s+(?:[\d.]+×|—)(?:\s*→\s*(?:[\d.]+×|—))?", "", readable(text))
+
+
+def render_dashboard(db, width, color=False, history=10, operations=False):
     def paint(text, tone, bold=False):
         if not color:
             return text
@@ -812,90 +888,120 @@ def render_dashboard(db, width, color=False, history=10):
     c = control(db)
     age = int(time.time()) - c["heartbeat"]
     health = "No heartbeat" if not c["heartbeat"] else "Controller offline?" if age > 150 else f"Updated {age}s ago"
-    jobs = db.execute("""SELECT * FROM jobs WHERE state IN ('active','attention','starting','review')
-                         ORDER BY state='review',id""").fetchall()
+    jobs = db.execute("""SELECT jobs.*,a.decision,a.reason FROM jobs
+        LEFT JOIN results r ON r.job=jobs.id
+        LEFT JOIN assessments a ON a.job=jobs.id AND a.head=r.head
+        WHERE state IN ('active','attention','starting','review')
+        ORDER BY state='review',CASE a.decision WHEN 'approved' THEN 0 WHEN 'human' THEN 1
+        WHEN 'rejected' THEN 3 ELSE 2 END,id""").fetchall()
     scores = db.execute("""SELECT * FROM scores ORDER BY dark*1.0/rust DESC, name""").fetchall()
     active = {r["name"] for r in jobs if r["state"] != "review"}
-    opened, merged = db.execute("""SELECT count(*) FILTER (WHERE opened>=unixepoch('now','-6 hours')),
-        count(*) FILTER (WHERE outcome='merged' AND closed>=unixepoch('now','-6 hours'))
-        FROM publications""").fetchone()
-    parked = db.execute("""SELECT count(*) FROM jobs WHERE state='parked'
-                           AND updated>=unixepoch('now','-6 hours')""").fetchone()[0]
-    mode = paint("● " + c["mode"].upper(), MINT if c["mode"] == "running" else GOLD, True)
-    summary = f"{len(active)}/{c['workers']} workers   {sum(bool(r['pr']) for r in jobs)} open PRs"
-    lines = [paint("⚡ OPTLOOP", LILAC, True) + "   " + mode + "   "
-             + (summary + "   " if width >= 68 else "") + paint(health, CORAL if age > 150 else MUTED)]
-    track = TRACK if width >= 94 else ARCH
-    stats = f"Last 6h   {opened} opened   {merged} merged   {parked} parked"
-    lines.append(paint(f"   {track}  ·  main {c['base'][:9]}  ·  {stats}" if width >= 76 else summary, MUTED))
-    if scores:
-        rust_mean, roc_mean = geometric_means(scores)
-        lines.append(paint("   Main geometric mean", SKY, True)
+    outstanding = backlog(db)
+    tabs = [paint(f"[{name}]" if operations == selected else name,
+                  SKY if operations == selected else MUTED, operations == selected)
+            for name, selected in (("Overview", False), ("Operations", True))]
+    lines = [paint("⚡ OPTLOOP", LILAC, True) + "   " + "   ".join(tabs)
+             + (paint("    " + c["mode"].upper(), MINT if c["mode"] == "running" else GOLD)
+                if width >= 50 else "")]
+    if operations:
+        stats = db.execute("""SELECT count(*) FILTER (WHERE opened>=unixepoch('now','-6 hours')),
+            count(*) FILTER (WHERE outcome='merged' AND closed>=unixepoch('now','-6 hours'))
+            FROM publications""").fetchone()
+        lines.append(paint(f"  {TRACK}   main {c['base'][:9]}   {health}", CORAL if age > 150 else MUTED))
+        lines.append(f"  {len(active)}/{c['workers']} workers   {outstanding} outstanding")
+        lines.append(paint(f"  Last 6h   {stats[0]} opened   {stats[1]} landed", MUTED))
+        if outstanding > BACKLOG and c["mode"] == "running":
+            lines.append(paint(f"  Discovery resumes at {BACKLOG} outstanding", GOLD, True))
+        lines.extend(["", section("🔧 WORKERS")])
+        for r in jobs:
+            if r["state"] != "review":
+                lines.extend([f"  OPT {r['id']}  {r['name']}  {r['workspace'] or ''}   {r['phase']}",
+                              paint("    " + dashboard_note(r["note"]), MUTED), ""])
+        queue = "   ·   ".join(r["name"] for r in pending(db).fetchmany(6))
+        lines.append(paint("  Next   ", GOLD) + (queue or "Queue empty"))
+    elif scores:
+        rust_mean, _ = geometric_means(scores)
+        lines.append(paint("  Main geometric mean", SKY, True)
                      + paint(f"   vs Rust {multiple(rust_mean)}", GOLD, True)
-                     + ("   " if width >= 68 else "\n   ") + paint(f"vs Roc {multiple(roc_mean)}", LILAC, True)
-                     + (paint(f"   ·   {len(scores)} workloads", MUTED) if width >= 92 else ""))
-    lines.append(section("🔧 OPTIMIZATIONS", paint("   Last published PR vs its base   ·   optloop show ID", MUTED)
-                         if width >= 74 else ""))
+                     + (paint(f"   ·   {len(scores)} workloads", MUTED) if width >= 68 else ""))
+    batches = db.execute("""SELECT * FROM batches WHERE state IN ('queued','building','published','held')
+                            ORDER BY state='queued',id""").fetchall()
+    ordinary = db.execute("""SELECT * FROM train WHERE state IN ('waiting','ready','changed')
+                            ORDER BY state!='ready',queued,number""").fetchall()
+    if batches or ordinary:
+        lines.extend(["", section("🚂 INTEGRATION")])
+    occupied = any(b["pr"] for b in batches)
+    for row in ordinary:
+        ready = row["state"] == "ready"
+        label = "Next" if ready and occupied else "Merge slot" if ready else row["detail"]
+        lines.append(paint(f"  #{row['number']}   {label}   ", MINT if ready else GOLD)
+                     + row["title"])
+        occupied = occupied or ready
+    for batch in batches:
+        members = db.execute("SELECT job FROM members WHERE batch=? ORDER BY job", (batch["id"],))
+        names = ", ".join(str(m[0]) for m in members)
+        pr = " #" + batch["pr"].split("/")[-1] if batch["pr"] else ""
+        line = f"  Batch {batch['id']}{pr} · OPT {names} · {batch['state']}"
+        if operations or batch["state"] in ("held", "published"):
+            line += "   " + dashboard_note(batch["detail"])
+        lines.append(paint(line, GOLD if batch["state"] == "held" else SKY, True))
+        if batch["summary"]:
+            lines.append("    " + paint(dashboard_note(batch["summary"]), MINT))
+    if operations:
+        lines.extend(["", section("🕒 ACTIVITY", paint("   UTC", MUTED))])
+        for r in db.execute("""SELECT time(timestamp,'unixepoch') t,job,message FROM events
+                               WHERE message NOT LIKE '% · geometric mean · %'
+                               ORDER BY timestamp DESC,rowid DESC LIMIT ?""", (history,)):
+            lines.append(paint(f"  {r['t']}   ", MUTED) + dashboard_note(r["message"]))
+        return "\n".join(clip(line, width) for line in lines)
+    landed = db.execute("SELECT * FROM batches WHERE state='merged' ORDER BY id DESC LIMIT 5").fetchall()
+    if landed:
+        lines.extend(["", section("✅ LANDED")])
+        for b in landed:
+            lines.append(paint(f"  Batch {b['id']}  #{b['pr'].split('/')[-1]}   {dashboard_note(b['summary'])}", MINT))
+    headings = {"active": "🔬 INVESTIGATING", "approved": "🟢 APPROVED", "human": "🟡 NEEDS YOUR REVIEW",
+                "rejected": "🔴 REJECTED", "waiting": "🔍 AWAITING CHECKS OR REVIEW"}
+    previous = None
     for job_row in jobs:
         review = job_row["state"] == "review"
-        phase = (job_row["checks"] or "checking CI") if review else job_row["phase"]
-        if not review and job_row["status"] in ("missing", "idle", "done", "unknown", "blocked"):
-            phase = f"{job_row['status']} · {phase}"
-        tone = LILAC if review else SKY
-        if phase in ("improved", "verified", "ready for merge decision"):
-            tone = MINT
-        elif any(word in phase for word in ("blocked", "failed", "error", "conflicts", "missing")):
-            tone = CORAL
-        elif phase.startswith(("waiting", "needs", "idle", "unknown", "done", "changes")):
-            tone = GOLD
-        pr = f"PR #{job_row['pr'].rsplit('/', 1)[-1]}" if job_row["pr"] else ""
+        group = "active"
+        if review:
+            group = (job_row["decision"] or "waiting") if job_row["checks"] == "verified" else "waiting"
+        lines.append("")
+        if group != previous:
+            lines.append(section(headings[group]))
+            previous = group
         r = result(db, job_row["id"])
-        label = f"  OPT {job_row['id']:<3} {job_row['name']:<16}"
-        phase = readable(phase[:1].upper() + phase[1:])
-        line = paint(label, SKY, True) + paint(f"{pr:<9}", LILAC) + paint(phase.ljust(17), tone, True)
-        if width >= 90:
-            line += paint(f" {job_row['workspace'] or '…':<5}", MUTED)
-        description = proposal(db, job_row) or (r["title"] if r else readable(job_row["note"]))
-        if width >= 112:
-            lines.append(line + "  " + description)
+        pr = "  #" + job_row["pr"].rsplit("/", 1)[-1] if job_row["pr"] else ""
+        label = paint(f"  OPT {job_row['id']:<3} {job_row['name']:<16}", SKY, True) + paint(pr, LILAC)
+        description = proposal(db, job_row) or (r["title"] if r else dashboard_note(job_row["note"]))
+        if width >= 100:
+            lines.append(label + "   " + description)
         else:
-            lines.extend([line, "    " + description])
-        if not r and job_row["phase"] == "verified":
-            lines.append("    " + paint(job_row["note"], MINT))
+            lines.extend([label, "    " + description])
         if r:
-            if r["solution"] and width >= 112:
-                lines.append("    " + paint(r["solution"].split(". ")[0].rstrip(".") + ".", MUTED))
             delta = paint(improvement(r), MINT if r["after"] < r["before"] else CORAL, True)
             rust = paint(f"vs Rust  {change(r, 'rust')}", GOLD)
-            roc = paint(f"vs Roc  {change(r, 'roc')}", LILAC)
-            if width >= 68:
-                detail = f"    {delta}    {rust}    {roc}"
-                if width >= 112:
-                    detail += paint(f"    {r['before']:,} → {r['after']:,} instructions   ·   base {r['base'][:9]}", MUTED)
-                lines.append(detail)
-            else:
-                lines.extend([f"    {delta}   {rust}", f"              {roc}"])
-    if not jobs:
-        lines.append(paint("  No active investigations", MUTED))
-    queue = "   ·   ".join(r["name"] for r in pending(db).fetchmany(6 if width >= 99 else 3))
-    lines.append(paint("  Next   ", GOLD, True) + (queue or "Queue empty"))
-    lines.append("")
+            lines.append(f"    {delta}   {rust}" + (paint(f"   {r['before']:,} → {r['after']:,}", MUTED)
+                         if width >= 76 else ""))
+        if group in ("human", "rejected"):
+            lines.append(paint("    " + dashboard_note(job_row["reason"]), GOLD if group == "human" else CORAL))
+        if group == "waiting":
+            if job_row["checks"] != "verified":
+                lines.append(paint("    " + (job_row["checks"] or "Waiting for CI"), MUTED))
     if scores:
-        def wins(key):
-            valid = [r for r in scores if r[key]]
-            return f"{sum(r['dark'] < r[key] for r in valid)}/{len(valid)}" if valid else "—"
-
-        grid = benchmark_grid(scores, active, width, paint)
-        summary = f"   Dark wins   Rust {wins('rust')}   ·   Roc {wins('roc')}"
-        lines.append(section(f"📊 MAIN · {len(scores)} BENCHMARKS", summary if width >= 75 else ""))
-        legend = paint("↓ fewer", MINT) + "   " + paint("↑ more", CORAL)
-        lines.append("  " + legend + ("   Dark / reference instructions   ·   " + paint("● active", SKY)
-                                      if width >= 65 else "   instructions")
-                     + (paint("   ·   Roc is informational", MUTED) if width >= 97 else ""))
-        lines.extend(grid)
-    else:
-        lines.append(section("📊 BENCHMARKS"))
-        lines.append("  Waiting for the first snapshot from main")
+        valid = [r for r in scores if r["rust"]]
+        wins = sum(r["dark"] < r["rust"] for r in valid)
+        lines.extend(["", section("📊 BENCHMARKS", paint(f"   {wins}/{len(valid)} ahead of Rust", MUTED))])
+        lines.extend(benchmark_grid(scores, active, width, paint))
+    steps = db.execute("""SELECT s.*,j.name,b.state FROM batch_steps s JOIN jobs j ON s.job=j.id
+                          JOIN batches b ON b.id=s.batch WHERE b.state IN ('published','merged')
+                          ORDER BY b.id DESC,s.job DESC LIMIT ?""", (history,)).fetchall()
+    if steps:
+        lines.extend(["", section("📈 INTEGRATION HISTORY")])
+        for step in steps:
+            lines.append(paint(f"  {step['head'][:9]}  {step['name']:<16} ", SKY)
+                         + dashboard_note(step["summary"]) + paint("   " + step["state"], MUTED))
     changes = db.execute("""SELECT changes.*,jobs.name,jobs.pr,strftime('%m-%d %H:%M',recorded,'unixepoch') t
                             FROM changes JOIN jobs ON jobs.id=changes.job
                             ORDER BY recorded DESC,changes.rowid DESC LIMIT ?""", (history,)).fetchall()
@@ -905,31 +1011,14 @@ def render_dashboard(db, width, color=False, history=10):
             pr = r["pr"].rsplit("/", 1)[-1] if r["pr"] else "—"
             title = paint(f"  OPT {r['job']:<3} {r['name']:<16} #{pr:<5}", SKY)
             rust = paint(f"Rust {mean_change(r, 'rust')}", GOLD)
-            roc = paint(f"Roc {mean_change(r, 'roc')}", LILAC)
-            revision = paint(f"{r['base'][:9]} → {r['head'][:9]}", MUTED)
-            if width >= 100:
-                line = f"{title}  {rust}    {roc}"
-                if width >= 124:
-                    line += f"    {revision}"
-                if width >= 138:
+            if width >= 73:
+                line = f"{title}  {rust}"
+                if width >= 100:
                     line += paint(f"    {r['t']} UTC", MUTED)
                 lines.append(line)
             else:
-                lines.append(f"{title}  {revision}")
-                lines.extend([f"    {rust}  {roc}"] if width >= 65 else [f"    {rust}", f"    {roc}"])
-    lines.extend(["", section("🕒 RECENT ACTIVITY", paint("   UTC", MUTED))])
-    for r in db.execute("""SELECT time(timestamp,'unixepoch') t,job,message FROM events
-                           WHERE message NOT LIKE '% · geometric mean · %'
-                           ORDER BY timestamp DESC,rowid DESC LIMIT ?""", (history,)):
-        parts = r["message"].split(" · ", 2)
-        line = paint(f"  {r['t']}   ", MUTED)
-        if r["job"] and len(parts) == 3:
-            name, phase, detail = parts
-            line += paint(f"{name:<17}", SKY) + paint(f"{readable(phase):<16}", LILAC) + readable(detail)
-        else:
-            line += readable(r["message"])
-        lines.append(line)
-    return "\n".join(clip(part, width) for line in lines for part in line.split("\n"))
+                lines.extend([title, f"    {rust}"])
+    return "\n".join(clip(line, width) for line in lines)
 
 
 def display_options():
@@ -959,13 +1048,14 @@ def scroll(offset, keys, lines, height):
     last = max(0, len(lines) - height)
     steps = {b"j": 1, b"k": -1, b"\033[B": 1, b"\033[A": -1,
              b"\033[6~": height, b"\033[5~": -height, b" ": height}
-    for key in re.findall(rb"\x1b\[(?:<[0-9;]+[Mm]|[56]~|[ABHF])|[jk gGh]", keys):
+    for key in re.findall(rb"\x1b\[(?:<[0-9;]+[Mm]|[56]~|[ABHF])|[jk gGhb]", keys):
         if key in (b"g", b"\033[H"):
             offset = 0
         elif key in (b"G", b"\033[F"):
             offset = last
-        elif key == b"h":
-            offset = next((i for i, line in enumerate(lines) if "PR HISTORY" in line), last)
+        elif key in (b"h", b"b"):
+            title = "HISTORY" if key == b"h" else "BENCHMARKS"
+            offset = next((i for i, line in enumerate(lines) if title in line), last)
         elif key.startswith(b"\033[<64;"):
             offset -= 3
         elif key.startswith(b"\033[<65;"):
@@ -976,67 +1066,94 @@ def scroll(offset, keys, lines, height):
     return min(last, max(0, offset))
 
 
-def watch(db, interactive, offset, interval):
+def watch(db, interactive, view, interval):
+    operations, offsets = view
     if not interactive:
         print(render_dashboard(db, *display_options()), flush=True)
         time.sleep(interval)
-        return offset
+        return view
     deadline = time.monotonic() + interval
     size = None
     keys = b""
     while True:
         current = shutil.get_terminal_size()
+        if b"\t" in keys or b"o" in keys:
+            operations = not operations
+            size = None
+        elif operations and keys in (b"b", b"h"):
+            operations = False
+            size = None
         if current != size or keys:
             if current != size:
                 size = current
                 width, color = display_options()
                 height = max(1, size.lines - 1)
-                lines = render_dashboard(db, width, color, history=100).splitlines()
-            offset = scroll(offset, keys, lines, height)
+                lines = render_dashboard(db, width, color, history=100, operations=operations).splitlines()
+            offset = scroll(offsets[operations], keys, lines, height)
+            offsets[operations] = offset
             visible = lines[offset:offset + height]
             footer = (f"  {offset + 1}–{offset + len(visible)} / {len(lines)}   "
-                      "↑↓ scroll   PgUp/PgDn   h history   g top   G end   ·   Ctrl-C exit")
+                      "Tab switch   ↑↓ scroll   b benchmarks   h history   g top")
             footer = clip(footer, width)
             if color:
                 footer = f"\033[38;5;{SKY}m{footer}\033[0m"
             print("\033[H" + "\033[K\n".join(visible + [footer]) + "\033[J", end="", flush=True)
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            return offset
+            return operations, offsets
         ready, _, _ = select.select([sys.stdin], [], [], min(1, remaining))
         keys = os.read(sys.stdin.fileno(), 1024) if ready else b""
         if ready and not keys:
             raise KeyboardInterrupt
 
 
+def update_controller(directory, poll):
+    # GitHub can take several seconds per PR. Keep terminal input responsive.
+    with contextlib.closing(database(directory / "queue.sqlite")) as db:
+        if poll:
+            import optloop_integrate as integration
+            refresh(db, fetch())
+            integration.refresh_train(db)
+        monitor(db, poll)
+        if row := reserve(db):
+            try:
+                launch(db, row)
+            except (OSError, ValueError, RuntimeError, KeyError, subprocess.TimeoutExpired) as exc:
+                update(db, row, "launch error", str(exc), "attention", True)
+                db.execute("UPDATE control SET mode='paused'")
+        if control(db)["mode"] == "draining" and not db.execute(
+                "SELECT 1 FROM jobs WHERE state IN (?,?,?)", LIVE).fetchone():
+            db.execute("UPDATE control SET mode='paused'")
+            event(db, None, "Drained", True)
+
+
 def serve(db, directory, workers):
-    with lock(directory / "controller.lock"), screen() as interactive:
+    with lock(directory / "controller.lock"), ThreadPoolExecutor(max_workers=1) as executor, screen() as interactive:
         db.execute("UPDATE control SET mode='running',workers=?", (workers,))
         backfill_means(db)
-        offset = 0
-        poll_at = 0
+        view = (False, [0, 0])
+        poll_at = update_at = 0
+        pipeline = task = None
         while True:
             db.execute("UPDATE control SET heartbeat=unixepoch()")
-            try:
+            if task is not None and task.done():
+                try:
+                    task.result()
+                    if poll and control(db)["mode"] == "running" and (pipeline is None or pipeline.poll() is not None):
+                        with (directory / "pipeline.log").open("a") as log:
+                            pipeline = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "process"],
+                                stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                                start_new_session=True)
+                except (OSError, ValueError, RuntimeError, KeyError, subprocess.TimeoutExpired) as exc:
+                    event(db, None, f"Controller: {exc}")
+                task = None
+            if task is None and time.monotonic() >= update_at:
                 poll = time.monotonic() >= poll_at
                 if poll:
-                    refresh(db, fetch())
-                monitor(db, poll)
-                if poll:
                     poll_at = time.monotonic() + 90
-                if row := reserve(db):
-                    try:
-                        launch(db, row)
-                    except (OSError, ValueError, RuntimeError, KeyError, subprocess.TimeoutExpired) as exc:
-                        update(db, row, "launch error", str(exc), "attention", True)
-                        db.execute("UPDATE control SET mode='paused'")
-                if control(db)["mode"] == "draining" and not db.execute(
-                        "SELECT 1 FROM jobs WHERE state IN (?,?,?)", LIVE).fetchone():
-                    db.execute("UPDATE control SET mode='paused'")
-                    event(db, None, "Drained", True)
-            except (OSError, ValueError, RuntimeError, KeyError, subprocess.TimeoutExpired) as exc:
-                event(db, None, f"Controller: {exc}")
-            offset = watch(db, interactive, offset, 20)
+                task = executor.submit(update_controller, directory, poll)
+                update_at = time.monotonic() + 20
+            view = watch(db, interactive, view, 3 if interactive else 20)
 
 
 def main():
@@ -1044,7 +1161,15 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     start = sub.add_parser("start", help="Run the controller and dashboard in this pane")
     start.add_argument("--workers", type=int, choices=range(1, LIMIT + 1), default=2)
-    for name in ("pause", "resume", "drain", "status", "dashboard", "verify"):
+    for name in ("enqueue", "dequeue"):
+        sub.add_parser(name, help="Manage an ordinary PR in the merge queue").add_argument("number", type=int)
+    for name in ("approve", "reject"):
+        decision = sub.add_parser(name, help="Decide admission for a specific discovery revision")
+        decision.add_argument("id", type=int)
+        decision.add_argument("head")
+        decision.add_argument("reason")
+    sub.add_parser("retry-batch").add_argument("id", type=int)
+    for name in ("pause", "resume", "drain", "status", "dashboard", "verify", "process"):
         sub.add_parser(name)
     for name in ("prioritize", "skip", "retry"):
         sub.add_parser(name).add_argument("benchmark")
@@ -1074,6 +1199,21 @@ def main():
     if args.command == "start":
         herdr("agent", "list")
         serve(db, directory, args.workers)
+    elif args.command == "enqueue":
+        import optloop_integrate as integration
+        integration.enqueue(db, args.number)
+    elif args.command == "dequeue":
+        if not db.execute("DELETE FROM train WHERE number=?", (args.number,)).rowcount:
+            raise ValueError("No such queued PR")
+    elif args.command in ("process", "approve", "reject"):
+        import optloop_integrate as integration
+        if args.command == "process":
+            return integration.process(db, directory)
+        integration.manual(db, args.id, args.head,
+                           "approved" if args.command == "approve" else "rejected", args.reason)
+    elif args.command == "retry-batch":
+        if not db.execute("UPDATE batches SET state='queued' WHERE id=? AND state='held'", (args.id,)).rowcount:
+            raise ValueError("Only a held batch can be retried")
     elif args.command in ("pause", "resume", "drain"):
         mode = {"pause": "paused", "resume": "running", "drain": "draining"}[args.command]
         db.execute("UPDATE control SET mode=?", (mode,))
@@ -1094,9 +1234,9 @@ def main():
         return
     elif args.command == "dashboard":
         with screen() as interactive:
-            offset = 0
+            view = (False, [0, 0])
             while True:
-                offset = watch(db, interactive, offset, 10)
+                view = watch(db, interactive, view, 10)
     elif args.command != "status":
         if args.command == "run" and not args.argv:
             parser.error("run needs a command")

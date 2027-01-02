@@ -62,6 +62,12 @@ If the execution environment is unclear, ask before changing the repository.
   on representative inputs and use the measurements to find the most efficient
   practical implementation. Preserve the cases the optimization handles and
   the quality of the generated code, even if compilation takes longer.
+- Implement ARM64 optimizations on x64 as well. Prefer one shared pass when
+  both targets benefit. For backend changes, implement the equivalent x64
+  transformation or show where x64 already handles the case. Verify both
+  targets, document the evidence in the PR and distinguish native timing
+  from emulated correctness checks. If an ISA difference prevents parity,
+  explain the constraint and request explicit maintainer review before landing.
 - Keep comments useful to a senior compiler engineer, including the required
   file-purpose comment.
 - Use command-line flags rather than environment variables; use `python3` for
