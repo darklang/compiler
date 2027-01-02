@@ -11,3 +11,16 @@ splitAndKeep("a👍🏽b👍", "👍") = (["a👍🏽b", ""], "a👍🏽b👍") 
 // A descending traversal must include index zero and preserve unsigned bytes.
 Stdlib.Bytes.toList(Stdlib.Utf8.encode("")) = [] // leak_check
 Stdlib.Bytes.toList(Stdlib.Bytes.fromList([0u8, 127u8, 128u8, 255u8])) = [0u8, 127u8, 128u8, 255u8] // leak_check
+
+// Keep earlier calls and newly inlined calls in order, including literal
+// arguments and tuple results used after a branch.
+let stamp (n: Int64) (bias: Int64) : Int64 = n * 10s64 + bias
+let pair (x: Int64) (y: Int64) : (Int64 * Int64) =
+    (stamp(x, 1s64), stamp(y, 2s64))
+let combine (n: Int64) : Int64 =
+    let first = stamp(n, 3s64) in
+    let (a, b) = pair(first, 4s64) in
+    let last = stamp(b, 5s64) in
+    if n < 0s64 then last - a else a - last
+combine(2s64) = -194s64
+combine(-2s64) = 594s64
