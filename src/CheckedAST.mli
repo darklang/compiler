@@ -197,8 +197,7 @@ val tryFindValueId : string -> symbols -> AST.bindingId option
 val internFunction : string -> symbols -> AST.functionId * symbols
 val registerGeneratedFunction : string -> AST.functionId -> symbols -> symbols
 
-val functionsAddedSince :
-  symbols option -> symbols -> (AST.functionId * string) list
+val functionsAddedSince : symbols -> symbols -> (AST.functionId * string) list
 
 val includeAllocatedFunctionNames : symbols -> symbols -> symbols
 val internType : string -> symbols -> AST.typeId * symbols

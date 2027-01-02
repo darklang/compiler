@@ -55,7 +55,7 @@ let inertPrimitiveNames = [ "Builtin.printLine"; "Builtin.print" ]
    Reject callers transitively from locally unproven scopes and unavailable
    callees. Safe recursive components are accepted without unfolding paths.
 *)
-let inertFunctionScopesWithBase known functionIds contracts =
+let extendInertFunctionScopes known functionIds contracts =
   let names = S.of_seq (FunctionIdMap.keys contracts) in
   let inertPrimitives =
     List.filter_map
@@ -63,8 +63,11 @@ let inertFunctionScopesWithBase known functionIds contracts =
       inertPrimitiveNames
     |> S.of_list
   in
-  let primitives = S.diff (S.union known inertPrimitives) names in
-  let unavailable calls = not (S.subset calls (S.union names primitives)) in
+  (* Keep inherited proofs in the result. A local definition of a primitive
+     needs its own proof. Every contract sees the same set of callees. *)
+  let inherited = S.union known (S.diff inertPrimitives names) in
+  let available = S.union names inherited in
+  let unavailable calls = not (S.subset calls available) in
   let unproven =
     FunctionIdMap.toList contracts
     |> List.filter_map (fun (name, contract) ->
@@ -87,7 +90,7 @@ let inertFunctionScopesWithBase known functionIds contracts =
       FunctionIdMap.empty contracts
   in
   let rejected = CallGraphReachability.findReachable callers unproven in
-  S.union primitives (S.diff names rejected)
+  S.union inherited (S.diff names rejected)
 
 let inertFunctionScopes functionIds contracts =
-  inertFunctionScopesWithBase S.empty functionIds contracts
+  extendInertFunctionScopes S.empty functionIds contracts

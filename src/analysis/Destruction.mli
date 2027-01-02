@@ -15,7 +15,8 @@ type functionScopeContract = {
   calls : SpecializationIdentity.FunctionSet.t;
 }
 
-val inertFunctionScopesWithBase :
+(* Return the inherited proofs together with the proven local scopes. *)
+val extendInertFunctionScopes :
   SpecializationIdentity.FunctionSet.t ->
   AST.functionId StringOrder.Map.t ->
   functionScopeContract FunctionIdMap.t ->

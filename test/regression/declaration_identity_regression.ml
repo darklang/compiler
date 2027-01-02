@@ -44,9 +44,9 @@ let () =
   let c, right = C.internFunction "Right.only" base in
   let check merged =
     require
-      (C.functionsAddedSince (Some right) merged =
+      (C.functionsAddedSince right merged =
          [ (a, "Left.first"); (b, "Left.second") ]
-       && C.functionsAddedSince (Some left) merged = [ (c, "Right.only") ])
+       && C.functionsAddedSince left merged = [ (c, "Right.only") ])
       "A fork lost or repeated declarations";
     require
       (C.tryFindFunctionId "Left.first" merged = Some a

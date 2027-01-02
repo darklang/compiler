@@ -474,10 +474,8 @@ let additions (base : functionCatalog) (source : functionCatalog) =
   let inherited = List.drop (max 0 (base.size - source.size)) base.history in
   collect [] source.size source.history inherited
 
-let functionsAddedSince base (symbols : symbols) =
-  match base with
-  | None -> List.rev symbols.functions.history
-  | Some (base : symbols) -> additions base.functions symbols.functions
+let functionsAddedSince (base : symbols) (symbols : symbols) =
+  additions base.functions symbols.functions
 
 (* Keep the larger catalog intact, including its history. In particular,
    extending the written environment with the compiler's new names should
