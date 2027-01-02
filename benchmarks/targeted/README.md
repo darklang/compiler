@@ -37,6 +37,65 @@ generation and equality, and collection storage/copying. It is intended to
 measure the fixed-block `Int128` and `UInt128` representation and guard its
 arithmetic, textual-boundary, UUID, ownership, and collection costs.
 
+## Optimization robustness
+
+Each group under [test/fixtures/robustness](../../test/fixtures/robustness/) contains a runnable Dark program
+and equivalent source variations in [robustness_cases.py](../../test/fixtures/robustness/robustness_cases.py). For example,
+`bitmap` counts free slots after reserving alternate positions. One variant
+names the list size before calling `List.repeat`. Both must print 1024 for
+2049 slots. A large instruction difference exposes sensitivity to a binding.
+
+Build the native compiler with `./build --ai` first. Use a fresh output directory.
+
+```bash
+python3 benchmarks/robustness.py --group bitmap map-fold --output TestResults/probes
+python3 benchmarks/robustness.py --parent-compiler ../parent/_build/default/bin/dark.exe \
+  --output TestResults/paired-probes
+```
+
+Omit `--group` for all groups. The standalone command prepares the standard
+library once per supplied compiler. Without a parent it reports differences
+between equivalent programs and checks their answers. Generated sources,
+binaries, `robustness.md` and `robustness.json` remain under the output directory.
+
+CircleCI appends the same generated programs to the two full compiler batches.
+Each native binary runs under Cachegrind with the group's arguments and exact
+expected stdout. Identical binaries with identical inputs and expected answers
+share a measurement. The estimate for the **30 second incremental budget** adds
+per-source compiler timers to measurement time. Shared preparation, compiler
+builds and shell overhead are excluded. An overrun is advisory. Performance
+decisions use instructions.
+
+- A wrong answer, unsuccessful build or failed measurement fails the job.
+- A variant fails if its instruction count increases by over 5% against its parent.
+  This includes the direct program. Existing gaps between variants are visible
+  without failing a PR that leaves them unchanged.
+- If a variant used to be within 5% of the direct form, a slowdown taking it
+  above 105% of both direct counts also fails. Improving only the direct
+  program cannot break the gate.
+- The canonical comparison retains its own thresholds and snapshots.
+
+### Adding coverage
+
+Write the probe before changing the compiler. Use a workload independent of
+the motivating benchmark. Vary one source choice at a time and include at
+least two variations. Each edit must match once. Derive the expected output
+independently and make the result observable. Keep cases small enough to run
+on every PR. Put semantic boundaries such as a live old list, a trapping
+callback or a combining character in E2E tests. Check their language behavior
+without requiring a speedup.
+
+PRs touching OCaml passes, native backends or the SSA, native or source
+preparation pipelines must change probe sources or declare coverage in a
+commit trailer. To reuse a group, add a final paragraph such as
+`Robustness: bitmap` to a commit. For refactoring, correctness fixes or
+compile-time work, use a reason such as `Robustness-Exempt: Only renames the
+internal type registry`. Run `python3 benchmarks/robustness.py --check-coverage
+"$(git merge-base HEAD origin/main)"` to check committed changes. Reviewers
+verify that the declared group covers the change or approve the exemption.
+Include paired counts in the PR and explain any optimization that only helps
+its motivating benchmark.
+
 ## Standard-mode compilation latency
 
 The compile-latency probe starts a fresh compiler process for every sample and

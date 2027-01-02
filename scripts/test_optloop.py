@@ -493,10 +493,10 @@ class QueueTest(unittest.TestCase):
                 Path("src").mkdir(exist_ok=True)
                 Path("src/example").write_text(str(count))
                 git("add", "src")
-                pipeline.commit("change")
+                pipeline.commit("[skip ci] change\n\nRobustness: bitmap")
                 source = git("rev-parse", "HEAD")
                 self.db.execute("INSERT INTO results(job,title) VALUES(?,?)", (key, "[skip ci] example"))
-                row = dict(id=key, name="example", pr="url", head="original")
+                row = dict(id=key, name="example", pr="url", head=source, base=source + "^")
                 data = record(count, source)
                 with patch.object(loop, "run_gates"), patch.object(loop, "measurements", return_value=data), \
                         patch.object(loop, "comparisons", side_effect=lambda _, doc, rust: [
@@ -507,7 +507,8 @@ class QueueTest(unittest.TestCase):
                 self.assertEqual(git("rev-list", "--count", base + "..HEAD"), str(key))
                 self.assertEqual(loop.instructions("HEAD", "example"), count)
                 self.assertEqual(git("show", "HEAD:src/example"), str(count))
-                self.assertNotIn("[skip ci]", git("log", "-1", "--format=%s"))
+                self.assertNotIn("[skip ci]", git("log", "-1", "--format=%B"))
+                self.assertIn("Robustness: bitmap", git("log", "-1", "--format=%(trailers)"))
                 self.assertEqual(git("rev-parse", "refs/optloop/measured/" + source), source)
             self.assertIn("(-10.00%)", report)
 

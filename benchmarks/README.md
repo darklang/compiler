@@ -522,6 +522,8 @@ the same inputs, runs both smoke checks, and measures each workload under
 Cachegrind. Byte-identical executables share one measurement. It applies the
 same thresholds and writes `report.md` with changed workloads in
 slowdown-first order and `decision.json` with every measured count.
+The same batches include [optimization robustness probes](targeted/README.md#optimization-robustness).
+Their counts and gate are separate from the canonical profiles and scores.
 
 ### Canonical verification (`--verify`)
 

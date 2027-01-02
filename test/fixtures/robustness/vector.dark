@@ -1,0 +1,21 @@
+// Correlate a fixed row with each column of a second flat grid.
+let at (xs: List<Int64>) (i: Int64) : Int64 =
+    match Stdlib.List.getAt(xs, i) with
+    | Some(x) -> x
+    | None -> Builtin.crash("Invalid index")
+
+let dot (a: List<Int64>) (b: List<Int64>) (n: Int64) (row: Int64) (col: Int64) (k: Int64) (acc: Int64) : Int64 =
+    if k >= n then acc
+    else
+        let x = at(a, row * n + k) in
+        let y = at(b, k * n + col) in
+        dot(a, b, n, row, col, k + 1s64, acc + x * y)
+
+let loop (a: List<Int64>) (b: List<Int64>) (n: Int64) (i: Int64) (acc: Int64) : Int64 =
+    if i <= 0s64 then acc
+    else loop(a, b, n, i - 1s64, acc + dot(a, b, n, 1s64, i % n, 0s64, 0s64))
+
+let n = Builtin.unwrap(Stdlib.Cli.__Args.int64(0s64)) in
+let a = Stdlib.List.range(1s64, n * n) in
+let b = Stdlib.List.range(2s64, n * n + 1s64) in
+Builtin.printLine(Stdlib.display(loop(a, b, n, 512s64, 0s64)))
