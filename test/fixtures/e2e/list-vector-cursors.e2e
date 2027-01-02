@@ -28,3 +28,11 @@ let weightedBack (items: List<Int64>) : Int64 =
   weighted(Stdlib.List.reverse(items), 1s64, 0s64)
 
 let slice = Stdlib.List.drop(Stdlib.List.range(1s64, 1088s64), 33s64) in (weightedBack(slice), weightedBack(Stdlib.List.prepend(slice, 99s64))) = (214646080s64, 214750624s64)
+
+// Cross a leaf boundary on the first step, and stop exactly at the end of a leaf.
+let slice = Stdlib.List.drop(Stdlib.List.range(1s64, 66s64), 31s64) in (weighted(slice, 1s64, 0s64), weightedBack(slice)) = (34440s64, 27300s64)
+let slice = Stdlib.List.drop(Stdlib.List.range(1s64, 64s64), 32s64) in (weighted(slice, 1s64, 0s64), weightedBack(slice)) = (28336s64, 22880s64)
+
+// Empty inputs and a skew prefix over a vector still use logical list order.
+let slice = Stdlib.List.drop(Stdlib.List.range(1s64, 65s64), 63s64) in let mixed = Stdlib.List.prepend(slice, 7s64) in (weighted([], 1s64, 9s64), weightedBack([]), weighted(mixed, 1s64, 0s64), weightedBack(mixed)) = (9s64, 0s64, 330s64, 214s64)
+let slice = Stdlib.List.drop(Stdlib.List.repeat(66s64, 0.5), 31s64) in sumFloat(slice, 0.0) = 17.5

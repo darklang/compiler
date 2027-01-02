@@ -331,8 +331,8 @@ let vectorLeaf leafAt root slot state =
   in
   (leaf, [ treeOp; nodeOp; shiftOp; leafOp ], state)
 
-let vectorWorker leafAt cursor element backwards id name (walk : S.functionDef)
-    =
+let vectorWorker leafAt drop cursor element backwards id name
+    (walk : S.functionDef) =
   let leaf, state = fresh AST.TInternalRawPtr (builder walk) in
   let rewrite state ((result, operation) as binding) =
     match operation with
@@ -356,6 +356,28 @@ let vectorWorker leafAt cursor element backwards id name (walk : S.functionDef)
             offsetOp;
             addressOp;
             (result, A.RawGet (var leaf, var address, Some element));
+          ] )
+    | A.Call (target, [ source; index ])
+      when Some target = drop
+           && source = var cursor.source
+           && index = var cursor.index ->
+        (* The leaf cursor uses absolute slots. Materializing a suffix of a
+           slice must only drop the elements consumed since its start. *)
+        let ((root, _) as rootOp), state =
+          bind (A.ListToRawPtr source) AST.TInternalRawPtr state
+        in
+        let ((start, _) as startOp), state =
+          bind (A.RawGet (var root, word 0L, Some AST.TInt64)) AST.TInt64 state
+        in
+        let ((count, _) as countOp), state =
+          bind (A.Prim (A.Sub, index, var start)) AST.TInt64 state
+        in
+        ( state,
+          [
+            rootOp;
+            startOp;
+            countOp;
+            (result, A.Call (target, [ source; var count ]));
           ] )
     | _ -> (state, [ binding ])
   in
@@ -455,10 +477,10 @@ let vectorWorker leafAt cursor element backwards id name (walk : S.functionDef)
         walk.S.typedParams @ [ { A.id = leaf; typ = AST.TInternalRawPtr } ];
     }
 
-(* Keep the bounded worker's entry unchanged. Only its long-input fallback
-   checks the representation. A skew digit may still have a vector suffix. *)
-let vectorFallback ids cursors backwards (walk : S.functionDef)
-    (slow : S.functionDef) =
+(* The caller has proved that the source is a vector root. Keep the leaf
+   setup separate so non-vector walks need no registers for it. *)
+let vectorSetup ids cursors backwards (walk : S.functionDef)
+    (func : S.functionDef) =
   let* cursor = match cursors with [ cursor ] -> Some cursor | _ -> None in
   let* element =
     match M.find_opt cursor.source walk.S.freshValueTypes with
@@ -466,11 +488,7 @@ let vectorFallback ids cursors backwards (walk : S.functionDef)
     | _ -> None
   in
   let* leafAt = resolve ids "Darklang.Stdlib.List.__vectorLeafAt" in
-  let* reverse =
-    if backwards then
-      Option.map Option.some (resolve ids "Darklang.Stdlib.List.reverse_i64")
-    else Some None
-  in
+  let drop = resolve ids "Darklang.Stdlib.List.__dropInt64" in
   let workerName = walk.S.name ^ "_vector" in
   (* MIR reserves the worker's _entry suffix for its internal entry block. *)
   let name = workerName ^ "_dispatch" in
@@ -480,16 +498,10 @@ let vectorFallback ids cursors backwards (walk : S.functionDef)
     let id = AST.generatedFunctionId name in
     let workerId = AST.generatedFunctionId workerName in
     let* worker =
-      vectorWorker leafAt cursor element backwards workerId workerName walk
+      vectorWorker leafAt drop cursor element backwards workerId workerName walk
     in
     let source = var cursor.source in
-    let state = builder slow in
-    let ((tag, _) as tagOp), state =
-      bind (A.Prim (A.BitAnd, source, word 7L)) AST.TInt64 state
-    in
-    let ((guard, _) as guardOp), state =
-      bind (A.Prim (A.Eq, var tag, word 4L)) AST.TBool state
-    in
+    let state = builder func in
     let ((root, _) as rootOp), state =
       bind (A.ListToRawPtr source) AST.TInternalRawPtr state
     in
@@ -512,74 +524,99 @@ let vectorFallback ids cursors backwards (walk : S.functionDef)
     in
     let leaf, reads, state = vectorLeaf leafAt (var root) (var index) state in
     let args =
-      List.map (fun (p : A.typedParam) -> var p.A.id) slow.S.typedParams
+      List.map (fun (p : A.typedParam) -> var p.A.id) func.S.typedParams
     in
     let ((fast, _) as fastOp), state =
       bind
         (A.Call (workerId, args @ [ var index; var length; var leaf ]))
-        slow.S.returnType state
+        func.S.returnType state
     in
-    let slowArgs, slowOps, state =
-      match reverse with
-      | None -> (args, [], state)
-      | Some target ->
-          let ((result, _) as operation), state =
-            bind (A.Call (target, [ source ])) (AST.TList element) state
-          in
-          ( List.mapi
-              (fun n arg -> if n = cursor.argument then var result else arg)
-              args,
-            [ operation ],
-            state )
+    let entry = S.Label 0 in
+    let block =
+      path entry
+        ([ rootOp; startOp; lengthOp ] @ indexOps @ reads @ [ fastOp ])
+        (S.Return (var fast))
     in
-    let ((fallback, _) as fallbackOp), state =
-      bind (A.Call (slow.S.id, slowArgs)) slow.S.returnType state
-    in
-    let entry = S.Label 0 and vector = S.Label 1 and ordinary = S.Label 2 in
-    let blocks =
-      S.LabelMap.of_list
-        [
-          ( entry,
-            path entry [ tagOp; guardOp ]
-              (S.Branch (var guard, vector, ordinary)) );
-          ( vector,
-            path vector
-              ([ rootOp; startOp; lengthOp ] @ indexOps @ reads @ [ fastOp ])
-              (S.Return (var fast)) );
-          ( ordinary,
-            path ordinary (slowOps @ [ fallbackOp ]) (S.Return (var fallback))
-          );
-        ]
-    in
+    let blocks = S.LabelMap.singleton entry block in
     Some
-      ( { slow with S.id; name; entry; blocks; freshValueTypes = state.types },
+      ( cursor,
+        { func with S.id; name; entry; blocks; freshValueTypes = state.types },
         worker )
 
 (* Keep arbitrary long lists off the indexed worker, which descends from the
    root on every element. *)
-let makeEntry ids cursors backwards ~reverseOrdinary id name fast slow
+let makeEntry ids cursors backwards vector id name fast slow
     (func : S.functionDef) =
   let ( let* ) = Option.bind in
   let* length = resolve ids "Darklang.Stdlib.List.__length_i64" in
   let* reverse =
-    if reverseOrdinary then
+    if backwards then
       Option.map Option.some (resolve ids "Darklang.Stdlib.List.reverse_i64")
     else Some None
   in
   let entry = S.Label 0 and indexed = S.Label 1 and ordinary = S.Label 2 in
-  let lengths, indices, reversed, checks, offsets, replacements, keep, state =
-    List.fold_left
-      (fun ( lengths,
-             indices,
-             reversed,
-             checks,
-             offsets,
-             replacements,
-             keep,
-             state ) cursor ->
-        let ((size, _) as lengthOp), state =
-          bind (A.Call (length, [ var cursor.source ])) AST.TInt64 state
+  let args =
+    List.map (fun (p : A.typedParam) -> var p.A.id) func.S.typedParams
+  in
+  (* Only the non-vector path needs a size limit on indexed reads. Once
+     the root is known to be a nonempty digit, its length is a single load.
+     Empty lists can go straight to the original base case. *)
+  let dispatch, bounded, lengths, sizes, state =
+    let state = builder func in
+    match vector with
+    | None ->
+        let state, reads =
+          List.fold_left_map
+            (fun state cursor ->
+              let ((size, _) as op), state =
+                bind (A.Call (length, [ var cursor.source ])) AST.TInt64 state
+              in
+              (state, (op, (cursor, size))))
+            state cursors
         in
+        let lengths, sizes = List.split reads in
+        ([], entry, lengths, sizes, state)
+    | Some (cursor, setup, _) ->
+        let source = cursor.source in
+        let inspect = S.Label 3
+        and useVector = S.Label 4
+        and bounded = S.Label 5 in
+        let ((empty, _) as emptyOp), state =
+          bind (A.Prim (A.Eq, var source, word 0L)) AST.TBool state
+        in
+        let ((tag, _) as tagOp), state =
+          bind (A.Prim (A.BitAnd, var source, word 7L)) AST.TInt64 state
+        in
+        let ((guard, _) as guardOp), state =
+          bind (A.Prim (A.Eq, var tag, word 4L)) AST.TBool state
+        in
+        let ((result, _) as call), state =
+          bind (A.Call (setup.S.id, args)) func.S.returnType state
+        in
+        let ((root, _) as rootOp), state =
+          bind (A.ListToRawPtr (var source)) AST.TInternalRawPtr state
+        in
+        let ((size, _) as lengthOp), state =
+          bind (A.RawGet (var root, word 8L, Some AST.TInt64)) AST.TInt64 state
+        in
+        ( [
+            ( entry,
+              path entry [ emptyOp ] (S.Branch (var empty, ordinary, inspect))
+            );
+            ( inspect,
+              path inspect [ tagOp; guardOp ]
+                (S.Branch (var guard, useVector, bounded)) );
+            (useVector, path useVector [ call ] (S.Return (var result)));
+          ],
+          bounded,
+          [ rootOp; lengthOp ],
+          [ (cursor, size) ],
+          state )
+  in
+  let indices, reversed, checks, offsets, replacements, keep, state =
+    List.fold_left
+      (fun (indices, reversed, checks, offsets, replacements, keep, state)
+           (cursor, size) ->
         let ((check, _) as checkOp), state =
           bind (A.Prim (A.Lte, var size, word 1024L)) AST.TBool state
         in
@@ -607,19 +644,15 @@ let makeEntry ids cursors backwards ~reverseOrdinary id name fast slow
                 state )
           | None -> (reversed, replacements, state)
         in
-        ( lengthOp :: lengths,
-          indices,
+        ( indices,
           reversed,
           andOp :: checkOp :: checks,
           var size :: index :: offsets,
           replacements,
           var accept,
           state ))
-      ([], [], [], [], [], M.empty, A.BoolLiteral true, builder func)
-      cursors
-  in
-  let args =
-    List.map (fun (p : A.typedParam) -> var p.A.id) func.S.typedParams
+      ([], [], [], [], M.empty, A.BoolLiteral true, state)
+      sizes
   in
   let ((fastResult, _) as fastCall), state =
     bind (A.Call (fast.S.id, args @ List.rev offsets)) func.S.returnType state
@@ -634,30 +667,22 @@ let makeEntry ids cursors backwards ~reverseOrdinary id name fast slow
     bind (A.Call (slow.S.id, slowArgs)) func.S.returnType state
   in
   let blocks =
-    [
-      ( entry,
-        {
-          S.label = entry;
-          parameters = [];
-          operations = List.rev lengths @ List.rev checks;
-          terminator = S.Branch (keep, indexed, ordinary);
-        } );
-      ( indexed,
-        {
-          S.label = indexed;
-          parameters = [];
-          operations = List.rev indices @ [ fastCall ];
-          terminator = S.Return (var fastResult);
-        } );
-      ( ordinary,
-        {
-          S.label = ordinary;
-          parameters = [];
-          operations = List.rev reversed @ [ slowCall ];
-          terminator = S.Return (var slowResult);
-        } );
-    ]
-    |> List.to_seq |> S.LabelMap.of_seq
+    S.LabelMap.of_list
+      (dispatch
+      @ [
+          ( bounded,
+            path bounded
+              (lengths @ List.rev checks)
+              (S.Branch (keep, indexed, ordinary)) );
+          ( indexed,
+            path indexed
+              (List.rev indices @ [ fastCall ])
+              (S.Return (var fastResult)) );
+          ( ordinary,
+            path ordinary
+              (List.rev reversed @ [ slowCall ])
+              (S.Return (var slowResult)) );
+        ])
   in
   Some { func with S.id; name; entry; blocks; freshValueTypes = state.types }
 
@@ -893,11 +918,11 @@ let skewCursor ids cursors (walk : S.functionDef) =
     Some (dispatch, worker)
 
 let cursorEntry ids cursors backwards id name fast slow otherWorkers func =
-  let fallback, reverseOrdinary, vectorWorkers, vectorDispatch =
-    match vectorFallback ids cursors backwards fast slow with
-    | Some (dispatch, worker) ->
-        (dispatch, false, [ dispatch; worker ], Some dispatch.S.id)
-    | None -> (slow, backwards, [], None)
+  let vector = vectorSetup ids cursors backwards fast func in
+  let vectorWorkers, vectorDispatch =
+    match vector with
+    | Some (_, setup, worker) -> ([ setup; worker ], Some setup.S.id)
+    | None -> ([], None)
   in
   let fastEntry, skewWorkers =
     match if backwards then None else skewCursor ids cursors fast with
@@ -905,8 +930,7 @@ let cursorEntry ids cursors backwards id name fast slow otherWorkers func =
     | None -> (fast, [])
   in
   let* entry =
-    makeEntry ids cursors backwards ~reverseOrdinary id name fastEntry fallback
-      func
+    makeEntry ids cursors backwards vector id name fastEntry slow func
   in
   Some
     {
@@ -1821,8 +1845,7 @@ let lower ~includeUserFunctions ids names functions =
     let referenced = SSACallGraph.referencesFromFunctions functions in
     let workers, exclusions =
       let add entry (workers, exclusions) =
-        (* The dispatch runs only after the length test fails. Keep its
-           register pressure out of the short-list entry. *)
+        (* Keep vector setup off the ordinary list path. *)
         let exclusions =
           match entry.vectorDispatch with
           | Some id -> Exclusions.add id exclusions
