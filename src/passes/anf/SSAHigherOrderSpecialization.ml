@@ -372,6 +372,22 @@ let helperUsesOnlyCalls definitions helper index arity =
   | Some (_, invoked, _) -> invoked
   | None -> false
 
+(* Transferring a persistent accumulator through a callback can expose
+   destructive reuse. A dictionary update would otherwise copy its trie
+   path. A list operation such as prepend may already share its entire tail. *)
+let transferBenefit (helper : S.functionDef) result values =
+  let state = helper.S.returnType in
+  let carries params =
+    List.exists (fun (param : A.typedParam) -> param.A.typ = state) params
+  in
+  if result <> state || not (carries values && carries helper.S.typedParams)
+  then `Dispatch
+  else
+    match state with
+    | AST.TDict _ -> `PathCopy
+    | AST.TList _ -> `ListState
+    | _ -> `Dispatch
+
 let validArgument definitions (helper : S.functionDef) argument =
   match FunctionIdMap.tryFind argument.callable.target definitions with
   | Some target -> (
@@ -385,22 +401,37 @@ let validArgument definitions (helper : S.functionDef) argument =
                   target
             | None -> true
           in
-          let targetBudget =
-            match helper.S.returnType with
-            | AST.TDict _
-              when String.starts_with ~prefix:"Darklang.Stdlib.List.__fold_"
-                     helper.S.name ->
-                (* Dictionary folds can additionally move the accumulator
-                   through a branchy known callback. The helper and total
-                   clone budgets still bound the duplicated bodies. *)
-                maxTargetNodes * 3
-            | _ -> maxTargetNodes
+          let cost =
+            addInt
+              (S.LabelMap.cardinal target.S.blocks)
+              (List.length (operations target))
           in
-          addInt
-            (S.LabelMap.cardinal target.S.blocks)
-            (List.length (operations target))
-          <= targetBudget
-          && targetOk
+          (* Larger callbacks pay for themselves when direct calls expose a
+             persistent accumulator to ownership analysis. Credit repeated
+             dispatch only for a recursive helper carrying that same state. *)
+          let profitable =
+            if cost <= maxTargetNodes then true
+            else
+              match transferBenefit helper target.S.returnType shape.values with
+              | `PathCopy | `ListState ->
+                  let repeats =
+                    match tryItem argument.index helper.S.typedParams with
+                    | None -> false
+                    | Some parameter ->
+                        List.exists
+                          (fun (_, op) ->
+                            match directCall op with
+                            | Some (callee, args) when callee = helper.S.id ->
+                                tryItem argument.index args
+                                = Some (A.Var parameter.A.id)
+                            | _ -> false)
+                          (operations helper)
+                  in
+                  let benefit = if repeats then 3 else 2 in
+                  cost <= maxTargetNodes * benefit
+              | `Dispatch -> false
+          in
+          profitable && targetOk
           && helperUsesOnlyCalls definitions helper.S.id argument.index
                (List.length shape.values)
       | None -> false)
@@ -820,12 +851,33 @@ let specializeProgramWithExternalFunctionsAndNames reservedIds externals
             (Keys.add k request selected)
             (dependencies definitions request @ rest)
   in
-  let _, requests =
+  (* Prioritize avoiding a path copy, or a list transfer available with
+     one clone. Charging a whole forwarding graph for a cheap list operation
+     can displace an entire other traversal. Keep ties deterministic. *)
+  let transfersState k request =
+    let helper = required definitions request.helper in
+    List.exists
+      (fun argument ->
+        let target = required definitions argument.callable.target in
+        match
+          transferBenefit helper target.S.returnType target.S.typedParams
+        with
+        | `PathCopy -> true
+        | `ListState ->
+            List.for_all
+              (fun nested -> key nested = k)
+              (dependencies definitions request)
+        | `Dispatch -> false)
+      request.arguments
+  in
+  let select seeds state =
     Keys.fold
       (fun _ request ((remaining, retained) as state) ->
         Option.value ~default:state (add remaining retained [ request ]))
-      seeds (maxPairs, Keys.empty)
+      seeds state
   in
+  let transfers, other = Keys.partition transfersState seeds in
+  let _, requests = select other (select transfers (maxPairs, Keys.empty)) in
   let requests = List.map snd (Keys.bindings requests) in
   let targetNames =
     StringOrder.Set.of_list

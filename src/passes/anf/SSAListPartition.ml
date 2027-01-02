@@ -17,15 +17,24 @@ let rec resolve operations = function
       | _ -> value)
   | value -> value
 
-let comparison (func : S.functionDef) =
+let comparison functions (func : S.functionDef) =
   match func.S.typedParams with
   | [ env; value ]
-    when value.A.typ = AST.TInt64 && S.LabelMap.cardinal func.S.blocks = 1 -> (
+    when value.A.typ = AST.TInt64
+         && func.S.returnType = AST.TBool
+         && env.A.typ = AST.TTuple [ AST.TInt64; AST.TInt64 ]
+         && S.LabelMap.cardinal func.S.blocks = 1 -> (
       let* block = S.LabelMap.find_opt func.S.entry func.S.blocks in
+      let operations =
+        List.map
+          (fun (id, op) ->
+            (id, SSATraversal.expandPrimitive (Lazy.force functions) op))
+          block.S.operations
+      in
       let definitions =
         List.fold_left
           (fun defs (id, op) -> M.add id op defs)
-          M.empty block.S.operations
+          M.empty operations
       in
       let isPivot atom =
         match resolve definitions atom with
@@ -48,7 +57,7 @@ let comparison (func : S.functionDef) =
             | _, A.TupleGet (source, 1) -> source = var env.A.id
             | id, A.Prim _ -> id = result
             | _ -> false)
-          block.S.operations
+          operations
       in
       if not pure then None
       else
@@ -405,19 +414,8 @@ let rewrite filterIds comparisons worker (func : S.functionDef) =
       let edits, (gen, types), used =
         scan M.empty [] M.empty state used block.S.operations
       in
-      let operations =
-        List.concat_map
-          (fun ((id, _) as original) ->
-            Option.value (M.find_opt id edits) ~default:[ original ])
-          block.S.operations
-      in
-      let types =
-        M.fold
-          (fun id replacements types ->
-            if replacements = [] then M.remove id types else types)
-          edits types
-      in
-      ( S.LabelMap.add label { block with S.operations } blocks,
+      let types = SSATraversal.rewriteTypes edits types in
+      ( S.LabelMap.add label (SSATraversal.rewriteBlock edits block) blocks,
         (used, (gen, types)) )
     in
     let blocks, (used, (_, types)) =
@@ -467,10 +465,21 @@ let fuse ids functions =
   match plan with
   | None -> (functions, [])
   | Some (filterIds, worker, workers) ->
+      let definitions =
+        lazy
+          (List.fold_left
+             (fun defs (f : S.functionDef) ->
+               if
+                 f.S.returnType = AST.TBool
+                 && S.LabelMap.cardinal f.S.blocks = 1
+               then FunctionIdMap.add f.S.id f defs
+               else defs)
+             FunctionIdMap.empty functions)
+      in
       let comparisons =
         List.fold_left
           (fun map func ->
-            match comparison func with
+            match comparison definitions func with
             | Some position -> FunctionIdMap.add func.S.id position map
             | None -> map)
           FunctionIdMap.empty functions

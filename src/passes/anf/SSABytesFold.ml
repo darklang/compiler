@@ -103,26 +103,12 @@ let fuse functionIds registry functions =
     in
     if not hasProducer then (workers, func)
     else
-      let uses = SSAOptimization.useCounts func in
-      let definitions =
-        S.LabelMap.fold
-          (fun _ block defs ->
-            List.fold_left
-              (fun defs (id, operation) -> M.add id operation defs)
-              defs block.S.operations)
-          func.S.blocks M.empty
-      in
-      let rec producer removed = function
-        | A.Var id when M.find_opt id uses = Some 1 -> (
-            match M.find_opt id definitions with
-            | Some
-                (A.Call (target, [ bytes ]) | A.BorrowedCall (target, [ bytes ]))
-              when List.mem target toList ->
-                Some (bytes, id :: removed)
-            | Some (A.Atom alias | A.TypedAtom (alias, _)) ->
-                producer (id :: removed) alias
-            | _ -> None)
-        | _ -> None
+      let producer =
+        SSATraversal.producer func (function
+          | (A.Call (target, [ bytes ]) | A.BorrowedCall (target, [ bytes ]))
+            when List.mem target toList ->
+              Some bytes
+          | _ -> None)
       in
       let returnType target result =
         match M.find_opt result func.S.freshValueTypes with
@@ -157,42 +143,38 @@ let fuse functionIds registry functions =
                         Some (target, values, initial, callback)
                     | _ -> None
                   in
-                  let* bytes, removed = producer [] values in
-                  if
-                    List.exists
-                      (fun id -> var id = initial || var id = callback)
-                      removed
-                  then None
-                  else
-                    let workerName =
-                      func.S.name ^ "__fold_bytes_"
-                      ^ AST.functionIdString target
-                    in
-                    let workerId = AST.generatedFunctionId workerName in
-                    let* worker =
-                      match FunctionIdMap.tryFind workerId workers with
-                      | Some worker -> Some worker
-                      | None when StringOrder.Map.mem workerName functionIds ->
-                          None
-                      | None ->
-                          let* accumulator = returnType target id in
-                          let callback =
-                            AST.TFunction
-                              ([ accumulator; AST.TUInt8 ], accumulator)
-                          in
-                          Some (worker workerName accumulator callback)
-                    in
-                    let edits =
-                      List.fold_left
-                        (fun edits id -> M.add id None edits)
-                        edits removed
-                    in
-                    Some
-                      ( M.add id
-                          (Some
-                             (A.Call (worker.S.id, [ bytes; initial; callback ])))
-                          edits,
-                        FunctionIdMap.add workerId worker workers )
+                  let* bytes, removed = producer values [ initial; callback ] in
+                  let workerName =
+                    func.S.name ^ "__fold_bytes_" ^ AST.functionIdString target
+                  in
+                  let workerId = AST.generatedFunctionId workerName in
+                  let* worker =
+                    match FunctionIdMap.tryFind workerId workers with
+                    | Some worker -> Some worker
+                    | None when StringOrder.Map.mem workerName functionIds ->
+                        None
+                    | None ->
+                        let* accumulator = returnType target id in
+                        let callback =
+                          AST.TFunction
+                            ([ accumulator; AST.TUInt8 ], accumulator)
+                        in
+                        Some (worker workerName accumulator callback)
+                  in
+                  let edits =
+                    List.fold_left
+                      (fun edits id -> M.add id [] edits)
+                      edits removed
+                  in
+                  Some
+                    ( M.add id
+                        [
+                          ( id,
+                            A.Call (worker.S.id, [ bytes; initial; callback ])
+                          );
+                        ]
+                        edits,
+                      FunctionIdMap.add workerId worker workers )
                 in
                 Option.value edit ~default:current)
               current block.S.operations)
@@ -201,26 +183,9 @@ let fuse functionIds registry functions =
       if M.is_empty edits then (workers, func)
       else
         let blocks =
-          S.LabelMap.map
-            (fun block ->
-              let operations =
-                List.filter_map
-                  (fun ((id, _) as binding) ->
-                    match M.find_opt id edits with
-                    | None -> Some binding
-                    | Some replacement ->
-                        Option.map (fun op -> (id, op)) replacement)
-                  block.S.operations
-              in
-              { block with S.operations })
-            func.S.blocks
+          S.LabelMap.map (SSATraversal.rewriteBlock edits) func.S.blocks
         in
-        let types =
-          M.fold
-            (fun id edit types ->
-              if edit = None then M.remove id types else types)
-            edits func.S.freshValueTypes
-        in
+        let types = SSATraversal.rewriteTypes edits func.S.freshValueTypes in
         (workers, { func with S.blocks; freshValueTypes = types })
   in
   if toList = [] || FunctionIdMap.isEmpty folds then (functions, [])

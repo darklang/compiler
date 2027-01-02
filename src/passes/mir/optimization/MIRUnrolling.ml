@@ -138,21 +138,26 @@ let tryCountedLoopUnrollCandidate (cfg : cfg) header loopBlocks =
           (function Phi _ -> true | _ -> false)
           headerBlock.instrs
       in
+      let guard =
+        match (headerBody, headerBlock.terminator) with
+        | ( [ BinOp (dest, op, left, right, AST.TInt64) ],
+            Branch (Register condition, yes, no) )
+          when condition = dest && yes <> no && (yes = latch || no = latch) ->
+            Option.map
+              (fun (induction, bound) ->
+                (dest, induction, bound, if yes = latch then no else yes))
+              (MIRIntegerFacts.strictUpperBound (yes = latch) op left right)
+        | _ -> None
+      in
       match
         ( LabelMap.find_opt preheader cfg.blocks,
           LabelMap.find_opt latch cfg.blocks,
-          headerBody,
-          headerBlock.terminator )
+          guard )
       with
       | ( Some preheaderBlock,
           Some latchBlock,
-          [
-            (BinOp (guardResult, Gte, Register induction, bound, AST.TInt64) as
-             guard);
-          ],
-          Branch (Register condition, exitLabel, bodyLabel) )
+          Some (guardResult, induction, bound, exitLabel) )
         when preheaderBlock.terminator = Jump header
-             && bodyLabel = latch && condition = guardResult
              && latchBlock.terminator = Jump header
              && List.length latchBlock.instrs <= maxUnrolledBodyInstructions
              && List.for_all isUnrollableScalarInstr latchBlock.instrs
@@ -213,7 +218,13 @@ let tryCountedLoopUnrollCandidate (cfg : cfg) header loopBlocks =
                       header;
                       latch;
                       exit = exitLabel;
-                      guard;
+                      guard =
+                        BinOp
+                          ( guardResult,
+                            Gte,
+                            Register induction,
+                            bound,
+                            AST.TInt64 );
                       guardResult;
                       phiBackedges = VRegMap.of_list values;
                       latchBlock;
@@ -250,7 +261,7 @@ let replaceLatchPhiSource candidate substitutions secondLatch = function
   | instr -> instr
 
 (*
-Only a two-block natural loop with one `i >= limit` guard is eligible. The
+Only a two-block natural loop with a strict upper bound on the body edge is eligible. The
 limit must be invariant, `i` must advance by exactly one, and both the latch and
 scalar return path must fit the strict size cap. Calls, allocation, ownership,
 memory access, and other effects are rejected. The first iteration retains its
@@ -390,41 +401,9 @@ let evaluateBitInstruction facts = function
   | _ -> facts
 
 let incomingBit cfg predecessors label =
-  let ( let* ) = Option.bind in
-  match LabelMap.find_opt label predecessors with
-  | Some [ predecessor ] -> (
-      let* block = LabelMap.find_opt predecessor cfg.blocks in
-      match block.terminator with
-      | Branch (Register condition, yes, no) when yes <> no ->
-          let* masked, equality =
-            List.find_map
-              (function
-                | BinOp
-                    ( dest,
-                      ((Eq | Neq) as op),
-                      Register reg,
-                      Int64Const 0L,
-                      AST.TInt64 )
-                | BinOp
-                    ( dest,
-                      ((Eq | Neq) as op),
-                      Int64Const 0L,
-                      Register reg,
-                      AST.TInt64 )
-                  when dest = condition ->
-                    Some (reg, op = Eq)
-                | _ -> None)
-              block.instrs
-          in
-          List.find_map
-            (function
-              | BinOp (dest, BitAnd, Register reg, Int64Const 1L, AST.TInt64)
-              | BinOp (dest, BitAnd, Int64Const 1L, Register reg, AST.TInt64)
-                when dest = masked ->
-                  Some (reg, LowBit (yes = label <> equality))
-              | _ -> None)
-            block.instrs
-      | _ -> None)
+  match MIRIntegerFacts.incomingMask cfg predecessors label with
+  | Some (reg, 1L, zero) -> Some (reg, LowBit (not zero))
+  | Some (reg, mask, true) when bit mask -> Some (reg, LowBit false)
   | _ -> None
 
 let rec bitGuardTarget cfg loopBlocks remaining facts instructions terminator =
@@ -456,9 +435,10 @@ let rec bitGuardTarget cfg loopBlocks remaining facts instructions terminator =
    the wrapping constants across the original and copied scalar blocks. *)
 let combineThreadedIncrements original cloned =
   let increment = function
-    | BinOp (dest, Add, Register source, Int64Const amount, AST.TInt64)
-    | BinOp (dest, Add, Int64Const amount, Register source, AST.TInt64) ->
-        Some (dest, source, amount)
+    | BinOp (dest, op, left, right, AST.TInt64) ->
+        Option.map
+          (fun (source, amount) -> (dest, source, amount))
+          (MIRIntegerFacts.constantStep op left right)
     | _ -> None
   in
   let track known instr =
@@ -537,8 +517,9 @@ let knownBitBackedge cfg loopBlocks header phis guard predecessors backedge =
           :: rest
           when available operands left && available operands right ->
             closedBody (VRegSet.add dest operands) rest
-        | BinOp (dest, Div, left, Int64Const 2L, AST.TInt64) :: rest
-          when available operands left ->
+        | BinOp (dest, Div, left, Int64Const divisor, AST.TInt64) :: rest
+          when MIRIntegerFacts.positivePowerOfTwo divisor
+               && available operands left ->
             closedBody (VRegSet.add dest operands) rest
         | _ -> false
       in
@@ -576,9 +557,18 @@ let knownBitBackedge cfg loopBlocks header phis guard predecessors backedge =
         let cloned =
           List.map
             (function
-              | BinOp (dest, Div, src, Int64Const 2L, AST.TInt64)
-                when lowBit (operandFact facts src) = Some false ->
-                  BinOp (dest, Shr, src, Int64Const 1L, AST.TInt64)
+              | BinOp (dest, Div, src, Int64Const divisor, AST.TInt64) as
+                original -> (
+                  let zeros =
+                    match operandFact facts src with
+                    | Exact value -> Int64.lognot value
+                    | LowBit false -> 1L
+                    | LowBit true | Unknown -> 0L
+                  in
+                  match MIRIntegerFacts.exactShift zeros divisor with
+                  | Some shift ->
+                      BinOp (dest, Shr, src, Int64Const shift, AST.TInt64)
+                  | None -> original)
               | instr -> instr)
             cloned
           |> combineThreadedIncrements backedgeBlock.instrs

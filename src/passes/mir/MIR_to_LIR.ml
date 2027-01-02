@@ -497,10 +497,9 @@ let buildFloatArgMoves args destRegs state =
     let+ loads, pairs, next = loop args destRegs state [] [] in
     (loads @ [ L.FArgMoves pairs ], next)
 
-let positivePowerOfTwo n = n > 1L && Int64.logand n (Int64.pred n) = 0L
+let positivePowerOfTwo = MIRIntegerFacts.positivePowerOfTwo
 
-let rec powerOfTwoShift n =
-  if n = 1L then 0 else 1 + powerOfTwoShift (Int64.shift_right n 1)
+let powerOfTwoShift = Int64.trailing_zeros
 
 let selectBinOp arch dest op left right typ state =
   let lirDest = vregToLIRReg dest in
@@ -2136,54 +2135,19 @@ let exactSignedDivisions (cfg : M.cfg) predecessors (block : M.basicBlock) =
   if block.M.label = cfg.M.entry || not (List.exists isCandidate block.M.instrs)
   then block
   else
-    let fact =
-      let ( let* ) = Option.bind in
-      match M.LabelMap.find_opt block.M.label (Lazy.force predecessors) with
-      | Some [ pred ] -> (
-          let* predBlock = M.LabelMap.find_opt pred cfg.M.blocks in
-          match predBlock.M.terminator with
-          | M.Branch (M.Register condition, yes, no) ->
-              let* masked =
-                List.find_map
-                  (function
-                    | M.BinOp (dest, op, M.Register reg, M.Int64Const 0L, _)
-                      when dest = condition
-                           && ((op = M.Eq && yes = block.M.label)
-                              || (op = M.Neq && no = block.M.label)) ->
-                        Some reg
-                    | _ -> None)
-                  predBlock.M.instrs
-              in
-              List.find_map
-                (function
-                  | M.BinOp
-                      ( dest,
-                        M.BitAnd,
-                        M.Register dividend,
-                        M.Int64Const mask,
-                        AST.TInt64 )
-                    when dest = masked ->
-                      Some (dividend, mask)
-                  | _ -> None)
-                predBlock.M.instrs
-          | _ -> None)
-      | _ -> None
-    in
-    match fact with
-    | None -> block
-    | Some (dividend, mask) ->
+    match
+      MIRIntegerFacts.incomingMask cfg (Lazy.force predecessors) block.M.label
+    with
+    | None | Some (_, _, false) -> block
+    | Some (dividend, mask, true) ->
         let rewrite = function
           | M.BinOp
               (dest, M.Div, M.Register src, M.Int64Const divisor, AST.TInt64)
-            when src = dividend && positivePowerOfTwo divisor
-                 && Int64.logand mask (Int64.pred divisor) = Int64.pred divisor
-            ->
-              M.BinOp
-                ( dest,
-                  M.Shr,
-                  M.Register src,
-                  M.Int64Const (Int64.of_int (powerOfTwoShift divisor)),
-                  AST.TInt64 )
+            as original when src = dividend -> (
+              match MIRIntegerFacts.exactShift mask divisor with
+              | Some shift ->
+                  M.BinOp (dest, M.Shr, M.Register src, M.Int64Const shift, AST.TInt64)
+              | None -> original)
           | instr -> instr
         in
         { block with M.instrs = List.map rewrite block.M.instrs }

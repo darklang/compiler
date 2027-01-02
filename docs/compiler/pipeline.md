@@ -25,7 +25,7 @@ The Dark compiler transforms source code through a series of passes, each with a
 | 2.3  | Accumulator helper lowering | `src/passes/anf/optimization/SSAAccumulatorLowering.ml` | SSA → SSA with recursive helpers |
 | 2.4.0 | Generated result output | `src/passes/anf/PrintInsertion.ml`                    | SSA → SSA with output effects                  |
 | 2.4.1 | SSA optimizations     | `src/passes/anf/SSAOptimization.ml`                              | SSA → simplified SSA                           |
-| 2.4.4 | List map/fold fusion  | `src/passes/anf/SSAListMapFold.ml`                                | Single-use mapped lists → one fold over the original list |
+| 2.4.4 | List traversal fusion | `src/passes/anf/SSAListMapFold.ml`                                | Single-use maps and filters → one fold over the input |
 | 2.4.5 | SSA inlining           | `src/passes/anf/SSAInlining.ml`                                 | SSA → SSA                                     |
 | 2.4.6 | Known closure specialization | `src/passes/anf/SSAHigherOrderSpecialization.ml`   | SSA → specialized SSA                         |
 | 2.5  | Direct-call specialization | `src/passes/anf/SSADirectCallSpecialization.ml`             | SSA → specialized SSA                         |
@@ -210,11 +210,20 @@ needs the checked result. Separately compiled callers need the matching
 entry in the function registry. Ownership inference can then transfer a
 dying `xs` into the update. A live alias still protects the old contents.
 
-After copy propagation, a fold that is the only consumer of a mapped
-`List<Int64>` can traverse the original input with a composed callback. Both
-callbacks must have capture-free, total scalar bodies, and the calls must be in
-the same block with no intervening observable operations. The existing fold
-traversal handles the input layout.
+After copy propagation, a fold that is the only consumer of an Int64
+map or filter can traverse the input with a composed callback. Both callbacks
+must have total scalar bodies and appear in the same block without intervening
+observable operations. The combined closure keeps the fold captures first,
+then the producer captures. A filter selects the old accumulator for rejected
+elements. For example, a fold that divides by its element stays separate
+because a rejected zero could trap.
+
+Earlier, `TraversalFusion` selects generic workers for a fold over
+`String.split` or `List.reverse` while the type arguments are available.
+A split visits empty fields and trailing fields in order. With an empty
+separator it visits graphemes. A reverse fold visits skew trees and vector
+leaves backwards. Closed array regions can recover the reverse and fold
+operations to reuse an existing buffer.
 
 ---
 

@@ -898,6 +898,37 @@ let __fromListHelper<'k, 'v>(pairs: List<(k * v)>, acc: Dict<k, v>): Dict<k, v> 
         let value = Stdlib.Tuple2.second<k, v>(pair) in
         Stdlib.Dict.__fromListHelper<k, v>(rest, Stdlib.Dict.__setOverwriting<k, v>(acc, key, value))
 
-// =============================================================================
-// Private get-with-fallback helper for compiler-owned generic-key consumers.
-// =============================================================================
+// A lookup immediately consumed by a same-key update. Resolve the old
+// value at the insertion point, invoke fn once and copy the path on return.
+// The callback may itself retain the input dictionary.
+let __modify<'k, 'v>(dict: Dict<k, v>, key: k, fallback: v, fn: v -> v): Dict<k, v> =
+    Stdlib.Dict.__modifyAt(dict, key, __hash<k>(key), 0, fallback, fn)
+
+let __modifyAt<'k, 'v>(node: Dict<k, v>, key: k, hash: Int64, level: Int64, fallback: v, fn: v -> v): Dict<k, v> =
+    if __dict_is_null<k, v>(node) then Stdlib.Dict.__allocLeaf(key, fn(fallback))
+    else
+        let tag = Stdlib.Dict.__getTag(node) in
+        let ptr = Stdlib.Dict.__clearTag(node) in
+        if tag == 2 then
+            let storedKey = __raw_get<k>(ptr, 0) in
+            let old = __raw_get<v>(ptr, 8) in
+            if __key_eq<k>(storedKey, key) then Stdlib.Dict.__allocLeaf(key, fn(old))
+            else Stdlib.Dict.__expandLeaf(storedKey, __hash<k>(storedKey), old, key, hash, fn(fallback), level)
+        else if tag == 1 then
+            let chunk = Stdlib.Dict.__hashChunk(hash, level) in
+            let bitmap = __raw_get<Int64>(ptr, 0) in
+            let idx = Stdlib.Dict.__childIndex(bitmap, chunk) in
+            if Stdlib.Dict.__hasBit(bitmap, chunk) then
+                let child = __raw_get<Dict<k, v>>(ptr, 8 + (idx * 8)) in
+                let updated = Stdlib.Dict.__modifyAt(child, key, hash, level + 1, fallback, fn) in
+                Stdlib.Dict.__copyInternalWithUpdate(ptr, bitmap, idx, updated)
+            else
+                let leaf = Stdlib.Dict.__allocLeaf(key, fn(fallback)) in
+                Stdlib.Dict.__copyInternalWithInsert(ptr, bitmap, Stdlib.Dict.__setBit(bitmap, chunk), idx, leaf)
+        else if tag == 3 then
+            // Keep collision storage and replacement policy in one place.
+            let old = match Stdlib.Dict.__getFromCollision<k, v>(ptr, key) with
+                      | None -> fallback
+                      | Some(value) -> value in
+            Stdlib.Dict.__setInCollision(ptr, key, fn(old))
+        else Builtin.crash("Invalid dictionary node")
